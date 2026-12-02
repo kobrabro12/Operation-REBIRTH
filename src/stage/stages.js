@@ -27,6 +27,7 @@ import { MachineBossStage, drawDesktopPreview } from './machineBossStage.js';
 import { SmudgeBossStage, drawBlankCanvasPreview } from './smudgeBossStage.js';
 import { MaestroBossStage, drawGrandOperaPreview } from './maestroBossStage.js';
 import { HoppleBossStage, drawHappyHillsPreview } from './hoppleBossStage.js';
+import { KagariBossStage, drawNeonRooftopPreview } from './kagariBossStage.js';
 import { StarBossStage, drawObservatoryPreview } from './starBossStage.js';
 import { UndergroundStage, drawUndergroundPreview } from './undergroundStage.js';
 import { KingdomStage, drawKingdomPreview } from './kingdomStage.js';
@@ -190,6 +191,9 @@ export const STAGES = [
   { id: 'happy-hills', music: 'bgm_boss_hopple', name: 'HAPPY HILLS (LOST BUILD)', available: true, bossArena: 'hopple', make: (scene) => new HoppleBossStage(scene),
     blurb: ['The first level of a 16-bit game nobody', 'released, played back off an old VHS tape.'],
     hazard: 'STATIC: A COLUMN OF STATIC FIZZES, THEN SHOCKS.\nTRACKING ROLL: A BAND OF BAD TAPE ROLLS ALONG THE FLOOR - JUMP IT.', preview: drawHappyHillsPreview },
+  { id: 'neon-rooftop', music: 'bgm_boss_kagari', name: 'THE NEON ROOFTOP', available: true, bossArena: 'kagari', make: (scene) => new KagariBossStage(scene),
+    blurb: ['A rooftop in the rain, high over a neon city,', 'a dead kaiju lying across the skyline.'],
+    hazard: 'NEON SIGN: A SIGN TEARS LOOSE AND FALLS ON THE MARK.\nSTEAM VENT: A ROOF VENT BLASTS A COLUMN OF STEAM.', preview: drawNeonRooftopPreview },
   // a SECRET boss's arena (src/data/bosses.js SECRET_BOSSES): opens for VS once HANZ & $@L is beaten on HARD or NIGHTMARE
   { id: 'hanz-desk', music: 'bgm_boss_hanz', name: 'HIS DESK', available: true, bossArena: 'hanz', make: (scene) => new HanzBossStage(scene),
     blurb: ['His counter in his polygon world - you, shrunk', 'to the size of his things. He watches.'], hazard: 'NO HAZARDS.\nHE JUST WATCHES.', preview: drawHanzPreview },
