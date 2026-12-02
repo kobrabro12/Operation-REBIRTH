@@ -44,8 +44,14 @@ const MASKS = {
   fox: { name: 'KITSUNE', sub: 'THE FOX MASK', col: 0xf6f2ea, acc: 0xd8203a, aura: 0x5ab8ff, moves: ['foxfire', 'blink', 'iai', 'foxfire'] },
   shark: { name: 'SAME', sub: 'THE SHARK MASK', col: 0x3a8aa8, acc: 0xeaf6ff, aura: 0x3ae0ff, moves: ['dive', 'tide', 'cross', 'dive'] },
   oni: { name: 'ONI', sub: 'THE DEMON MASK', col: 0xc8202a, acc: 0xf2c84a, aura: 0xff3a2a, moves: ['cleave', 'crimson', 'iai', 'cross'] },
+  tengu: { name: 'TENGU', sub: 'THE CROW MASK', col: 0xd02a2a, acc: 0x15121c, aura: 0x9ad8ff, moves: ['gale', 'cyclone', 'cross', 'gale'] },
+  kumo: { name: 'KUMO', sub: 'THE SPIDER MASK', col: 0x3a1e4a, acc: 0xff3aa8, aura: 0xc05aff, moves: ['web', 'drop', 'iai', 'drop'] },
+  hollow: { name: 'HOLLOW', sub: 'THE CURSED MASK', col: 0xe8e4f0, acc: 0x8a2aff, aura: 0x8a2aff, moves: ['curse', 'gaze', 'cross', 'curse'] },
 };
-const ORDER = ['fox', 'shark', 'oni'];
+// the masks he swaps between (each swap picks one he hasn't worn since he last went round them all)
+const ORDER = ['fox', 'shark', 'oni', 'tengu', 'kumo', 'hollow'];
+// every mask on his belt (the fourth - the kaiju - last)
+const BELT = [...ORDER, 'kaiju'];
 // his body: bone lengths (x `size`: 1 as a man, KAIJU.size as the kaiju), walk speeds, how far he may roam
 const DM = { thigh: 25, shin: 27, torso: 38, neck: 6, head: 12, upper: 21, fore: 21, blade: 76, walk: 2.6, range: 252 };
 // his standing legs (any pose that leaves them out) and his keyframes - angles in radians: lean = torso from upright,
@@ -90,6 +96,18 @@ const TIDE = { wind: 18, gap: 34, speed: 6, h: 30, life: 70, hit: [8, [60, 5.2, 
 const CLEAVE = { rise: 30, hang: 14, fall: 8, r: 66, hit: [15, [80, 6.8, 1.0]], wave: { speed: 7, life: 40, h: 26, hit: [8, [62, 5, 0.6]] } };
 // CRIMSON CRESCENTS: three thrown slashes - low, high, low
 const CRIMSON = { wind: 18, every: 22, speed: 7.5, ys: [-16, -62, -16], hit: [9, [40, 5.4, 0.7]] };
+// GALE FEATHERS (TENGU): he leaps and throws `n` feathers fanned down at you, `volleys` times
+const GALE = { rise: 22, volleys: 2, gap: 20, n: 5, spread: 0.5, speed: 6.5, hit: [6, [50, 4.4, 0.55]] };
+// CYCLONE (TENGU): a whirlwind runs along the roof toward you, pulling you in, then bursts
+const CYCLONE = { wind: 24, life: 150, speed: 1.8, pull: 0.35, reach: 150, w: 26, h: 110, tick: 18, hit: [3, [80, 2.4, 0.2]], burst: [9, [85, 6.2, 0.8]] };
+// SILK SNARE (KUMO): web shots that splat into sticky patches on the roof (slow you to half) for `life` frames
+const WEB = { n: 3, every: 16, speed: 7, w: 70, life: 300, slow: 6, hit: [5, [45, 3.6, 0.4]] };
+// SPIDER DROP (KUMO): he climbs a silk line out of sight, hangs over you (`hang`), drops, then swings across the roof
+const DROP = { climb: 26, hang: 40, fall: 9, swing: 60, r: 40, hit: [12, [80, 6.2, 0.9]], swingHit: [9, [40, 5.4, 0.7]] };
+// GRASPING DARK (HOLLOW): marks under every player (and between), then black hands burst up from them, twice
+const CURSE = { marks: 3, warn: 44, up: 26, rounds: 2, w: 30, h: 90, hit: [10, [88, 6, 0.85]] };
+// THE GAZE (HOLLOW): the slit eye in the mask opens and sweeps a beam across the roof - low, then at ledge height
+const GAZE = { open: 40, sweep: 64, w: 16, ys: [-14, -128], hit: [9, [40, 5, 0.6]] };
 // THE KAIJU: his size, walk; GROUND POUND, RAMPAGE, ROAR, CORE BEAM, CLAW COMBO, KAIJU FOXFIRE
 const KAIJU = { size: 1.5, walk: 2.2, hp: 0.5 };
 const POUND = { rise: 26, mark: 46, fall: 10, r: 84, hit: [18, [78, 7.2, 1.05]], wave: { speed: 8, life: 46, h: 34, hit: [10, [60, 5.6, 0.7]] } };
@@ -127,7 +145,7 @@ export class KagariBossStage extends BossArena {
     this.cycle = new HazardCycle(this, ['sign', 'vent'], { color: '#ff5ac8', stroke: '#14061e', gap: 700 });
     this.k = { x: 120, y: 0, dir: -1, p: { ...LEGS, ...POSES.idle }, alpha: 1, size: 1, form: 'man', mask: null, walk: 0, sink: 0, hidden: false };
     this.since = 0; this.count = 0;
-    this.fires = []; this.slashes = []; this.waves = []; this.rocks = []; this.arcs = []; this.ghosts = []; this.lines = []; this.fin = null; this.beam = null; this.belt = 1;
+    this.fires = []; this.slashes = []; this.waves = []; this.rocks = []; this.feathers = []; this.webs = []; this.patches = []; this.hands = []; this.cyclone = null; this.gaze = null; this.silk = null; this.arcs = []; this.ghosts = []; this.lines = []; this.fin = null; this.beam = null; this.belt = 1;
     this.sign = null; this.vent = null; this.imp = 0;
     this.sparkColor = 0xff4a6a; this.bodyW = 90; this.bodyH = 140;
   }
@@ -360,10 +378,12 @@ export class KagariBossStage extends BossArena {
   }
 
   // ---------------------------------------------------------------- the masks
-  /** Picks the next mask on his belt (in order: fox, shark, oni) and resets the swap count. */
+  /** Picks his next mask: one he hasn't worn since he last went through them all (never the one he has on), and resets the swap count. */
   start_swap(match, a) {
-    const cur = ORDER.indexOf(this.k.mask);
-    a.to = ORDER[(cur + 1) % ORDER.length]; this.since = 0;
+    this.worn = this.worn || new Set(); if (this.k.mask) this.worn.add(this.k.mask);
+    let left = ORDER.filter((m) => !this.worn.has(m) && m !== this.k.mask);
+    if (!left.length) { this.worn.clear(); left = ORDER.filter((m) => m !== this.k.mask); }
+    a.to = left[Math.floor(Math.random() * left.length)]; this.since = 0;
   }
   /**
    * MASK SWAP: his back hand goes to his face - the old mask comes off (his bare face: x`SWAP.bare` there), back on the
@@ -579,6 +599,144 @@ export class KagariBossStage extends BossArena {
     this.waves = this.waves.filter((w) => !w.dead);
   }
 
+  // ---------------------------------------------------------------- TENGU (crow)
+  start_gale(match, a) { this.countUp('gale'); a.v = 0; }
+  /** GALE FEATHERS: he leaps, his coat beating like wings, and throws fans of black steel feathers down at you. */
+  atk_gale(match, a) {
+    const K = this.k, t = a.t, r = this.sp(GALE.rise), g = this.sp(GALE.gap);
+    if (t === 1) { this.faceTo(this.nearest(match, K.x)); sfx('whoosh', 0.8, 1.2); }
+    if (t <= r) { K.y = -Math.sin(t / r * Math.PI / 2) * 130; this.aim('air', 0.2); return false; }
+    if (a.v < GALE.volleys && t === r + a.v * g + 4) {
+      const tg = this.nearest(match, K.x), j = this.joints(), base = Math.atan2((tg ? tg.y - 20 : 0) - j.chest.y, (tg ? tg.x : K.x + K.dir * 120) - j.chest.x);
+      for (let i = 0; i < GALE.n; i++) { const q = base + (i - (GALE.n - 1) / 2) * GALE.spread / (GALE.n - 1) * 2; this.feathers.push({ x: j.chest.x, y: j.chest.y, vx: Math.cos(q) * GALE.speed, vy: Math.sin(q) * GALE.speed, id: this.sid('fth'), t: 0 }); }
+      sfx('shuriken', 0.8, 1.1); this.aim('throw', 1); this.arc(j.chest.x, j.chest.y, 44, -1.0, 1.2, 0x9ad8ff); a.v++;
+      for (let i = 0; i < 8; i++) match.particles.push({ x: j.chest.x, y: j.chest.y, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, life: 20, color: i % 2 ? 0x15121c : 0x9ad8ff, size: 3, drag: 0.92 });
+    }
+    if (t < r + GALE.volleys * g + 16) { this.aim('air', 0.1); return false; }
+    K.y = Math.min(0, K.y + 9); this.aim('crouch', 0.15);
+    if (K.y === 0 && !a.land) { a.land = t; sfx('land', 0.6, 1); }
+    return a.land && t > a.land + 26;
+  }
+  /** Moves the feathers (they stick in the roof where they land) and their hits. */
+  stepFeathers(match, out) {
+    for (const f of this.feathers) {
+      f.t++;
+      if (f.stuck) { if (f.t > 60) f.dead = true; continue; }
+      f.x += f.vx; f.y += f.vy;
+      out.push(this.bhit(f.id, f.x - 7, f.y - 7, f.x + 7, f.y + 7, ...GALE.hit, { dirX: Math.sign(f.vx) || 1 }));
+      if (f.y >= -2) { f.y = -2; f.stuck = true; f.t = 0; }
+      if (Math.abs(f.x) > 620 || f.y < -500) f.dead = true;
+    }
+    this.feathers = this.feathers.filter((f) => !f.dead);
+  }
+  start_cyclone(match, a) { this.countUp('cyclone'); }
+  /** CYCLONE: a sweep of his blade starts a whirlwind that creeps along the roof after you, dragging you in, then bursts. */
+  atk_cyclone(match, a) {
+    const K = this.k, t = a.t, w = this.sp(CYCLONE.wind);
+    if (t < w) { this.faceTo(this.nearest(match, K.x)); this.aim('up', 0.15); return false; }
+    if (t === w) { this.aim('cut', 1); sfx('whoosh', 1, 0.6); sfx('slash', 0.7, 0.7); const j = this.joints(); this.arc(j.chest.x, j.chest.y, 60, -1.8, 1.6, 0x9ad8ff); this.cyclone = { x: K.x + K.dir * 50, t: 0, id: this.sid('cyc') }; }
+    this.aim('stance', 0.08);
+    return t > w + 40;
+  }
+  /** Moves the cyclone: it creeps after the nearest player, pulls everyone near it in, hits in ticks, then bursts. */
+  stepCyclone(match, out) {
+    const Cy = this.cyclone; if (!Cy) return;
+    Cy.t++;
+    const tg = this.nearest(match, Cy.x); if (tg) Cy.x += clamp(tg.x - Cy.x, -CYCLONE.speed, CYCLONE.speed); Cy.x = clamp(Cy.x, -270, 270);
+    for (const f of match.fighters) { if (!f.alive || f.state === 'respawn') continue; const dx = Cy.x - f.x; if (Math.abs(dx) < CYCLONE.reach && f.y > -CYCLONE.h - 40) f.vx += Math.sign(dx) * CYCLONE.pull * (1 - Math.abs(dx) / CYCLONE.reach); }
+    if (Cy.t < CYCLONE.life) out.push(this.bhit(Cy.id + '-' + Math.floor(Cy.t / CYCLONE.tick), Cy.x - CYCLONE.w, -CYCLONE.h, Cy.x + CYCLONE.w, 0, ...CYCLONE.hit));
+    if (Cy.t % 12 === 0) sfx('whoosh', 0.3, 0.8 + Math.random() * 0.3);
+    if (Cy.t === CYCLONE.life) { sfx('bighit', 0.7, 1.1); out.push(this.bhit(Cy.id + 'b', Cy.x - CYCLONE.w * 2, -CYCLONE.h, Cy.x + CYCLONE.w * 2, 0, ...CYCLONE.burst, { radial: true })); for (let i = 0; i < 24; i++) match.particles.push({ x: Cy.x, y: -Math.random() * CYCLONE.h, vx: (Math.random() - 0.5) * 9, vy: -Math.random() * 4, life: 24, color: i % 3 ? 0xd8ecff : 0x9ad8ff, size: 3, drag: 0.93 }); this.cyclone = null; }
+  }
+
+  // ---------------------------------------------------------------- KUMO (spider)
+  start_web(match, a) { this.countUp('web'); a.n = 0; }
+  /** SILK SNARE: he spits web shots at your feet; each splats into a sticky patch on the roof that slows you down. */
+  atk_web(match, a) {
+    const K = this.k, t = a.t, e = this.sp(WEB.every);
+    this.aim('throw', 0.12);
+    if (t % e === 0 && a.n < WEB.n) {
+      const tg = this.nearest(match, K.x); this.faceTo(tg); a.n++;
+      const j = this.joints(), tx = clamp((tg ? tg.x : K.x + K.dir * 100) + (a.n - 2) * 40, -260, 260), dx = tx - j.head.x, T = Math.max(14, Math.abs(dx) / WEB.speed);
+      this.webs.push({ x: j.head.x, y: j.head.y, vx: dx / T, vy: (0 - j.head.y) / T - 0.25 * T / 2, id: this.sid('web') });
+      sfx('whoosh', 0.5, 1.6);
+    }
+    return t > e * WEB.n + 30;
+  }
+  /** Moves the web shots and the sticky patches (they slow whoever stands in them). */
+  stepWebs(match, out) {
+    for (const w of this.webs) {
+      w.vy += 0.25; w.x += w.vx; w.y += w.vy;
+      out.push(this.bhit(w.id, w.x - 8, w.y - 8, w.x + 8, w.y + 8, ...WEB.hit, { dirX: Math.sign(w.vx) || 1 }));
+      if (w.y >= -2) { w.dead = true; this.patches.push({ x1: w.x - WEB.w / 2, x2: w.x + WEB.w / 2, life: WEB.life }); sfx('land', 0.4, 1.8); }
+    }
+    this.webs = this.webs.filter((w) => !w.dead);
+    for (const P of this.patches) { P.life--; for (const f of match.fighters) if (f.alive && f.grounded && f.y > -4 && f.x > P.x1 && f.x < P.x2) f.slow = Math.max(f.slow || 0, WEB.slow); }
+    this.patches = this.patches.filter((P) => P.life > 0);
+  }
+  start_drop(match, a) { this.countUp('drop'); }
+  /** SPIDER DROP: he climbs a silk line out of sight, hangs above you (his shadow tracks you), drops on you, then swings across the roof on the line. */
+  atk_drop(match, a, out) {
+    const K = this.k, t = a.t, c = this.sp(DROP.climb), h = this.sp(DROP.hang);
+    if (t === 1) { a.ax = K.x; sfx('whoosh', 0.6, 1.4); }
+    if (t <= c) { K.y = -(t / c) * 420; this.aim('up', 0.2); this.silk = { x: K.x, y: K.y }; return false; }
+    if (t <= c + h) { K.hidden = true; const tg = this.nearest(match, a.mx ?? K.x); a.mx = clamp(lerp(a.mx ?? K.x, tg ? tg.x : 0, 0.1), -240, 240); this.mark = { x: a.mx, k: (t - c) / h }; this.silk = { x: a.mx, y: -300 }; return false; }
+    if (t <= c + h + DROP.fall) { K.hidden = false; K.x = a.mx; const k = (t - c - h) / DROP.fall; K.y = -420 * (1 - k) - 30 * k; this.aim('down', 0.5); this.silk = { x: K.x, y: K.y }; this.ghost(0xc05aff); out.push(this.bhit('dp' + a.id, K.x - DROP.r, K.y - 60, K.x + DROP.r, K.y + 10, ...DROP.hit)); return false; }
+    if (t === c + h + DROP.fall + 1) { this.mark = null; sfx('bighit', 0.8, 0.8); match.shake(8, 10); this.impact(K.x, 0); this.word('SNAP!', '#ff5ac8'); a.px = K.x; a.dir = K.x > 0 ? -1 : 1; K.dir = a.dir; }
+    const st = t - (c + h + DROP.fall + 1), sw = this.sp(DROP.swing);
+    if (st < sw) {                                                                       // the swing: a pendulum from the anchor above
+      const k = st / sw, ang = (-0.9 + 1.8 * ease(k)) * a.dir, L = 180, ax = a.px + a.dir * L * 0.9;
+      K.x = clamp(ax + Math.sin(ang) * L, -DM.range, DM.range); K.y = Math.min(0, -L * (1 - Math.cos(ang)) * 0.9 - 6); this.silk = { x: K.x, y: K.y, ax, ay: -L - 10 };
+      this.aim('s1', 0.3); if (st % 3 === 0) this.ghost(0xc05aff);
+      out.push(this.bhit('dps' + a.id, K.x - 30, K.y - 70, K.x + 30, K.y + 4, ...DROP.swingHit, { dirX: a.dir }));
+      return false;
+    }
+    this.silk = null; K.y = 0; this.aim('crouch', 0.15);
+    return st > sw + 24;
+  }
+
+  // ---------------------------------------------------------------- HOLLOW (the cursed mask)
+  start_curse(match, a) { this.countUp('curse'); a.round = 0; }
+  /** GRASPING DARK: purple marks spread on the roof under every player (and between them); black hands burst up from them - twice. */
+  atk_curse(match, a, out) {
+    const K = this.k, t = a.t, w = this.sp(CURSE.warn), len = w + CURSE.up + 10;
+    this.aim('mask', 0.08); K.p.u1 = lerp(K.p.u1, 2.4, 0.1);
+    const rt = t - a.round * len;
+    if (rt === 1) {
+      if (a.round === 0) { sfx('laugh', 0.4, 0.5); this.word('...', '#c09aff'); }
+      const xs = match.fighters.filter((f) => f.alive && f.state !== 'respawn').map((f) => f.x);
+      while (xs.length < CURSE.marks) xs.push((Math.random() - 0.5) * 480);
+      this.hands = xs.slice(0, CURSE.marks + 1).map((x) => ({ x: clamp(x + (a.round ? (Math.random() - 0.5) * 60 : 0), -260, 260), t: 0, id: this.sid('hand') }));
+      sfx('rumble', 0.5, 1.4);
+    }
+    for (const H of this.hands) {
+      H.t = rt; H.k = Math.min(1, rt / w);
+      if (rt === w) { sfx('scream', 0.25, 0.6); sfx('bighit', 0.5, 0.7); }
+      if (rt >= w && rt < w + CURSE.up) out.push(this.bhit(H.id, H.x - CURSE.w / 2, -CURSE.h, H.x + CURSE.w / 2, 0, ...CURSE.hit));
+    }
+    if (rt >= len) { a.round++; this.hands = []; if (a.round >= CURSE.rounds) return true; }
+    return false;
+  }
+  start_gaze(match, a) { this.countUp('gaze'); a.i = 0; }
+  /** THE GAZE: the slit eye in his mask opens wide and a beam sweeps the roof end to end - at floor height (jump), then at ledge height (get down). */
+  atk_gaze(match, a, out) {
+    const K = this.k, t = a.t, o = this.sp(GAZE.open), sw = this.sp(GAZE.sweep), len = o + sw + 16;
+    const rt = t - a.i * len, j = this.joints();
+    if (rt === 1) { this.faceTo(this.nearest(match, K.x)); sfx('buzz', 0.5, 0.4); this.gaze = { y: GAZE.ys[a.i], x0: j.head.x, y0: j.head.y, k: 0, on: false, from: -K.dir }; }
+    const G = this.gaze; if (!G) return true;
+    this.aim('roar', 0.06); K.p.lean = 0.05;
+    if (rt < o) { this.gazeK = rt / o; G.k = rt / o; G.x0 = j.head.x; G.y0 = j.head.y; return false; }
+    if (rt < o + sw) {
+      if (rt === o) { sfx('laser', 0.9, 0.5); match.shake(5, 10); G.on = true; }
+      const k = (rt - o) / sw, x = lerp(G.from * 280, -G.from * 280, k); G.x = x;
+      out.push(this.bhit('gz' + a.id + a.i, x - GAZE.w, G.y - GAZE.w, x + GAZE.w, G.y + GAZE.w, ...GAZE.hit, { dirX: -G.from }));
+      return false;
+    }
+    G.on = false; this.gazeK = Math.max(0, 1 - (rt - o - sw) / 16);
+    if (rt >= len) { a.i++; this.gaze = null; if (a.i >= GAZE.ys.length) { this.gazeK = 0; return true; } }
+    return false;
+  }
+
   // ---------------------------------------------------------------- THE FOURTH MASK
   /** Half health: THE FOURTH MASK - a cutscene if someone's watching, else the change at once. */
   onRage(match) {
@@ -594,7 +752,7 @@ export class KagariBossStage extends BossArena {
     this.kaijuNow(match);
   }
   /** Clears his effects in flight (before a cutscene or the change). */
-  clearFx() { this.sign = null; this.vent = null; this.fires = []; this.slashes = []; this.waves = []; this.fin = null; this.beam = null; this.lines = []; this.mark = null; this.blinkMark = null; this.rocks = []; Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); }
+  clearFx() { this.sign = null; this.vent = null; this.feathers = []; this.webs = []; this.patches = []; this.hands = []; this.cyclone = null; this.gaze = null; this.gazeK = 0; this.silk = null; this.fires = []; this.slashes = []; this.waves = []; this.fin = null; this.beam = null; this.lines = []; this.mark = null; this.blinkMark = null; this.rocks = []; Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); }
   /** He's the KAIJU: his look, his size, the bar's name, his new list. */
   kaijuNow(match) {
     Object.assign(this.k, { form: 'kaiju', size: KAIJU.size, mask: null }); this.belt = 0;
@@ -779,7 +937,7 @@ export class KagariBossStage extends BossArena {
     if (t < DIE.burst) { this.aim('roar', 0.06); K.x += Math.sin(t * 0.9) * 0.8; if (t % 10 === 0) { sfx('bighit', 0.5, 0.6 + t / 200); match.shake(4, 6); match.particles.push({ x: j.chest.x, y: j.chest.y + 6, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 4, life: 20, color: C.core[2], size: 3 }); } }
     if (t === DIE.burst) {
       sfx('glass', 1, 0.4); sfx('bighit', 1, 0.4); match.shake(18, 20); this.impact(j.chest.x, j.chest.y); this.flashW = 12; this.word('CRACK!', '#ffa030');
-      this.fallen = ['fox', 'shark', 'oni', 'kaiju'].map((m, i) => ({ m, x: j.chest.x, y: j.chest.y, vx: (i - 1.5) * 2.6, vy: -5 - i, a: 0, va: (i - 1.5) * 0.2, rest: false }));
+      this.fallen = BELT.map((m, i) => ({ m, x: j.chest.x, y: j.chest.y, vx: (i - 3) * 1.9, vy: -5 - (i % 4), a: 0, va: (i - 3) * 0.15, rest: false }));
       for (let i = 0; i < 40; i++) { const q = i / 40 * Math.PI * 2; match.particles.push({ x: j.chest.x, y: j.chest.y, vx: Math.cos(q) * 7, vy: Math.sin(q) * 7, life: 36, color: C.core[i % 4], size: 4, drag: 0.93 }); }
     }
     if (t > DIE.burst) {
@@ -842,8 +1000,9 @@ export class KagariBossStage extends BossArena {
     this.cycle.run(match, out);
     if (this.boss) {
       this.bossStep(match, out);
-      if (!this.boss.dying) { this.stepFires(match, out); this.stepSlashes(match, out); this.stepWaves(match, out); this.stepRocks(match, out); }
-      if (this.boss.atk && this.boss.atk.name !== 'blink' && this.boss.atk.name !== 'dive' && this.boss.atk.name !== 'pound') this.k.hidden = false;
+      if (!this.boss.dying) { this.stepFires(match, out); this.stepSlashes(match, out); this.stepWaves(match, out); this.stepRocks(match, out); this.stepFeathers(match, out); this.stepCyclone(match, out); this.stepWebs(match, out); }
+      if (this.boss.atk && !['blink', 'dive', 'pound', 'drop'].includes(this.boss.atk.name)) this.k.hidden = false;
+      if (!this.boss.atk || this.boss.atk.name !== 'drop') this.silk = null;
       if (!this.boss.atk && !this.boss.dying) { this.k.hidden = false; this.k.alpha = 1; this.blinkMark = null; if (!this.cut) this.mark = null; }
     }
     this.tickFx();
@@ -870,6 +1029,9 @@ export class KagariBossStage extends BossArena {
     if (this.mark) { const M = this.mark, w = (M.big ? 90 : 50) * (0.5 + 0.5 * M.k); b.fillStyle(0xff2a3a, 0.25 + 0.35 * M.k * (t % 6 < 3 ? 1 : 0.6)); b.fillEllipse(M.x, 0, w, 10); }
     if (this.blinkMark) { const M = this.blinkMark; for (let i = 0; i < 5; i++) this.flame(b, M.x - 16 + i * 8, 0, 6 * M.k, 30 * M.k, t + i * 7, 0x5ab8ff); }
     if (this.fin) this.drawFin(b, this.fin, t);
+    for (const P of this.patches) this.drawWebPatch(b, P, t);
+    for (const H of this.hands) this.drawHand(b, H, t);
+    if (this.silk) { b.lineStyle(1, 0xe8e0ff, 0.8); b.lineBetween(this.silk.ax ?? this.silk.x, this.silk.ay ?? -460, this.silk.x, this.silk.y - 60); b.lineStyle(0); }
     for (const gh of this.ghosts) this.drawGhost(g, gh);
     if (B) {
       if (!K.hidden && K.alpha > 0.02) { if (K.form === 'kaiju') this.drawKaiju(g, B.flash > 0, t); else this.drawHunter(g, B.flash > 0, t); }
@@ -880,6 +1042,10 @@ export class KagariBossStage extends BossArena {
     for (const a of this.arcs) this.drawArc(x, a);
     for (const f of this.fires) this.drawWisp(x, f, t);
     for (const s of this.slashes) this.drawCrescent(x, s, t);
+    for (const f of this.feathers) this.drawFeather(x, f);
+    for (const w of this.webs) { x.fillStyle(0xf2eef8, 0.9); x.fillCircle(w.x, w.y, 5); x.lineStyle(1, 0xf2eef8, 0.6); x.lineBetween(w.x, w.y, w.x - w.vx * 3, w.y - w.vy * 3); x.lineStyle(0); }
+    if (this.cyclone) this.drawCyclone(x, this.cyclone, t);
+    if (this.gaze) this.drawGaze(x, this.gaze, t);
     for (const w of this.waves) this.drawWave(x, w, t);
     for (const r of this.rocks) { if (r.t < r.warn) { const k = r.t / r.warn; x.fillStyle(0x000000, 0.25 + 0.3 * k); x.fillEllipse(r.x, 0, r.s * 3 * k, 6); continue; } x.fillStyle(INK, 1); x.fillRect(r.x - r.s - 2, r.y - r.s - 2, r.s * 2 + 4, r.s * 2 + 4); x.fillStyle(C.roof[1], 1); x.fillRect(r.x - r.s, r.y - r.s, r.s * 2, r.s * 2); x.fillStyle(C.roof[0], 1); x.fillRect(r.x - r.s, r.y - r.s, r.s * 2, 3); }
     if (this.beam) this.drawBeam(x, this.beam, t);
@@ -931,8 +1097,8 @@ export class KagariBossStage extends BossArena {
     this.poly(g, [{ x: j.chest.x - 2, y: j.chest.y }, { x: j.chest.x + 2, y: j.chest.y }, { x: tx + 3 + Math.sin(t * 0.15) * 2, y: ty + 6 }, { x: tx - 1 + Math.sin(t * 0.15) * 2, y: ty + 9 }], C.tie);
     for (const s of [-1, 1]) this.poly(g, [{ x: j.chest.x + s * 8, y: j.chest.y - 4 }, { x: j.chest.x + s * 13, y: j.chest.y - 2 }, { x: j.hip.x + s * 12, y: j.hip.y + 10 }, { x: j.hip.x + s * 7, y: j.hip.y + 4 }], C.coat);
     // the belt and its masks (the one he wears is missing)
-    g.fillStyle(INK, 1); g.fillRect(j.hip.x - 14, j.hip.y - 4, 28, 6); g.fillStyle(C.belt, 1); g.fillRect(j.hip.x - 13, j.hip.y - 3, 26, 4);
-    if (this.belt) { let i = 0; for (const m of [...ORDER, 'kaiju']) { if (m === K.mask) { i++; continue; } this.drawMask(g, m, j.hip.x - 12 + i * 8, j.hip.y + 6, 0.42, d, 0.1 * (i - 1.5) + Math.sin(t * 0.1 + i) * 0.08); i++; } }
+    g.fillStyle(INK, 1); g.fillRect(j.hip.x - 19, j.hip.y - 4, 38, 6); g.fillStyle(C.belt, 1); g.fillRect(j.hip.x - 18, j.hip.y - 3, 36, 4);
+    if (this.belt) { let i = 0; for (const m of BELT) { if (m === K.mask) { i++; continue; } this.drawMask(g, m, j.hip.x - d * 15 + d * i * 5, j.hip.y + 6 + (i % 2) * 3, 0.36, d, 0.1 * (i - 3) + Math.sin(t * 0.1 + i) * 0.08); i++; } }
     // front leg
     this.limb(g, j.hip, j.kn1, 9, C.suit2); this.limb(g, j.kn1, j.ft1, 8, C.suit2); this.poly(g, [{ x: j.ft1.x - d * 4, y: j.ft1.y - 4 }, { x: j.ft1.x + d * 11, y: j.ft1.y - 2 }, { x: j.ft1.x + d * 11, y: j.ft1.y + 2 }, { x: j.ft1.x - d * 4, y: j.ft1.y + 2 }], 0x0a0a10);
     // head
@@ -954,6 +1120,9 @@ export class KagariBossStage extends BossArena {
     }
     if (M && K.mask === 'fox') for (const s of [-1, 1]) this.poly(g, [{ x: h.x + s * 5, y: h.y - r + 2 }, { x: h.x + s * 11, y: h.y - r - 14 }, { x: h.x + s * 13, y: h.y - r + 3 }], 0xf6f2ea);
     if (M && K.mask === 'shark') this.poly(g, [{ x: h.x - d * 6, y: h.y - r }, { x: h.x - d * 16, y: h.y - r - 16 }, { x: h.x + d * 4, y: h.y - r - 1 }], 0x3a8aa8);
+    if (M && K.mask === 'tengu') for (let i = 0; i < 4; i++) this.poly(g, [{ x: h.x + back * 4, y: h.y - r + 2 + i * 4 }, { x: h.x + back * (16 + i * 3 + wind * 0.3), y: h.y - r - 6 + i * 6 }, { x: h.x + back * 6, y: h.y - r + 6 + i * 4 }], i % 2 ? 0x15121c : 0x2a2436);
+    if (M && K.mask === 'kumo') for (const s2 of [-1, 1]) for (let i = 0; i < 2; i++) { g.lineStyle(2, 0x3a1e4a, 1); g.lineBetween(h.x + s2 * 6, h.y - r + 4 + i * 4, h.x + s2 * (16 + i * 3), h.y - r - 8 + i * 10); g.lineStyle(0); }
+    if (M && K.mask === 'hollow') for (let i = 0; i < 3; i++) { const q = t * 0.05 + i * 2.1; g.fillStyle(0x8a2aff, 0.5); g.fillCircle(h.x + Math.cos(q) * (r + 8), h.y - 4 + Math.sin(q) * 6, 2.5); }
     if (M && K.mask === 'oni') for (const s of [-1, 1]) this.poly(g, [{ x: h.x + s * 4, y: h.y - r + 1 }, { x: h.x + s * 9, y: h.y - r - 13 }, { x: h.x + s * 10, y: h.y - r + 2 }], 0xf2c84a);
     // front arm, hand on the hilt, and the katana
     this.limb(g, j.s1, j.e1, 7, C.coat); this.limb(g, j.e1, j.h1, 6, C.coat);
@@ -985,6 +1154,24 @@ export class KagariBossStage extends BossArena {
     if (m === 'fox') { g.fillStyle(look.acc, 1); g.fillPoints([P(-2, -10), P(2, -10), P(0, -3)], true); g.fillPoints([P(3, -1), P(9, -4), P(7, 0)], true); g.fillPoints([P(-3, -1), P(-9, -4), P(-7, 0)], true); g.fillStyle(INK, 1); g.fillPoints([P(2, -3), P(7, -5), P(6, -2)], true); g.fillPoints([P(-2, -3), P(-7, -5), P(-6, -2)], true); g.fillStyle(look.acc, 1); g.fillPoints([P(-2, 7), P(2, 7), P(0, 10)], true); }
     if (m === 'shark') { g.fillStyle(INK, 1); g.fillPoints([P(2, -5), P(8, -6), P(6, -2)], true); g.fillPoints([P(-2, -5), P(-8, -6), P(-6, -2)], true); g.fillStyle(look.acc, 1); g.fillPoints([P(-7, 3), P(7, 3), P(5, 8), P(-5, 8)], true); g.fillStyle(INK, 1); for (let i = -6; i < 6; i += 3) { g.fillPoints([P(i, 3), P(i + 1.5, 6), P(i + 3, 3)], true); } g.lineStyle(1, 0x2a6a88, 1); for (let i = 0; i < 3; i++) { const a = P(-9 + i * 2, -2), b = P(-9 + i * 2, 2); g.lineBetween(a.x, a.y, b.x, b.y); } g.lineStyle(0); }
     if (m === 'oni') { g.fillStyle(look.acc, 1); g.fillPoints([P(-9, -7), P(-1, -5), P(-3, -3)], true); g.fillPoints([P(9, -7), P(1, -5), P(3, -3)], true); g.fillStyle(0xfff0a0, 1); g.fillRect(P(3, -3).x - 1.5 * s, P(3, -3).y - 1 * s, 3 * s, 2 * s); g.fillRect(P(-3, -3).x - 1.5 * s, P(-3, -3).y - 1 * s, 3 * s, 2 * s); g.fillStyle(INK, 1); g.fillPoints([P(-6, 4), P(6, 4), P(4, 9), P(-4, 9)], true); g.fillStyle(look.acc, 1); g.fillPoints([P(-5, 4), P(-3, 4), P(-4, 9)], true); g.fillPoints([P(5, 4), P(3, 4), P(4, 9)], true); }
+    if (m === 'tengu') {                                                                   // a red crow face: black brows, a long black beak, white feather tufts
+      g.fillStyle(INK, 1); g.fillPoints([P(1, -7), P(9, -9), P(8, -5), P(2, -4)], true); g.fillPoints([P(-1, -7), P(-9, -9), P(-8, -5), P(-2, -4)], true);
+      g.fillStyle(0xffe04a, 1); g.fillRect(P(5, -3).x - s, P(5, -3).y - s, 2 * s, 2 * s); g.fillRect(P(-5, -3).x - s, P(-5, -3).y - s, 2 * s, 2 * s);
+      this.poly(g, [P(-3, -2), P(3, -2), P(16, 6), P(0, 6)], 0x1a1622); g.fillStyle(0x4a4058, 1); g.fillPoints([P(-1, -1), P(2, -1), P(12, 5)], true);
+      g.fillStyle(0xf2eef8, 1); g.fillPoints([P(-10, -6), P(-15, -12), P(-9, -2)], true); g.fillPoints([P(10, -6), P(15, -12), P(9, -2)], true);
+    }
+    if (m === 'kumo') {                                                                    // a spider: six pink eyes in two rows, fangs, a web traced on it
+      g.lineStyle(1, 0x6a4a7a, 1); for (let i = 0; i < 5; i++) { const a0 = P(0, 1), b0 = P(Math.cos(i * 1.26) * 10, 1 + Math.sin(i * 1.26) * 10); g.lineBetween(a0.x, a0.y, b0.x, b0.y); } g.lineStyle(0);
+      g.fillStyle(0xff3aa8, 1); for (const [ex, ey, er] of [[-5, -5, 2.2], [5, -5, 2.2], [-2, -7, 1.6], [2, -7, 1.6], [-8, -2, 1.3], [8, -2, 1.3]]) { const e = P(ex, ey); g.fillCircle(e.x, e.y, er * s); }
+      g.fillStyle(0xf2eef8, 1); g.fillPoints([P(-3, 5), P(-1, 5), P(-2, 11)], true); g.fillPoints([P(3, 5), P(1, 5), P(2, 11)], true);
+    }
+    if (m === 'hollow') {                                                                  // the cursed mask: a blank white face, a crack, one slit eye up its middle, black tears
+      const open = this.gazeK && this.k.mask === 'hollow' && s > 0.9 ? this.gazeK : 0.25;
+      g.fillStyle(INK, 1); g.fillPoints([P(0, -9), P(1.5 + open * 2.5, -3), P(0, 3), P(-1.5 - open * 2.5, -3)], true);
+      g.fillStyle(0x8a2aff, 1); const c = P(0, -3); g.fillCircle(c.x, c.y, (0.8 + open * 1.6) * s);
+      g.fillStyle(INK, 1); g.fillPoints([P(-4, 2), P(-3, 2), P(-4, 11), P(-5, 11)], true); g.fillPoints([P(4, 0), P(5, 0), P(5, 9), P(4, 9)], true);
+      g.lineStyle(1, 0x5a5468, 1); const a1 = P(6, -10), b1 = P(3, -6), c1 = P(7, -1); g.lineBetween(a1.x, a1.y, b1.x, b1.y); g.lineBetween(b1.x, b1.y, c1.x, c1.y); g.lineStyle(0);
+    }
     if (m === 'kaiju') { g.fillStyle(INK, 1); g.fillPoints([P(1, -5), P(8, -5), P(6, 0), P(2, 0)], true); g.fillPoints([P(-1, -5), P(-8, -5), P(-6, 0), P(-2, 0)], true); g.fillStyle(0xff3a2a, 1); g.fillRect(P(5, -3).x - s, P(5, -3).y - s, 2 * s, 2 * s); g.fillStyle(INK, 1); for (let i = -5; i < 6; i += 2.5) g.fillRect(P(i, 6).x - 0.5 * s, P(i, 6).y, 1 * s, 4 * s); g.lineStyle(1, INK, 1); const a = P(-3, -10), b = P(0, -2), c = P(-2, 4); g.lineBetween(a.x, a.y, b.x, b.y); g.lineBetween(b.x, b.y, c.x, c.y); g.lineStyle(0); }
     if (broken) { g.lineStyle(2, INK, 1); const a = P(0, -11), b = P(-2, -2), c = P(2, 4), e = P(0, 12); g.lineBetween(a.x, a.y, b.x, b.y); g.lineBetween(b.x, b.y, c.x, c.y); g.lineBetween(c.x, c.y, e.x, e.y); g.lineStyle(0); }
   }
@@ -1046,6 +1233,43 @@ export class KagariBossStage extends BossArena {
     const d = this.k.dir, pts = (r) => { const o = []; for (let i = 0; i <= 10; i++) { const q = lerp(A.a0, A.a1, i / 10); o.push({ x: A.x + Math.cos(q) * r * d, y: A.y + Math.sin(q) * r }); } return o; };
     g.lineStyle(10 * k, A.col, 0.7 * k); g.strokePoints(pts(A.r), false); g.lineStyle(3 * k, 0xffffff, k); g.strokePoints(pts(A.r), false); g.lineStyle(0);
   }
+  /** A black steel feather (GALE FEATHERS), pointing the way it flies, or stuck in the roof. */
+  drawFeather(g, f) {
+    const a = f.stuck ? Math.atan2(f.vy, f.vx) : Math.atan2(f.vy, f.vx), c = Math.cos(a), s = Math.sin(a), P = (u, v) => ({ x: f.x + c * u - s * v, y: f.y + s * u + c * v });
+    this.poly(g, [P(9, 0), P(-2, -3.5), P(-9, 0), P(-2, 3.5)], 0x15121c, f.stuck ? Math.max(0, 1 - f.t / 60) : 1);
+    if (!f.stuck) { g.lineStyle(1, 0x9ad8ff, 0.8); const q = P(-9, 0), r = P(-20, 0); g.lineBetween(q.x, q.y, r.x, r.y); g.lineStyle(0); }
+  }
+  /** The whirlwind (CYCLONE): stacked spinning rings of wind with leaves and grit caught in it. */
+  drawCyclone(g, Cy, t) {
+    const grow = Math.min(1, Cy.t / 20), H = CYCLONE.h * grow;
+    for (let i = 0; i < 9; i++) { const y = -i * H / 8, w = (10 + i * 5) * grow, ph = t * 0.4 + i; g.lineStyle(3, i % 2 ? 0xd8ecff : 0x9ad8ff, 0.55); g.strokeEllipse(Cy.x + Math.sin(ph) * 4, y, w * 2, 8); }
+    g.lineStyle(0);
+    for (let i = 0; i < 6; i++) { const q = t * 0.3 + i * 1.05, y = -((t * 2 + i * 19) % H); g.fillStyle(i % 2 ? 0x15121c : 0xffffff, 0.8); g.fillRect(Cy.x + Math.cos(q) * (10 + -y * 0.25), y, 3, 2); }
+  }
+  /** A sticky web patch on the roof: radial strands and rings, fading out at the end. */
+  drawWebPatch(g, P, t) {
+    const a = Math.min(1, P.life / 40) * 0.8, cx = (P.x1 + P.x2) / 2, w = (P.x2 - P.x1) / 2;
+    g.lineStyle(1, 0xf2eef8, a);
+    for (let i = 0; i < 7; i++) { const q = Math.PI + i * Math.PI / 6; g.lineBetween(cx, 0, cx + Math.cos(q) * w, Math.sin(q) * 10); }
+    for (const k of [0.35, 0.65, 0.95]) g.strokeEllipse(cx, 0, w * 2 * k, 18 * k);
+    g.lineStyle(0);
+  }
+  /** GRASPING DARK: a spreading purple mark, then a black hand bursting up out of it, fingers clawing. */
+  drawHand(g, H, t) {
+    const k = H.k || 0, w = this.sp(CURSE.warn);
+    g.fillStyle(0x8a2aff, 0.2 + 0.4 * k * (t % 6 < 3 ? 1 : 0.7)); g.fillEllipse(H.x, 0, CURSE.w * 2 * k + 6, 7);
+    if (H.t < w) return;
+    const u = Math.min(1, (H.t - w) / 6), top = -CURSE.h * u * (H.t > w + CURSE.up - 6 ? Math.max(0, (w + CURSE.up - H.t) / 6) : 1);
+    this.poly(g, [{ x: H.x - 9, y: 0 }, { x: H.x - 7, y: top + 18 }, { x: H.x + 7, y: top + 18 }, { x: H.x + 9, y: 0 }], 0x0a0612);
+    for (let i = 0; i < 4; i++) { const fx = H.x - 9 + i * 6; this.poly(g, [{ x: fx, y: top + 20 }, { x: fx + 2 + Math.sin(t * 0.5 + i) * 2, y: top - 4 - (i === 1 || i === 2 ? 6 : 0) }, { x: fx + 5, y: top + 20 }], 0x0a0612); }
+    g.fillStyle(0x8a2aff, 0.6); g.fillCircle(H.x, top + 24, 3);
+  }
+  /** THE GAZE: a thin flickering line while the eye opens, then a purple beam from his mask to the sweeping point, with a burning band along it. */
+  drawGaze(g, G, t) {
+    if (!G.on) { g.lineStyle(1, 0x8a2aff, 0.2 + 0.6 * G.k * (t % 4 < 2 ? 1 : 0.5)); g.lineBetween(-290, G.y, 290, G.y); g.lineStyle(0); return; }
+    g.lineStyle(GAZE.w * 1.6, 0x8a2aff, 0.3); g.lineBetween(G.x0, G.y0, G.x, G.y); g.lineStyle(GAZE.w * 0.7, 0xc89aff, 0.9); g.lineBetween(G.x0, G.y0, G.x, G.y); g.lineStyle(3, 0xffffff, 1); g.lineBetween(G.x0, G.y0, G.x, G.y); g.lineStyle(0);
+    g.fillStyle(0xffffff, 1); g.fillCircle(G.x, G.y, 6); g.fillStyle(0x8a2aff, 0.4); g.fillCircle(G.x, G.y, 16);
+  }
   /** A foxfire wisp: a blue flame with a white heart and a tail. */
   drawWisp(g, f, t) {
     const s = f.big ? 1.7 : 1;
@@ -1084,13 +1308,13 @@ export class KagariBossStage extends BossArena {
   /** The masks circling him in THE FOURTH MASK, cracking more as they speed up. */
   drawOrbit(g, t) {
     const j = this.joints(), k = this.orbit;
-    ['fox', 'shark', 'oni', 'kaiju'].forEach((m, i) => { const q = t * (0.05 + k * 0.25) + i * Math.PI / 2, r = 70 - k * 40; this.drawMask(g, m, j.chest.x + Math.cos(q) * r, j.chest.y - 10 + Math.sin(q) * r * 0.5, 1.3, 1, q, k > 0.5); });
+    BELT.forEach((m, i) => { const q = t * (0.05 + k * 0.25) + i * Math.PI * 2 / BELT.length, r = 70 - k * 40; this.drawMask(g, m, j.chest.x + Math.cos(q) * r, j.chest.y - 10 + Math.sin(q) * r * 0.5, 1.3, 1, q, k > 0.5); });
   }
   /** In VS: his katana planted in the roof, the four masks hanging off its guard on cords. */
   drawPlanted(g, t) {
     const h = { x: 20, y: -86 }, sv = { x: 0, y: 1 };
     this.drawKatana(g, h, { x: 20, y: -4 }, sv, 0xff3a5a, t);
-    ['fox', 'shark', 'oni', 'kaiju'].forEach((m, i) => { const x = 8 + i * 8 + Math.sin(t * 0.04 + i) * 2, y = -64 + (i % 2) * 6; g.lineStyle(1, INK, 1); g.lineBetween(20, -82, x, y - 8); g.lineStyle(0); this.drawMask(g, m, x, y, 0.5, 1, Math.sin(t * 0.04 + i) * 0.2); });
+    BELT.forEach((m, i) => { const x = -4 + i * 8 + Math.sin(t * 0.04 + i) * 2, y = -64 + (i % 2) * 6; g.lineStyle(1, INK, 1); g.lineBetween(20, -82, x, y - 8); g.lineStyle(0); this.drawMask(g, m, x, y, 0.5, 1, Math.sin(t * 0.04 + i) * 0.2); });
   }
   /** The falling neon sign: a flickering mark, then the sign in the air. */
   drawSign(g, S, t) {
