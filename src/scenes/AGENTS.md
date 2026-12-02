@@ -98,6 +98,11 @@ Files: `src/scenes/WinScene.js`
 
 When Soul Summoner, Mr Wake, Lacy or a test fighter (NU - ends in a mic drop (`micdrop` anim), AERO - purges infections, rises, shines as FULL AERO, screen switches off (`off`), WHAT ONCE WAS - pushes into its TV: I'M FREE NOW! over and over (`tvLines`), a roar (`sfx roar`), the screen cracks, ROSEMARY - turns SEEN) wins, `MatchScene.toResults` plays their backstory cinematic first (`CUTS`: shots, title card, line; `shot_<id>_<name>` draws each shot; losers appear as silhouettes), then Results. Skippable. After the results (or quitting a match) you go back to wherever the match was started (`settings.from`: Setup or TestFighters).
 
+## Win cutscenes anyone can get
+Files: `src/scenes/winGeneric.js` (`GENERIC_CUTS`, `GenericShots`, `pickGeneric`), music `bgm_outro_sunshine` / `bgm_outro_campfire` (`tools/audio/win_generic.py`)
+
+A winner with no cutscene of its own and no costume outro (GNASH's default, LUMEN, VANTA, KAMI, VITRAIL, the lab's fighters) gets one of two at random, named for the winner (`hasWinCutscene` is now always true): THE SUNSHINE STATE (`gen_sun`: a pink convertible on the sunset causeway with the beaten in the back, the neon deco strip with police lights and the HEAT stars filling (`genStar`), then the slanted key-art poster - `genPanel`, `genPalm`, `genDusk`, `genCar`; ONLY IN FLORIDA. - the vibe only, no real game, city or brand) and SCARY STORIES (`gen_camp`: a campfire in the pines with the beaten on logs (`genCamp`, `genFire`), the torch under the winner's chin, the story - their own huge shadow in misty woods with burning eyes - everyone jumps, then two eyes open in the trees). `?wincut=sunshine|campfire` (or `data.generic`) picks one.
+
 ## Costume outros
 Files: `src/scenes/winSkins.js`
 

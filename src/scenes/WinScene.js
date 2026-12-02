@@ -26,6 +26,7 @@ import { LoreShots } from './devotedLoreOutros.js';
 import { BeachShots } from './beachOutros.js';
 import { CostumeShots } from './costumeOutros.js';
 import { GnashShots } from './gnashOutros.js';
+import { GenericShots, pickGeneric } from './winGeneric.js';
 import { sfx } from '../audio/sfx.js';
 import { stopMusic, playMusic } from '../audio/music.js';
 
@@ -55,8 +56,9 @@ const HEAD = { ss_idle: [34, 11, 32, 59], wake_idle: [32, 10, 36, 62], hk_idle: 
   aero_king_idle: [32, 12, 32, 59], ls_idle: [34, 11, 32, 59], ls_wrong_idle: [47, 17, 32, 59], wow_idle: [36, 9, 32, 59], dv_idle: [37, 12, 32, 59] };
 const ALL = () => [...ROSTER, ...TEST_ROSTER];
 
-/** Whether a win by fighter `id` (wearing costume index `skin`, if given) plays a cutscene: its own, or its costume's. */
-export function hasWinCutscene(id, skin) { return !!CUTS[id] || (skin != null && !!SKIN_CUTS[id + ':' + skinInfo(id, skin).name]); }
+/** Whether a win by fighter `id` plays a cutscene: always - its own, its costume's, or (for everyone else) one of the
+ *  two any fighter can get (winGeneric.js: THE SUNSHINE STATE / SCARY STORIES). */
+export function hasWinCutscene(id) { return !!id; }
 
 export class WinScene extends Phaser.Scene {
   constructor() { super('Win'); }
@@ -71,6 +73,7 @@ export class WinScene extends Phaser.Scene {
     const win = data.results[0];
     this.win = win;
     this.cut = SKIN_CUTS[win.fighter + ':' + skinInfo(win.fighter, win.skin || 0).name] || CUTS[win.fighter] || SKIN_CUTS[win.fighter];   // a costume's own outro (winSkins.js), or the fighter's
+    if (!this.cut) this.cut = pickGeneric((ALL().find((r) => r.id === win.fighter) || {}).name || 'WINNER', data.generic || (location.search.match(/[?&]wincut=(\w+)/) || [])[1]);   // nobody's own: THE SUNSHINE STATE or SCARY STORIES (winGeneric.js)
     if(this.cut.rivalLine){const rival=ALL().find(r=>r.id===data.results[1]?.fighter)?.name||'THE RIVAL';this.cut={...this.cut,line:rival+this.cut.rivalLine};}
     this.def = (ALL().find((r) => r.id === win.fighter) || ROSTER[0]).def;
     stopMusic();
@@ -925,6 +928,7 @@ for(const n of Object.getOwnPropertyNames(ShowcaseShots.prototype))if(n!=='const
 
 // NU's and AERO's beach costumes' outros (beachOutros.js)
 for (const n of Object.getOwnPropertyNames(BeachShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = BeachShots.prototype[n];
+for (const n of Object.getOwnPropertyNames(GenericShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = GenericShots.prototype[n];
 for (const n of Object.getOwnPropertyNames(GnashShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = GnashShots.prototype[n];
 for (const n of Object.getOwnPropertyNames(CostumeShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = CostumeShots.prototype[n];
 // THE DEVOTED's drawn costumes' outros (devotedOutros.js)

@@ -35,7 +35,7 @@ export const TRACKS = [
   // THE ARCHIVIST's cassettes in the RECORDS OFFICE: Mason's pixelated_audio 25, 27, 28
   'tape_25', 'tape_27', 'tape_28',
   // costume outro music (tools/audio/outro_music.py)
-  ...['shrine', 'rosebud', 'abyss', 'dialup', 'western', 'monster', 'ragtime', 'victory', 'weather', 'cartridge', 'bride', 'ember', 'murder', 'heartwood', 'forge', 'keeper', 'devoted', 'surf', 'tide', 'aero64', 'pop', 'exec'].map((n) => 'outro_' + n),
+  ...['shrine', 'rosebud', 'abyss', 'dialup', 'western', 'monster', 'ragtime', 'victory', 'weather', 'cartridge', 'bride', 'ember', 'murder', 'heartwood', 'forge', 'keeper', 'devoted', 'surf', 'tide', 'aero64', 'pop', 'exec', 'sunshine', 'campfire'].map((n) => 'outro_' + n),
 ];
 const KNOWN = new Set(TRACKS.map((n) => 'bgm_' + n));
 // tracks whose file name isn't simply the key without 'bgm_'
