@@ -53,12 +53,16 @@ export class FighterDefense {
   }
 
   // ---- being hit
+  /**
+   * Reeling from a hit until the hitstun runs out (or you slide to a stop on the ground). A hit with `daze` (KAGARI's
+   * HLB chops) leaves you STUNNED after it: you go 'dizzy' for `daze` frames once the hitstun ends and you're on the ground (it waits up to 40 frames for you to land).
+   */
   st_hitstun(c) {
-    if (this.t >= this.hitstun) {
+    if (this.t >= this.hitstun || (this.grounded && this.t > 4 && Math.abs(this.lx) + Math.abs(this.ly) < 0.5)) {   // (or slid to a stop on the ground)
+      if (this.dazeAfter && !this.grounded && this.t < this.hitstun + 40) return;   // (a daze waits for you to land - but not forever: off the edge you get to recover)
+      const daze = this.dazeAfter; this.dazeAfter = 0;
+      if (daze && this.grounded) { this.setState('dizzy'); this.t = Math.max(0, 150 - daze); return; }
       this.setState(this.grounded ? 'idle' : 'air');
-    } else if (this.grounded && this.t > 4 && Math.abs(this.lx) + Math.abs(this.ly) < 0.5) {
-      // slid to a stop on the ground
-      this.setState('idle');
     }
   }
 }

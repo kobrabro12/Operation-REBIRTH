@@ -556,7 +556,7 @@ export class Fighter {
     const s = this.state;
     if (s === 'attack' && this.move.landLag) { this.setState('land'); this.landLag = this.move.landLag; }
     else if (s === 'air' || s === 'helpless' || s === 'airdodge') { this.setState('land'); this.landLag = s === 'helpless' ? 14 : 3; sfx('land', 0.3); }
-    else if (s === 'hitstun' && this.t >= this.hitstun - 2) this.setState('idle');
+    else if (s === 'hitstun' && this.t >= this.hitstun - 2) { if (this.dazeAfter) { this.setState('dizzy'); this.t = Math.max(0, 150 - this.dazeAfter); this.dazeAfter = 0; } else this.setState('idle'); }   // (an HLB chop's daze: STUNNED on landing)
     else if (s === 'upb' && this.t > 12) { this.setState('land'); this.landLag = 10; }
   }
 

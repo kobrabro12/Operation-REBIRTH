@@ -520,6 +520,7 @@ export class MatchScene extends Phaser.Scene {
     t.hitstun = h.stun || Math.max(8, Math.floor(kb * PHYS.hitstunPerKb));
     const comboing = t.state === 'hitstun' || t.state === 'grabbed';
     t.setState('hitstun'); t.hurtAnim = 16;      // the Take Hit animation plays out in full
+    t.dazeAfter = h.daze || 0;                   // KAGARI's HLB chops: STUNNED (dizzy) once the hitstun ends
     if (this.training) this.training.onHit(t, hb, dmg, comboing);
     t.jumpsLeft = 1; t.usedUpB = false; t.airdodged = false;
     if (owner) { t.lastHitBy = owner; t.lastHitTimer = 600; }

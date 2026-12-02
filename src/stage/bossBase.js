@@ -225,7 +225,7 @@ export class BossArena {
     if (!B.atk) {
       if (this.idle) this.idle(match);
       if (--B.wait <= 0 && match.fighters.some((f) => f.alive)) {
-        const list = this.pattern(B.phase).filter((n) => n !== B.last || this.pattern(B.phase).length < 2);
+        const all = this.pattern(B.phase), left = all.filter((n) => n !== B.last), list = left.length ? left : all;   // (never the same attack twice in a row, unless it's the only one - pattern() is asked once: it can hand out one-off picks)
         const name = list[Math.floor(Math.random() * list.length)];
         B.atk = { name, t: 0, id: ++B.uid }; B.last = name;
         if (this['start_' + name]) this['start_' + name](match, B.atk);
