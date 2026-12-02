@@ -39,10 +39,10 @@ const BOSS_ALIASES = {
   colossus: ['COLOSSUS', 'CLOCKWORKCOLOSSUS', 'THECOLOSSUS'], polygon: ['POLYGON', 'KINGPOLYGON', 'KING'],
   demon: ['KARNAX', 'DEMON', 'MADBLADE'], knight: ['THORNWARD', 'ROOTBOUNDKNIGHT'], machine: ['BEIGE', 'BEIGEEXE', 'MACHINE', 'COMPUTER'],
   smudge: ['SMUDGE', 'LITTLEMASTER'], maestro: ['PHANTOM', 'MAESTRO', 'PHANTOMMAESTRO', 'THEPHANTOM'],
-  stareater: ['VESPERION', 'STAREATER', 'STARKING'], hopple: ['HOPPLE', 'RABBIT', 'BUNNY'], hanz: ['HANZ', '$@L', 'SAL', 'SHOPKEEPER', 'HANZ$@L', 'HANZANDSAL'],
+  stareater: ['VESPERION', 'STAREATER', 'STARKING'], hopple: ['HOPPLE', 'RABBIT', 'BUNNY'], kagari: ['KAGARI', 'MASKHUNTER', 'MASKS', 'KAIJU'], hanz: ['HANZ', '$@L', 'SAL', 'SHOPKEEPER', 'HANZ$@L', 'HANZANDSAL'],
 };
 // the boss's own document in THE ARCHIVE (sealed until that boss is beaten once)
-const BOSS_DOC = { colossus: 'b-colossus', polygon: 'b-polygon', demon: 'b-demon', knight: 'b-knight', machine: 'b-machine', smudge: 'b-smudge', maestro: 'b-maestro', stareater: 'b-star', hopple: 'h-transcript', hanz: 'b-hanz' };
+const BOSS_DOC = { colossus: 'b-colossus', polygon: 'b-polygon', demon: 'b-demon', knight: 'b-knight', machine: 'b-machine', smudge: 'b-smudge', maestro: 'b-maestro', stareater: 'b-star', hopple: 'h-transcript', kagari: 'b-kagari', hanz: 'b-hanz' };
 
 // THE SECRET FILES: typed names nobody tells you (her hints do). anim = how she fetches it: 'portal' = she opens a
 // way somewhere else and reaches through, 'self' = she laughs and pulls it out of her own hat, default = the bins.

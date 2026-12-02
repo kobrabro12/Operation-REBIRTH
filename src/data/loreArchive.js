@@ -692,6 +692,23 @@ It is breaking now. It is beautiful. I am going to stay at the telescope. Someon
 
 (The log ends. The ink at the bottom of the page is purple.)`,
   },
+  { id: 'b-kagari', cat: 'bosses', lock: 'kagari', title: 'KAGARI: HUNTER\'S LICENCE', kind: 'LICENCE + MARGIN NOTES', from: 'THE BUREAU OF DEVIL CONTAINMENT, NIGHT DIVISION',
+    text: `NAME: KAGARI. NO FAMILY NAME ON FILE.
+CLASS: PUBLIC DEVIL HUNTER, FIRST GRADE.
+EQUIPMENT: ONE KATANA (STANDARD ISSUE, HEAVILY MODIFIED). ONE BELT. FOUR MASKS (SEE ATTACHED - DO NOT TOUCH).
+
+ATTACHED: THE MASKS.
+KITSUNE - a fox devil, sealed 11 years ago. Grants speed and foxfire. Lies constantly.
+SAME - a shark devil, sealed 8 years ago. Swims through anything solid. Always hungry.
+ONI - a demon of the old mountain shrine. Strength. Temper. No further comment.
+THE FOURTH - unknown. Bone. Cracked. Kagari says he took it off the kaiju that died on the eastern skyline. Kagari says he has never worn it. Kagari is lying.
+
+MARGIN NOTE (HANDWRITTEN): Every devil he beats, he seals into a mask and wears it. He says it's cheaper than a squad. He works alone, on rooftops, in the rain, and he does not file reports.
+
+MARGIN NOTE (DIFFERENT HAND): If he ever puts on the fourth mask, evacuate the district. Do not try to help him. Do not try to stop him. He comes back to himself when the core cracks - usually.
+
+LAST ENTRY: Licence suspended. He refused an order to stand down and went up to the roof alone. "Somebody new is in town," he said. "I want to see their face."`,
+  },
   { id: 'b-hanz', cat: 'bosses', lock: 'hanz', title: 'THE SHOPKEEPER\'S LEDGER', kind: 'LEDGER PAGE', from: 'FOUND UNDER THE TILL, HIS DESK',
     text: `SOLD: one wish, to a star, on credit. Terms: it may pay me back whenever it likes. It never did. Interest compounding. ($@L)
 SOLD: one umbrella. (HANZ - he looked cold)

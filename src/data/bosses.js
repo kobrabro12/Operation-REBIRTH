@@ -3,7 +3,7 @@
 // on three difficulties. The higher the difficulty, the bigger the rewards (src/scenes/BossRewardScene.js shows
 // them). The bosses themselves live in their arenas: src/stage/bossBase.js + steamBossStage.js / polyBossStage.js /
 // demonBossStage.js / knightBossStage.js / machineBossStage.js / smudgeBossStage.js /
-// maestroBossStage.js / starBossStage.js / hoppleBossStage.js.
+// maestroBossStage.js / starBossStage.js / hoppleBossStage.js / kagariBossStage.js.
 import { addCoins } from '../progress.js';
 import { recordBoss } from '../achievements.js';
 
@@ -80,6 +80,18 @@ export const BOSSES = [
     card: { marks: [[0.5, 'LOST BUILD']], quotes: { base: 'HOPPLE WINS! DON\'T WORRY, FRIEND. YOU HAVE INFINITE CONTINUES NOW.', lost: 'YOU SHOULD HAVE TURNED THE TAPE OFF WHEN IT TOLD YOU TO.' } },
     tip: 'HIT HIS BIG HEAD. MOVE OFF THE RED X\'S BEFORE THE TEST CARD ENDS. POP HIS LETTERS AND LIFE HEADS. WHEN THE LIGHTS GO OUT, GET UP ON A ? BLOCK.',
     hazards: 'STATIC / TRACKING ROLLS' },
+  { id: 'kagari', name: 'KAGARI, THE MASK HUNTER', short: 'KAGARI', title: 'THE DEVIL HUNTER WITH FOUR FACES', stage: 'neon-rooftop', arena: 'THE NEON ROOFTOP', hp: 680, coins: 960, color: 0xff2a4a,
+    blurb: 'A DEVIL HUNTER ON A ROOFTOP IN THE RAIN.\nEVERY MASK ON HIS BELT IS A DEMON - AND\nTHE ONE HE WEARS DECIDES HOW HE FIGHTS.',
+    taunts: ['TOO SLOW. THE FOX SAW THAT COMING.', 'ANOTHER DEVIL FOR THE BELT.', 'GO HOME. IT\'S RAINING.'],
+    // the death card when you lose (src/ui/deathCard.js): its quote by the mask / form it was in when it beat you, and the phase marks on the progress line ([fraction of the fight, name])
+    card: { marks: [[0.5, 'THE FOURTH MASK'], [0.8, 'CORE EXPOSED']], quotes: {
+      base: 'NO MASK. JUST ME. AND THAT WAS ENOUGH.',
+      fox: 'THE FOX LIES. YOU BELIEVED IT. THAT\'S ON YOU.',
+      shark: 'YOU NEVER SEE THE SHARK. YOU ONLY SEE THE FIN - AND THEN IT\'S OVER.',
+      oni: 'THE DEMON DOESN\'T DO SUBTLE.',
+      kaiju: 'I PUT ON THE FOURTH MASK FOR YOU. FEW PEOPLE EVER SEE IT. NOBODY SEES IT TWICE.' } },
+    tip: 'WATCH HIS MASK: FOX = JUMP THE BLUE FIRE AND HIT THE WISPS, SHARK = KEEP MOVING OFF THE FIN, DEMON = GET OUT FROM UNDER HIM. HIT HIS FACE WHILE HE SWAPS. AS THE KAIJU, HIT THE CORE - HARDEST WHILE IT CHARGES.',
+    hazards: 'NEON SIGNS / STEAM VENTS' },
 ];
 // SECRET BOSSES: never on the BOSS FIGHTS screen, in BOSS RUSH, CLASSIC or MONSTER HUNTER - you find them.
 // HANZ & $@L: poke him enough in the LOST shop (LostScene.settle) and he fights you on his own desk
