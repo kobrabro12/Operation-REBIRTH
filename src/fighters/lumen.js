@@ -11,7 +11,8 @@ import { LM_MOVES } from './lmMoves.js';
 // her light: violet starlight with a white core
 export const PAL_STAR = { outline: 0x0c0822, deep: 0x4c25ab, mid: 0xa862ff, light: 0xd6a0ff, core: 0xffffff, shade: 0x2e2470, void: 0x0c0822 };
 
-const SETS = ['dawn', 'void'];
+// its drawn costumes' folders (also loaded by BootScene)
+export const SETS = ['dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder'];
 
 export const LUMEN = {
   id: 'lumen',

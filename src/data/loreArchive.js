@@ -695,7 +695,7 @@ It is breaking now. It is beautiful. I am going to stay at the telescope. Someon
   { id: 'b-kagari', cat: 'bosses', lock: 'kagari', title: 'KAGARI: HUNTER\'S LICENCE', kind: 'LICENCE + MARGIN NOTES', from: 'THE BUREAU OF DEVIL CONTAINMENT, NIGHT DIVISION',
     text: `NAME: KAGARI. NO FAMILY NAME ON FILE.
 CLASS: PUBLIC DEVIL HUNTER, FIRST GRADE.
-EQUIPMENT: ONE KATANA (STANDARD ISSUE, HEAVILY MODIFIED). ONE BELT. SEVEN MASKS (SEE ATTACHED - DO NOT TOUCH).
+EQUIPMENT: ONE KATANA (STANDARD ISSUE, HEAVILY MODIFIED). ONE BELT. TEN MASKS (SEE ATTACHED - DO NOT TOUCH).
 
 ATTACHED: THE MASKS.
 KITSUNE - a fox devil, sealed 11 years ago. Grants speed and foxfire. Lies constantly.
@@ -704,6 +704,9 @@ ONI - a demon of the old mountain shrine. Strength. Temper. No further comment.
 TENGU - a crow devil from the radio mast on Hill 9. Flies. Throws its feathers. Steals shiny things off our desks.
 KUMO - a spider devil, cleared out of the subway tunnels under the old market. Patient. Sticky. Do not leave it on the belt overnight.
 HOLLOW - origin unknown. Came in a box with no return address. It has no face, only one eye that is usually shut. Staff report feeling watched in the evidence room. We are not cataloguing it further.
+RAIJIN - a thunder devil that lived in the power station on the river. Since it went on the belt, the district has had no blackouts. And no quiet nights.
+DOKU - a poison devil from the old chemical works. Handle the belt with gloves. Do not handle it at all, actually.
+YAMI - a void devil, sealed from a hole that opened in the middle of the motorway. The hole is still there. Something in it still waits for its mask back.
 THE FOURTH - unknown. Bone. Cracked. Kagari says he took it off the kaiju that died on the eastern skyline. Kagari says he has never worn it. Kagari is lying.
 
 MARGIN NOTE (HANDWRITTEN): Every devil he beats, he seals into a mask and wears it. He says it's cheaper than a squad. He works alone, on rooftops, in the rain, and he does not file reports.

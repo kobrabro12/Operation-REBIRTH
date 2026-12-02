@@ -15,7 +15,7 @@ import { VR_MOVES } from './vrMoves.js';
 // his colours: lead, the star's violet, the gilt
 export const PAL_GLASS = { outline: 0x0c0a12, deep: 0x5a2aa8, mid: 0xb87aff, light: 0xe8c8ff, core: 0xffffff, shade: 0x2c2838, void: 0x0c0a12, accent: 0xf2c84a };
 
-const SETS = ['nocturne', 'ember'];
+export const SETS = ['nocturne', 'ember', 'verdant', 'abyss', 'cardinal', 'ossuary', 'prism'];
 
 export const VITRAIL = {
   id: 'vitrail',

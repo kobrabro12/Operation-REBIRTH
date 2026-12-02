@@ -7,6 +7,8 @@
 //   KITSUNE (the fox: blue foxfire that homes in - hit the wisps to pop them - and BLINK STRIKES from behind you),
 //   SAME (the shark: he dives INTO the roof and his fin hunts you, then the jaws burst up; TIDE CUT water waves),
 //   ONI (the demon: OVERHEAD CLEAVE from the sky with shockwaves; CRIMSON CRESCENTS thrown low, high, low).
+//   RAIJIN (thunder: CALL THE STORM - Sprite Fusion lightning on marks - and CHAIN ARC), DOKU (poison: MIASMA flasks that
+//   burst into clouds, VENOM POOLS), YAMI (the void: EVENT HORIZON - a black hole that drags you in - and VOID CANNON).
 //   Every few attacks he SWAPS masks: a manga cut-in, and for a moment his face is bare - his head takes x1.8.
 //   Any mask: DRAW CUT (a red line across the roof, then he's through you) and CROSS SLASH.
 // THE FOURTH MASK (half health, a cutscene when watched): the masks crack, fly round him and slam into him - he
@@ -22,6 +24,7 @@ import { HazardCycle } from './hazardCycle.js';
 import { BossArena } from './bossBase.js';
 import { sfx } from '../audio/sfx.js';
 import { FONT, VIEW_W } from '../config.js';
+import { magic } from '../fx/sfMagic.js';
 
 /** A point along the way from a to b (k = 0..1). */
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -47,11 +50,15 @@ const MASKS = {
   tengu: { name: 'TENGU', sub: 'THE CROW MASK', col: 0xd02a2a, acc: 0x15121c, aura: 0x9ad8ff, moves: ['gale', 'cyclone', 'cross', 'gale'] },
   kumo: { name: 'KUMO', sub: 'THE SPIDER MASK', col: 0x3a1e4a, acc: 0xff3aa8, aura: 0xc05aff, moves: ['web', 'drop', 'iai', 'drop'] },
   hollow: { name: 'HOLLOW', sub: 'THE CURSED MASK', col: 0xe8e4f0, acc: 0x8a2aff, aura: 0x8a2aff, moves: ['curse', 'gaze', 'cross', 'curse'] },
+  // the Sprite Fusion masks: their attacks are drawn by src/fx's ported effects (magic()), the hits are his own
+  raijin: { name: 'RAIJIN', sub: 'THE THUNDER MASK', col: 0x22285a, acc: 0xffe04a, aura: 0xffe04a, moves: ['thunder', 'chain', 'iai', 'thunder'] },
+  doku: { name: 'DOKU', sub: 'THE POISON MASK', col: 0x3a6a2a, acc: 0xc8ff4a, aura: 0x8aff4a, moves: ['miasma', 'venom', 'cross', 'miasma'] },
+  yami: { name: 'YAMI', sub: 'THE VOID MASK', col: 0x0e0a16, acc: 0xb06aff, aura: 0xa04aff, moves: ['void', 'cannon', 'iai', 'void'] },
   // HLB - HIT LIKE A BRICK: no demon in it, just weight. Every attack is slow and telegraphed, and every one can end a stock
   hlb: { name: 'HLB', sub: 'HIT LIKE A BRICK', col: 0xa8442a, acc: 0xffd8a8, aura: 0xff7a3a, moves: ['hammer', 'wall', 'rubble', 'hammer'] },
 };
 // the masks he swaps between (each swap picks one he hasn't worn since he last went round them all)
-const ORDER = ['fox', 'shark', 'oni', 'tengu', 'kumo', 'hollow'];
+const ORDER = ['fox', 'shark', 'oni', 'tengu', 'kumo', 'hollow', 'raijin', 'doku', 'yami'];
 // every mask on his belt (the fourth - the kaiju - last)
 const BELT = [...ORDER, 'hlb', 'kaiju'];   // (HLB only hangs there once he's taken it out - `hlbOn`)
 // his body: bone lengths (x `size`: 1 as a man, KAIJU.size as the kaiju), walk speeds, how far he may roam
@@ -110,6 +117,21 @@ const DROP = { climb: 26, hang: 40, fall: 9, swing: 60, r: 40, hit: [12, [80, 6.
 const CURSE = { marks: 3, warn: 44, up: 26, rounds: 2, w: 30, h: 90, hit: [10, [88, 6, 0.85]] };
 // THE GAZE (HOLLOW): the slit eye in the mask opens and sweeps a beam across the roof - low, then at ledge height
 const GAZE = { open: 40, sweep: 64, w: 16, ys: [-14, -128], hit: [9, [40, 5, 0.6]] };
+// CALL THE STORM (RAIJIN): Sprite Fusion lightning strikes on marks - one on every player, then more; each bolt lands
+// `lead` frames after its effect starts (the effect's first stroke comes 0.62 s in)
+const THUNDER = { n: 5, lead: 37, every: 12, r: 20, hit: [14, [80, 6.4, 0.9]] };
+// CHAIN ARC (RAIJIN): he points the blade; a lightning arc hops from it to you and on along the roof, then burns `hold`
+const CHAIN = { wind: 30, hop: 90, hops: 3, hold: 22, w: 12, hit: [12, [40, 5.6, 0.8]] };
+// MIASMA (DOKU): flasks thrown at you burst into poison clouds that hang there - inside one you take `hit` every
+// `tick` frames and move at half speed
+const MIASMA = { n: 2, every: 26, land: 30, life: 230, r: 42, tick: 30, slow: 8, hit: [4, [80, 2, 0.1]] };
+// VENOM POOLS (DOKU): poison bubbles up into pools under you (and either side) - standing in one hurts and slows
+const VENOM = { n: 3, grow: 34, life: 300, w: 40, tick: 30, slow: 8, hit: [5, [80, 2.5, 0.15]] };
+// EVENT HORIZON (YAMI): a black hole opens over the roof and drags everyone toward it; its middle hurts in ticks;
+// then it collapses in a burst
+const VOIDH = { y: -110, open: 30, life: 190, pull: 0.42, reach: 260, r: 26, tick: 18, hit: [6, [90, 2.5, 0.2]], burst: [14, [80, 7, 1.0]], br: 60 };
+// VOID CANNON (YAMI): a violet beam charges in his hand (`charge` frames) and fires at where you were for `hold` frames
+const CANNON = { charge: 33, hold: 60, w: 12, hit: [10, [30, 5.8, 0.85]] };
 // AGGRESSION: the longest pause between his attacks (`waitLow` once enraged), how close he stalks you and how fast,
 // and the chance a melee attack chains straight into its follow-up (`FOLLOW`: what comes next)
 const AGGRO = { wait: 26, waitLow: 14, near: 120, chase: 1.3, follow: 0.45 };
@@ -166,7 +188,7 @@ export class KagariBossStage extends BossArena {
     this.cycle = new HazardCycle(this, ['sign', 'vent'], { color: '#ff5ac8', stroke: '#14061e', gap: 700 });
     this.k = { x: 120, y: 0, dir: -1, p: { ...LEGS, ...POSES.idle }, alpha: 1, size: 1, form: 'man', mask: null, walk: 0, sink: 0, hidden: false };
     this.since = 0; this.count = 0;
-    this.fires = []; this.slashes = []; this.waves = []; this.rocks = []; this.feathers = []; this.webs = []; this.patches = []; this.hands = []; this.cyclone = null; this.gaze = null; this.silk = null; this.walls = []; this.barK = 0; this.stag = 0; this.arcs = []; this.ghosts = []; this.lines = []; this.fin = null; this.beam = null; this.belt = 1;
+    this.fires = []; this.slashes = []; this.waves = []; this.rocks = []; this.feathers = []; this.webs = []; this.patches = []; this.hands = []; this.cyclone = null; this.gaze = null; this.silk = null; this.walls = []; this.barK = 0; this.stag = 0; this.strikes = []; this.zones = []; this.hole = null; this.ray = null; this.arcs2 = null; this.arcs = []; this.ghosts = []; this.lines = []; this.fin = null; this.beam = null; this.belt = 1;
     this.sign = null; this.vent = null; this.imp = 0;
     this.sparkColor = 0xff4a6a; this.bodyW = 90; this.bodyH = 140;
   }
@@ -831,6 +853,147 @@ export class KagariBossStage extends BossArena {
     return t > w + 50;
   }
 
+  // ---------------------------------------------------------------- RAIJIN (thunder) / DOKU (poison) / YAMI (the void) - Sprite Fusion
+  /** A Sprite Fusion effect (src/fx/sfMagic.js) - only drawn, never in the sim (no draw there) and never able to break the fight. */
+  sf(match, kind, o, box, depth = 7) { if (match.demo && !this.watched) return null; try { return magic(match, kind, { seed: (this.t * 7 + this.count) | 0, ...o }, box, depth); } catch (e) { return null; } }
+  start_thunder(match, a) { this.countUp('thunder'); a.n = 0; }
+  /** CALL THE STORM: blade to the sky - Sprite Fusion lightning bolts crash down on marks, one on every player first, then more along the roof. */
+  atk_thunder(match, a) {
+    const K = this.k, t = a.t;
+    this.aim('up', 0.12); K.p.sw = lerp(K.p.sw, -0.1, 0.2);
+    if (t === 1) { sfx('thunder', 0.6, 1.2); this.word('RAIJIN!', '#ffe04a'); }
+    if (t > 10 && (t - 10) % this.sp(THUNDER.every) === 0 && a.n < THUNDER.n) {
+      const tgs = match.fighters.filter((f) => f.alive && f.state !== 'respawn');
+      const x = clamp(a.n < tgs.length ? tgs[a.n].x : (Math.random() - 0.5) * 500, -262, 262); a.n++;
+      this.strikes.push({ x, t: 0, id: this.sid('bolt') });
+      this.sf(match, 'lightning', { kind: 'strike', x, ground: 0, top: -380, strokes: 2, maxLife: 2.6 }, { x: x - 70, y: -400, w: 140, h: 420 });
+    }
+    return t > 10 + THUNDER.n * this.sp(THUNDER.every) + THUNDER.lead + 20;
+  }
+  start_chain(match, a) { this.countUp('chain'); }
+  /** CHAIN ARC: he points the blade and a Sprite Fusion lightning arc hops from its tip to you, then on along the roof - stay off its line. */
+  atk_chain(match, a, out) {
+    const K = this.k, t = a.t, w = this.sp(CHAIN.wind), j = this.joints();
+    if (t === 1) { const tg = this.nearest(match, K.x); this.faceTo(tg); sfx('buzz', 0.4, 1.4); a.tx = clamp(tg ? tg.x : K.x + K.dir * 120, -262, 262); a.ty = tg ? tg.y - 20 : -20; }
+    this.aim(t < w ? 'stance' : 'cut', 0.15);
+    if (t < w) { this.lines = [{ x1: Math.min(j.tip.x, a.tx), x2: Math.max(j.tip.x, a.tx), y: a.ty, k: t / w, col: 0xffe04a }]; return false; }
+    if (t === w) {
+      this.lines = []; sfx('thunder', 0.8, 1.4); sfx('laser', 0.5, 1.6); this.word('CRACKLE!', '#ffe04a');
+      const pts = [[j.tip.x, j.tip.y], [a.tx, a.ty]]; let x = a.tx;
+      for (let i = 1; i < CHAIN.hops; i++) { x = clamp(x + K.dir * CHAIN.hop, -262, 262); pts.push([x, -20 - (i % 2) * 40]); }
+      this.arcs2 = { pts, t: 0, id: this.sid('arc') };
+      this.sf(match, 'lightning', { kind: 'arc', from: pts[0], to: pts.slice(1), duration: (CHAIN.hold + 10) / 60, maxLife: 2 }, { x: -300, y: -260, w: 600, h: 300 });
+    }
+    const A = this.arcs2;
+    if (A && t > w + 4 && t < w + 4 + CHAIN.hold) for (let i = 0; i < A.pts.length - 1; i++) {
+      const [x0, y0] = A.pts[i], [x1, y1] = A.pts[i + 1];
+      for (let k = 0; k <= 4; k++) { const x = lerp(x0, x1, k / 4), y = lerp(y0, y1, k / 4); out.push(this.bhit(A.id + i, x - CHAIN.w, y - CHAIN.w, x + CHAIN.w, y + CHAIN.w, ...CHAIN.hit, { dirX: Math.sign(x1 - x0) || 1 })); }
+    }
+    if (t > w + 4 + CHAIN.hold) this.arcs2 = null;
+    return t > w + CHAIN.hold + 30;
+  }
+  start_miasma(match, a) { this.countUp('miasma'); a.n = 0; }
+  /** MIASMA: he hurls glass flasks of poison; each bursts into a Sprite Fusion poison cloud that hangs on the roof - inside it you choke (ticks of damage) and slow. */
+  atk_miasma(match, a) {
+    const K = this.k, t = a.t, e = this.sp(MIASMA.every);
+    this.aim(t % e < 8 ? 'throw' : 'stance', 0.2);
+    if (t % e === 6 && a.n < MIASMA.n) {
+      const tg = this.nearest(match, K.x), j = this.joints(); this.faceTo(tg);
+      const x = clamp((tg ? tg.x : K.x + K.dir * 120) + (a.n ? K.dir * 60 : 0), -250, 250); a.n++;
+      sfx('whoosh', 0.6, 1.3);
+      this.zones.push({ kind: 'cloud', x, y: -40, r: MIASMA.r, t: -MIASMA.land, life: MIASMA.life, tick: MIASMA.tick, slow: MIASMA.slow, hit: MIASMA.hit, id: this.sid('mia') });
+      this.sf(match, 'poison', { kind: 'cloud', x, ground: 0, from: [j.h1.x, j.h1.y], size: 0.9, maxLife: (MIASMA.life + MIASMA.land) / 60 }, { x: x - 110, y: -170, w: 220, h: 180 });
+    }
+    return t > e * MIASMA.n + 20;
+  }
+  start_venom(match, a) { this.countUp('venom'); }
+  /** VENOM POOLS: he drives the blade into the roof and Sprite Fusion poison bubbles up into pools under you and either side - don't stand in them. */
+  atk_venom(match, a) {
+    const K = this.k, t = a.t;
+    this.aim(t < 20 ? 'up' : 'down', 0.15);
+    if (t === 20) {
+      sfx('geyser', 0.6, 1.4); match.shake(5, 8);
+      const tg = this.nearest(match, K.x), x0 = clamp(tg ? tg.x : K.x, -240, 240);
+      for (let i = 0; i < VENOM.n; i++) {
+        const x = clamp(x0 + (i - 1) * 95, -255, 255);
+        this.zones.push({ kind: 'pool', x, y: -6, w: VENOM.w, t: -VENOM.grow, life: VENOM.life, tick: VENOM.tick, slow: VENOM.slow, hit: VENOM.hit, id: this.sid('ven') });
+        this.sf(match, 'poison', { kind: 'puddle', x, ground: 0, size: 0.95, maxLife: (VENOM.life + VENOM.grow) / 60 }, { x: x - 70, y: -80, w: 140, h: 90 }, 4);
+      }
+    }
+    return t > 60;
+  }
+  start_void(match, a) { this.countUp('void'); }
+  /** EVENT HORIZON: his palm opens a Sprite Fusion black hole over the roof - it drags everyone toward it, its middle hurts, then it collapses in a burst. */
+  atk_void(match, a) {
+    const K = this.k, t = a.t;
+    this.aim('mask', 0.1); K.p.u1 = lerp(K.p.u1, 2.6, 0.1);
+    if (t === 10) {
+      const tg = this.nearest(match, K.x), x = clamp(((tg ? tg.x : 0) + K.x) / 2, -200, 200);
+      sfx('rumble', 0.8, 0.5); sfx('laser', 0.5, 0.4); this.word('YAMI.', '#c89aff');
+      this.hole = { x, y: VOIDH.y, t: -VOIDH.open, id: this.sid('void') };
+      this.sf(match, 'hole', { x, y: VOIDH.y, radius: 22, life: (VOIDH.life + VOIDH.open) / 60, maxLife: (VOIDH.life + VOIDH.open) / 60 + 2 }, { x: x - 110, y: VOIDH.y - 100, w: 220, h: 200 }, 4);
+    }
+    return t > 40;
+  }
+  start_cannon(match, a) { this.countUp('cannon'); }
+  /** VOID CANNON: a violet Sprite Fusion beam charges in his hand, then fires along the line to where you stood - move off it. */
+  atk_cannon(match, a, out) {
+    const K = this.k, t = a.t, c = this.sp(CANNON.charge);
+    if (t === 1) {
+      const tg = this.nearest(match, K.x); this.faceTo(tg); this.aim('throw', 1);
+      const j2 = this.joints(), hx2 = j2.h1.x, hy2 = j2.h1.y, tx = tg ? tg.x : hx2 + K.dir * 200, ty = tg ? tg.y - 20 : hy2;
+      const dx = tx - hx2, dy = ty - hy2, L = Math.hypot(dx, dy) || 1;
+      this.ray = { x0: hx2, y0: hy2, ux: dx / L, uy: dy / L, on: false, id: this.sid('can') };
+      sfx('laser', 0.5, 0.6);
+      this.sf(match, 'energy', { kind: 'beam', x: hx2, y: hy2, to: [hx2 + dx / L * 600, hy2 + dy / L * 600], charge: c / 60, hold: CANNON.hold / 60, width: 6, colors: 'pink', maxLife: (c + CANNON.hold) / 60 + 1.5 }, { x: -320, y: -330, w: 640, h: 380 });
+    }
+    this.aim('throw', 0.1);
+    const R = this.ray; if (!R) return true;
+    if (t < c) { this.charge = t / c; return false; }
+    if (t === c) { sfx('laser', 1, 0.4); match.shake(8, 20); R.on = true; this.charge = 0; }
+    if (t < c + CANNON.hold) {
+      for (let i = 1; i <= 14; i++) { const x = R.x0 + R.ux * i * 40, y = R.y0 + R.uy * i * 40; if (y > 10) break; out.push(this.bhit(R.id, x - CANNON.w, y - CANNON.w, x + CANNON.w, y + CANNON.w, ...CANNON.hit, { dirX: Math.sign(R.ux) || 1 })); }
+      return false;
+    }
+    this.ray = null; return t > c + CANNON.hold + 24;
+  }
+  /** Steps the storm masks' hazards: the lightning marks (their bolts land `THUNDER.lead` frames in), the poison clouds and pools (tick damage, slow), the black hole (pull, ticks, the final burst). */
+  stepStorm(match, out) {
+    for (const S of this.strikes) {
+      S.t++;
+      if (S.t === THUNDER.lead) { sfx('thunder', 0.9, 1.0 + Math.random() * 0.2); match.shake(6, 8); this.impact(S.x, -20); }
+      if (S.t >= THUNDER.lead && S.t < THUNDER.lead + 6) out.push(this.bhit(S.id, S.x - THUNDER.r, -260, S.x + THUNDER.r, 0, ...THUNDER.hit));
+      if (S.t > THUNDER.lead + 30) S.dead = true;
+    }
+    this.strikes = this.strikes.filter((S) => !S.dead);
+    for (const Z of this.zones) {
+      Z.t++;
+      if (Z.t < 0) continue;
+      const box = Z.kind === 'cloud' ? [Z.x - Z.r, Z.y - Z.r, Z.x + Z.r, Z.y + Z.r] : [Z.x - Z.w, -26, Z.x + Z.w, 0];
+      if (Z.t % Z.tick === 0) out.push(this.bhit(Z.id + '-' + Math.floor(Z.t / Z.tick), ...box, ...Z.hit));
+      for (const f of match.fighters) if (f.alive && f.x > box[0] && f.x < box[2] && f.y > box[1] && f.y - 30 < box[3]) f.slow = Math.max(f.slow || 0, Z.slow);
+      if (Z.t > Z.life) Z.dead = true;
+    }
+    this.zones = this.zones.filter((Z) => !Z.dead);
+    const H = this.hole;
+    if (H) {
+      H.t++;
+      if (H.t >= 0 && H.t < VOIDH.life) {
+        for (const f of match.fighters) { if (!f.alive || f.state === 'respawn') continue; const dx = H.x - f.x, dy = H.y - (f.y - 20), d = Math.hypot(dx, dy); if (d < VOIDH.reach && d > 4) { const k = VOIDH.pull * (1 - d / VOIDH.reach); f.vx += dx / d * k; if (!f.grounded) f.vy += dy / d * k * 0.6; } }
+        if (H.t % VOIDH.tick === 0) out.push(this.bhit(H.id + '-' + Math.floor(H.t / VOIDH.tick), H.x - VOIDH.r, H.y - VOIDH.r, H.x + VOIDH.r, H.y + VOIDH.r, ...VOIDH.hit, { radial: true }));
+        if (H.t % 30 === 0) sfx('rumble', 0.3, 0.5);
+      }
+      if (H.t === VOIDH.life) { sfx('bighit', 1, 0.4); match.shake(12, 14); this.impact(H.x, H.y); this.word('COLLAPSE!', '#c89aff'); out.push(this.bhit(H.id + 'b', H.x - VOIDH.br, H.y - VOIDH.br, H.x + VOIDH.br, H.y + VOIDH.br, ...VOIDH.burst, { radial: true })); }
+      if (H.t > VOIDH.life + 4) this.hole = null;
+    }
+  }
+  /** The storm masks' tells under the Sprite Fusion effects: a yellow mark where each bolt will land, faint outlines on the poison, a warning ring round the hole. */
+  drawStorm(g, t) {
+    for (const S of this.strikes) if (S.t < THUNDER.lead) { const k = S.t / THUNDER.lead; g.fillStyle(0xffe04a, 0.25 + 0.45 * k * (t % 6 < 3 ? 1 : 0.6)); g.fillEllipse(S.x, 0, 20 + 30 * k, 8); }
+    for (const Z of this.zones) { if (Z.t < 0) continue; const a = Math.min(1, (Z.life - Z.t) / 30) * 0.18; g.fillStyle(0x8aff4a, a); if (Z.kind === 'cloud') g.fillCircle(Z.x, Z.y, Z.r); else g.fillEllipse(Z.x, -2, Z.w * 2, 8); }
+    const H = this.hole; if (H && H.t < 0) { g.lineStyle(2, 0xa04aff, 0.6 * (t % 6 < 3 ? 1 : 0.5)); g.strokeCircle(H.x, H.y, VOIDH.r + 8 * (H.t / -VOIDH.open)); g.lineStyle(0); }
+  }
+
   // ---------------------------------------------------------------- the cinematics
   /** A line in the letterbox (who speaks, what they say) for `life` frames. */
   say(text, who = 'KAGARI', life = 90) { this.sub = { text, who, t: 0, life }; }
@@ -959,7 +1122,7 @@ export class KagariBossStage extends BossArena {
     this.kaijuNow(match);
   }
   /** Clears his effects in flight (before a cutscene or the change). */
-  clearFx() { this.walls = []; this.charge = 0; this.sign = null; this.vent = null; this.feathers = []; this.webs = []; this.patches = []; this.hands = []; this.cyclone = null; this.gaze = null; this.gazeK = 0; this.silk = null; this.fires = []; this.slashes = []; this.waves = []; this.fin = null; this.beam = null; this.lines = []; this.mark = null; this.blinkMark = null; this.rocks = []; Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); }
+  clearFx() { this.strikes = []; this.zones = []; this.hole = null; this.ray = null; this.arcs2 = null; this.walls = []; this.charge = 0; this.sign = null; this.vent = null; this.feathers = []; this.webs = []; this.patches = []; this.hands = []; this.cyclone = null; this.gaze = null; this.gazeK = 0; this.silk = null; this.fires = []; this.slashes = []; this.waves = []; this.fin = null; this.beam = null; this.lines = []; this.mark = null; this.blinkMark = null; this.rocks = []; Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); }
   /** He's the KAIJU: his look, his size, the bar's name, his new list. */
   kaijuNow(match) {
     Object.assign(this.k, { form: 'kaiju', size: KAIJU.size, mask: null }); this.belt = 0;
@@ -1147,7 +1310,7 @@ export class KagariBossStage extends BossArena {
     if (t < DIE.burst) { this.aim('roar', 0.06); K.x += Math.sin(t * 0.9) * 0.8; if (t % 10 === 0) { sfx('bighit', 0.5, 0.6 + t / 200); match.shake(4, 6); match.particles.push({ x: j.chest.x, y: j.chest.y + 6, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 4, life: 20, color: C.core[2], size: 3 }); } }
     if (t === DIE.burst) {
       sfx('glass', 1, 0.4); sfx('bighit', 1, 0.4); match.shake(18, 20); this.impact(j.chest.x, j.chest.y); this.flashW = 12; this.word('CRACK!', '#ffa030');
-      this.fallen = BELT.map((m, i) => ({ m, x: j.chest.x, y: j.chest.y, vx: (i - 3) * 1.9, vy: -5 - (i % 4), a: 0, va: (i - 3) * 0.15, rest: false }));
+      this.fallen = BELT.map((m, i) => ({ m, x: j.chest.x, y: j.chest.y, vx: (i - BELT.length / 2) * 1.2, vy: -5 - (i % 4), a: 0, va: (i - 5) * 0.12, rest: false }));
       for (let i = 0; i < 40; i++) { const q = i / 40 * Math.PI * 2; match.particles.push({ x: j.chest.x, y: j.chest.y, vx: Math.cos(q) * 7, vy: Math.sin(q) * 7, life: 36, color: C.core[i % 4], size: 4, drag: 0.93 }); }
     }
     if (t > DIE.burst) {
@@ -1213,7 +1376,7 @@ export class KagariBossStage extends BossArena {
     if (this.boss) {
       this.cineCheck(match); if (this.cut) return out;
       this.bossStep(match, out); this.aggro();
-      if (!this.boss.dying) { this.stepFires(match, out); this.stepSlashes(match, out); this.stepWaves(match, out); this.stepRocks(match, out); this.stepFeathers(match, out); this.stepCyclone(match, out); this.stepWebs(match, out); this.stepWalls(match, out); }
+      if (!this.boss.dying) { this.stepFires(match, out); this.stepSlashes(match, out); this.stepWaves(match, out); this.stepRocks(match, out); this.stepFeathers(match, out); this.stepCyclone(match, out); this.stepWebs(match, out); this.stepWalls(match, out); this.stepStorm(match, out); }
       if (this.boss.atk && !['blink', 'dive', 'pound', 'drop'].includes(this.boss.atk.name)) this.k.hidden = false;
       if (!this.boss.atk || this.boss.atk.name !== 'drop') this.silk = null;
       if (!this.boss.atk && !this.boss.dying) { this.k.hidden = false; this.k.alpha = 1; this.blinkMark = null; if (!this.cut) this.mark = null; }
@@ -1246,6 +1409,7 @@ export class KagariBossStage extends BossArena {
     if (this.fin) this.drawFin(b, this.fin, t);
     for (const P of this.patches) this.drawWebPatch(b, P, t);
     for (const H of this.hands) this.drawHand(b, H, t);
+    this.drawStorm(b, t);
     if (this.silk) { b.lineStyle(1, 0xe8e0ff, 0.8); b.lineBetween(this.silk.ax ?? this.silk.x, this.silk.ay ?? -460, this.silk.x, this.silk.y - 60); b.lineStyle(0); }
     for (const gh of this.ghosts) this.drawGhost(g, gh);
     if (B) {
@@ -1314,7 +1478,7 @@ export class KagariBossStage extends BossArena {
     for (const s of [-1, 1]) this.poly(g, [{ x: j.chest.x + s * 8, y: j.chest.y - 4 }, { x: j.chest.x + s * 13, y: j.chest.y - 2 }, { x: j.hip.x + s * 12, y: j.hip.y + 10 }, { x: j.hip.x + s * 7, y: j.hip.y + 4 }], C.coat);
     // the belt and its masks (the one he wears is missing)
     g.fillStyle(INK, 1); g.fillRect(j.hip.x - 19, j.hip.y - 4, 38, 6); g.fillStyle(C.belt, 1); g.fillRect(j.hip.x - 18, j.hip.y - 3, 36, 4);
-    if (this.belt) { let i = 0; for (const m of BELT) { if (m === K.mask || (m === 'hlb' && !this.hlbOn)) { i++; continue; } this.drawMask(g, m, j.hip.x - d * 15 + d * i * 5, j.hip.y + 6 + (i % 2) * 3, 0.36, d, 0.1 * (i - 3) + Math.sin(t * 0.1 + i) * 0.08); i++; } }
+    if (this.belt) { let i = 0; for (const m of BELT) { if (m === K.mask || (m === 'hlb' && !this.hlbOn)) { i++; continue; } this.drawMask(g, m, j.hip.x - d * 17 + d * i * 3.2, j.hip.y + 6 + (i % 2) * 3, 0.3, d, 0.1 * (i - 3) + Math.sin(t * 0.1 + i) * 0.08); i++; } }
     // front leg
     this.limb(g, j.hip, j.kn1, 9, C.suit2); this.limb(g, j.kn1, j.ft1, 8, C.suit2); this.poly(g, [{ x: j.ft1.x - d * 4, y: j.ft1.y - 4 }, { x: j.ft1.x + d * 11, y: j.ft1.y - 2 }, { x: j.ft1.x + d * 11, y: j.ft1.y + 2 }, { x: j.ft1.x - d * 4, y: j.ft1.y + 2 }], 0x0a0a10);
     // head
@@ -1339,6 +1503,9 @@ export class KagariBossStage extends BossArena {
     if (M && K.mask === 'tengu') for (let i = 0; i < 4; i++) this.poly(g, [{ x: h.x + back * 4, y: h.y - r + 2 + i * 4 }, { x: h.x + back * (16 + i * 3 + wind * 0.3), y: h.y - r - 6 + i * 6 }, { x: h.x + back * 6, y: h.y - r + 6 + i * 4 }], i % 2 ? 0x15121c : 0x2a2436);
     if (M && K.mask === 'kumo') for (const s2 of [-1, 1]) for (let i = 0; i < 2; i++) { g.lineStyle(2, 0x3a1e4a, 1); g.lineBetween(h.x + s2 * 6, h.y - r + 4 + i * 4, h.x + s2 * (16 + i * 3), h.y - r - 8 + i * 10); g.lineStyle(0); }
     if (M && K.mask === 'hollow') for (let i = 0; i < 3; i++) { const q = t * 0.05 + i * 2.1; g.fillStyle(0x8a2aff, 0.5); g.fillCircle(h.x + Math.cos(q) * (r + 8), h.y - 4 + Math.sin(q) * 6, 2.5); }
+    if (M && K.mask === 'raijin') { g.lineStyle(2, 0xffe04a, 0.9); g.strokeCircle(h.x + back * 6, h.y - 2, r + 9); g.lineStyle(0); for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2 + t * 0.02; g.fillStyle(0xffe04a, 1); g.fillCircle(h.x + back * 6 + Math.cos(q) * (r + 9), h.y - 2 + Math.sin(q) * (r + 9), 2.5); } }   // a ring of thunder drums
+    if (M && K.mask === 'doku') for (let i = 0; i < 3; i++) { const q = t * 0.04 + i * 2.1; g.fillStyle(0x8aff4a, 0.35); g.fillCircle(h.x + Math.cos(q) * (r + 4), h.y - r - 4 - ((t + i * 20) % 40) * 0.3, 3 + i); }
+    if (M && K.mask === 'yami') { g.lineStyle(1, 0xa04aff, 0.7); g.strokeEllipse(h.x, h.y - 2, (r + 10) * 2, 8); g.lineStyle(0); }
     if (M && K.mask === 'oni') for (const s of [-1, 1]) this.poly(g, [{ x: h.x + s * 4, y: h.y - r + 1 }, { x: h.x + s * 9, y: h.y - r - 13 }, { x: h.x + s * 10, y: h.y - r + 2 }], 0xf2c84a);
     if (this.held) this.drawMask(g, this.held, j.h2.x, j.h2.y - 6, 1.1, d, 0.2);              // a mask in his back hand (TAKE A HIT)
     if (this.charge > 0) { g.fillStyle(0xff5a2a, 0.15 + 0.25 * this.charge * (t % 4 < 2 ? 1 : 0.6)); g.fillCircle(j.tip.x, j.tip.y, 10 + 20 * this.charge); }
@@ -1367,6 +1534,21 @@ export class KagariBossStage extends BossArena {
   drawMask(g, m, x, y, s, d, rot = 0, broken = false) {
     const cs = Math.cos(rot), sn = Math.sin(rot), P = (px, py) => ({ x: x + (px * d * cs - py * sn) * s, y: y + (px * d * sn + py * cs) * s });
     const look = m === 'kaiju' ? { col: C.bone, acc: 0x3a3028 } : MASKS[m];
+    if (m === 'raijin') {                                                                  // RAIJIN: a navy oni-ish face, lightning-bolt brows, yellow eyes, a grin of fangs
+      g.fillStyle(0xffe04a, 1); g.fillPoints([P(-9, -8), P(-5, -6), P(-6, -4), P(-2, -4), P(-3, -7)], true); g.fillPoints([P(9, -8), P(5, -6), P(6, -4), P(2, -4), P(3, -7)], true);
+      g.fillStyle(0xfff4a0, 1); g.fillRect(P(5, -2).x - s, P(5, -2).y - s, 2 * s, 2 * s); g.fillRect(P(-5, -2).x - s, P(-5, -2).y - s, 2 * s, 2 * s);
+      g.fillStyle(INK, 1); g.fillPoints([P(-6, 4), P(6, 4), P(4, 8), P(-4, 8)], true); g.fillStyle(0xf2eef8, 1); for (let i = -4; i < 5; i += 2.5) g.fillPoints([P(i, 4), P(i + 1.2, 4), P(i + 0.6, 6.5)], true);
+    }
+    if (m === 'doku') {                                                                    // DOKU: a green plague face, purple goggle eyes, a respirator snout with two filters
+      g.fillStyle(INK, 1); g.fillCircle(P(-4, -3).x, P(-4, -3).y, 2.6 * s); g.fillCircle(P(4, -3).x, P(4, -3).y, 2.6 * s);
+      g.fillStyle(0xc86aff, 1); g.fillCircle(P(-4, -3).x, P(-4, -3).y, 1.6 * s); g.fillCircle(P(4, -3).x, P(4, -3).y, 1.6 * s);
+      this.poly(g, [P(-4, 2), P(4, 2), P(3, 9), P(-3, 9)], 0x2a3a22); g.fillStyle(0xc8ff4a, 1); g.fillCircle(P(-5, 7).x, P(-5, 7).y, 1.8 * s); g.fillCircle(P(5, 7).x, P(5, 7).y, 1.8 * s);
+    }
+    if (m === 'yami') {                                                                    // YAMI: a black face with one violet spiral eye in the middle and a thin ring
+      g.lineStyle(1, 0x6a3aa8, 1); g.strokeCircle(P(0, 0).x, P(0, 0).y, 7 * s); g.lineStyle(0);
+      for (let i = 0; i < 6; i++) { const q = i * 1.05 + (this.t || 0) * 0.08, rr = (1 + i * 0.7) * s; g.fillStyle(i % 2 ? 0xb06aff : 0xffffff, 1); g.fillCircle(P(0, -2).x + Math.cos(q) * rr, P(0, -2).y + Math.sin(q) * rr, 0.8 * s); }
+      g.fillStyle(0xffffff, 1); g.fillCircle(P(0, -2).x, P(0, -2).y, 0.9 * s);
+    }
     if (m === 'hlb') { const sq = [P(-10, -10), P(10, -10), P(10, 10), P(-10, 10)]; this.poly(g, sq, look.col); }
     const face = [P(-9, -10), P(9, -10), P(10, 2), P(5, 11), P(-5, 11), P(-10, 2)];
     this.poly(g, face, look.col);
