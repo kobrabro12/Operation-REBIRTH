@@ -272,6 +272,25 @@ export class BossArena {
   }
 
   /**
+   * A fighter's Limit landing on the boss (MatchScene.stepBossSupers - supers work on bosses): `dmg` off its health
+   * at once, a big flash, rings and sparks on its core, SUPER! over it; the arena's onHurt hears it (region `{ super: true }`);
+   * at 0 health the boss dies as usual. Returns the damage dealt.
+   */
+  superHit(match, f, dmg) {
+    const B = this.boss; if (!B || B.dying || match.over) return 0;
+    const d = Math.max(1, Math.min(B.hp, Math.round(dmg))), c = this.core();
+    B.hp = Math.max(0, B.hp - d); B.flash = FLASH * 3;
+    if (f.stats) f.stats.damageDealt += d;
+    for (let i = 0; i < 3; i++) match.particles.push({ shape: 'ring', x: c.x, y: c.y, vx: 0, vy: 0, life: 18 + i * 6, maxLife: 18 + i * 6, color: i % 2 ? 0xffffff : (f.color || 0xffd040), grav: 0, r: 6 + i * 6, dr: 4 });
+    for (let i = 0; i < 24; i++) { const q = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5; match.particles.push({ x: c.x, y: c.y, vx: Math.cos(q) * s, vy: Math.sin(q) * s, life: 26, color: i % 3 ? (f.color || 0xffd040) : 0xffffff, size: 3, drag: 0.94 }); }
+    match.popText({ x: c.x, y: c.y - 60 }, 'SUPER! -' + d, '#ffe060');
+    sfx('bighit', 1, 0.7); sfx('limit', 0.6, 1.3); match.shake(12, 20);
+    if (this.onHurt) this.onHurt(match, { mult: 1, super: true }, d, f);
+    if (B.hp <= 0) this.startDeath(match);
+    return d;
+  }
+
+  /**
    * You lost: the boss gloats - one of its `taunts` (BOSSES in bosses.js) in big letters over the arena, a laugh, and
    * the arena's own gloat (onGloat, called every frame after). Returns the line (BossReward shows it too).
    */

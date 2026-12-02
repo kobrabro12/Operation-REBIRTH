@@ -25,6 +25,7 @@ import { BossArena } from './bossBase.js';
 import { sfx } from '../audio/sfx.js';
 import { FONT, VIEW_W } from '../config.js';
 import { magic } from '../fx/sfMagic.js';
+import { KagariNeon } from './kagariNeon.js';
 
 /** A point along the way from a to b (k = 0..1). */
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -55,12 +56,13 @@ const MASKS = {
   doku: { name: 'DOKU', sub: 'THE POISON MASK', col: 0x3a6a2a, acc: 0xc8ff4a, aura: 0x8aff4a, moves: ['miasma', 'venom', 'cross', 'miasma'] },
   yami: { name: 'YAMI', sub: 'THE VOID MASK', col: 0x0e0a16, acc: 0xb06aff, aura: 0xa04aff, moves: ['void', 'cannon', 'iai', 'void'] },
   // HLB - HIT LIKE A BRICK: no demon in it, just weight. Every attack is slow and telegraphed, and every one can end a stock
+  neon: { name: 'NEON', sub: 'THE NEON DEVIL', col: 0x0a0a14, acc: 0x3af0ff, aura: 0xff3ab8, moves: ['ray', 'lance', 'ray', 'iai'] },   // (only on a rival's roof: kagariNeon.js)
   hlb: { name: 'HLB', sub: 'HIT LIKE A BRICK', col: 0xa8442a, acc: 0xffd8a8, aura: 0xff7a3a, moves: ['hammer', 'wall', 'rubble', 'hammer'] },
 };
 // the masks he swaps between (each swap picks one he hasn't worn since he last went round them all)
 const ORDER = ['fox', 'shark', 'oni', 'tengu', 'kumo', 'hollow', 'raijin', 'doku', 'yami'];
 // every mask on his belt (the fourth - the kaiju - last)
-const BELT = [...ORDER, 'hlb', 'kaiju'];   // (HLB only hangs there once he's taken it out - `hlbOn`)
+const BELT = [...ORDER, 'hlb', 'neon', 'kaiju'];   // (HLB only hangs there once he's taken it out - `hlbOn`)
 // his body: bone lengths (x `size`: 1 as a man, KAIJU.size as the kaiju), walk speeds, how far he may roam
 const DM = { thigh: 25, shin: 27, torso: 38, neck: 6, head: 12, upper: 21, fore: 21, blade: 76, walk: 2.6, range: 252 };
 // his standing legs (any pose that leaves them out) and his keyframes - angles in radians: lean = torso from upright,
@@ -201,6 +203,7 @@ export class KagariBossStage extends BossArena {
     this.lightG = s.add.graphics().setScrollFactor(0.12).setPosition(SKY.x, SKY.y); bg.push(this.lightG);   // (searchlights, every frame)
     const city = s.add.graphics().setScrollFactor(0.3).setPosition(SKY.x, SKY.y + 20); bg.push(city); this.paintCity(city);
     const back = s.add.graphics(); world.push(back); this.paintRoofBack(back);
+    this.neonDraw(world, bg);                                                                // (a rival's roof: more neon - kagariNeon.js)
     this.signG = s.add.graphics(); world.push(this.signG);                                   // (the billboard's flickering glow)
     this.backFx = s.add.graphics(); world.push(this.backFx);                                 // (behind him: the fin's wake, marks)
     this.bodyG = s.add.graphics(); world.push(this.bodyG);
@@ -298,6 +301,7 @@ export class KagariBossStage extends BossArena {
     this.cutT = T(26, '#ffffff'); this.cutS = T(8, '#ffffff'); this.sfxT = T(16, '#ffffff').setOrigin(0.5);
     this.whoT = T(7, '#ff4a5a').setOrigin(0.5, 0); this.subT = T(9, '#ffffff').setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(560);
     s.addUI(this.uiG, this.cutT, this.cutS, this.sfxT, this.whoT, this.subT);
+    this.neonSetup(match);
   }
   /** His chest: what the camera, the death and the CPU aim at. */
   core() { const j = this.joints(); return { x: j.chest.x, y: j.chest.y }; }
@@ -324,9 +328,9 @@ export class KagariBossStage extends BossArena {
         { x1: Math.min(j.ft1.x, j.ft2.x) - 12, y1: j.hip.y, x2: Math.max(j.ft1.x, j.ft2.x) + 12, y2: Math.max(j.ft1.y, j.ft2.y), mult: 0.5 }];
     }
     const bare = this.boss && this.boss.atk && this.boss.atk.name === 'swap' && this.boss.atk.t > SWAP.off && this.boss.atk.t < SWAP.on + 8;
-    return [{ x1: j.head.x - hd, y1: j.head.y - hd - 4, x2: j.head.x + hd, y2: j.head.y + hd, mult: bare ? SWAP.bare : 1.3, head: true },
+    return this.neonHurt([{ x1: j.head.x - hd, y1: j.head.y - hd - 4, x2: j.head.x + hd, y2: j.head.y + hd, mult: bare ? SWAP.bare : 1.3, head: true },
       { x1: Math.min(j.hip.x, j.chest.x) - 16, y1: j.chest.y - 6, x2: Math.max(j.hip.x, j.chest.x) + 16, y2: j.hip.y + 8, mult: 0.9 },
-      { x1: Math.min(j.ft1.x, j.ft2.x, j.hip.x) - 10, y1: j.hip.y, x2: Math.max(j.ft1.x, j.ft2.x, j.hip.x) + 10, y2: Math.max(j.ft1.y, j.ft2.y), mult: 0.7 }];
+      { x1: Math.min(j.ft1.x, j.ft2.x, j.hip.x) - 10, y1: j.hip.y, x2: Math.max(j.ft1.x, j.ft2.x, j.hip.x) + 10, y2: Math.max(j.ft1.y, j.ft2.y), mult: 0.7 }]);
   }
   /**
    * His skeleton in world space from his position, facing, pose and size: hips (set so his lower foot is on the floor),
@@ -380,6 +384,8 @@ export class KagariBossStage extends BossArena {
   impact(x, y) { this.imp = 3; this.impAt = { x, y }; }
   /** A big sound word in screen space over the action (SHING!, KRAK!, GRAAAH!). */
   word(text, col = '#ffffff') { this.wordT = { text, col, t: 0 }; }
+  /** His masks (the belt): NEON only on a rival's roof. */
+  beltList() { return BELT.filter((m) => m !== 'neon' || this.rival); }
   /** His aura colour: his mask's, the kaiju's red, or the bare blade's white. */
   aura() { return this.k.form === 'kaiju' ? 0xff3a2a : this.k.mask ? MASKS[this.k.mask].aura : 0xd8e0ff; }
 
@@ -389,6 +395,7 @@ export class KagariBossStage extends BossArena {
    */
   pattern() {
     if (this.next) { const n = this.next; this.next = null; return [n]; }
+    const neon = this.neonPattern(); if (neon) return neon;                                 // (the NEON mask: kagariNeon.js)
     if (this.k.form === 'kaiju') return this.low ? ['pound', 'rush', 'beam', 'claw', 'roar', 'kfox', 'beam'] : ['pound', 'rush', 'roar', 'beam', 'claw', 'kfox'];
     if (!this.k.mask || this.since >= SWAP.every) return ['swap'];
     return MASKS[this.k.mask].moves;
@@ -433,7 +440,7 @@ export class KagariBossStage extends BossArena {
   /** Picks his next mask: one he hasn't worn since he last went through them all (never the one he has on), and resets the swap count. */
   start_swap(match, a) {
     this.worn = this.worn || new Set(); if (this.k.mask) this.worn.add(this.k.mask);
-    const all = this.hlbOn ? [...ORDER, 'hlb'] : ORDER;
+    const all = [...ORDER, ...(this.hlbOn ? ['hlb'] : []), ...(this.neonOn ? ['neon'] : [])];
     let left = all.filter((m) => !this.worn.has(m) && m !== this.k.mask);
     if (!left.length) { this.worn.clear(); left = all.filter((m) => m !== this.k.mask); }
     if (this.hlbDue) { left = ['hlb']; this.hlbDue = false; }
@@ -448,7 +455,7 @@ export class KagariBossStage extends BossArena {
     this.aim('mask', 0.18);
     if (t === SWAP.off) { K.mask = null; sfx('whoosh', 0.6, 1.3); }
     if (t === SWAP.on) {
-      K.mask = a.to; const M = MASKS[a.to];
+      K.mask = a.to; if (a.to === 'neon') this.odFired = false; const M = MASKS[a.to];
       sfx('shing', 0.9, 0.7); sfx('roar', 0.4, 1.6); match.shake(4, 8);
       this.cutin = { m: a.to, t: 0 };
       const j = this.joints();
@@ -996,7 +1003,7 @@ export class KagariBossStage extends BossArena {
 
   // ---------------------------------------------------------------- the cinematics
   /** A line in the letterbox (who speaks, what they say) for `life` frames. */
-  say(text, who = 'KAGARI', life = 90) { this.sub = { text, who, t: 0, life }; }
+  say(text, who = 'KAGARI', life = 90, col = '#ff4a5a') { this.sub = { text, who, t: 0, life, col }; }
   /** Starts a mid-fight cutscene of a kind: everything in flight clears, the letterbox closes in, the camera takes over from where it is. */
   startCut(match, kind, n) {
     const B = this.boss; B.atk = null; this.next = null; this.lastAtk = null;
@@ -1010,15 +1017,16 @@ export class KagariBossStage extends BossArena {
   /** One frame of whichever cutscene is playing (MatchScene, while `cut` is set). */
   cutStep(match) {
     const k = this.cut.kind;
-    if (k === 'brick') this.brickStep(match); else if (k === 'clash') this.clashStep(match); else this.kaijuStep(match);
+    if (k === 'brick') this.brickStep(match); else if (k === 'clash') this.clashStep(match); else if (k === 'neon') this.neonStep(match); else this.kaijuStep(match);
   }
   /** A fresh press skips the rest of the cutscene playing - straight to how it ends. */
-  skipCut(match) { const k = this.cut.kind; if (k === 'brick') this.endBrick(match); else if (k === 'clash') this.endClash(match); else this.endKaiju(match); }
+  skipCut(match) { const k = this.cut.kind; if (k === 'neon') this.endNeonCut(match); else if (k === 'brick') this.endBrick(match); else if (k === 'clash') this.endClash(match); else this.endKaiju(match); }
   /** Between attacks: the HLB cutscene at `CINE.brickAt`, the CLASH at `CINE.clashAt` (in the sim, just their results). */
   cineCheck(match) {
     const B = this.boss; if (!B || B.dying || B.atk || this.cut || match.over) return;
+    if (this.neonCheck(match)) return;                                                     // a rival's roof: THE NEON DEVIL (kagariNeon.js)
     const k = B.hp / B.max;
-    if (!this.hlbOn && k <= CINE.brickAt) {
+    if (!this.hlbOn && !this.res && k <= CINE.brickAt) {
       if (this.k.form !== 'man' || B.phase === 2) { this.hlbOn = true; return; }
       if (this.watched) { this.startCut(match, 'brick', BRICKCUT.n); return; }
       this.hlbOn = true; this.hlbDue = true; this.since = SWAP.every; return;
@@ -1112,6 +1120,7 @@ export class KagariBossStage extends BossArena {
   /** Half health: THE FOURTH MASK - a cutscene if someone's watching, else the change at once. */
   onRage(match) {
     const B = this.boss; B.atk = null; B.wait = 60;
+    if (this.res) this.endRes(match, true);
     this.clearFx();
     this.next = null; this.lastAtk = null;
     if (this.watched && this.startCard) {
@@ -1122,7 +1131,7 @@ export class KagariBossStage extends BossArena {
     this.kaijuNow(match);
   }
   /** Clears his effects in flight (before a cutscene or the change). */
-  clearFx() { this.strikes = []; this.zones = []; this.hole = null; this.ray = null; this.arcs2 = null; this.walls = []; this.charge = 0; this.sign = null; this.vent = null; this.feathers = []; this.webs = []; this.patches = []; this.hands = []; this.cyclone = null; this.gaze = null; this.gazeK = 0; this.silk = null; this.fires = []; this.slashes = []; this.waves = []; this.fin = null; this.beam = null; this.lines = []; this.mark = null; this.blinkMark = null; this.rocks = []; Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); }
+  clearFx() { this.strikes = []; this.zones = []; this.hole = null; this.ray = null; this.arcs2 = null; this.walls = []; this.charge = 0; this.sign = null; this.vent = null; this.feathers = []; this.webs = []; this.patches = []; this.hands = []; this.cyclone = null; this.gaze = null; this.gazeK = 0; this.silk = null; this.fires = []; this.slashes = []; this.waves = []; this.fin = null; this.beam = null; this.lines = []; this.mark = null; this.blinkMark = null; this.rocks = []; this.neonClear(); this.barsOn = !!this.cut; Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); }
   /** He's the KAIJU: his look, his size, the bar's name, his new list. */
   kaijuNow(match) {
     Object.assign(this.k, { form: 'kaiju', size: KAIJU.size, mask: null }); this.belt = 0;
@@ -1310,7 +1319,7 @@ export class KagariBossStage extends BossArena {
     if (t < DIE.burst) { this.aim('roar', 0.06); K.x += Math.sin(t * 0.9) * 0.8; if (t % 10 === 0) { sfx('bighit', 0.5, 0.6 + t / 200); match.shake(4, 6); match.particles.push({ x: j.chest.x, y: j.chest.y + 6, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 4, life: 20, color: C.core[2], size: 3 }); } }
     if (t === DIE.burst) {
       sfx('glass', 1, 0.4); sfx('bighit', 1, 0.4); match.shake(18, 20); this.impact(j.chest.x, j.chest.y); this.flashW = 12; this.word('CRACK!', '#ffa030');
-      this.fallen = BELT.map((m, i) => ({ m, x: j.chest.x, y: j.chest.y, vx: (i - BELT.length / 2) * 1.2, vy: -5 - (i % 4), a: 0, va: (i - 5) * 0.12, rest: false }));
+      const BL = this.beltList(); this.fallen = BL.map((m, i) => ({ m, x: j.chest.x, y: j.chest.y, vx: (i - BL.length / 2) * 1.2, vy: -5 - (i % 4), a: 0, va: (i - 5) * 0.12, rest: false }));
       for (let i = 0; i < 40; i++) { const q = i / 40 * Math.PI * 2; match.particles.push({ x: j.chest.x, y: j.chest.y, vx: Math.cos(q) * 7, vy: Math.sin(q) * 7, life: 36, color: C.core[i % 4], size: 4, drag: 0.93 }); }
     }
     if (t > DIE.burst) {
@@ -1375,8 +1384,8 @@ export class KagariBossStage extends BossArena {
     this.cycle.run(match, out);
     if (this.boss) {
       this.cineCheck(match); if (this.cut) return out;
-      this.bossStep(match, out); this.aggro();
-      if (!this.boss.dying) { this.stepFires(match, out); this.stepSlashes(match, out); this.stepWaves(match, out); this.stepRocks(match, out); this.stepFeathers(match, out); this.stepCyclone(match, out); this.stepWebs(match, out); this.stepWalls(match, out); this.stepStorm(match, out); }
+      this.bossStep(match, out); this.aggro(); this.stepRes(match);
+      if (!this.boss.dying) { this.stepFires(match, out); this.stepSlashes(match, out); this.stepWaves(match, out); this.stepRocks(match, out); this.stepFeathers(match, out); this.stepCyclone(match, out); this.stepWebs(match, out); this.stepWalls(match, out); this.stepStorm(match, out); this.stepNeon(match, out); }
       if (this.boss.atk && !['blink', 'dive', 'pound', 'drop'].includes(this.boss.atk.name)) this.k.hidden = false;
       if (!this.boss.atk || this.boss.atk.name !== 'drop') this.silk = null;
       if (!this.boss.atk && !this.boss.dying) { this.k.hidden = false; this.k.alpha = 1; this.blinkMark = null; if (!this.cut) this.mark = null; }
@@ -1403,7 +1412,7 @@ export class KagariBossStage extends BossArena {
     const t = this.t, B = this.boss, K = this.k, g = this.bodyG, x = this.fxG, b = this.backFx;
     g.clear(); x.clear(); b.clear(); this.signG.clear(); this.lightG.clear();
     this.drawSearchlights(this.lightG, t);
-    this.drawBillboard(this.signG, t);
+    this.drawBillboard(this.signG, t); this.drawRivalNeon(this.signG, t); this.drawCityNeon(t);
     if (this.mark) { const M = this.mark, w = (M.big ? 90 : 50) * (0.5 + 0.5 * M.k); b.fillStyle(M.col || 0xff2a3a, 0.25 + 0.35 * M.k * (t % 6 < 3 ? 1 : 0.6)); b.fillEllipse(M.x, 0, w, 10); }
     if (this.blinkMark) { const M = this.blinkMark; for (let i = 0; i < 5; i++) this.flame(b, M.x - 16 + i * 8, 0, 6 * M.k, 30 * M.k, t + i * 7, 0x5ab8ff); }
     if (this.fin) this.drawFin(b, this.fin, t);
@@ -1429,6 +1438,7 @@ export class KagariBossStage extends BossArena {
     for (const w of this.waves) this.drawWave(x, w, t);
     for (const r of this.rocks) { if (r.t < r.warn) { const k = r.t / r.warn; x.fillStyle(0x000000, 0.25 + 0.3 * k); x.fillEllipse(r.x, 0, r.s * 3 * k, 6); continue; } if (r.brick) { this.drawBrick(x, r.x - r.s * 1.4, r.y - r.s, r.s * 2.8, r.s * 2); continue; } x.fillStyle(INK, 1); x.fillRect(r.x - r.s - 2, r.y - r.s - 2, r.s * 2 + 4, r.s * 2 + 4); x.fillStyle(C.roof[1], 1); x.fillRect(r.x - r.s, r.y - r.s, r.s * 2, r.s * 2); x.fillStyle(C.roof[0], 1); x.fillRect(r.x - r.s, r.y - r.s, r.s * 2, 3); }
     if (this.beam) this.drawBeam(x, this.beam, t);
+    this.drawNeonFx(x, t);
     if (this.sign) this.drawSign(x, this.sign, t);
     if (this.vent) this.drawVent(x, this.vent, t);
     this.drawRain(x, t);
@@ -1478,7 +1488,7 @@ export class KagariBossStage extends BossArena {
     for (const s of [-1, 1]) this.poly(g, [{ x: j.chest.x + s * 8, y: j.chest.y - 4 }, { x: j.chest.x + s * 13, y: j.chest.y - 2 }, { x: j.hip.x + s * 12, y: j.hip.y + 10 }, { x: j.hip.x + s * 7, y: j.hip.y + 4 }], C.coat);
     // the belt and its masks (the one he wears is missing)
     g.fillStyle(INK, 1); g.fillRect(j.hip.x - 19, j.hip.y - 4, 38, 6); g.fillStyle(C.belt, 1); g.fillRect(j.hip.x - 18, j.hip.y - 3, 36, 4);
-    if (this.belt) { let i = 0; for (const m of BELT) { if (m === K.mask || (m === 'hlb' && !this.hlbOn)) { i++; continue; } this.drawMask(g, m, j.hip.x - d * 17 + d * i * 3.2, j.hip.y + 6 + (i % 2) * 3, 0.3, d, 0.1 * (i - 3) + Math.sin(t * 0.1 + i) * 0.08); i++; } }
+    if (this.belt) { let i = 0; for (const m of BELT) { if (m === K.mask || (m === 'hlb' && !this.hlbOn) || (m === 'neon' && !this.rival)) { i++; continue; } this.drawMask(g, m, j.hip.x - d * 17 + d * i * 3.2, j.hip.y + 6 + (i % 2) * 3, 0.3, d, 0.1 * (i - 3) + Math.sin(t * 0.1 + i) * 0.08); i++; } }
     // front leg
     this.limb(g, j.hip, j.kn1, 9, C.suit2); this.limb(g, j.kn1, j.ft1, 8, C.suit2); this.poly(g, [{ x: j.ft1.x - d * 4, y: j.ft1.y - 4 }, { x: j.ft1.x + d * 11, y: j.ft1.y - 2 }, { x: j.ft1.x + d * 11, y: j.ft1.y + 2 }, { x: j.ft1.x - d * 4, y: j.ft1.y + 2 }], 0x0a0a10);
     // head
@@ -1555,6 +1565,12 @@ export class KagariBossStage extends BossArena {
     if (m === 'fox') { g.fillStyle(look.acc, 1); g.fillPoints([P(-2, -10), P(2, -10), P(0, -3)], true); g.fillPoints([P(3, -1), P(9, -4), P(7, 0)], true); g.fillPoints([P(-3, -1), P(-9, -4), P(-7, 0)], true); g.fillStyle(INK, 1); g.fillPoints([P(2, -3), P(7, -5), P(6, -2)], true); g.fillPoints([P(-2, -3), P(-7, -5), P(-6, -2)], true); g.fillStyle(look.acc, 1); g.fillPoints([P(-2, 7), P(2, 7), P(0, 10)], true); }
     if (m === 'shark') { g.fillStyle(INK, 1); g.fillPoints([P(2, -5), P(8, -6), P(6, -2)], true); g.fillPoints([P(-2, -5), P(-8, -6), P(-6, -2)], true); g.fillStyle(look.acc, 1); g.fillPoints([P(-7, 3), P(7, 3), P(5, 8), P(-5, 8)], true); g.fillStyle(INK, 1); for (let i = -6; i < 6; i += 3) { g.fillPoints([P(i, 3), P(i + 1.5, 6), P(i + 3, 3)], true); } g.lineStyle(1, 0x2a6a88, 1); for (let i = 0; i < 3; i++) { const a = P(-9 + i * 2, -2), b = P(-9 + i * 2, 2); g.lineBetween(a.x, a.y, b.x, b.y); } g.lineStyle(0); }
     if (m === 'oni') { g.fillStyle(look.acc, 1); g.fillPoints([P(-9, -7), P(-1, -5), P(-3, -3)], true); g.fillPoints([P(9, -7), P(1, -5), P(3, -3)], true); g.fillStyle(0xfff0a0, 1); g.fillRect(P(3, -3).x - 1.5 * s, P(3, -3).y - 1 * s, 3 * s, 2 * s); g.fillRect(P(-3, -3).x - 1.5 * s, P(-3, -3).y - 1 * s, 3 * s, 2 * s); g.fillStyle(INK, 1); g.fillPoints([P(-6, 4), P(6, 4), P(4, 9), P(-4, 9)], true); g.fillStyle(look.acc, 1); g.fillPoints([P(-5, 4), P(-3, 4), P(-4, 9)], true); g.fillPoints([P(5, 4), P(3, 4), P(4, 9)], true); }
+    if (m === 'neon') {                                                                    // NEON: a black face traced in a neon tube, split down the middle like a cut moon, pink slash eyes, a zig-zag grin
+      const c1 = this.rival === 'gnash' ? 0xc8ff3a : 0x3af0ff, c2 = 0xff3ab8, on = ((this.t || 0) % 97) > 3;
+      g.lineStyle(Math.max(1, 1.2 * s), c1, on ? 1 : 0.4); g.strokePoints(face, true); const a1 = P(0, -10), b1 = P(-1, 11); g.lineBetween(a1.x, a1.y, b1.x, b1.y);
+      g.lineStyle(Math.max(1, 1.4 * s), c2, on ? 1 : 0.5); for (const sd of [-1, 1]) { const e0 = P(sd * 2.5, -4), e1 = P(sd * 8, -6); g.lineBetween(e0.x, e0.y, e1.x, e1.y); }
+      g.lineStyle(Math.max(1, s), c1, on ? 1 : 0.4); g.beginPath(); let z = P(-6, 5); g.moveTo(z.x, z.y); for (let i = 1; i <= 6; i++) { z = P(-6 + i * 2, i % 2 ? 7.5 : 5); g.lineTo(z.x, z.y); } g.strokePath(); g.lineStyle(0);
+    }
     if (m === 'hlb') {                                                                     // HLB: a face of red bricks and mortar, two narrow slits, a crack
       g.lineStyle(1, 0xffd8a8, 0.8);
       for (const yy of [-5, 0, 5]) { const a1 = P(-9.5, yy), b1 = P(9.5, yy); g.lineBetween(a1.x, a1.y, b1.x, b1.y); }
@@ -1728,13 +1744,13 @@ export class KagariBossStage extends BossArena {
   /** The masks circling him in THE FOURTH MASK, cracking more as they speed up. */
   drawOrbit(g, t) {
     const j = this.joints(), k = this.orbit;
-    BELT.forEach((m, i) => { const q = t * (0.05 + k * 0.25) + i * Math.PI * 2 / BELT.length, r = 70 - k * 40; this.drawMask(g, m, j.chest.x + Math.cos(q) * r, j.chest.y - 10 + Math.sin(q) * r * 0.5, 1.3, 1, q, k > 0.5); });
+    const BL = this.beltList(); BL.forEach((m, i) => { const q = t * (0.05 + k * 0.25) + i * Math.PI * 2 / BL.length, r = 70 - k * 40; this.drawMask(g, m, j.chest.x + Math.cos(q) * r, j.chest.y - 10 + Math.sin(q) * r * 0.5, 1.3, 1, q, k > 0.5); });
   }
   /** In VS: his katana planted in the roof, the four masks hanging off its guard on cords. */
   drawPlanted(g, t) {
     const h = { x: 20, y: -86 }, sv = { x: 0, y: 1 };
     this.drawKatana(g, h, { x: 20, y: -4 }, sv, 0xff3a5a, t);
-    BELT.forEach((m, i) => { const x = -4 + i * 8 + Math.sin(t * 0.04 + i) * 2, y = -64 + (i % 2) * 6; g.lineStyle(1, INK, 1); g.lineBetween(20, -82, x, y - 8); g.lineStyle(0); this.drawMask(g, m, x, y, 0.5, 1, Math.sin(t * 0.04 + i) * 0.2); });
+    this.beltList().forEach((m, i) => { const x = -4 + i * 8 + Math.sin(t * 0.04 + i) * 2, y = -64 + (i % 2) * 6; g.lineStyle(1, INK, 1); g.lineBetween(20, -82, x, y - 8); g.lineStyle(0); this.drawMask(g, m, x, y, 0.5, 1, Math.sin(t * 0.04 + i) * 0.2); });
   }
   /** The falling neon sign: a flickering mark, then the sign in the air. */
   drawSign(g, S, t) {
@@ -1807,11 +1823,12 @@ export class KagariBossStage extends BossArena {
     if (this.speedLines > 0) for (let i = 0; i < 14; i++) { const y = (i * 29 + t * 7) % H; g.fillStyle(0xffffff, 0.2); g.fillRect(((i * 211 + t * 60) % (W + 200)) - 100, y, 90, 1); }
     if (this.sub) {                                                                        // the subtitle: who speaks, what they say
       const S = this.sub, a = Math.min(1, S.t / 6, (S.life - S.t) / 8), shown = S.text.slice(0, Math.ceil(S.t * 1.6)), y = H - 60;
-      g.fillStyle(0x000000, 0.65 * a); g.fillRect(W / 2 - 290, y - 4, 580, 36);
+      g.fillStyle(0x000000, 0.85 * a); g.fillRect(W / 2 - 290, y - 4, 580, 36);
       g.fillStyle(0xff2a4a, a); g.fillRect(W / 2 - 290, y - 4, 3, 36);
-      this.whoT.setText(S.who).setPosition(W / 2, y).setAlpha(a).setVisible(!!S.who);
+      this.whoT.setText(S.who).setColor(S.col || '#ff4a5a').setPosition(W / 2, y).setAlpha(a).setVisible(!!S.who);
       this.subT.setText(shown).setPosition(W / 2, y + 12).setAlpha(a).setVisible(true);
     }
+    this.drawNeonScreen(g, t);
   }
   /**
    * The CLASH split: the screen cut into two slanted manga panels - his burning kaiju eye on the left, yours on the right
@@ -1848,4 +1865,10 @@ export function drawNeonRooftopPreview(g, x, y, w, h) {
   g.fillStyle(C.coat, 1); g.fillTriangle(cx - 4, fy - h * 0.34, cx + 4, fy - h * 0.34, cx - 10, fy - h * 0.04); g.fillRect(cx - 3, fy - h * 0.34, 6, h * 0.3);
   g.fillStyle(0xf6f2ea, 1); g.fillCircle(cx, fy - h * 0.38, h * 0.05); g.fillStyle(0xd8203a, 1); g.fillRect(cx - 1, fy - h * 0.4, 2, 2);
   g.lineStyle(2, C.blade, 1); g.lineBetween(cx + 4, fy - h * 0.24, cx + w * 0.16, fy - h * 0.48); g.lineStyle(0);
+}
+
+for (const k of Object.getOwnPropertyNames(KagariNeon.prototype)) {   // THE NEON MASK and the rival fights (kagariNeon.js)
+  if (k === 'constructor') continue;
+  if (Object.prototype.hasOwnProperty.call(KagariBossStage.prototype, k)) throw new Error('KagariNeon: ' + k + ' already exists on KagariBossStage');
+  KagariBossStage.prototype[k] = KagariNeon.prototype[k];
 }

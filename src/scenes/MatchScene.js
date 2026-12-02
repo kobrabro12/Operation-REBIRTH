@@ -12,6 +12,8 @@ import { addKO, matchCoins, addCoins, getCoins, equippedMusic, owns, extraOn, eq
 import { queueHanz } from '../stage/hanzBossStage.js';
 import { queueDrawn } from './lostDrawnRoom.js';
 import { SHOP } from '../data/shop.js';
+// SUPERS ON BOSSES: how much of a boss's health a Limit takes (stepBossSupers)
+const BOSS_SUPER = 0.1;
 const SHOP_MUSIC = SHOP.find((t) => t.name === 'MUSIC').items;
 import { MatchExtras } from './matchExtras.js';
 import { plainSlant as slant, ARC } from '../ui/arcade.js';   // (the match keeps the BOLD ARCADE shape whatever the menu style)
@@ -385,6 +387,7 @@ export class MatchScene extends Phaser.Scene {
     if (this.items) this.items.step();
     const hazard = this.stage.step(this);
     this.resolveHits(hazard);
+    this.stepBossSupers();
     this.stepEffects();
     this.extras.step();
     if (this.training) this.training.step();
@@ -734,6 +737,31 @@ export class MatchScene extends Phaser.Scene {
     for (const o of this.fighters) if (o.alive && o.team !== f.team && Math.abs(o.x - f.x) < bd) { bd = Math.abs(o.x - f.x); best = o; }
     if (best && best.x !== f.x) f.facing = Math.sign(best.x - f.x);
     for (const p of this.projectiles) if (p.owner !== f) p.kill();
+    const SB = this.stage.boss;
+    if (SB && !SB.dying && this.stage.superHit) {        // SUPERS ON BOSSES: the Limit's damage lands on the boss when it ends (stepBossSupers)
+      f.bossSuper = { hp0: SB.hp, t: 0 };
+      if (!best) { const c = this.stage.core(); if (c.x !== f.x) f.facing = Math.sign(c.x - f.x); }
+    }
+  }
+  /**
+   * SUPERS ON BOSSES: a Limit fired in a boss fight is owed `BOSS_SUPER` of the boss's health. When the Limit is over
+   * (or after 10 s) and the boss can be hurt (no cutscene, a hurt region that isn't armour - it waits up to 12 s, then
+   * fizzles), the boss takes whatever of that the Limit didn't already deal (beam Limits hit it on their own) through
+   * its `superHit`. Cancelled if the fighter is KO'd or the boss dies first.
+   */
+  stepBossSupers() {
+    const S = this.stage, B = S.boss; if (!B || !S.superHit) return;
+    for (const f of this.fighters) {
+      const q = f.bossSuper; if (!q) continue;
+      q.t++;
+      if (!f.alive || f.state === 'respawn' || B.dying || this.over) { f.bossSuper = null; continue; }
+      if (f.state === 'limit' && q.t < 600) continue;
+      const open = !S.cut && S.hurt().some((r) => r.mult > 0);
+      if (!open) { if (q.t > 720) { f.bossSuper = null; this.popText(f, 'THE SUPER FIZZLED...', '#c8c8d8'); } continue; }
+      f.bossSuper = null;
+      const owed = Math.round(B.max * BOSS_SUPER - (q.hp0 - B.hp));
+      if (owed >= 1) S.superHit(this, f, owed);
+    }
   }
   // where the Limit beam is right now (from the hand, straight ahead)
   beamBox(f) {
