@@ -707,6 +707,7 @@ HOLLOW - origin unknown. Came in a box with no return address. It has no face, o
 RAIJIN - a thunder devil that lived in the power station on the river. Since it went on the belt, the district has had no blackouts. And no quiet nights.
 DOKU - a poison devil from the old chemical works. Handle the belt with gloves. Do not handle it at all, actually.
 YAMI - a void devil, sealed from a hole that opened in the middle of the motorway. The hole is still there. Something in it still waits for its mask back.
+NEON - THE NEON DEVIL, born in the city's signs on the night the purple star fell. For eleven minutes it ate the grid of one district (the blackout) and lit every dead sign in another (the arcade quarter). Kagari sealed most of it. Not all of it: one piece hid in a cyan-and-pink blade, another in the diamond of a street kid's axe. The mask hums whenever either of them is near. Kagari can only hold it on his face for about thirty seconds before it pulls toward them. He keeps it at the back of the belt.
 THE FOURTH - unknown. Bone. Cracked. Kagari says he took it off the kaiju that died on the eastern skyline. Kagari says he has never worn it. Kagari is lying.
 
 MARGIN NOTE (HANDWRITTEN): Every devil he beats, he seals into a mask and wears it. He says it's cheaper than a squad. He works alone, on rooftops, in the rain, and he does not file reports.
