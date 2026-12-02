@@ -11,7 +11,7 @@ import { KM_MOVES } from './kmMoves.js';
 // his colours: paper white, seal red, ink
 export const PAL_PAPER = { outline: 0x1a1418, deep: 0xc82a1e, mid: 0xf0503c, light: 0xffffff, core: 0xffffff, shade: 0xc4bcaa, void: 0x1a1418 };
 
-const SETS = ['newsprint', 'gold'];
+export const SETS = ['newsprint', 'gold', 'sakura', 'blueprint', 'scroll', 'washi', 'inkwash'];
 
 export const KAMI = {
   id: 'kami',

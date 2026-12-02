@@ -8,6 +8,10 @@ import { loadFairyVoice } from '../audio/fairyVoice.js';
 import { NOLI_MOODS } from './ShopScene.js';
 import { loadVoiceLines } from '../audio/voiceLines.js';
 import { DV_SETS } from '../fighters/devoted.js';
+import { SETS as LM_SETS } from '../fighters/lumen.js';
+import { SETS as VT_SETS } from '../fighters/vanta.js';
+import { SETS as KM_SETS } from '../fighters/kami.js';
+import { SETS as VR_SETS } from '../fighters/vitrail.js';
 import { initSfx } from '../audio/sfx.js';
 import { makeItemTextures, SOUL_HEART } from '../items/items.js';
 import flagEmblemUrl from './flag_emblem.png?inline';
@@ -83,7 +87,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('aero_king_n64_moves', 'assets/fighters/aero/n64/king/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     this.load.spritesheet('nu_moves', 'assets/fighters/nu/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     // LUMEN / VANTA / KAMI / VITRAIL (tools/sprites/trio_moves.py, NU's rig): base sheets + their drawn costumes (those load per match - lazySheets.js)
-    for (const [pre, dir, sets] of [['lm', 'lumen', ['dawn', 'void']], ['vt', 'vanta', ['redline', 'glitch']], ['km', 'kami', ['newsprint', 'gold']], ['vr', 'vitrail', ['nocturne', 'ember']]]) {
+    for (const [pre, dir, sets] of [['lm', 'lumen', LM_SETS], ['vt', 'vanta', VT_SETS], ['km', 'kami', KM_SETS], ['vr', 'vitrail', VR_SETS]]) {
       for (const set of ['', ...sets]) {
         const key = pre + '_' + (set ? set + '_' : ''), path = 'assets/fighters/' + dir + '/' + (set ? set + '/' : '');
         for (const k of ['idle', 'run', 'jump', 'fall']) this.load.spritesheet(key + k, path + k + '_sheet.png', { frameWidth: 64, frameHeight: 64 });

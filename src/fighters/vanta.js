@@ -11,7 +11,7 @@ import { VT_MOVES } from './vtMoves.js';
 // his colours: cyan neon outline, magenta visor
 export const PAL_NEON = { outline: 0x07060e, deep: 0x0a6a8a, mid: 0x3af0ff, light: 0xa8faff, core: 0xffffff, shade: 0x1c1c26, void: 0x07060e, accent: 0xff2ad8 };
 
-const SETS = ['redline', 'glitch'];
+export const SETS = ['redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom'];
 
 export const VANTA = {
   id: 'vanta',

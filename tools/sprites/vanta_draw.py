@@ -41,6 +41,11 @@ LOOKS = {
     'default': {'neon': 0x3af0ff, 'visor': 0xff2ad8, 'accent': 0xff2ad8, 'blade': 0x3af0ff},
     'redline': {'neon': 0xff3a2a, 'visor': 0xffc83a, 'accent': 0xffc83a, 'blade': 0xff5a2a},       # REDLINE: overheated red, amber visor
     'glitch': {'neon': 0xb06aff, 'visor': 0x6affb0, 'accent': 0x6affb0, 'blade': 0xd8b8ff, 'chrome': True},   # GLITCHWAVE: chrome jacket, violet + mint
+    'toxic': {'neon': 0x8aff2a, 'visor': 0xc84aff, 'accent': 0xc84aff, 'blade': 0xb8ff5a},       # BIOHAZARD: acid green, a purple visor
+    'cryo': {'neon': 0xa8e8ff, 'visor': 0xffffff, 'accent': 0x4a8aff, 'blade': 0xd8f4ff},        # CRYO: frozen white-blue
+    'outrun': {'neon': 0xff8a2a, 'visor': 0xff3ab8, 'accent': 0xff3ab8, 'blade': 0xffc83a},      # OUTRUN: sunset orange and hot pink
+    'regal': {'neon': 0xffd04a, 'visor': 0xff2a3a, 'accent': 0xff2a3a, 'blade': 0xfff0a0},       # GOLD STANDARD: gold neon, a red visor
+    'phantom': {'neon': 0xf0f0ff, 'visor': 0xff2a4a, 'accent': 0xff2a4a, 'blade': 0xffffff, 'chrome': True},   # PHANTOM: white light, chrome, one red eye
 }
 VARIANTS = {k: {} for k in LOOKS}
 
