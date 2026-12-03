@@ -21,21 +21,28 @@ def strip(frames, path):
 
 def build(draw, follow, own, folder, js, const, idle, sets, ghost=(200, 200, 255), own_for=None):
     """Every costume of one fighter: its own moves on top of NU's, written to folder/<costume>/ and one frame table.
-    `own_for(costume)` (optional) gives a costume its own versions of some moves - same lengths, so one table fits all."""
+    `own_for(costume)` (optional) gives a costume its own versions of some moves - same lengths, so one table fits all -
+    and may also give `_idle` / `_run` / `_jump` / `_fall` (its own base strips' keys) and `_xform(name, pose, t)`: a
+    change made to every keyframe of every move and strip it doesn't replace (a costume that floats, say)."""
     moves = {n: v for n, v in N.MOVES.items() if n not in SKIP}; moves.update(own)
     table = None
     for s in sets:
         draw.VARIANT = s
         small, big = N.build_rig(draw, follow)
         out_dir = os.path.join(ROOT, 'public/assets/fighters', folder, '' if s == 'default' else s); os.makedirs(out_dir, exist_ok=True)
+        ex = own_for(s) if own_for else {}
+        xf = ex.get('_xform')                                               # (a costume's change to every pose it doesn't draw itself)
+        def X(name, keys):
+            return [(t, xf(name, p, t), e) for (t, p, e) in keys] if xf else keys
         base = {
-            'idle': animate(small, idle(), 192, step=6, life=N.life),
-            'run': animate(small, N.run_keys(), 48, step=6, life=N.life),
-            'jump': animate(small, [k(0, N.JUMP), k(12, N.JUMP2), k(24, N.JUMP)], 24, step=6, life=N.life),
-            'fall': animate(small, [k(0, N.FALL), k(12, N.FALL2), k(24, N.FALL)], 24, step=6, life=N.life),
+            'idle': animate(small, ex.get('_idle') or X('idle', idle()), 192, step=6, life=N.life),
+            'run': animate(small, ex.get('_run') or X('run', N.run_keys()), 48, step=6, life=N.life),
+            'jump': animate(small, ex.get('_jump') or X('jump', [k(0, N.JUMP), k(12, N.JUMP2), k(24, N.JUMP)]), 24, step=6, life=N.life),
+            'fall': animate(small, ex.get('_fall') or X('fall', [k(0, N.FALL), k(12, N.FALL2), k(24, N.FALL)]), 24, step=6, life=N.life),
         }
         for nm, fr in base.items(): strip(fr, os.path.join(out_dir, nm + '_sheet.png'))
-        mv = {**moves, **(own_for(s) if own_for else {})}
+        mv = {n: (v if n in ex else (v[0], X(n, v[1])) + tuple(v[2:])) for n, v in moves.items()}
+        mv.update({n: v for n, v in ex.items() if not n.startswith('_')})
         frames = {m: animate(big, kk, t, step=st, smear=sm, smear_tint=ghost, center=c, life=N.life) for m, (t, kk, st, sm, lp, c) in mv.items()}
         idx = save_atlas(frames, os.path.join(out_dir, 'moves_sheet.png'), cols=36)
         table = {n: idx[n] + [moves[n][2]] + ([1] if moves[n][4] else []) for n in moves}

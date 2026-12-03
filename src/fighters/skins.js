@@ -1252,7 +1252,8 @@ SKINS['null'] = [
 ];
 
 // MELODIE (melodie.js / melodie_draw.py): three drawn costumes, each an ENDING - TRUE ENDING (white and gold), BAD
-// ENDING (black and blood) and NEW GAME+ (cyan and magenta) - then four milestones. Her colour groups: her lilac light
+// ENDING (black and blood) and NEW GAME+ (cyan and magenta) - two that float and animate their own way (SERAPH, ASTRAL),
+// then four milestones. Her colour groups: her lilac light
 // (hair, halo, lining) and the dark of her suit.
 const MLG = {
   lilac: { h: [235, 300], s: [0.15, 1], v: [0.35, 1], center: 265 },
@@ -1275,6 +1276,17 @@ SKINS['melodie'] = [
     lore: 'You finished it. You pressed START again. Everything was the same - except her. She remembered. NEW GAME+ keeps your items and your level; it also keeps whatever was watching you the first time.',
     pal: { outline: 0x10062a, deep: 0x2a7ad8, mid: 0x3ae8ff, light: 0xc8fcff, core: 0xffffff, shade: 0x1a2450, void: 0x04060f, accent: 0xff5ae0 },
     vfx: { hit: { shape: 'square', colors: [0x3ae8ff, 0xff5ae0, 0xffffff], n: 10, ring: 0xff5ae0 }, trail: 0x3ae8ff, aura: { motes: { colors: [0x3ae8ff, 0xff5ae0], rate: 6 } } } },
+  // SERAPH (melodie_draw.py 'seraph'): six wings, a halo of eyes, a robe for legs - she floats and moves her own way
+  // (trio_moves.py melodie_own_for: wings beating in three pairs, the halo rocking); feathers of light fall round her
+  { name: 'SERAPH', sheetSet: 'seraph', swatch: 0xffd060, fx: 0xffb040,
+    lore: 'What she was before the game made her its last boss: six wings, a halo of rings covered in eyes, a blindfold with one eye painted on it. She was never meant to touch the floor.',
+    pal: { outline: 0x5a3a06, deep: 0xd89a20, mid: 0xffd060, light: 0xfff4c0, core: 0xffffff, shade: 0xc8b690, void: 0x4a3c22, accent: 0xffb040 },
+    vfx: { mlAura: 'feather', hit: { shape: 'star', colors: [0xffd060, 0xffffff, 0xffb040], n: 12, ring: 0xd89a20 }, trail: 0xffd060, aura: { motes: { colors: [0xffffff, 0xffd060], rate: 5 } } } },
+  // ASTRAL (melodie_draw.py 'astral'): the night in her shape - cross-legged on nothing, a zodiac wheel turning behind her
+  { name: 'ASTRAL', sheetSet: 'astral', swatch: 0x5a4ae0, fx: 0x9ad8ff,
+    lore: 'Turn the lights off in the last room and this is what is left of her: a girl-shaped hole in the night, stars showing through, the zodiac turning behind her.',
+    pal: { outline: 0x0a0a30, deep: 0x4a5ad8, mid: 0x9ad8ff, light: 0xe8f0ff, core: 0xffffff, shade: 0x2e2888, void: 0x04020e, accent: 0xf08aff },
+    vfx: { mlAura: 'star', hit: { shape: 'star', colors: [0x9ad8ff, 0xffffff, 0xf08aff], n: 12, ring: 0x4a5ad8 }, trail: 0x9ad8ff, aura: { motes: { colors: [0xffffff, 0x9ad8ff, 0xf08aff], rate: 5 } } } },
   ms('PIANISSIMO', 1, 0xd8d4e4, 'Very softly. The colour drains out of her the way a held note fades - you lean in to hear the rest of it, and that is when she cuts.', MLG, { lilac: { sat: 0.12, val: 1.15 } }, 'star', [0xd8d4e4, 0xffffff, 0xffffff]),
   ms('MINOR KEY', 2, 0x3a6ad8, 'The same song, three notes lower. Everything she says sounds like an apology. None of it is one.', MLG, { lilac: { to: 220, sat: 0.9 } }, 'star', [0x3a6ad8, 0x9ac0ff, 0xffffff]),
   ms('DISSONANCE', 3, 0x3af0a0, 'Two notes that should never be played together, played together. Her eyes do not blink in this one. Nothing around her quite lines up.', MLG, { lilac: { to: 150, sat: 1.0 }, dark: { val: 0.7 } }, 'poly', [0x3af0a0, 0xd8fff0, 0xffffff], { vfx: { aura: { motes: { colors: [0x3af0a0, 0xffffff], rate: 6 } } } }),

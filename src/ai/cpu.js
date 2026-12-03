@@ -151,12 +151,13 @@ export class CpuController extends Controller {
         if (adx > 40 && adx < 90) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
       }
     }
-    if (kind === 'melodie') {                                           // MELODIE: MODULATE when the SCORE is full; FERMATA when someone swings at her close; REPERTOIRE mid range; GAZE from far
+    if (kind === 'melodie') {                                           // MELODIE: MODULATE when the SCORE is full; FERMATA when someone swings at her close; REFLECTION mid range (and SWITCH now and then while it's out); GAZE from far
       const S = me.def.show.score;
       if (me.state !== 'attack' && (me.mlScore || 0) >= S.max && (me.mlMov || 0) < 2 && adx > 70) { this.y = 1; this.tap('special'); return; }
       const swinging = this.match.fighters.some((o) => o !== me && o.state === 'attack' && Math.abs(o.x - me.x) < 70 && Math.abs(o.y - me.y) < 50);
       if (swinging && me.state !== 'attack' && Math.random() < 0.1 * L.aggression) { this.y = 1; this.tap('special'); return; }
-      if (adx > 50 && adx < 140 && Math.abs(dy) < 40 && me.grounded && Math.random() < 0.05 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
+      if (me.mlMir && !me.mlMir.swapped && me.state !== 'attack' && Math.abs(me.mlMir.x - tgt.x) < 50 && Math.random() < 0.03 * L.aggression) { this.x = me.facing; this.tap('special'); return; }
+      if (!me.mlMir && adx > 50 && adx < 200 && Math.abs(dy) < 50 && me.grounded && Math.random() < 0.05 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
       if (adx > 150 && adx < 360 && Math.random() < 0.035 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
     }
     if (kind === 'null') {                                              // NULL: NULL (down) once someone carries 3+ cuts (always at 5); UTSUSEMI when someone swings at him close; TSUKIGIRI's moons from range

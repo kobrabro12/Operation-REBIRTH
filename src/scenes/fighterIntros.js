@@ -56,6 +56,8 @@ export const SKIN_INTROS = {
   'melodie:TRUE ENDING': { kind: 'rise', color: 0xfcd870, shape: 'star', pre: ['ding', 0.5, 1.6], sfx: ['limitready', 0.5, 1.0] },
   'melodie:BAD ENDING': { kind: 'portal', color: 0xe0202e, color2: 0x140810, pre: ['glitch', 0.5, 0.6], sfx: ['bighit', 0.6, 0.7] },
   'melodie:NEW GAME+': { kind: 'flicker', color: 0x3ae8ff, pre: ['menu', 0.5, 1.4], sfx: ['ding', 0.5, 2.2] },
+  'melodie:SERAPH': { kind: 'rise', color: 0xffd060, shape: 'star', pre: ['limitready', 0.5, 1.4], sfx: ['ding', 0.6, 1.2] },
+  'melodie:ASTRAL': { kind: 'starfall', color: 0x9ad8ff, color2: 0xf08aff, shape: 'star', pre: ['ding', 0.4, 2.0], sfx: ['ding', 0.5, 0.8] },
   'null:DOT MATRIX': { kind: 'flicker', color: 0x9bbc0f, pre: ['menu', 0.5, 1.6], sfx: ['ding', 0.5, 2.0] },
   'null:NIGHT CARTRIDGE': { kind: 'bolt', color: 0xf8b800, sfx: ['thunder', 0.5, 1.3] },
   'null:WORLD WARRIOR': { kind: 'drop', color: 0xffc83a, trail: 0xffffff, sfx: ['bighit', 0.6, 1.1] },

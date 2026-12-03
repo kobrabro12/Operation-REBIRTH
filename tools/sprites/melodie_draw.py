@@ -37,8 +37,11 @@ PADDED = True
 TALL = 16
 S96 = 64 + 2 * KPAD
 # her own parts: the halo (behind her head), the coat's tails and the long back of her hair, both swinging off her
-ORDER = ['halo', 'coat', 'mane'] + list(NU_ORDER)
-RIG = {**NU_RIG, 'halo': ((33, 21), 'head'), 'coat': ((31, 23), 'torso'), 'mane': ((33, 13), 'head')}
+# (`wingu` / `wingm` / `wingl` - SERAPH's three pairs of wings - and `wings` - ASTRAL's zodiac wheel - only exist in those two looks; draw_parts() moves the halo's
+# and the wings' pivots for them: the halo then turns round its own middle)
+ORDER = ['wingl', 'wingm', 'wingu', 'wings', 'halo', 'coat', 'mane'] + list(NU_ORDER)
+RIG_BASE = {**NU_RIG, 'halo': ((33, 21), 'head'), 'coat': ((31, 23), 'torso'), 'mane': ((33, 13), 'head')}
+RIG = dict(RIG_BASE)
 
 LOOKS = {
     # MELODIE: lavender hair, a white-lilac coat over a dark indigo suit, a violet tie, a pale halo, glowing white eyes
@@ -47,7 +50,7 @@ LOOKS = {
                     shirt=(0xffffff, 0xeeeaf8, 0xc8c2de), tie=0x9a5cff, skin=(0xffffff, 0xf8f0fc, 0xe2d6ee, 0xae9ec8, 0x2c2040),
                     boot=(0x5a4a7a, 0x3a3058, 0x24203a, 0x141026, 0x06040c), glove=(0x4a3e6a, 0x302848, 0x1e1830, 0x120e1e, 0x06040c),
                     halo=(0xffffff, 0xeee4ff, 0xc8b0ff, 0x8a6ae8, 0x3a2480), blade=(0xffffff, 0xe0f4ff, 0x8ac4ff, 0x3a3a80, 0x0c0a24),
-                    eye=0xffffff, glow=0xc8b4ff, trim=0xc8b0ff, brooch=(0xffffff, 0x9a5cff)),
+                    eye=0xffffff, glow=0xc8b4ff, trim=0xc8b0ff, brooch=(0xffffff, 0x9a5cff), mystic=True),
     # TRUE ENDING: white and gold, an angel at the credits
     'true': dict(hair=(0xfffcee, 0xfbecbc, 0xeed08a, 0xbe9a52, 0x4a3414), coat=(0xffffff, 0xfffdf6, 0xf0e8d6, 0xc4b494, 0x4a3c22),
                  lining=(0xfff4c8, 0xfadc78, 0xe2b440, 0xa67c1c, 0x3c2806), suit=(0xfff8ec, 0xf2e6cc, 0xdccaa6, 0xae9a74, 0x3e3020),
@@ -69,6 +72,24 @@ LOOKS = {
                     boot=(0xffffff, 0xd8e8f4, 0xa8c0d8, 0x5a7090, 0x101c2c), glove=(0x2c3a7a, 0x1a2450, 0x101836, 0x0a0e20, 0x02040a),
                     halo=(0xffffff, 0xc8fcff, 0x4ae8ff, 0xff5ae0, 0x2a0a48), blade=(0xffffff, 0xc8fcff, 0x3ae8ff, 0xff3ad8, 0x10062a),
                     eye=0x7afcff, glow=0xff5ae0, trim=0x3ae8ff, brooch=(0xffffff, 0xff5ae0), ng=True),
+    # SERAPH: what she was before she was a boss - six wings of light, a halo of turning rings covered in eyes, a robe
+    # instead of legs, a blindfold with one eye painted on it, a flaming sword. She doesn't walk; she is carried.
+    'seraph': dict(hair=(0xffffff, 0xfff8e0, 0xf4e2b0, 0xc8a868, 0x4a3414), coat=(0xffffff, 0xfffcf4, 0xf2ead6, 0xc8b690, 0x4a3c22),
+                   lining=(0xfff4c8, 0xffd86a, 0xe8b440, 0xa67c1c, 0x3c2806), suit=(0xffffff, 0xfffaf0, 0xeee4cc, 0xc0ac84, 0x4a3c22),
+                   shirt=(0xffffff, 0xfffbf0, 0xeee4cc), tie=0xe8b440, skin=(0xffffff, 0xfff6ee, 0xf0dccc, 0xc8a48e, 0x40281c),
+                   boot=(0xffffff, 0xfffaf0, 0xeee4cc, 0xc0ac84, 0x4a3c22), glove=(0xffffff, 0xfff6e0, 0xf4dca0, 0xc49a4a, 0x4a3414),
+                   halo=(0xffffff, 0xfff4c0, 0xffd060, 0xd89a20, 0x5a3a06), blade=(0xffffff, 0xfff4c0, 0xffb040, 0xe86a10, 0x4a1a02),
+                   eye=0xfff4b0, glow=0xffd060, trim=0xe8b440, brooch=(0xffffff, 0xffb040), seraph=True,
+                   wing=(0xffffff, 0xfffcf0, 0xf6ecd4, 0xd4c094, 0x5a4626), wingfar=(0xf6ecd4, 0xe8d8b4, 0xd4c094, 0xa89060, 0x4a3a1c)),
+    # ASTRAL: no body at all - a girl-shaped hole in the night with the stars showing through, constellations drawn
+    # over her, a nebula for hair, a crescent moon for a halo with three little planets going round it, a zodiac wheel
+    # turning behind her. She sits cross-legged on nothing.
+    'astral': dict(hair=(0xffd8ff, 0xf08aff, 0xb050e8, 0x5a2aa8, 0x14062e), coat=(0x8a8af0, 0x5452c0, 0x302a86, 0x1a144e, 0x8a7aff),
+                   lining=(0xff9ae8, 0xd050c8, 0x8a2a9a, 0x4a1260, 0x14041c), suit=(0x7a7ae0, 0x4a46b0, 0x2a2478, 0x161246, 0x8a7aff),
+                   shirt=(0x8a8aff, 0x4a4ac0, 0x2a2a80), tie=0xffffff, skin=(0x8a8af4, 0x5250c4, 0x2e2888, 0x181450, 0x9a8aff),
+                   boot=(0x7a7ae0, 0x4a46b0, 0x2a2478, 0x161246, 0x8a7aff), glove=(0x8a8af4, 0x5250c4, 0x2e2888, 0x181450, 0x9a8aff),
+                   halo=(0xffffff, 0xfff6d0, 0xffe08a, 0xc8a040, 0x3a2a08), blade=(0xffffff, 0xe8f0ff, 0x9ac8ff, 0x4a5ad8, 0x0a0a30),
+                   eye=0xffffff, glow=0x9ad8ff, trim=0xb8d4ff, brooch=(0xffffff, 0x9ad8ff), astral=True),
 }
 VARIANTS = {k: {} for k in LOOKS}
 
@@ -224,6 +245,11 @@ def draw_parts():
         h = P['halo']; ox, oy = 24 + KPAD, 18 + KPAD
         for (x, y) in [(ox, oy - 1), (ox, oy), (ox, oy + 1), (ox - 1, oy), (ox + 1, oy)]: setp(h, [(x, y)], 0x3ae8ff)
         setp(h, [(ox, oy)], 0xffffff)
+    if lk.get('mystic'): mystic(P, lk)
+    if lk.get('seraph'): seraph(P, lk)
+    if lk.get('astral'): astral(P, lk)
+    globals()['RIG'] = {**RIG_BASE, **({'halo': ((33, 10), 'head'), 'wingu': ((29, 21), 'torso'), 'wingm': ((28, 24), 'torso'), 'wingl': ((29, 29), 'torso')} if lk.get('seraph') else {}),
+                        **({'halo': ((33, 10), 'head'), 'wings': ((33, 30), 'torso')} if lk.get('astral') else {})}
     P['can'] = blank_arr()
     return P
 
@@ -301,6 +327,280 @@ def blade(lk):
     if lk.get('true'):                                                                                  # a ribbon off the hilt
         for j, (dx, dy) in enumerate([(-1, 1), (-2, 2), (-2, 3), (-3, 4), (-4, 4), (-4, 5)]): setp(k, [(fx - 5 + dx, fy + dy)], 0xe83a5a if j % 2 else 0xff7a8a)
     return k
+
+# ======================================================================= the mystic touches and the two wild costumes
+K = KPAD
+NIGHT = (0x5a4ab0, 0x34287a, 0x1e1650, 0x100c30, 0x04020c)       # the default coat fades into this toward the hem
+GLYPH3 = [[(0, 0), (1, 1), (2, 0), (1, 2)], [(0, 1), (1, 0), (2, 1), (1, 2)], [(1, 0), (0, 1), (1, 1), (2, 1), (1, 2)], [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)],
+          [(0, 0), (1, 0), (2, 0), (1, 1), (1, 2)], [(0, 2), (1, 1), (2, 0), (2, 2)]]
+
+def rng(seed): return np.random.default_rng(seed)
+
+def setb(a, x, y, c, al=255):
+    """Sets one pixel on any layer (rounded, clipped), with an alpha."""
+    x, y = int(round(x)), int(round(y)); H, W = a.shape[:2]
+    if 0 <= y < H and 0 <= x < W: a[y, x] = (*hx(c)[:3], al)
+
+def putb(a, x, y, c):
+    """Paints one pixel over a layer's existing pixels only (any size)."""
+    x, y = int(round(x)), int(round(y)); H, W = a.shape[:2]
+    if 0 <= y < H and 0 <= x < W and a[y, x, 3]: a[y, x] = hx(c)
+
+def polyb(pts, ramp, size=S96):
+    """A shaded polygon on a layer of any size."""
+    im = Image.new('RGBA', (size, size), (0, 0, 0, 0)); ImageDraw.Draw(im).polygon([(int(round(x)), int(round(y))) for x, y in pts], fill=hx(ramp[2])); return shade5(im, ramp)
+
+def fade(a, y0, y1, ramp):
+    """Blends a layer's colours toward `ramp` (by brightness) from row y0 (none) to y1 (all) - the coat turning into night."""
+    m = a[..., 3] > 0
+    for y in range(max(0, y0), min(a.shape[0], y1 + 1)):
+        q = (y - y0) / max(1, y1 - y0); row = m[y]
+        if not row.any(): continue
+        lum = a[y, row, :3].astype(float).mean(-1) / 255
+        idx = np.clip(((1 - lum) * 4.2).astype(int), 0, 4)
+        tgt = np.array([hx(ramp[i])[:3] for i in range(5)])[idx]
+        a[y, row, :3] = (a[y, row, :3] * (1 - q) + tgt * q).astype(np.uint8)
+    for y in range(min(a.shape[0], y1 + 1), a.shape[0]):
+        row = m[y]
+        if not row.any(): continue
+        lum = a[y, row, :3].astype(float).mean(-1) / 255
+        a[y, row, :3] = np.array([hx(ramp[i])[:3] for i in range(5)])[np.clip(((1 - lum) * 4.2).astype(int), 0, 4)]
+
+def stars(a, n, seed, y0=0, y1=None, cols=(0xffffff, 0xd8ccff), dark_only=True):
+    """Sprinkles star pixels over a layer's darker pixels."""
+    r = rng(seed); H, W = a.shape[:2]; y1 = H if y1 is None else y1
+    ys, xs = np.nonzero(a[..., 3] > 0)
+    keep = (ys >= y0) & (ys < y1)
+    if dark_only: keep &= a[ys, xs, :3].astype(int).sum(-1) < 330
+    ys, xs = ys[keep], xs[keep]
+    if not len(ys): return
+    for i in r.choice(len(ys), size=min(n, len(ys)), replace=False):
+        a[ys[i], xs[i]] = hx(cols[i % len(cols)])
+
+def glyph(a, x, y, i, c, only=True):
+    """One of her little runes (3x3) at (x, y)."""
+    for (dx, dy) in GLYPH3[i % len(GLYPH3)]: (putb if only else lambda A, X, Y, C: setb(A, X, Y, C))(a, x + dx, y + dy, c)
+
+def eye_px(a, x, y, iris, lash=0x2a1a08, big=False):
+    """A tiny eye (an almond 3 or 5 wide): white, a coloured iris, a lash over it."""
+    xs = range(-2, 3) if big else range(-1, 2)
+    for dx in xs: setb(a, x + dx, y, 0xffffff)
+    if big: setb(a, x - 1, y - 1, 0xffffff); setb(a, x, y - 1, 0xffffff); setb(a, x + 1, y - 1, 0xffffff); setb(a, x, y + 1, 0xffffff)
+    setb(a, x, y, iris)
+    for dx in (range(-2, 3) if big else range(-1, 2)): setb(a, x + dx, y - (2 if big else 1), lash)
+
+def mystic(P, lk):
+    """MELODIE's own look, more of a sorceress: the coat fades from white at her shoulders into the night at the hem with
+    stars in it and her runes stitched along the edge; starlight caught in her hair; two paper talismans at her belt; a
+    crescent hairpin; and an eye at the top of her halo instead of the diamond."""
+    co = P['coat']; fade(co, 36, 50, NIGHT); stars(co, 16, 3, 36, 64)
+    for j, (x, y) in enumerate([(20, 44), (23, 47), (26, 49), (30, 50), (33, 49)]): glyph(co, x, y, j, lk['trim'])
+    t = P['torso']; fade(t, 36, 46, NIGHT); stars(t, 5, 4, 38, 64)
+    for (x, y) in [(27, 44), (41, 44)]: glyph(t, x - 1, y, x, lk['trim'])
+    for (x0, c) in [(31, 0xfff6e6), (35, 0xfff6e6)]:                                                 # two talismans hanging off the belt
+        for y in range(38, 45): setb(t, x0, y, c); setb(t, x0 + 1, y, 0xe8dcc8 if y % 2 else c)
+        setb(t, x0, 40, 0xd8203a); setb(t, x0 + 1, 41, 0xd8203a); setb(t, x0, 42, 0xd8203a); setb(t, x0 + 1, 44, 0xc8b8a0)
+    mn = P['mane']
+    for (x, y) in [(25, 18), (29, 30), (23, 40), (27, 46), (31, 24)]: putb(mn, x, y, 0xffffff)
+    star4(mn, 26, 36, 0xffffff, lk['glow'], 1)
+    h = P['hair']
+    for (x, y) in [(30, 6), (29, 7), (29, 8), (30, 9)]: setb(h, x, y, 0xfff2c0)                    # a crescent hairpin
+    setb(h, 31, 6, 0xffffff)
+    for x in range(31, 43): putb(h, x, 9 + (x > 38), lk['trim'] if x % 3 else 0xffffff)            # a thin circlet across her brow ...
+    setb(h, 36, 9, 0xffffff); setb(h, 36, 10, lk['tie']); setb(h, 35, 9, lk['tie']); setb(h, 37, 9, lk['tie'])   # ... a violet stone in it
+    for (a0, b0) in [((23, 34), (28, 34)), ((40, 27), (45, 28))]:                                     # rune bands at her cuffs
+        for x in range(a0[0], b0[0] + 1, 2): putb(P['bfore'] if a0[0] < 30 else P['ffore'], x, a0[1] + (x - a0[0]) * (b0[1] - a0[1]) // max(1, b0[0] - a0[0]), lk['glow'])
+    ha = P['halo']; cx, cy = 34 + K - 1, 10 + K
+    for dy in range(-22, -15):                                                                      # (the diamond goes ...)
+        for dx in range(-3, 4): ha[cy + dy, cx + dx] = 0
+    eye_px(ha, cx, cy - 19, lk['tie'], lash=0xc8b0ff, big=True)                                     # (... an eye opens there)
+    for dx in (-4, 4): setb(ha, cx + dx, cy - 19, lk['halo'][2])
+    setb(ha, cx, cy - 23, 0xffffff); setb(ha, cx, cy - 15, lk['halo'][2])
+
+def wing(a, root, d, L, W, hint, ramp, eyes=True, iris=0xffb040, seed=0):
+    """One feathered wing on a big layer: a leading edge from `root` along direction `d` (L px), feathers fanning to the
+    side `hint` points (W px deep at the widest), scalloped tips, quill lines, and (SERAPH) eyes among the feathers."""
+    dx, dy = d; n0 = math.hypot(dx, dy); dx, dy = dx / n0, dy / n0
+    nx, ny = -dy, dx
+    if nx * hint[0] + ny * hint[1] < 0: nx, ny = -nx, -ny
+    lead = [(root[0] + dx * L * s - nx * 1.5 * math.sin(math.pi * s), root[1] + dy * L * s - ny * 1.5 * math.sin(math.pi * s)) for s in np.linspace(0, 1, 10)]
+    trail = []
+    F = 7
+    for i in range(F * 2 + 1):
+        s = 1 - i / (F * 2); w = W * (0.25 + 0.75 * math.sin(math.pi * min(1, s * 1.15)) ** 0.7) * (1.0 if i % 2 == 0 else 0.72)
+        trail.append((root[0] + dx * L * s + nx * w - dx * 2 * (i % 2 == 0), root[1] + dy * L * s + ny * w - dy * 2 * (i % 2 == 0)))
+    lay = polyb(lead + trail, ramp)
+    for i in range(0, F * 2 + 1, 2):                                                               # the quills
+        s = 1 - i / (F * 2); bx, by = root[0] + dx * L * s, root[1] + dy * L * s
+        tx, ty = trail[i]
+        for q in np.linspace(0.2, 0.9, 6): putb(lay, bx + (tx - bx) * q, by + (ty - by) * q, ramp[3])
+    for s in np.linspace(0.05, 0.95, 12): putb(lay, root[0] + dx * L * s, root[1] + dy * L * s, ramp[0])   # the bright leading edge
+    if eyes:
+        for s in (0.45, 0.75):
+            ex, ey = root[0] + dx * L * s + nx * W * 0.45, root[1] + dy * L * s + ny * W * 0.45
+            eye_px(lay, ex, ey, iris, lash=ramp[4])
+    over(a, lay)
+
+def seraph(P, lk):
+    """SERAPH: six wings, a halo of eyes, a robe instead of legs, a blindfold with an eye painted on it, a flaming sword."""
+    W, WF, HA, CO, LI = lk['wing'], lk['wingfar'], lk['halo'], lk['coat'], lk['lining']
+    # ---- the six wings (three a side; the far ones a shade darker and a little up and ahead) on their own layer
+    R = (29 + K, 21 + K)
+    for nm, dr, d, L, Wd, hint in (('wingu', (0, 0), (-0.3, -1), 30, 10, (-1, 0.1)), ('wingm', (-1, 3), (-1, -0.35), 32, 11, (0.1, 1)), ('wingl', (0, 8), (-0.85, 0.75), 24, 9, (-0.4, -1))):
+        a = big()                                                                                   # (each pair its own part, so they beat apart)
+        for far in (True, False):
+            o = (3, -2) if far else (0, 0)
+            wing(a, (R[0] + dr[0] + o[0], R[1] + dr[1] + o[1]), d, L, Wd, hint, WF if far else W, iris=lk['glow'])
+        P[nm] = a
+    # ---- the halo: two rings of gold crossing, covered in eyes, a thin ring of light inside them
+    a = big(); cx, cy = 33 + K, 10 + K
+    for (rx, ry, rot) in ((19, 6, 0.35), (6, 19, 0.35)):
+        for i in range(120):
+            t = 2 * math.pi * i / 120; x0, y0 = math.cos(t) * rx, math.sin(t) * ry
+            x, y = cx + x0 * math.cos(rot) - y0 * math.sin(rot), cy + x0 * math.sin(rot) + y0 * math.cos(rot)
+            setb(a, x, y, HA[2]); setb(a, x + 0.6, y + 0.6, HA[3])
+        for j in range(6):
+            t = 2 * math.pi * (j + 0.5) / 6; x0, y0 = math.cos(t) * rx, math.sin(t) * ry
+            eye_px(a, cx + x0 * math.cos(rot) - y0 * math.sin(rot), cy + x0 * math.sin(rot) + y0 * math.cos(rot), 0xd89a20, lash=HA[4])
+    for i in range(48):
+        t = 2 * math.pi * i / 48; setb(a, cx + math.cos(t) * 8, cy + math.sin(t) * 8, HA[0] if i % 4 else 0xffffff, 200)
+    star4(a, cx, cy - 22, 0xffffff, HA[2], 2)
+    P['halo'] = a
+    # ---- the robe: longer, fuller tails to the floor, a gold hem with a sun on it
+    a = polyb([(36 + K, 22 + K), (29 + K, 22 + K), (24 + K, 28 + K), (20 + K, 38 + K), (17 + K, 48 + K), (16 + K, 56 + K), (20 + K, 61 + K), (25 + K, 58 + K),
+               (29 + K, 62 + K), (34 + K, 59 + K), (38 + K, 50 + K)], CO)
+    for x in range(14 + K, 40 + K):
+        for y in range(54 + K, 64 + K):
+            if a[y, x, 3] and (y - 54 - K) > 3 + math.sin(x * 0.7) * 1.5: a[y, x] = hx(LI[2] if (x + y) % 3 else LI[1])
+    for j, (x, y) in enumerate([(19, 46), (23, 50), (28, 52), (33, 50)]): glyph(a, x + K, y + K, j + 2, lk['trim'])
+    P['coat'] = a
+    # ---- legs: the robe's skirt in two panels (they hang together while she floats), tattered into light at the bottom
+    for side, hip, knee in (('b', (29, 40), (28, 49)), ('f', (35, 40), (36, 49))):
+        im = blank(); d = ImageDraw.Draw(im); limb(d, hip, knee, 10, hx(CO[2])); P[side + 'thigh'] = shade5(im, CO)
+        pts = [(knee[0] - 5, knee[1] - 1), (knee[0] + 5, knee[1] - 1), (knee[0] + 5, knee[1] + 6)] + [(knee[0] + 5 - i * 2, knee[1] + 9 + (i % 2) * 3) for i in range(6)] + [(knee[0] - 5, knee[1] + 7)]
+        a = poly(pts, CO)
+        for x in range(knee[0] - 5, knee[0] + 6): put(a, [(x, knee[1] + 3)], lk['trim'])
+        for y in range(knee[1] + 7, 64):
+            for x in range(64):
+                if a[y, x, 3] and (x + y) % 2: a[y, x] = hx(LI[1] if y % 3 else 0xffffff)
+        P[side + 'shin'] = a
+        P[side + 'shoe'] = blank_arr()
+    # ---- body: a white robe with a gold stole and a sun on her chest; wide sleeves
+    t = blank_arr()
+    over(t, poly([(28, 18), (39, 18), (40, 30), (41, 40), (27, 40), (28, 30)], CO))
+    for y in range(18, 41): setb(t, 31, y, lk['trim']); setb(t, 37 if y < 30 else 38, y, lk['trim'])     # the stole
+    for (dx, dy) in [(0, -2), (0, 2), (-2, 0), (2, 0), (-1, -1), (1, 1), (1, -1), (-1, 1)]: setb(t, 34 + dx, 26 + dy, 0xffb040)
+    setb(t, 34, 26, 0xffffff)
+    for x in range(28, 41): put(t, [(x, 37)], lk['trim'])
+    P['torso'] = t
+    P['bupper'] = poly([(25, 22), (29, 23), (29, 31), (23, 32)], CO)
+    a = poly([(22, 30), (29, 30), (29, 36), (21, 37)], CO); line(a, (21, 36), (29, 35), lk['trim'], only=True)
+    g = blank(); ImageDraw.Draw(g).ellipse([24, 35, 28, 39], fill=hx(lk['glove'][2])); over(a, shade5(g, lk['glove'])); P['bfore'] = a
+    P['fupper'] = poly([(36, 22), (40, 22), (44, 30), (39, 32)], CO)
+    a = poly([(39, 28), (45, 29), (46, 25), (42, 24)], CO); line(a, (42, 25), (46, 26), lk['trim'], only=True); P['ffore'] = a
+    # ---- the head: a gold blindfold with one eye painted on it
+    h = P['head']
+    for x in range(30, 42):
+        for y in (13, 14, 15): setb(h, x, y, lk['trim'] if y != 14 else 0xffd060)
+        if h[12, x, 3] == 0: pass
+    eye_px(h, 38, 14, 0xc85a10, lash=0x5a3a06)
+    setb(h, 29, 15, lk['trim']); setb(h, 28, 16, lk['trim']); setb(h, 28, 17, 0xffd060)              # the knot's tails
+    # ---- the flaming sword: a wavy white-gold blade wreathed in flame
+    a = big(); fx, fy = 44 + K, 26 + K; ang = math.radians(-26); ux, uy = math.cos(ang), math.sin(ang); nx, ny = -uy, ux; B = lk['blade']
+    for i in range(-5, 0): setb(a, fx + ux * i, fy + uy * i, lk['glove'][3] if i % 2 else lk['trim'])
+    for d in (-3, -2, -1, 1, 2, 3): setb(a, fx + ux * 2 + nx * d, fy + uy * 2 + ny * d, lk['trim'])
+    end = 36
+    for i in np.arange(3, end, 0.5):
+        w = math.sin(i * 0.9) * 1.2 * (1 - i / end) + 0
+        x, y = fx + ux * i + nx * w, fy + uy * i + ny * w
+        setb(a, x, y, B[0]); setb(a, x + nx, y + ny, B[1] if i < end - 3 else B[2]); setb(a, x - nx, y - ny, B[2])
+        if int(i * 2) % 5 == 0: setb(a, x + nx * 2.5, y + ny * 2.5 - 1, B[3]); setb(a, x - nx * 2.5, y - ny * 2.5 - 1, B[2])
+        if int(i * 2) % 9 == 0: setb(a, x + nx * 3.5, y + ny * 3.5 - 2, B[3], 180)
+    setb(a, fx + ux * end, fy + uy * end, 0xffffff)
+    P['mic'] = a
+
+def astral(P, lk):
+    """ASTRAL: the night itself in her shape - stars through her, constellations drawn over her, nebula hair, a crescent
+    moon halo with planets on an orbit, a zodiac wheel behind her, a sword of starlight."""
+    CONST = 0xa8c4ff
+    for n, part in P.items():
+        if n in ('halo', 'mic', 'can') or part.shape[0] != 64: continue
+        if n in ('hair', 'mane'): continue
+        stars(part, 6 if n in ('torso', 'coat') else 2, hash(n) % 999, cols=(0xffffff, 0xc8d8ff, 0xffe8a0))
+    t = P['torso']                                                                                  # the constellations over her
+    for (a0, b0) in [((31, 20), (34, 26)), ((34, 26), (38, 24)), ((34, 26), (33, 33)), ((33, 33), (30, 38)), ((33, 33), (37, 38))]:
+        line(t, a0, b0, CONST, only=True)
+        for q in (a0, b0): put(t, [q], 0xffffff)
+    co = P['coat']
+    for (a0, b0) in [((22, 36), (26, 42)), ((26, 42), (24, 48)), ((26, 42), (31, 46))]:
+        line(co, a0, b0, CONST, only=True)
+        for q in (a0, b0): put(co, [q], 0xffffff)
+    r = rng(9)                                                                                      # stardust falling off the hem
+    for i in range(14): setb(co, 18 + r.integers(0, 18), 50 + r.integers(0, 12), [0xffffff, 0xc8d8ff, 0x8a7aff][i % 3], 220 - i * 8)
+    for side in ('b', 'f'):
+        line(P[side + 'thigh'], (28 if side == 'b' else 36, 41), (26 if side == 'b' else 39, 47), CONST, only=True)
+        P[side + 'shoe'] = poly([(22 if side == 'b' else 38, 53), (27 if side == 'b' else 43, 53), (28 if side == 'b' else 44, 56), (22 if side == 'b' else 38, 56)], lk['skin'])
+    # ---- the face: night, two stars for eyes, a little crescent smile
+    h = P['head']
+    for (x, y) in [(37, 13), (38, 13), (39, 13), (40, 13), (34, 13), (35, 13), (38, 14), (39, 14), (38, 15), (39, 15), (40, 14), (37, 14), (34, 14), (35, 14), (34, 15)]: put(h, [(x, y)], lk['skin'][2])
+    star4(h, 38, 14, 0xffffff, 0x9ad8ff, 1); setb(h, 34, 14, 0xffffff); setb(h, 35, 14, 0x9ad8ff)
+    put(h, [(37, 18), (38, 18), (39, 17)], 0xc8d8ff)
+    stars(h, 3, 12, cols=(0xffffff,))
+    # ---- nebula hair: pink into violet into teal, full of stars
+    for n in ('hair', 'mane'):
+        a = P[n]; m = a[..., 3] > 0; ys, xs = np.nonzero(m)
+        if not len(ys): continue
+        lum = a[m][:, :3].astype(float).mean(-1) / 255
+        q = (ys - ys.min()) / max(1, ys.max() - ys.min())
+        c1, c2, c3 = np.array([0xff, 0x8a, 0xe8]), np.array([0x8a, 0x4a, 0xe8]), np.array([0x3a, 0xd8, 0xe0])
+        col = np.where(q[:, None] < 0.5, c1 * (1 - q[:, None] * 2) + c2 * q[:, None] * 2, c2 * (1 - (q[:, None] - 0.5) * 2) + c3 * (q[:, None] - 0.5) * 2)
+        col = col * (0.35 + 0.85 * lum[:, None]); col = (col // 24) * 24 + 12; edge = lum < 0.15                # (posterised: a few bands)
+        col[edge] = [0x10, 0x06, 0x2e]
+        a[ys, xs, :3] = col.clip(0, 255).astype(np.uint8)
+        stars(a, 8 if n == 'mane' else 5, 21 + len(n), cols=(0xffffff, 0xfff0c0), dark_only=False)
+    # ---- the halo: a crescent moon behind her head, an orbit round it with three planets, little stars
+    a = big(); cx, cy = 33 + K, 9 + K
+    for y in range(cy - 13, cy + 14):
+        for x in range(cx - 13, cx + 14):
+            d1 = math.hypot(x - cx, y - cy); d2 = math.hypot(x - (cx + 5), y - (cy - 3))
+            if d1 <= 11.5 and d2 > 9.5:
+                c = lk['halo'][1] if d1 < 10.5 and d2 > 10.5 else lk['halo'][3]
+                if d1 < 9 and d2 > 12: c = lk['halo'][0]
+                setb(a, x, y, c)
+    for i in range(140):
+        t = 2 * math.pi * i / 140; x0, y0 = math.cos(t) * 21, math.sin(t) * 6; rot = -0.25
+        if i % 3: setb(a, cx + x0 * math.cos(rot) - y0 * math.sin(rot), cy + 2 + x0 * math.sin(rot) + y0 * math.cos(rot), 0x8a9ae8, 190)
+    def planet(t, rad, cols, ring=False):
+        x0, y0 = math.cos(t) * 21, math.sin(t) * 6; rot = -0.25; px, py = cx + x0 * math.cos(rot) - y0 * math.sin(rot), cy + 2 + x0 * math.sin(rot) + y0 * math.cos(rot)
+        for yy in range(-rad, rad + 1):
+            for xx in range(-rad, rad + 1):
+                if xx * xx + yy * yy <= rad * rad + 0.5: setb(a, px + xx, py + yy, cols[0] if xx + yy < 0 else cols[1])
+        if ring:
+            for xx in range(-rad - 3, rad + 4): setb(a, px + xx, py + xx * 0.2, 0xffe8b0)
+    planet(0.3, 2, (0xffd8a0, 0xc88a40), ring=True); planet(2.4, 1, (0xff8a6a, 0xa83a2a)); planet(4.3, 1, (0x9ad8ff, 0x3a6ad8))
+    for (dx, dy) in [(-16, -8), (14, -12), (-6, -17), (18, 8)]: star4(a, cx + dx, cy + dy, 0xffffff, 0x9ad8ff, 1)
+    P['halo'] = a
+    # ---- the zodiac wheel behind her: two thin rings of faint light, twelve marks round it, dotted
+    a = big(); cx, cy = 33 + K, 30 + K
+    for i in range(220):
+        t = 2 * math.pi * i / 220
+        setb(a, cx + math.cos(t) * 27, cy + math.sin(t) * 27, 0x8a7aff, 150)
+        if i % 2: setb(a, cx + math.cos(t) * 23, cy + math.sin(t) * 23, 0x6a8aff, 120)
+    for j in range(12):
+        t = 2 * math.pi * j / 12; gx, gy = cx + math.cos(t) * 25 - 1, cy + math.sin(t) * 25 - 1
+        for (dx, dy) in GLYPH3[j % len(GLYPH3)]: setb(a, gx + dx, gy + dy, 0xd8e4ff, 210)
+        setb(a, cx + math.cos(t + 0.26) * 29, cy + math.sin(t + 0.26) * 29, 0xffffff, 230)
+    P['wings'] = a
+    # ---- the sword of starlight: a thin ray, sparks along it, a star at its point, a crescent for a guard
+    a = big(); fx, fy = 44 + K, 26 + K; ang = math.radians(-26); ux, uy = math.cos(ang), math.sin(ang); nx, ny = -uy, ux; B = lk['blade']
+    for i in range(-4, 0): setb(a, fx + ux * i, fy + uy * i, 0x4a5ad8)
+    for d in (-3, -2, 2, 3): setb(a, fx + ux * (2 + abs(d) * 0.4) + nx * d, fy + uy * (2 + abs(d) * 0.4) + ny * d, lk['halo'][1])
+    for i in np.arange(3, 34, 0.5):
+        x, y = fx + ux * i, fy + uy * i; setb(a, x, y, B[0] if i % 4 < 2 else B[1]); setb(a, x + nx, y + ny, B[3], 160)
+        if int(i * 2) % 7 == 0: setb(a, x - nx * 2, y - ny * 2, 0xffffff, 200)
+    star4(a, int(round(fx + ux * 35)), int(round(fy + uy * 35)), 0xffffff, B[2], 2)
+    P['mic'] = a
+
 
 def composite(P, hide=('can',)):
     """All her parts layered in ORDER on a 64x64 picture (previews; the big layers are cropped to it)."""
