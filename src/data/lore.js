@@ -81,9 +81,9 @@ export const FILES = {
     origin: 'A NEON ROOFTOP, AT ELEVEN MINUTES PAST MIDNIGHT', moves: 'TSUKIGIRI - UTSUSEMI - KAGEROU - NULL', limit: 'ZERO',
     lore: 'When the purple star fell, one second went missing from the clocks of a neon city. A boy was standing on a rooftop inside that second. When the clocks started again he was still there - but not his shadow, and not his name. His sword cuts the space between things, and what it cuts only opens when the blade goes back in its sheath. KAGARI found him on that roof. Devils could not possess him - there was nothing in him to hold - so the mask hunter named him NULL and taught him the CLICK. They hunted together for years. They do not any more.',
   },  melodie: {
-    no: '012', alias: 'THE SONG AT THE END', cls: 'CONDUCTOR (THREE MOVEMENTS)', weapon: 'A BLADE OF LIGHT, DOORS AND A MIRROR',
-    origin: 'THE LAST ROOM OF A GAME NOBODY FINISHED', moves: 'GAZE - REFLECTION - VEIL - FERMATA', limit: 'FINALE',
-    lore: 'Every game has a final boss, and every final boss has a song. When the purple star broke, one shard fell into the last room of a game nobody ever finished - where the boss music had been looping for years, waiting for a player. It woke the song, not the boss. The song took the boss\'s shape - the halo, the coat, the blade - and named itself MELODIE. She fights in three movements, the way the boss had three phases. Her eyes are the audience: everyone who reached that room and quit. "...this is not the end." The boss said it before every phase. She says it because she means it.',
+    no: '012', alias: 'THE SONG AT THE END', cls: 'CONDUCTOR (FIVE SONGS)', weapon: 'A BLADE OF LIGHT, DOORS AND A MIRROR',
+    origin: 'THE LAST ROOM OF A GAME NOBODY FINISHED', moves: 'RESONANCE - REFLECTION - VEIL - FERMATA', limit: 'SYMPHONY NO. 0',
+    lore: 'Every game has a final boss, and every final boss has a song. When the purple star broke, one shard fell into the last room of a game nobody ever finished - where the boss music had been looping for years, waiting for a player. It woke the song, not the boss. The song took the boss\'s shape - the halo, the coat, the blade - and named itself MELODIE. Every special she plays is a note, and three notes in the right order are a song - a lullaby, a hymn, a requiem - the five songs the boss\'s theme was built from. Her eyes are the audience: everyone who reached that room and quit. "...this is not the end." The boss said it before every phase. She says it because she means it.',
   },
 
 

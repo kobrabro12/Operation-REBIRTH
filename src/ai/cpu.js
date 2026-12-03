@@ -151,14 +151,25 @@ export class CpuController extends Controller {
         if (adx > 40 && adx < 90) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
       }
     }
-    if (kind === 'melodie') {                                           // MELODIE: MODULATE when the SCORE is full; FERMATA when someone swings at her close; REFLECTION mid range (and SWITCH now and then while it's out); GAZE from far
-      const S = me.def.show.score;
-      if (me.state !== 'attack' && (me.mlScore || 0) >= S.max && (me.mlMov || 0) < 2 && adx > 70) { this.y = 1; this.tap('special'); return; }
+    if (kind === 'melodie') {                                           // MELODIE: plays her SONGS - picks one and plays its notes (each special = a note) when it can; FERMATA when someone swings at her close; REFLECTION mid range (SWITCH now and then); RESONANCE from range
+      const free = me.state !== 'attack' && me.state !== 'upb';
       const swinging = this.match.fighters.some((o) => o !== me && o.state === 'attack' && Math.abs(o.x - me.x) < 70 && Math.abs(o.y - me.y) < 50);
-      if (swinging && me.state !== 'attack' && Math.random() < 0.1 * L.aggression) { this.y = 1; this.tap('special'); return; }
-      if (me.mlMir && !me.mlMir.swapped && me.state !== 'attack' && Math.abs(me.mlMir.x - tgt.x) < 50 && Math.random() < 0.03 * L.aggression) { this.x = me.facing; this.tap('special'); return; }
-      if (!me.mlMir && adx > 50 && adx < 200 && Math.abs(dy) < 50 && me.grounded && Math.random() < 0.05 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
-      if (adx > 150 && adx < 360 && Math.random() < 0.035 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
+      const resting = (me.mlRest || 0) > me.age;
+      const ph = (me.mlPhrase || []).filter((n) => me.age - n.at <= me.def.show.melody.gap).map((n) => n.k).join('');
+      if (!resting && free && (!this.mlPlan || !ph) && Math.random() < 0.1) this.mlPlan = me.def.show.songs[Math.floor(Math.random() * me.def.show.songs.length)];
+      if (!resting && free && this.mlPlan && Math.random() < (ph ? 0.35 : 0.12) * L.aggression) {   // the next note of the song it's after (quicker once a phrase is going)
+        let have = 0; for (let n = Math.min(2, ph.length); n > 0; n--) if (this.mlPlan.notes.startsWith(ph.slice(-n))) { have = n; break; }
+        const next = this.mlPlan.notes[have];
+        if (next === 'U' && !(me.grounded && !me.usedUpB && Math.abs(me.x) < 200)) { this.mlPlan = null; }
+        else if (next === 'N') { this.tap('special'); return; }
+        else if (next === 'S') { this.x = Math.sign(dx) || me.facing; this.tap('special'); return; }
+        else if (next === 'D') { this.y = 1; this.tap('special'); return; }
+        else if (next === 'U') { this.y = -1; this.tap('special'); return; }
+      }
+      if (swinging && free && Math.random() < 0.1 * L.aggression) { this.y = 1; this.tap('special'); return; }
+      if (me.mlMir && !me.mlMir.swapped && free && Math.abs(me.mlMir.x - tgt.x) < 50 && Math.random() < 0.03 * L.aggression) { this.x = me.facing; this.tap('special'); return; }
+      if (!me.mlMir && adx > 50 && adx < 200 && Math.abs(dy) < 50 && me.grounded && Math.random() < 0.04 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
+      if (adx > 40 && adx < 110 && Math.random() < 0.03 * L.aggression) { this.tap('special'); return; }
     }
     if (kind === 'null') {                                              // NULL: NULL (down) once someone carries 3+ cuts (always at 5); UTSUSEMI when someone swings at him close; TSUKIGIRI's moons from range
       const most = Math.max(0, ...this.match.fighters.filter((o) => o !== me).map((o) => me.nlCutsOn(o)));

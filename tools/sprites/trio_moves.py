@@ -277,7 +277,24 @@ M_BOW = P(torso=(40, 3, 3), head=(24, 2, 1), coat=(-10, 0, 0), fupper=(70, 0, 0)
 M_MIRROR = P(torso=(2, 0, 0), head=(8, 0, 0), coat=(8, 0, 0), fupper=(-50, 0, 0), ffore=(-64, 0, 0), mic=(-70, 0, 0), bupper=(-46, 0, 0), bfore=(-84, 0, 0), root=(0, 0, 1, 1.02, 0.98), **legs(10, -6, -12, 10, 2, -6))
 M_FLICK = P(torso=(16, 2, 1), head=(-8, 1, 0), coat=(-16, 0, 0), mane=(10, 0, 0), fupper=(-84, 0, 0), ffore=(-8, 0, 0), mic=(-18, 0, 0), bupper=(44, 0, 0), bfore=(-20, 0, 0), root=(0, 3, 1, 1.04, 0.96), **legs(24, -8, -26, 16, 0, -10))
 M_CHARGE = P(torso=(14, 1, 1), head=(-12, 0, 0), coat=(26, 0, 0), mane=(12, 0, 0), fupper=(10, 0, 0), ffore=(64, 0, 0), mic=(84, 0, 0), bupper=(-134, 0, -1), bfore=(-20, 0, 0), root=(0, 0, 2, 1.06, 0.92), **legs(24, -30, -22, 30, 8, -10))
+# RESONANCE: the blade raised upright before her face, the back hand drawn back to flick it (M_TUNE_UP); the flick -
+# the back hand snapped against the blade, the head tipped to listen (M_TUNE_HIT)
+M_TUNE_UP = P(torso=(-2, 0, 0), head=(-4, 0, 0), coat=(10, 0, 0), fupper=(-64, 0, 0), ffore=(-44, 0, 0), mic=(-70, 0, 0), bupper=(-150, 0, -1), bfore=(-10, 0, 0), root=(0, 0, 0, 0.98, 1.03), **legs(10, -8, -10, 10, 2, -4))
+M_TUNE_HIT = P(torso=(8, 1, 0), head=(10, 0, 0), coat=(-6, 0, 0), mane=(8, 0, 0), fupper=(-58, 0, 0), ffore=(-46, 0, 0), mic=(-68, 0, 0), bupper=(-80, 0, 0), bfore=(-80, 0, 0), root=(0, 1, 1, 1.05, 0.95), **legs(16, -14, -16, 16, 4, -8))
+# SYMPHONY NO. 0: her baton up (M_BATON_UP) and snapped down on the beat (M_BATON_DOWN)
+M_BATON_UP = P(torso=(-6, 0, -1), head=(-10, 0, 0), coat=(14, 0, 0), fupper=(-150, 0, -1), ffore=(-30, 0, 0), mic=(-80, 0, 0), bupper=(-100, 0, 0), bfore=(-40, 0, 0), root=(0, 0, -1, 0.98, 1.03), **legs(8, -4, -10, 8))
+M_BATON_DOWN = P(torso=(6, 1, 0), head=(4, 0, 0), coat=(4, 0, 0), fupper=(-80, 0, 0), ffore=(-10, 0, 0), mic=(-10, 0, 0), bupper=(-70, 0, 0), bfore=(-60, 0, 0), root=(0, 0, 1, 1.03, 0.97), **legs(12, -8, -12, 10))
 M_SKY = P(torso=(-16, -1, -2), head=(-30, 0, 0), coat=(30, 0, 0), fupper=(-178, 0, -2), ffore=(-4, 0, 0), mic=(-90, 0, 0), bupper=(-100, 0, 0), bfore=(-30, 0, 0), root=(0, 0, -3, 0.94, 1.08), **legs(8, -4, -10, 6))
+
+def melodie_conduct():
+    """SYMPHONY NO. 0's keys: baton up, twelve beats (down on each beat at 36 + 9i, back up between), the final chord
+    drawn out with the baton high (M_SKY), then flung down and a bow."""
+    keys = [k(0, REST), k(16, M_BATON_UP, 'out'), k(30, M_BATON_UP)]
+    for i in range(12):
+        b = 36 + 9 * i
+        keys += [k(b, mix(M_BATON_DOWN, head=(4 + (i % 4) * 3, 0, 0)), 'snap'), k(b + 5, mix(M_BATON_UP, torso=(-6 - (i % 4) * 2, 0, -1)), 'out')]
+    keys += [k(142, M_SKY, 'out'), k(150, M_BLOOM, 'snap'), k(160, M_BLOOM), k(170, M_BOW, 'inout'), k(180, REST, 'back')]
+    return keys
 
 def melodie_idle():
     """After Mason's sheet: standing tall and still like the last boss, the blade hanging at her side pointing down; a
@@ -306,7 +323,9 @@ def melodie_run_keys():
 MSWING = ('ffore', 'mic', 'ffist', 'coat', 'mane')
 MELODIE = {
     # GAZE (neutral): the back hand raised palm out, an eye opening in front of it - it looks, and it goes
-    'neutralB': move(30, [k(0, REST), k(8, M_GAZE, 'out'), k(12, M_GAZE2, 'snap'), k(20, M_GAZE2), k(30, REST, 'back')]),
+    # RESONANCE (neutral): the blade raised upright before her, her back hand drawn up to flick it (held at frame 8 while
+    # she charges), then struck - the hand snaps against the blade and it rings
+    'neutralB': move(30, [k(0, REST), k(6, M_TUNE_UP, 'out'), k(8, M_TUNE_UP), k(12, M_TUNE_HIT, 'snap'), k(20, mix(M_TUNE_HIT, head=(14, 0, 0))), k(30, REST, 'back')]),
     # REFLECTION (side): she looks into her blade like a mirror, then flicks it out - her reflection steps out of the glass
     'sideB': move(34, [k(0, REST), k(6, M_MIRROR, 'out'), k(10, mix(M_MIRROR, head=(12, 0, 0))), k(13, M_FLICK, 'snap'), k(20, M_FLICK), k(34, REST, 'back')], smear=MSWING),
     # SWITCH (side again, her reflection out): the same look into the blade, a flick - and she's where it was
@@ -317,9 +336,10 @@ MELODIE = {
     # FERMATA (down): the blade held upright before her face, the back hand on its flat - a crescent of light round her
     'downB': move(36, [k(0, REST), k(4, M_FERMATA, 'snap'), k(24, mix(M_FERMATA, root=(0, 0, 1, 1.05, 0.95))), k(36, REST, 'back')]),
     # MODULATE (down at a full SCORE): the transformation - curled up, then flung open, head back, eyes everywhere
-    'modulate': move(60, [k(0, REST), k(12, M_COIL, 'out'), k(28, mix(M_COIL, root=(0, 0, 4, 1.12, 0.84))), k(32, M_BLOOM, 'snap'), k(48, mix(M_BLOOM, head=(-34, 0, 0))), k(60, REST, 'back')], smear=MSWING),
     # FINALE (Limit): the blade raised to the sky and held while the eye opens; a slow bow as it ends
-    'limit': move(180, [k(0, REST), k(16, M_SKY, 'out'), k(110, mix(M_SKY, torso=(-20, -1, -2))), k(130, M_BLOOM, 'snap'), k(150, M_BLOOM), k(166, M_BOW, 'inout'), k(180, REST, 'back')], step=2),
+    # SYMPHONY NO. 0 (Limit): she raises her blade like a baton, conducts twelve beats (frames 36-135, one every 9: the
+    # baton snaps down on each beat and floats back up), draws the final chord out with both arms, and bows
+    'limit': move(180, melodie_conduct(), step=2),
     # TAUNT: a curtsy - the coat swept out, a deep bow, a flick of her hair as she rises
     'taunt': move(70, [k(0, REST), k(14, M_BOW, 'out'), k(40, mix(M_BOW, head=(30, 2, 1))), k(54, mix(REST, head=(-16, 0, 0), hair=(-14, 0, 0), mane=(20, 0, 0)), 'snap'), k(70, REST, 'back')], step=2),
 }
@@ -345,7 +365,7 @@ def wings_at(p, spread):
 
 SER_HANG = legs(6, 4, -6, 6, 0, 0)                                          # the robe hanging straight under her
 SER_LIFT = 4
-SER_BEAT = {'jump': 1.0, 'upb': 1.4, 'modulate': 1.2, 'limit': 1.0, 'fsmash': 0.8, 'usmash': 0.9, 'dsmash': 0.8, 'sideB': 0.7, 'swap': 0.9}
+SER_BEAT = {'jump': 1.0, 'upb': 1.4, 'neutralB': 0.9, 'limit': 1.2, 'fsmash': 0.8, 'usmash': 0.9, 'dsmash': 0.8, 'sideB': 0.7, 'swap': 0.9}
 def seraph_xf(name, pose, t):
     """SERAPH under every borrowed pose: floating in the robe (a little of the move's kick left in its swing), the
     wings beating - harder in the big moves - and the halo of eyes rocking."""
@@ -386,15 +406,13 @@ def seraph_air(jump):
     return [k(0, wings_at(ml_float(N.FALL, SER_HANG, 0, SER_LIFT), -1.0)), k(12, wings_at(ml_float(N.FALL2, SER_HANG, 0, SER_LIFT), -1.3)), k(24, wings_at(ml_float(N.FALL, SER_HANG, 0, SER_LIFT), -1.0))]
 
 def seraph_own():
-    """SERAPH's own moves: BE NOT AFRAID (taunt: the wings flung open, arms wide, head back, every eye open - then
-    they fold round her like a cocoon and open again) and her transformation (the wings wrap her, then burst open)."""
+    """SERAPH's own taunt BE NOT AFRAID: the wings flung open, arms wide, head back, every eye open - then they fold
+    round her like a cocoon and open again."""
     def S(pose, sp, t=0): p = wings_at(ml_float(pose, SER_HANG, 0, SER_LIFT), sp); p['halo'] = (6 * math.sin(t * 0.05), 0, 0); return p
     WIDE = mix(ARMS_WIDE, head=(-28, 0, 0), coat=(-10, 0, 0), mic=(-60, 0, 0))
     taunt = move(70, [k(0, S(REST, 0)), k(12, S(WIDE, -1.6, 12), 'out'), k(30, S(mix(WIDE, head=(-34, 0, 0)), -1.7, 30)), k(42, S(mix(HUG, mic=(140, 0, 0)), 1.8, 42), 'snap'),
                       k(56, S(mix(HUG, mic=(140, 0, 0)), 1.9, 56)), k(62, S(WIDE, -1.4, 62), 'snap'), k(70, S(REST, 0, 70), 'back')], step=2)
-    modulate = move(60, [k(0, S(REST, 0)), k(12, S(M_COIL, 2.0, 12), 'out'), k(28, S(mix(M_COIL, root=(0, 0, 4, 1.12, 0.84)), 2.2, 28)), k(32, S(M_BLOOM, -2.0, 32), 'snap'),
-                         k(48, S(mix(M_BLOOM, head=(-34, 0, 0)), -1.8, 48)), k(60, S(REST, 0, 60), 'back')], smear=MSWING)
-    return {'taunt': taunt, 'modulate': modulate}
+    return {'taunt': taunt}
 
 AST_HANG = legs(-84, 150, -78, 146, -40, -40)                                # cross-legged
 AST_LIFT = 9
@@ -402,7 +420,7 @@ def astral_xf(name, pose, t):
     """ASTRAL under every borrowed pose: still cross-legged in the air (a little of a kick's swing gets through), the
     wheel behind her turning, faster in the big moves, the crescent rocking."""
     p = ml_float(pose, AST_HANG, 0.15, AST_LIFT)
-    p['wings'] = (t * (3.0 if name in ('limit', 'modulate', 'upb', 'taunt') else 1.2), 0, 0)
+    p['wings'] = (t * (3.0 if name in ('limit', 'neutralB', 'upb', 'taunt') else 1.2), 0, 0)
     p['halo'] = (5 * math.sin(t * 0.06), 0, 0)
     return p
 
@@ -437,15 +455,13 @@ def astral_air(jump):
     return [k(0, A(N.FALL, 0)), k(12, A(N.FALL2, 45)), k(24, A(N.FALL, 90))]
 
 def astral_own():
-    """ASTRAL's own moves: ALIGNMENT (taunt: palms pressed together, the wheel spinning twice round, her head bowed -
-    then she looks up and opens her hands) and her transformation (folding in, the wheel whirling, opening into the sky)."""
+    """ASTRAL's own taunt ALIGNMENT: palms pressed together, the wheel spinning twice round, her head bowed - then she
+    looks up and opens her hands."""
     def A(pose, w): p = ml_float(pose, AST_HANG, 0, AST_LIFT); p['wings'] = (w, 0, 0); return p
     PRAY = P(torso=(6, 0, 0), head=(18, 1, 0), fupper=(-30, 0, 0), ffore=(-110, 0, 0), mic=(-80, 0, 0), bupper=(-20, 0, 0), bfore=(-110, 0, 0))
     OPEN = mix(ARMS_WIDE, head=(-26, 0, 0), mic=(-70, 0, 0))
     taunt = move(70, [k(0, A(REST, 0)), k(12, A(PRAY, 120), 'out'), k(44, A(mix(PRAY, head=(24, 1, 0)), 720)), k(54, A(OPEN, 820), 'snap'), k(64, A(OPEN, 880)), k(70, A(REST, 900), 'back')], step=2)
-    modulate = move(60, [k(0, A(REST, 0)), k(12, A(M_COIL, 200), 'out'), k(28, A(mix(M_COIL, root=(0, 0, 4, 1.12, 0.84)), 600)), k(32, A(M_BLOOM, 700), 'snap'),
-                         k(48, A(mix(M_BLOOM, head=(-34, 0, 0)), 900)), k(60, A(REST, 960), 'back')], smear=MSWING)
-    return {'taunt': taunt, 'modulate': modulate}
+    return {'taunt': taunt}
 
 def melodie_own_for(s):
     """MELODIE's costumes that move their own way (show_moves.build's `own_for`)."""
