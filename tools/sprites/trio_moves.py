@@ -8,7 +8,7 @@ run / jump / fall strips 64x64, moves 112x104 at 36 a row, feet at 56,95, icon) 
 import os, sys, math
 sys.path.insert(0, os.path.dirname(__file__))
 import nu_moves as N
-from nu_moves import P, k, mix, legs, REST, DEEP, CROUCH, STANCE, LIFT, SLAM, HORN_UP, POINT, SHOVE, TOSS, FALL, HOLD
+from nu_moves import P, k, mix, legs, REST, DEEP, CROUCH, TUCK, STANCE, LIFT, SLAM, HORN_UP, POINT, SHOVE, TOSS, FALL, HOLD
 from show_moves import build
 import lumen_draw, vanta_draw, kami_draw, vitrail_draw, null_draw
 
@@ -203,14 +203,44 @@ N_CUT_B = mix(STANCE, torso=(24, 3, 2), coat=(-24, 0, 0), fupper=(50, 0, 0), ffo
 N_SHEATHE = P(torso=(8, 1, 1), head=(16, 1, 1), coat=(6, 0, 0), fupper=(40, 0, 0), ffore=(-60, 0, 0), mic=(160, 0, 0), bupper=(30, 0, 0), bfore=(-70, 0, 0), **legs(10, -12, -12, 14, 4, 0))
 N_DRAW = P(torso=(26, 3, 3), head=(-16, 1, 1), coat=(-30, 0, 0), fupper=(70, 0, 0), ffore=(-20, 0, 0), mic=(170, 0, 0), bupper=(40, 0, 0), bfore=(-40, 0, 0), root=(0, 2, 4, 1.06, 0.94), **legs(26, -22, -26, 30, 10, 6))
 NSWING = ('ffore', 'mic', 'ffist', 'coat')
+# TSUKIGIRI: drawn low behind him, then the rising cut
+N_MOON_WIND = P(torso=(-6, -1, 0), head=(-8, 0, 0), coat=(24, 0, 0), fupper=(70, 0, 0), ffore=(100, 0, 0), mic=(110, 0, 0), bupper=(-40, 0, 0), bfore=(-50, 0, 0), root=(0, 2, 2, 1.1, 0.88), **legs(30, -40, -28, 36, 10, -10))
+N_MOON_CUT = P(torso=(28, 3, 2), head=(-20, 1, 0), coat=(-36, 0, 0), fupper=(-130, 0, -1), ffore=(-20, 0, 0), mic=(-30, 0, 0), bupper=(50, 0, 0), bfore=(-30, 0, 0), root=(0, 4, 2, 1.06, 0.94), **legs(30, -10, -34, 22, 0, -10))
+# TSUBAME GAESHI: the leap forward (blade high, then through and down), then the cut back up
+N_SWALLOW_A = P(torso=(30, 3, 3), head=(-22, 1, 0), coat=(-40, 0, 0), fupper=(-150, 0, -1), ffore=(-30, 0, 0), mic=(-50, 0, 0), bupper=(60, 0, 0), bfore=(-40, 0, 0), root=(0, 6, -4, 1.1, 0.92), **legs(-30, 70, -60, 80, -10, -14))
+N_SWALLOW_A2 = P(torso=(40, 4, 3), head=(-26, 2, 0), coat=(-54, 0, 0), fupper=(40, 0, 0), ffore=(40, 0, 0), mic=(70, 0, 0), bupper=(60, 0, 0), bfore=(-30, 0, 0), root=(0, 6, -2, 1.12, 0.9), **legs(-20, 60, -50, 70, -10, -12))
+N_SWALLOW_B = P(torso=(24, 3, 2), head=(-24, 1, 0), coat=(-40, 0, 0), fupper=(-140, 0, -1), ffore=(-20, 0, 0), mic=(-40, 0, 0), bupper=(70, 0, 0), bfore=(-20, 0, 0), root=(0, 4, -2, 1.06, 0.95), **legs(-40, 60, -30, 70, -10, -10))
+# KAGEROU: the hurl, the look up, the zip (stretched thin), the catch and the cut down
+N_HURL = P(torso=(-14, -1, -2), head=(-26, 0, 0), coat=(30, 0, 0), fupper=(-175, 0, -2), ffore=(-6, 0, 0), mic=(-90, 0, 0), bupper=(30, 0, 0), bfore=(-40, 0, 0), root=(0, 0, -3, 0.94, 1.08), **legs(8, 0, -10, 2))
+N_LOOKUP = P(torso=(-10, -1, -1), head=(-34, 0, 0), coat=(24, 0, 0), fupper=(-150, 0, -1), ffore=(-30, 0, 0), bupper=(-20, 0, 0), bfore=(-40, 0, 0), root=(0, 0, -1, 1.04, 0.96), **legs(20, -24, -20, 26, 6, -8))
+N_ZIP = P(torso=(-4, 0, -2), head=(-20, 0, 0), coat=(50, 0, 0), fupper=(-170, 0, -2), ffore=(-4, 0, 0), bupper=(-160, 0, -2), bfore=(-6, 0, 0), root=(0, 0, -6, 0.8, 1.24), **legs(10, 10, -8, 10, -10, -10))
+N_CATCH = P(torso=(-8, -1, -1), head=(-14, 0, 0), coat=(34, 0, 0), fupper=(-165, 0, -2), ffore=(-12, 0, 0), mic=(-70, 0, 0), bupper=(-60, 0, 0), bfore=(-40, 0, 0), root=(0, 0, -2, 0.98, 1.03), **TUCK)
+N_CATCH_CUT = P(torso=(36, 4, 3), head=(-16, 1, 0), coat=(-20, 0, 0), fupper=(30, 0, 0), ffore=(60, 0, 0), mic=(80, 0, 0), bupper=(70, 0, 0), bfore=(-20, 0, 0), root=(0, 4, 0, 1.06, 0.95), **legs(-20, 50, -40, 60, -10, -12))
+
+def null_run_keys():
+    """His run, after a phantom thief's sprint: bent forward and low, head up, both arms swept back behind him -
+    the blade trailing low behind his hip - long, light strides, the coat streaming out behind."""
+    base = dict(torso=(26, 2, 2), head=(-22, 1, 0), hair=(18, 0, 0), fupper=(58, 0, 0), ffore=(18, 0, 0), mic=(96, 0, 0), bupper=(52, 0, 0), bfore=(14, 0, 0))
+    up = {'torso': (28, 2, 1), 'fupper': (64, 0, 0), 'bupper': (58, 0, 0)}
+    A = P(**base, coat=(26, 0, 0), root=(0, -4, 4, 1.06, 0.92), **legs(48, 34, -58, 24, 4, -14))
+    B = P(**{**base, **up}, coat=(36, 0, 0), root=(0, -4, -1, 1.0, 0.98), **legs(-4, 84, -12, 20, -18, 0))
+    C = P(**base, coat=(24, 0, 0), root=(0, -4, 4, 1.06, 0.92), **legs(-34, 40, 30, 62, -10, 0))
+    D = P(**{**base, **up}, coat=(36, 0, 0), root=(0, -4, -1, 1.0, 0.98), **legs(-10, 20, -4, 84, 0, -18))
+    return [k(0, A), k(12, B, 'out'), k(24, C, 'in'), k(36, D, 'out'), k(48, A, 'in')]
 NULL = {
-    # RAPID SLASHES (neutral): a flurry - five cuts, high, low, high, low, and a last one sweeping through
-    'neutralB': move(40, [k(0, mix(STANCE, **N_GUARD)), k(4, N_CUT_A, 'snap'), k(8, N_CUT_B, 'snap'), k(12, N_CUT_A, 'snap'), k(16, N_CUT_B, 'snap'),
-                          k(20, N_CUT_A, 'snap'), k(26, mix(N_CUT_B, torso=(30, 4, 2), coat=(-36, 0, 0)), 'snap'), k(40, REST, 'back')], smear=NSWING),
-    # DASH STRIKE (side): sinks low, then a flat lunge, the blade thrust ahead, the coat streaming back
-    'sideB': move(32, [k(0, mix(CROUCH, coat=(10, 0, 0), **N_BACK)), k(4, N_LUNGE, 'snap'), k(22, mix(N_LUNGE, torso=(38, 4, 3), coat=(-50, 0, 0)), 'linear'), k(32, REST, 'back')], smear=NSWING),
-    # VOID ASCENT (up): a crouch, then a rising cut straight up over his head and he goes with it
-    'upb': move(36, [k(0, mix(CROUCH, **N_BACK)), k(5, mix(LIFT, coat=(30, 0, 0), **N_HIGH), 'snap'), k(18, mix(LIFT, coat=(40, 0, 0), fupper=(-170, 0, -1), ffore=(-10, 0, 0), mic=(-60, 0, 0), root=(0, 0, -2, 0.92, 1.1))), k(36, FALL)], smear=NSWING),
+    # TSUKIGIRI (neutral): the blade drawn low behind him and held (the charge - the game freezes this frame while
+    # special is held), then one rising cut up and ahead that throws the crescent moon
+    'neutralB': move(34, [k(0, REST), k(10, N_MOON_WIND, 'out'), k(13, N_MOON_CUT, 'snap'), k(20, mix(N_MOON_CUT, torso=(34, 4, 2), coat=(-44, 0, 0), mic=(-10, 0, 0)), 'out'),
+                          k(34, REST, 'back')], smear=NSWING),
+    # TSUBAME GAESHI (side): a leaping cut forward, high to low; he turns in the air (the game flips him at frame 18)
+    # and the swallow comes back - a second cut, low to high, the other way
+    'sideB': move(44, [k(0, mix(CROUCH, coat=(14, 0, 0), **N_BACK)), k(5, N_SWALLOW_A, 'snap'), k(12, N_SWALLOW_A2, 'out'), k(17, mix(N_SWALLOW_A2, torso=(10, 2, 1)), 'linear'),
+                       k(18, mix(CROUCH, coat=(16, 0, 0), **N_BACK), 'snap'), k(22, N_SWALLOW_B, 'snap'), k(30, mix(N_SWALLOW_B, torso=(-20, -2, -1), mic=(-90, 0, 0)), 'out'), k(44, REST, 'back')], smear=NSWING),
+    # KAGEROU (up): crouches, hurls the blade straight up spinning (his hand empty from frame 9), looks up after it,
+    # vanishes into the haze (the game moves him to it at 22-28), catches it and cuts down; helpless after
+    'upb': move(46, [k(0, mix(CROUCH, **N_BACK)), k(8, N_HURL, 'snap'), k(9, mix(N_HURL, _hide=('can', 'fcan', 'mic')), 'snap'), k(20, mix(N_LOOKUP, _hide=('can', 'fcan', 'mic')), 'out'),
+                     k(22, mix(N_ZIP, _hide=('can', 'fcan', 'mic')), 'snap'), k(27, mix(N_ZIP, _hide=('can', 'fcan', 'mic')), 'linear'),
+                     k(28, N_CATCH, 'snap'), k(34, N_CATCH_CUT, 'snap'), k(46, FALL, 'out')], smear=NSWING),
     # NULL (down): the blade slid back into the sheath at his hip - slow - and the CLICK
     'downB': move(36, [k(0, mix(STANCE, **N_GUARD)), k(8, mix(N_SHEATHE, mic=(120, 0, 0)), 'out'), k(22, N_SHEATHE, 'linear'), k(26, mix(N_SHEATHE, torso=(10, 1, 2), mic=(170, 0, 0)), 'snap'), k(36, REST, 'back')]),
     # ZERO (Limit): a draw stance held in the dark, the cut that ends the world, then the slow sheathe and the click
@@ -229,11 +259,13 @@ FIGHTERS = {
     'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen'], (180, 130, 255)),
 }
 
+RUN = N.run_keys
 if __name__ == '__main__':
     names = [a for a in sys.argv[1:] if a in FIGHTERS] or list(FIGHTERS)
     for n in names:
         draw, own, idle, folder, js, const, sets, ghost = FIGHTERS[n]
         follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {})}
+        N.run_keys = null_run_keys if n == 'null' else RUN                   # (NULL runs his own way)
         build(draw, follow, own, folder, js, const, idle, sets, ghost)
         p = os.path.join(os.path.dirname(__file__), '../../src/fighters', js); t = open(p).read()
         open(p, 'w').write(t.replace('Generated by tools/sprites/show_moves.py', 'Generated by tools/sprites/trio_moves.py (via show_moves.py)'))

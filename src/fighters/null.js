@@ -1,7 +1,8 @@
 // NULL: the swordsman with no shadow (Mason's character sheet "Project: Null"). A katana fighter built round CUTS:
 // every attack of his that lands leaves a glowing cut on the foe (up to five - SEVER, `show.sever`), his hits land
 // harder on a cut-up foe, and his down special NULL sheathes the blade - CLICK - and every cut on every foe opens at
-// once. Five cuts = ERASED. His Limit ZERO stops the world.
+// once. Five cuts = ERASED. His Limit ZERO stops the world. TSUKIGIRI / TSUBAME GAESHI / KAGEROU and his Japanese
+// call-outs (with the English small in the corner) are in fighterNull.js.
 // Data only - stats, sheets, every move's numbers. Boxes are [x, y, w, h] from his feet facing right (negative y = up).
 // Art: tools/sprites/null_draw.py + tools/sprites/trio_moves.py; code: fighterNull.js; effects: src/fx/sfSlash.js (the
 // violet blade arcs and cuts), src/fx/sfMovement.js (the Sprite Fusion dash) and src/fx/sfMagic.js (the black hole).
@@ -45,18 +46,24 @@ export const NULL = {
     ...DEFAULT_GRAB,
     ...tuned(NU.moves, { dmg: 1.02, kb: 1, reach: 8 }),   // (the katana: a little more reach)
     // ---- specials (fighterNull.js: `show: true`)
-    // RAPID SLASHES (neutral): five quick cuts that hold them, then a last cut that sends them. Counts as TWO cuts.
-    neutralB: { frames: 40, show: true, multi: true, cuts: 2, landLag: 8, hits: [
-      ...[4, 8, 12, 16, 20].map((f) => ({ from: f, to: f + 1, box: [4, -50, 46, 44], dmg: 2, angle: 30, base: 1.1, growth: 0, stun: 12 })),
-      { from: 26, to: 28, box: [2, -58, 54, 52], dmg: 6, angle: 38, base: 3.4, growth: 4.4 },
-    ] },
-    // DASH STRIKE (side): sinks low, then a flat lunge `dist` px straight through them (he can't be hit mid-dash) -
-    // a straight cut opens along the path behind him. Counts as TWO cuts. Once per airtime.
-    sideB: { frames: 32, show: true, cuts: 2, landLag: 10, dashAt: 4, dashFor: 9, dist: 112,
-      hits: [{ from: 4, to: 13, box: [-12, -46, 40, 42], dmg: 7, angle: 35, base: 3.0, growth: 4.2 }] },
-    // VOID ASCENT (up): a rising cut - he goes up with the blade, a crescent of violet over his head. Helpless after.
-    upb: { frames: 36, show: true, riseAt: 5, riseV: -11.2, drift: 1.6,
-      hits: [{ from: 5, to: 14, box: [-16, -76, 44, 70], dmg: 9, angle: 82, base: 4.2, growth: 4.6 }] },
+    // TSUKIGIRI 月斬り - MOON CUT (neutral): the blade drawn low behind him, then one rising cut that throws a crescent
+    // moon of violet across the stage. HOLD special to charge: two moons after `levels[1]` frames, three (the last one
+    // big) after `levels[2]`. Each moon that lands is its own cut.
+    neutralB: { frames: 34, show: true, landLag: 8, chargeAt: 10, maxCharge: 60, releaseAt: 13, levels: [0, 22, 44],
+      moon: { speed: 5.4, life: 54, gap: 5, r: 15, dmg: 5, angle: 38, base: 3.0, growth: 3.4 },
+      big: { r: 24, dmg: 9, angle: 40, base: 4.2, growth: 5.2 } },
+    // TSUBAME GAESHI 燕返し - SWALLOW RETURN (side): a leaping cut forward that pops them up, then he turns in the air
+    // and the swallow comes back - the second cut sends them the other way. Both hits are cuts. Once per airtime.
+    sideB: { frames: 44, show: true, multi: true, cutEach: true, landLag: 10, turnAt: 18,
+      out: { from: 5, to: 15, vx: 6.6, hop: -3.4 }, back: { from: 20, to: 28, vx: 6.0 },
+      hits: [{ from: 6, to: 11, box: [-4, -58, 52, 56], dmg: 6, angle: 84, base: 3.6, growth: 1.0 },
+        { from: 22, to: 26, box: [-6, -62, 54, 60], dmg: 7, angle: 40, base: 3.6, growth: 4.8 }] },
+    // KAGEROU 陽炎 - HEAT HAZE (up): he hurls the blade straight up, spinning (it cuts on the way), vanishes into the
+    // haze and appears where it is (can't be hit while he goes), catches it and cuts down. Hold left / right to lean
+    // the throw. Helpless after.
+    upb: { frames: 46, show: true, throwAt: 9, zipAt: 22, zipFor: 6, catchAt: 28, landLag: 12,
+      blade: { vy: -10.2, drag: 0.38, lean: 2.4, r: 15, dmg: 4, angle: 88, base: 3.0, growth: 1.2 },
+      hits: [{ from: 28, to: 32, box: [-12, -72, 54, 74], dmg: 7, angle: 48, base: 3.6, growth: 4.6 }] },
     // NULL (down): he sheathes his blade - slowly - and at the CLICK every cut on every foe opens at once: `per` damage
     // a cut, knockback growing with the count. FIVE cuts = ERASED: a huge launch. No cuts out: a small burst round him.
     downB: { frames: 36, show: true, clickAt: 26, landLag: 6,

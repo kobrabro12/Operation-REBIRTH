@@ -41,7 +41,7 @@ export const HOW_HARD = {
     tips: 'Open with a normal or CINDER STEP, then go where they fly: RIME BLOOM pops them up close, FULGURITE follows them up, UMBRA holds them in place. Each element only once per chain - all four is a PRISM BREAK, and it gives you your up special back. A hit on you breaks the chain.' },
   null: { play: 3, learn: 4,
     hard: 'His damage is stored, not dealt: every attack that lands leaves a CUT (up to five), and the cuts only pay off when he sheathes with NULL - which is slow, and does almost nothing if nobody is cut. Knowing when to cash in (and when to wait for five) is the whole game.',
-    tips: 'Build cuts with different moves - each move counts once, RAPID SLASHES and DASH STRIKE count twice. Cut-up foes take more from everything. At five, NULL ERASES them. The cuts fade if you stop landing hits, so keep the pressure on. DASH STRIKE goes through people and attacks.' },
+    tips: 'Build cuts with different moves - each move counts once, but every TSUKIGIRI moon and both hits of TSUBAME GAESHI count on their own. Charge TSUKIGIRI for two or three moons from a distance. Cut-up foes take more from everything; at five, NULL ERASES them. The cuts fade if you stop landing hits, so keep the pressure on. KAGEROU can be leaned left or right, and you can\'t be hit while you zip to the blade.' },
   // the lab's test fighters
   devoted: { play: 4, learn: 5,
     hard: 'She snowballs: DEVOTION, praying at her tree, four sludge stages, eight demons with their own commands, swimming in her stains.',
