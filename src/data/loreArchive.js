@@ -278,6 +278,20 @@ He came to the arenas because of the PULL, like everyone. But the Archivist thin
 
 At the end of his Limit, when the whole rose hangs over the stage and all seven hours light at once, look at the very top. The violet pane is the last to light. For one frame, there is a picture in it.`,
   },
+  null: {
+    background: `At eleven minutes past midnight, on the night of the Starfall, every clock in a certain neon city skipped a second. Nobody noticed - the sky was falling, the grid had gone dark, there were other things to look at. But the second went somewhere. The Archivist calls it THE NULL SECOND: the shard that fell on that city did not land in a place, it landed in a moment, and it took that moment out of the world.
+
+A boy was standing on a rooftop inside it. When the clocks started again he was still standing there - but his shadow was not. Neither was his reflection, or his name, or anybody's memory of him. In his hand was a sword that had not been there a heartbeat before: a long dark katana with a violet edge, cut out of the second that never happened. It does not cut things so much as the space between them. What it cuts stays closed until the blade goes back in its sheath, and then it opens - all of it, all at once.
+
+KAGARI found him on that roof the same night. The mask hunter was there for the devil that ate the city's neon; he found a kid with no shadow instead, and a blade that made his masks rattle on his belt. He tried one of them on the boy - to see what devil was in him. It slid straight off. So did the next. There was nothing in him for a devil to hold on to. "You're not here, kid," KAGARI told him. "Officially, you're zero." It stuck. NULL.`,
+    why: `KAGARI took him on. Three hundred red moons on the same rooftop in the same rain, learning one lesson: the cut is finished before the sword is put away. KAGARI's belt has ten masks and one empty hook; he kept the eleventh hook for the mask that would one day fit his apprentice. None ever did. They hunted together for years - the mask hunter who becomes his devils, and the boy no devil can touch.
+
+Then came the night of THE FOURTH MASK. KAGARI put on the bone mask to stop something too big to stop any other way, and for the first time he did not come back out from behind it. NULL had to cut him free - one cut, the kind that opens only when the sword is sheathed - and stand on the roof holding the blade back in its scabbard while his teacher begged him not to let go. He let go. KAGARI lived. The scar runs across the kaiju's core to this day. In the morning NULL was gone, and the eleventh hook on the belt was still empty.
+
+He came to the arenas because of THE PULL, but also because of what happens there: when two shards ring against each other in a fight, time stands still for a heartbeat. He thinks his missing second is in there somewhere - in one of those heartbeats - and that if he finds it, he gets his shadow back. He does not know what he will do about his name.
+
+If you take him up to THE NEON ROOFTOP, KAGARI is waiting. Neither of them says much. They never did. And when NULL fires ZERO - when the whole world stops and cracks and shatters - look closely at the void before it closes. There is a rooftop in it, and the rain, and a clock that says eleven minutes past midnight, and two figures, one with a shadow and one without.`,
+  },
 };
 
 // The ARCHIVE's sections, in order: their names and colours in the list
@@ -978,6 +992,25 @@ KNOWN ISSUES:
 - Some users report CDs falling from the sky in the screensaver, then in the room. Please do not stand under the monitor.
 
 (Appended, in a goldfish-shaped font nobody installed: WE HAVE LEFT. THANK YOU FOR THE ELEVEN YEARS. THE MEADOW IS IN THE SKY NOW. COME AND VISIT.)`,
+  },
+  { id: 'f-null-belt', cat: 'fighters', title: 'THE ELEVENTH HOOK', kind: 'NOTE (FOLDED SMALL)', from: 'TUCKED BEHIND THE EMPTY HOOK ON A MASK HUNTER\'S BELT, THE NEON ROOFTOP',
+    text: `Kid -
+
+If you're reading this you got close enough to my belt to take something off it, which means either I'm out cold or I let you. Either way: good.
+
+Ten masks. You know them. Fox for when I need to be quick, shark for when I need to be patient, the oni for when I need to stop being clever. I've worn every one of them into a fight and come back out from behind them. Mostly.
+
+The eleventh hook was for you. I kept trying. Remember the night I made you try on all ten in a row and you sneezed and they all fell off at once? I laughed so hard I nearly fell off the roof. You didn't think it was funny. You were right. It wasn't funny. It was the scariest thing I'd ever seen. Every devil in the city wants a face to hide behind, and you don't have one for them. You're the only person I've ever met who can't be taken.
+
+That's why it had to be you on the night of the fourth mask. I knew it would be. I'm sorry I asked you to.
+
+I'm not taking the hook off the belt. Somebody has to keep it empty.
+
+The click was perfect, by the way. Best one you ever did. I felt the cut open before you'd finished putting the sword away.
+
+- K.
+
+P.S. You still bow before every fight. Don't stop.`,
   },
   { id: 'f-vitrail-glazier', cat: 'fighters', title: 'THE GLAZIER\'S LAST LETTER', kind: 'LETTER (UNSENT)', from: 'FOUND IN THE LEAD OF THE ROSE WINDOW, CHAPEL FLOOR, THE MORNING AFTER',
     text: `To the brothers of the Sanctum, when I am gone.

@@ -22,6 +22,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 export const RIVALS = {
   vanta: { name: 'VANTA', cols: [0x3af0ff, 0xff3ab8] },
   gnash: { name: 'GNASH', cols: [0xc8ff3a, 0xff2a9a] },
+  // NULL is no NEON rival: his apprentice, back on the roof - only the talk (`talk`), no resonance, no NEON mask
+  null: { name: 'NULL', cols: [0xa060ff, 0xd8b8ff], talk: true },
 };
 // NEON RESONANCE: how long it lasts (frames), when his OVERDRIVE comes, how much more every hit on him does
 const RES = { len: 1800, superAt: 960, hurt: 1.35, at: 1 };
@@ -45,6 +47,10 @@ const LINES = {
     [250, 'K', 'THAT WAS THE NEON DEVIL, WAKING UP. I SEALED MOST OF IT IN A MASK.'],
     [380, 'K', 'THE PIECE IT LEFT IN YOUR AXE... IT\'S BEEN CALLING ALL NIGHT.'], [480, 'R', 'THEN COME TAKE IT, MASK MAN.'],
     [560, 'K', 'THIRTY SECONDS. THAT\'S ALL IT LETS ME HOLD IT.']],
+  null: [[20, 'K', '...LATE. YOU WERE ALWAYS LATE.'], [130, 'R', 'YOU\'RE STILL WEARING THE FOURTH ONE.'],
+    [240, 'K', 'SOMEBODY HAS TO. THE HOOK\'S STILL EMPTY, KID. I NEVER HUNG ANYTHING ON IT.'],
+    [370, 'R', 'IF IT TAKES YOU AGAIN, I CUT YOU FREE AGAIN.'], [470, 'K', 'THAT\'S WHY I TAUGHT YOU THE CLICK.'],
+    [560, 'K', 'BOW, THEN. LET\'S SEE IF YOU STILL REMEMBER IT.']],
 };
 // the kanji signs in the skyline (city layer): text, x, y
 const CITY_SIGNS = [['ネ\nオ\nン', -300, -150], ['電\n光', -120, -175], ['悪\n魔', 60, -160], ['狩\n人', 230, -170], ['夜\n街', 380, -140]];
@@ -71,7 +77,7 @@ export class KagariNeon {
     this.jpGhost = T(46, '#3af0ff', '#07060c'); this.jpT = T(46, '#ffffff', '#ff3ab8');
     this.resT = match.add.text(VIEW_W / 2, 58, 'NEON RESONANCE', { fontFamily: FONT, fontSize: '7px', color: '#ffffff', stroke: '#07060c', strokeThickness: 3 }).setOrigin(0.5).setDepth(29).setVisible(false);
     match.addUI(this.jpGhost, this.jpT, this.resT);
-    if (!this.rival) return;
+    if (!this.neonRival()) return;
     const R = RIVALS[this.rival];
     this.citySigns = CITY_SIGNS.map(([txt, x, y], i) => {
       const c = '#' + (i % 2 ? R.cols[1] : R.cols[0]).toString(16).padStart(6, '0');
@@ -79,6 +85,8 @@ export class KagariNeon {
       match.addBg(t); return t;
     });
   }
+  /** True on a NEON rival's roof (VANTA / GNASH - not NULL, who only talks). */
+  neonRival() { return !!this.rival && !RIVALS[this.rival].talk; }
   /** Clears the NEON mask's effects (before a cutscene, the change or his death). */
   neonClear() { this.nShots = []; this.lance = null; this.od = null; this.jp = null; this.tired = 0; }
 
@@ -88,6 +96,7 @@ export class KagariNeon {
     const B = this.boss;
     if (!this.rival || this.neonDone || this.res || B.t < RES.at || this.k.form !== 'man') return false;
     this.neonDone = true;
+    if (RIVALS[this.rival].talk && !this.watched) return false;                                   // (NULL: only the talk - nothing to do in the sim)
     if (this.watched) { this.startCut(match, 'neon', NCUT.n); this.cut.rf = match.fighters.find((f) => f.def.id === this.rival); return true; }
     this.neonNow(match); return true;
   }
@@ -108,6 +117,8 @@ export class KagariNeon {
     if (t < NCUT.off) { C2.shot = close; this.aim(C2.who === 'K' ? 'stance' : 'idle', 0.06); }
     else if (t < NCUT.on) { C2.shot = { x: j.hip.x, y: j.hip.y - 20, zoom: 1.7 }; this.aim('mask', 0.1); }
     else { C2.shot = { x: K.x, y: -90, zoom: 1.3 }; this.aim('stance', 0.08); }
+    const talk = RIVALS[this.rival].talk;
+    if (talk) { if (t >= NCUT.off) this.endNeonCut(match); return; }                          // (NULL: the talk is all of it)
     if (once('off', NCUT.off)) { K.mask = null; this.belt = 1; sfx('glass', 0.7, 1.4); sfx('buzz', 0.8, 0.8); this.word('BZZZT!', '#' + R.cols[0].toString(16).padStart(6, '0')); }
     if (t > NCUT.off && t < NCUT.on) { this.held = 'neon'; if (t % 3 === 0) match.particles.push({ x: j.h2.x, y: j.h2.y - 6, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 3, life: 18, color: R.cols[t % 2], size: 2, drag: 0.92 }); }
     if (once('cutin', NCUT.cutin)) { this.cutin = { m: 'neon', t: 0 }; sfx('shing', 1, 0.6); sfx('laser', 0.6, 1.4); }
@@ -116,7 +127,7 @@ export class KagariNeon {
     if (t >= C2.n) this.endNeonCut(match);
   }
   /** The rival cutscene is over (or skipped): he's in the NEON mask and the resonance runs. */
-  endNeonCut(match) { this.held = null; if (!this.res) this.neonNow(match); this.endCut(); if (this.boss) this.boss.wait = 30; }
+  endNeonCut(match) { this.held = null; if (!this.res && !RIVALS[this.rival].talk) this.neonNow(match); this.endCut(); if (this.boss) this.boss.wait = 30; }
   /** He's in the NEON mask and NEON RESONANCE begins (30 s). */
   neonNow(match, loud = true) {
     const K = this.k; K.mask = 'neon'; this.since = 0; this.odFired = false;
@@ -132,7 +143,7 @@ export class KagariNeon {
   }
   /** One frame of the resonance (from step): the timer, the roof's neon swelling, the tether sparking. */
   stepRes(match) {
-    this.neonK = lerp(this.neonK || 0, this.res ? 1 : this.rival ? 0.35 : 0, 0.04);
+    this.neonK = lerp(this.neonK || 0, this.res ? 1 : this.neonRival() ? 0.35 : 0, 0.04);
     if (this.tired > 0) this.tired--;
     const Q = this.res; if (!Q) return;
     if (this.k.form !== 'man' || (this.boss && this.boss.dying)) { this.endRes(match, true); return; }
@@ -307,7 +318,7 @@ export class KagariNeon {
    * two blades; GNASH: an X-eyed grin with horns), arrows on the AC units - brighter in the resonance (`neonK`).
    */
   drawRivalNeon(g, t) {
-    if (!this.rival) return;
+    if (!this.neonRival()) return;
     const R = RIVALS[this.rival], [c1, c2] = R.cols, k = 0.45 + 0.55 * (this.neonK || 0), fl = (i) => ((t + i * 37) % 173 > 5 ? 1 : 0.2);
     g.lineStyle(2, c1, 0.8 * k * fl(1)); g.lineBetween(-280, -6, 280, -6);                    // the parapet tube
     g.lineStyle(2, c2, 0.7 * k * fl(2)); g.lineBetween(-7, -150, -7, -10);                    // the antenna
@@ -337,7 +348,7 @@ export class KagariNeon {
   /** The skyline's rival neon (city layer, behind): glow behind the kanji signs, flickering their alpha; brighter in the resonance. */
   drawCityNeon(t) {
     const g = this.cityNeon; if (!g) return; g.clear();
-    if (!this.rival || !this.citySigns) return;
+    if (!this.neonRival() || !this.citySigns) return;
     const R = RIVALS[this.rival], k = 0.5 + 0.5 * (this.neonK || 0);
     this.citySigns.forEach((s, i) => {
       const on = (t + i * 53) % 197 > 4; s.setAlpha(on ? k : 0.25);

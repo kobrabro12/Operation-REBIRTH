@@ -11,6 +11,7 @@ import { DEVOTED } from './devoted.js';
 import { GNASH } from './gnash.js';
 import { LUMEN } from './lumen.js';
 import { VANTA } from './vanta.js';
+import { NULL } from './null.js';
 import { KAMI } from './kami.js';
 import { VITRAIL } from './vitrail.js';
 import { LAST_SEEN } from './lastSeen.js';
@@ -33,6 +34,8 @@ export const ROSTER = [
   { id: 'kami', name: 'KAMI', def: KAMI, available: true },
   // the Sky Sanctum's broken rose window, reborn: the spell-weaver (the hardest fighter in the game)
   { id: 'vitrail', name: 'VITRAIL', def: VITRAIL, available: true },
+  // the swordsman with no shadow (Mason's sheet "Project: Null"): KAGARI's lost apprentice
+  { id: 'null', name: 'NULL', def: NULL, available: true },
 ];
 
 // TEST FIGHTERS (Trinkets > TEST FIGHTERS): experimental fighters people can try in training or against a

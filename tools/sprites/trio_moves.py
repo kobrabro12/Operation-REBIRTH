@@ -3,14 +3,14 @@ NU's puppet rig with show_moves.build: NU's normals (jab, tilts, smashes, aerial
 fighter's own idle, specials, Limit and taunt (`OWN[name]`). Writes public/assets/fighters/<id>/[<costume>/] (idle /
 run / jump / fall strips 64x64, moves 112x104 at 36 a row, feet at 56,95, icon) and src/fighters/<xx>Moves.js.
 
-  python3 tools/sprites/trio_moves.py [lumen|vanta|kami ...] [--preview DIR]
+  python3 tools/sprites/trio_moves.py [lumen|vanta|kami|vitrail|null ...] [--preview DIR]   (NULL: null_draw.py)
 """
 import os, sys, math
 sys.path.insert(0, os.path.dirname(__file__))
 import nu_moves as N
 from nu_moves import P, k, mix, legs, REST, DEEP, CROUCH, STANCE, LIFT, SLAM, HORN_UP, POINT, SHOVE, TOSS, FALL, HOLD
 from show_moves import build
-import lumen_draw, vanta_draw, kami_draw, vitrail_draw
+import lumen_draw, vanta_draw, kami_draw, vitrail_draw, null_draw
 
 def move(t, keys, step=1, smear=(), loop=False):
     """One of the fighter's own moves, in show_moves' format (ticks, keys, step, smear parts, loops, centre)."""
@@ -175,18 +175,65 @@ VITRAIL = {
     'taunt': move(72, [k(0, REST), k(12, VESPERS, 'out'), k(40, mix(VESPERS, root=(0, 0, -3, 0.95, 1.06))), k(60, VESPERS), k(72, REST, 'back')], step=2),
 }
 
+
+# ======================================================================= NULL
+# The swordsman with no shadow (null_draw.py): a long katana in a normal grip (the `mic` slot - drawn pointing ahead and
+# a little up), a long tattered coat (`coat`, behind him, swinging with lag - FOLLOW in __main__).
+N_LOW = dict(fupper=(14, 0, 0), ffore=(150, 0, 0), mic=(-80, 0, 0))                     # sword arm hanging, the blade down and ahead
+N_GUARD = dict(fupper=(-30, 0, 0), ffore=(40, 0, 0), mic=(10, 0, 0))                     # blade level ahead
+N_HIGH = dict(fupper=(-150, 0, -1), ffore=(-30, 0, 0), mic=(-40, 0, 0))                  # blade raised over his head
+N_BACK = dict(fupper=(60, 0, 0), ffore=(120, 0, 0), mic=(70, 0, 0))                      # blade swept back behind him, low
+
+def null_idle():
+    """After Mason's sheet: standing loose, the sword arm hanging and the blade pointing down at the floor ahead, his
+    head low; a slow breath, the coat stirring behind him; once a loop he lifts the blade, turns it so the edge catches
+    the light, and lets it fall back."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 48
+        q = max(0.0, min(1.0, (i - 110) / 50)); lift = math.sin(q * math.pi)                  # the turn of the blade: frames 110-160
+        out.append(k(i, P(torso=(6 + 2 * math.sin(ph), 0, 1), head=(10 + 3 * math.sin(ph + 1), 0, 0), hair=(6 * math.sin(ph + 0.5), 0, 0), coat=(-4 + 7 * math.sin(ph + 0.8), 0, 0),
+                          fupper=(14 - 30 * lift, 0, 0), ffore=(150 - 90 * lift, 0, 0), mic=(-105 + 60 * lift + 3 * math.sin(ph), 0, 0),
+                          bupper=(18 + 4 * math.sin(ph), 0, 0), bfore=(-20 + 4 * math.sin(ph + 1), 0, 0), root=(0, 0, 1, 1, 1), **legs(8, -8, -10, 10, 4, 0)), 'linear'))
+    return out
+
+N_LUNGE = mix(SHOVE, torso=(44, 5, 4), head=(-30, 2, 0), coat=(-40, 0, 0), fupper=(-80, 0, 0), ffore=(0, 0, 0), mic=(30, 0, 0), root=(0, 8, 4, 1.18, 0.84))
+N_CUT_A = mix(STANCE, torso=(16, 2, 1), coat=(-10, 0, 0), **N_HIGH)
+N_CUT_B = mix(STANCE, torso=(24, 3, 2), coat=(-24, 0, 0), fupper=(50, 0, 0), ffore=(60, 0, 0), mic=(60, 0, 0))
+N_SHEATHE = P(torso=(8, 1, 1), head=(16, 1, 1), coat=(6, 0, 0), fupper=(40, 0, 0), ffore=(-60, 0, 0), mic=(160, 0, 0), bupper=(30, 0, 0), bfore=(-70, 0, 0), **legs(10, -12, -12, 14, 4, 0))
+N_DRAW = P(torso=(26, 3, 3), head=(-16, 1, 1), coat=(-30, 0, 0), fupper=(70, 0, 0), ffore=(-20, 0, 0), mic=(170, 0, 0), bupper=(40, 0, 0), bfore=(-40, 0, 0), root=(0, 2, 4, 1.06, 0.94), **legs(26, -22, -26, 30, 10, 6))
+NSWING = ('ffore', 'mic', 'ffist', 'coat')
+NULL = {
+    # RAPID SLASHES (neutral): a flurry - five cuts, high, low, high, low, and a last one sweeping through
+    'neutralB': move(40, [k(0, mix(STANCE, **N_GUARD)), k(4, N_CUT_A, 'snap'), k(8, N_CUT_B, 'snap'), k(12, N_CUT_A, 'snap'), k(16, N_CUT_B, 'snap'),
+                          k(20, N_CUT_A, 'snap'), k(26, mix(N_CUT_B, torso=(30, 4, 2), coat=(-36, 0, 0)), 'snap'), k(40, REST, 'back')], smear=NSWING),
+    # DASH STRIKE (side): sinks low, then a flat lunge, the blade thrust ahead, the coat streaming back
+    'sideB': move(32, [k(0, mix(CROUCH, coat=(10, 0, 0), **N_BACK)), k(4, N_LUNGE, 'snap'), k(22, mix(N_LUNGE, torso=(38, 4, 3), coat=(-50, 0, 0)), 'linear'), k(32, REST, 'back')], smear=NSWING),
+    # VOID ASCENT (up): a crouch, then a rising cut straight up over his head and he goes with it
+    'upb': move(36, [k(0, mix(CROUCH, **N_BACK)), k(5, mix(LIFT, coat=(30, 0, 0), **N_HIGH), 'snap'), k(18, mix(LIFT, coat=(40, 0, 0), fupper=(-170, 0, -1), ffore=(-10, 0, 0), mic=(-60, 0, 0), root=(0, 0, -2, 0.92, 1.1))), k(36, FALL)], smear=NSWING),
+    # NULL (down): the blade slid back into the sheath at his hip - slow - and the CLICK
+    'downB': move(36, [k(0, mix(STANCE, **N_GUARD)), k(8, mix(N_SHEATHE, mic=(120, 0, 0)), 'out'), k(22, N_SHEATHE, 'linear'), k(26, mix(N_SHEATHE, torso=(10, 1, 2), mic=(170, 0, 0)), 'snap'), k(36, REST, 'back')]),
+    # ZERO (Limit): a draw stance held in the dark, the cut that ends the world, then the slow sheathe and the click
+    'limit': move(160, [k(0, REST), k(14, N_DRAW, 'out'), k(50, mix(N_DRAW, torso=(30, 3, 4))), k(56, N_LUNGE, 'snap'), k(110, mix(N_LUNGE, torso=(36, 4, 3))),
+                        k(124, N_SHEATHE, 'inout'), k(146, mix(N_SHEATHE, torso=(10, 1, 2), mic=(170, 0, 0)), 'snap'), k(160, REST, 'back')], step=2),
+    # TAUNT: a flourish - the blade spun round his hand twice, then pointed at them
+    'taunt': move(72, [k(0, REST), k(8, mix(STANCE, **N_GUARD), 'out')] + [k(8 + 5 * j, mix(STANCE, fupper=(-30, 0, 0), ffore=(40, 0, 0), mic=(10 - 90 * j, 0, 0)), 'linear') for j in range(1, 9)] +
+                      [k(56, mix(POINT, mic=(0, 0, 0), head=(-6, 0, 0)), 'snap'), k(72, REST, 'back')], step=2),
+}
+
 FIGHTERS = {
     'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder'], (190, 150, 255)),
     'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom'], (80, 240, 255)),
     'kami': (kami_draw, KAMI, kami_idle, 'kami', 'kmMoves.js', 'KM_MOVES', ['default', 'newsprint', 'gold', 'sakura', 'blueprint', 'scroll', 'washi', 'inkwash'], (255, 150, 140)),
     'vitrail': (vitrail_draw, VITRAIL, vitrail_idle, 'vitrail', 'vrMoves.js', 'VR_MOVES', ['default', 'nocturne', 'ember', 'verdant', 'abyss', 'cardinal', 'ossuary', 'prism'], (200, 150, 255)),
+    'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen'], (180, 130, 255)),
 }
 
 if __name__ == '__main__':
     names = [a for a in sys.argv[1:] if a in FIGHTERS] or list(FIGHTERS)
     for n in names:
         draw, own, idle, folder, js, const, sets, ghost = FIGHTERS[n]
-        follow = {**N.FOLLOW, 'mic': (0.25, 0.2)}
+        follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {})}
         build(draw, follow, own, folder, js, const, idle, sets, ghost)
         p = os.path.join(os.path.dirname(__file__), '../../src/fighters', js); t = open(p).read()
         open(p, 'w').write(t.replace('Generated by tools/sprites/show_moves.py', 'Generated by tools/sprites/trio_moves.py (via show_moves.py)'))
