@@ -31,7 +31,10 @@ from nu_draw import blank, shade5, limb, hx, ORDER as NU_ORDER, RIG as NU_RIG
 from null_draw import blank_arr, over, setp, put, line, poly
 
 VARIANT = 'default'
-KPAD = 16
+# which weapon is in her front fist: 'blade' (her sword) or 'spear' (the spear form, built into melodie/spear/ by
+# trio_moves.py's melodie_spear)
+WEAPON = 'blade'
+KPAD = 24                                   # (24: room for the spear's head when it points ahead)
 PADDED = True
 # her idle / run / jump / fall frames are 64x80 (16 rows more on top, for the halo's spikes): feet on row 74
 TALL = 16
@@ -248,6 +251,7 @@ def draw_parts():
     if lk.get('mystic'): mystic(P, lk)
     if lk.get('seraph'): seraph(P, lk)
     if lk.get('astral'): astral(P, lk)
+    if WEAPON == 'spear': P['mic'] = spear(lk)
     globals()['RIG'] = {**RIG_BASE, **({'halo': ((33, 10), 'head'), 'wingu': ((29, 21), 'torso'), 'wingm': ((28, 24), 'torso'), 'wingl': ((29, 29), 'torso')} if lk.get('seraph') else {}),
                         **({'halo': ((33, 10), 'head'), 'wings': ((33, 30), 'torso')} if lk.get('astral') else {})}
     P['can'] = blank_arr()
@@ -601,6 +605,37 @@ def astral(P, lk):
     star4(a, int(round(fx + ux * 35)), int(round(fy + uy * 35)), 0xffffff, B[2], 2)
     P['mic'] = a
 
+
+def spear(lk):
+    """Her spear (the spear form) on its padded layer, in the front fist pointing ahead and a little up like the blade: a
+    dark shaft wound with her trim, 14 px behind the fist and 30 ahead, a crescent guard, a ribbon, then a long leaf-shaped
+    head of her blade's light tapering to a one-pixel point (each look's own blade colours: NEW GAME+'s a laser head,
+    BAD ENDING's cracked, SERAPH's burning, ASTRAL's starlight)."""
+    fx, fy = 44 + KPAD, 26 + KPAD; k = big(); B = lk['blade']
+    ang = math.radians(-26); ux, uy = math.cos(ang), math.sin(ang); nx, ny = -uy, ux
+    at = lambda i, d=0: (fx + ux * i + nx * d, fy + uy * i + ny * d)
+    shaft, dark = lk['suit'][2], lk['suit'][4]
+    for i in np.arange(-14, 30, 0.5):                                                                  # the shaft
+        x, y = at(i); setb(k, x, y, shaft); setb(k, x + nx, y + ny, dark)
+        if int(i) % 6 == 0: setb(k, x, y, lk['trim']); setb(k, x + nx, y + ny, lk['trim'])               # (wound with trim)
+    x, y = at(-15); setb(k, x, y, lk['trim']); setb(k, x + nx, y + ny, B[1])                         # the butt cap
+    for d in (-4, -3, -2, 2, 3, 4):                                                                    # the crescent guard, curving back
+        x, y = at(29 - abs(d) * 0.6, d); setb(k, x, y, lk['trim'])
+    x, y = at(29); setb(k, x, y, lk['brooch'][1])                                                      # the eye in it
+    rib = 0xe83a5a if lk.get('true') else lk['glow']
+    for j, (a, d) in enumerate([(27, 2), (26, 3), (25, 4), (25, 5), (24, 6)]): x, y = at(a, d); setb(k, x, y, rib)   # a ribbon off the neck
+    L0, L1 = 30, 43
+    for i in np.arange(L0, L1, 0.5):                                                                   # the head: a leaf of light
+        q = (i - L0) / (L1 - L0); w = 2.6 * math.sin(math.pi * min(1, q * 1.25)) ** 0.8 * (1 - q * 0.35)
+        for d in np.arange(-w, w + 0.01, 0.5):
+            x, y = at(i, d); c = B[0] if abs(d) < 0.6 else (B[1] if abs(d) < w - 0.8 else B[3])
+            if lk.get('ng'): c = B[0] if abs(d) < 0.6 else (B[3] if abs(d) < w - 0.8 else B[2])
+            setb(k, x, y, c)
+        if lk.get('bad') and int(i * 2) in (66, 75): x, y = at(i); setb(k, x, y, 0x0a0204)
+        if lk.get('seraph') and int(i * 2) % 5 == 0: x, y = at(i, w + 1.5); setb(k, x, y - 1, B[3], 200)
+        if lk.get('astral') and int(i * 2) % 6 == 0: x, y = at(i, -w - 1.5); setb(k, x, y, 0xffffff, 220)
+    x, y = at(L1); setb(k, x, y, 0xffffff)
+    return k
 
 def composite(P, hide=('can',)):
     """All her parts layered in ORDER on a 64x64 picture (previews; the big layers are cropped to it)."""

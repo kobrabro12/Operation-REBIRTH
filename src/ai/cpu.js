@@ -167,8 +167,9 @@ export class CpuController extends Controller {
         else if (next === 'U') { this.y = -1; this.tap('special'); return; }
       }
       if (swinging && free && Math.random() < 0.1 * L.aggression) { this.y = 1; this.tap('special'); return; }
-      if (me.mlMir && !me.mlMir.swapped && free && Math.abs(me.mlMir.x - tgt.x) < 50 && Math.random() < 0.03 * L.aggression) { this.x = me.facing; this.tap('special'); return; }
-      if (!me.mlMir && adx > 50 && adx < 200 && Math.abs(dy) < 50 && me.grounded && Math.random() < 0.04 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
+      if (me.mlSpear && free && adx > 70 && adx < 220 && Math.abs(dy) < 40 && Math.random() < 0.04 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }   // SPEAR: LANCE CHARGE
+      if (!me.mlSpear && me.mlMir && !me.mlMir.swapped && free && Math.abs(me.mlMir.x - tgt.x) < 50 && Math.random() < 0.03 * L.aggression) { this.x = me.facing; this.tap('special'); return; }
+      if (!me.mlSpear && !me.mlMir && adx > 50 && adx < 200 && Math.abs(dy) < 50 && me.grounded && Math.random() < 0.04 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
       if (adx > 40 && adx < 110 && Math.random() < 0.03 * L.aggression) { this.tap('special'); return; }
     }
     if (kind === 'null') {                                              // NULL: NULL (down) once someone carries 3+ cuts (always at 5); UTSUSEMI when someone swings at him close; TSUKIGIRI's moons from range

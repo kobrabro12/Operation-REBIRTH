@@ -16,6 +16,7 @@ import { hex } from '../fx/sfMovement.js';
 import { neonSlash, neonImpact, neonRamp } from '../fx/sfSlash.js';
 import { sfSpawn } from '../fx/sfRunner.js';
 import { JpVoice, JP_FONT } from './jpVoice.js';
+import { skinSheets } from './skins.js';
 
 const RAD = Math.PI / 180;
 // what she says (Japanese, then the English shown small in the corner)
@@ -25,6 +26,7 @@ const ML_LINES = {
   veil: ['また後で。', 'SEE YOU LATER.'], fermata: ['止まれ。', 'HOLD.'], stunned: ['静かに。', 'QUIET.'],
   combo: { 3: ['きれいな音。', 'WHAT A PRETTY SOUND.'], 5: ['もっと聞かせて。', 'LET ME HEAR MORE.'], 8: ['アンコール！', 'ENCORE!'], 12: ['フィナーレ。', 'FINALE.'] },
   big: ['響け！', 'RING OUT!'], ko: ['おやすみ。', 'GOOD NIGHT.'],
+  spear: ['槍よ。', 'SPEAR.'], blade: ['剣に戻れ。', 'BACK TO THE BLADE.'], lance: ['貫け！', 'PIERCE!'], charge: ['突撃！', 'CHARGE!'], spiral: ['螺旋。', 'SPIRAL.'],
   curtain: ['指揮を執ります。', 'I WILL CONDUCT.'], end: ['交響曲 第零番。', 'SYMPHONY NO. 0.'],
 };
 // what each special plays (its note on the stave: the solfege, the English, and how high it sits - 0 low .. 3 high)
@@ -61,6 +63,19 @@ export class FighterMelodie {
   }
   /** A flash of light at (x, y). */
   mlFlash(x, y, ramp, size = 1) { this.mlFx(neonImpact({ x, y, colors: ramp, size, seed: (this.age * 13 + x) | 0 }), x, y, x, y, 34 * size); }
+  /** Her blade form's moves (RESONANCE, REFLECTION, VEIL's numbers - what's still out keeps working in the spear form). */
+  mlB() { return (this.def.blade || this.def).moves; }
+  /** THE SWITCH (FERMATA's twirl, at `switchAt`): her blade becomes the spear - its own def, sheets and moveset
+   *  (melodie.js MELODIE_SPEAR) - or back; the move carries on in the new form's sheet, under a flash of light. */
+  mlSwitchWeapon() {
+    const B = this.def.blade || this.def, toSpear = !this.mlSpear, M = this.match;
+    this.def = toSpear ? B.spear : B; this.mlSpear = toSpear;
+    this.sheets = skinSheets(this.scene, this.def, this.skin);
+    if (this.state === 'attack' && this.def.moves[this.moveName]) this.move = this.def.moves[this.moveName];
+    const R = this.mlRamps(); this.mlFlash(this.x, this.y - 50, R.pale, 1.4); this.mlSlashAt(this.x, this.y - 50, 26, 0, 360, R.main, 3, 0.4);
+    sfx('shing', 0.6, toSpear ? 0.8 : 1.3); sfx('glass', 0.35, 1.8);
+    if (!M.demo) this.mlSay(toSpear ? ML_LINES.spear : ML_LINES.blade);
+  }
   /** Is CRESCENDO playing (her song of power)? */
   mlCresc() { return (this.mlCrescUntil || 0) > this.age; }
   /** A song's numbers by its id. */
@@ -92,6 +107,7 @@ export class FighterMelodie {
   // ------------------------------------------------------------------ specials
   /** Her specials: RESONANCE / REFLECTION (or SWITCH) / VEIL / FERMATA - each one plays its note (THE MELODY). */
   melodieSpecial(c) {
+    if (this.mlSpear) return this.mlSpearSpecial(c);
     if (c.up) {
       if (this.usedUpB) return false;
       this.usedUpB = true; this.startAttack('upb'); this.mlSay(ML_LINES.veil, true); this.mlNote('U'); return true;
@@ -106,9 +122,43 @@ export class FighterMelodie {
     this.startAttack('neutralB'); this.mlNote('N'); return true;
   }
 
+  /** The SPEAR FORM's specials: LANCE OF LIGHT / LANCE CHARGE / SPIRAL / THE SWITCH back - each plays its note too. */
+  mlSpearSpecial(c) {
+    if (c.up) {
+      if (this.usedUpB) return false;
+      this.usedUpB = true; this.startAttack('upb'); this.mlSay(ML_LINES.spiral, true); this.mlNote('U'); return true;
+    }
+    if (c.down) { this.startAttack('downB'); sfx('shield', 0.4, 1.6); this.mlNote('D'); return true; }
+    if (Math.abs(c.x) > 0.5) {
+      if (!this.grounded && this.mlDoorUsed) return false;
+      if (!this.grounded) this.mlDoorUsed = true;
+      this.facing = Math.sign(c.x); this.startAttack('sideB'); this.mlSay(ML_LINES.charge, true); this.mlNote('S'); return true;
+    }
+    this.startAttack('neutralB'); this.mlNote('N'); return true;
+  }
+
   /** Every frame of one of her specials (false = st_attack goes on with the usual hits and the end). */
   melodieStep(m, c) {
     const t = this.t, n = this.moveName, F = this.facing, R = this.mlRamps();
+    if (n === 'downB' && t === m.switchAt) this.mlSwitchWeapon();                            // THE SWITCH
+    if (m.lance) {                                                                           // LANCE OF LIGHT
+      if (!this.grounded) this.vy = Math.min(this.vy, 1.0);
+      if (t === m.throwAt) this.mlLance(m.lance);
+      return false;
+    }
+    if (m.flyFrom) {                                                                         // LANCE CHARGE: flat out, lance levelled
+      if (t >= m.flyFrom && t <= m.flyTo) { this.vx = F * m.speed; this.vy = 0; if (t % 3 === 0) this.mlJet(F, 1.2); }
+      if (t === m.flyFrom) { sfx('whoosh', 0.5, 0.8); sfx('dash', 0.4, 1.2); }
+      if (t === m.flyTo + 1) this.vx = F * 2;
+      return false;
+    }
+    if (m.riseFrom) {                                                                        // SPIRAL: rising on the spinning spear
+      if (t >= m.riseFrom && t <= m.riseTo) { this.vy = -m.rise * (1 - (t - m.riseFrom) / (m.riseTo - m.riseFrom + 6)); this.vx *= 0.9; }
+      if (t === m.riseFrom) sfx('whoosh', 0.5, 1.4);
+      if (t % 5 === 0 && t < m.riseTo) this.mlSlashAt(this.x, this.y - 70, 24, t * 40, t * 40 + 200, R.pale, 3, 0.2);
+      if (t >= m.frames) { this.setState(this.grounded ? 'idle' : 'helpless'); return true; }
+      return false;
+    }
     if (n === 'neutralB') {                                                                  // RESONANCE: hold to charge, then strike
       if (!this.grounded) this.vy = Math.min(this.vy, 1.2);
       if (t === 1) { this.mlResCh = 0; this.mlCpuCh = this.isCpu ? Math.floor(Math.random() * (m.maxCharge + 1)) : 0; }
@@ -178,6 +228,29 @@ export class FighterMelodie {
     this.mlFx(neonSlash({ x, y, r, a0: a0 * RAD, a1: a1 * RAD, colors: ramp, thick, dur, seed: (this.age * 31 + r) | 0 }), x - r, y - r, x + r, y + r, 30);
   }
 
+  /** LANCE OF LIGHT: a spear of light flies straight ahead from her hand, through everyone in its way. */
+  mlLance(L) {
+    const F = this.facing, R = this.mlRamps(), P = this.pal, acc = P.accent ?? 0xc8b4ff;
+    const s = spawnShot(this.match, this, { x: this.x + F * 30, y: this.y - 44, vx: F * L.speed, vy: 0, life: L.life, solid: false, persist: true, name: 'LANCE OF LIGHT',
+      w: L.w, h: L.h, hit: { dmg: L.dmg, angle: L.angle, base: L.base, growth: L.growth },
+      step: (q) => { if (q.t % 2 === 0) this.match.particles.push({ x: q.x - F * 22, y: q.y + (Math.random() - 0.5) * 6, vx: -F * 0.6, vy: 0, life: 12, color: q.t % 4 ? acc : 0xffffff, size: 2, grav: 0 }); },
+      draw: (g, q) => {
+        const a = Math.min(1, q.life / 6), d = Math.sign(q.vx) || F, x = q.x, y = q.y;
+        g.fillStyle(P.mid, 0.3 * a); g.fillEllipse(x - d * 4, y, 56, 12);
+        g.lineStyle(2, acc, a); g.lineBetween(x - d * 26, y, x + d * 10, y); g.lineStyle(1, 0xffffff, a); g.lineBetween(x - d * 26, y, x + d * 12, y); g.lineStyle(0);
+        g.fillStyle(0xffffff, a); g.fillTriangle(x + d * 10, y - 4, x + d * 10, y + 4, x + d * 22, y);   // the head
+        g.fillStyle(acc, a); g.fillTriangle(x + d * 8, y - 5, x + d * 8, y + 5, x + d * 3, y);
+      } });
+    s.hitId = 'mllance' + this.age;
+    this.mlFlash(this.x + F * 28, this.y - 44, R.pale, 0.8); sfx('whoosh', 0.5, 1.6); sfx('slash', 0.4, 1.4);
+    this.mlSay(ML_LINES.lance, true);
+  }
+  /** IRON FLIGHT's thrusters: light and sparks off her soles and palms, streaming back (`k` = how strong). */
+  mlJet(F, k = 1) {
+    const M = this.match, P = this.pal, acc = P.accent ?? 0xc8b4ff;
+    if (M.demo && this.age % 2) return;
+    for (const [dx, dy] of [[-24, -10], [-26, -6], [-6, -22]]) M.particles.push({ x: this.x + F * dx, y: this.y + dy, vx: -F * (1.5 + Math.random() * 1.5) * k, vy: (Math.random() - 0.5) * 0.6, life: 10 + Math.floor(Math.random() * 6), color: Math.random() < 0.4 ? 0xffffff : (Math.random() < 0.5 ? acc : P.mid), size: 2, grav: 0 });
+  }
   /** RESONANCE: the blade struck - a ring of sound spreads from her (and from her reflection, weaker), its size and
    *  damage by the charge. */
   mlResonate(m) {
@@ -185,7 +258,7 @@ export class FighterMelodie {
     const h = { dmg: Math.round(L(m.hit.dmg)), angle: m.hit.angle, base: m.hit.base + k, growth: m.hit.growth };
     (this.mlRings = this.mlRings || []).push({ x: this.x + this.facing * 6, y: this.y - 34, r: L(m.r), t: 0, h, id: 'mlres' + this.attackId, hit: new Set(), k });
     const W = this.mlMir;
-    if (W) this.mlRings.push({ x: W.x - this.facing * 6, y: W.y - 34, r: L(m.r) * 0.8, t: 0, h: { ...h, dmg: Math.max(1, Math.round(h.dmg * this.def.moves.sideB.mirror)) }, id: 'mlresm' + this.attackId, hit: new Set(), k, mir: true });
+    if (W) this.mlRings.push({ x: W.x - this.facing * 6, y: W.y - 34, r: L(m.r) * 0.8, t: 0, h: { ...h, dmg: Math.max(1, Math.round(h.dmg * this.mlB().sideB.mirror)) }, id: 'mlresm' + this.attackId, hit: new Set(), k, mir: true });
     this.mlFlash(this.x + this.facing * 10, this.y - 40, this.mlRamps().pale, 0.7 + k * 0.6);
     sfx('ding', 0.5, 0.8 + k * 0.4); sfx('glass', 0.3, 1.6); if (k >= 1) this.match.shake(3, 5);
     this.mlSay(k >= 1 ? ML_LINES.resBig : ML_LINES.res, k < 1);
@@ -194,7 +267,7 @@ export class FighterMelodie {
    *  enemy projectile it touches. */
   mlRingStep() {
     if (!this.mlRings || !this.mlRings.length) return;
-    const M = this.match, m = this.def.moves.neutralB;
+    const M = this.match, m = this.mlB().neutralB;
     for (const R of this.mlRings) {
       R.t++;
       const rad = R.r * Math.min(1, R.t / m.grow), inner = Math.max(0, rad - 18);
@@ -272,7 +345,7 @@ export class FighterMelodie {
   /** Every frame with her reflection out: its time runs down, and her live hitboxes land again from it, mirrored round
    *  it (`mirror` of the damage). */
   mlMirrorStep() {
-    const W = this.mlMir, m = this.def.moves.sideB;
+    const W = this.mlMir, m = this.mlB().sideB;
     if (!W) return;
     if (!this.alive || this.state === 'respawn' || this.age - W.at >= W.life) { this.mlShatter(true); return; }
     if (this.state !== 'attack' || !this.move || this.moveName === 'sideB' || this.moveName === 'swap') return;
@@ -364,11 +437,14 @@ export class FighterMelodie {
     if (this.mlDoors) { for (const d of this.mlDoors) d.t++; this.mlDoors = this.mlDoors.filter((d) => d.t < d.life); }
     if (this.mlPillars) this.mlPillars = this.mlPillars.filter((p) => this.age - p.at < 26);
     if (this.mlBursts) this.mlBursts = this.mlBursts.filter((b) => this.age - b.at < 24);
+    if (this.state === 'run' && this.mlFlies() && this.age % 2 === 0) this.mlJet(this.facing, 0.8);   // IRON FLIGHT's thrusters
     this.mlRingStep();
     this.mlMirrorStep();
     if (this.state !== 'limit' && this.mlSym) this.mlSymphonyEnd();
     this.mlVoice().step();
   }
+  /** Does her run fly (IRON FLIGHT)? Every look but SERAPH's glide and ASTRAL's seated drift, which keep their own. */
+  mlFlies() { const a = this.vfx && this.vfx.mlAura; return a !== 'feather' && a !== 'star'; }
   /** Her hits land harder in CRESCENDO, and on anyone she's put out of tune (DISSONANCE). */
   melodieBonus(t) {
     let d = this.mlCresc() ? this.mlSongDef('crescendo').dmg : 1;
@@ -383,7 +459,7 @@ export class FighterMelodie {
     const c = t.center(), note = SCALE[(C.n - 1) % SCALE.length];
     const id = String(hb.id || ''), res = t.mlRes && t.mlRes.by === this.slot && t.mlRes.until > this.age && !id.startsWith('mlres') && !id.startsWith('mlring');
     if (res) {                                                                                  // it rings out: a second hit, a burst of sound
-      t.mlRes = null; const m = this.def.moves.neutralB;
+      t.mlRes = null; const m = this.mlB().neutralB;
       this.mlLater(3, () => { if (t.alive && t.state !== 'respawn') M.applyHit(t, { h: m.ring, owner: this, facing: Math.sign(t.x - this.x) || this.facing, id: 'mlring' + this.age + ':' + t.slot, label: 'RESONANCE' }, this.x); });
       (this.mlBursts = this.mlBursts || []).push({ x: c.x, y: c.y, at: this.age });
       this.mlFlash(c.x, c.y, this.mlRamps().pale, 1.3); sfx('glass', 0.5, 1.2); sfx('ding', 0.4, 2.0);
@@ -435,6 +511,15 @@ export class FighterMelodie {
     for (const d of this.mlDoors || []) this.mlDrawDoor(T, d);
     this.mlDrawMirror(g, spr);
     this.mlDrawAura(g);
+    if (this.state === 'run' && this.mlFlies()) {                                               // IRON FLIGHT: thruster flames off her soles and palms, a glow on the floor
+      const F = this.facing, fl = 0.7 + 0.3 * Math.sin(this.age * 1.3), B = this.fxBack || g;
+      B.fillStyle(P.mid, 0.18); B.fillEllipse(this.x - F * 10, this.y, 44, 7); B.fillStyle(0xffffff, 0.1); B.fillEllipse(this.x - F * 10, this.y, 22, 4);
+      for (const [dx, dy, len] of [[-22, -9, 14], [-24, -5, 12], [-6, -21, 8]]) {
+        const x = this.x + F * dx, y = this.y + dy;
+        g.fillStyle(acc, 0.45 * fl); g.fillTriangle(x, y - 2.5, x, y + 2.5, x - F * len * fl, y);
+        g.fillStyle(0xffffff, 0.85); g.fillTriangle(x, y - 1.2, x, y + 1.2, x - F * len * 0.5 * fl, y);
+      }
+    }
     const st = this.state === 'attack' && this.def.moves[this.moveName];
     if (st && this.moveName === 'downB' && this.t <= st.counterWin[1] + 4) {                    // FERMATA: the crescent of light round her
       const k = Math.min(1, this.t / 4), a0 = this.facing > 0 ? -70 : 110, a1 = this.facing > 0 ? 70 : 250, cx = this.x + this.facing * 4, cy = this.y - 30;
@@ -487,7 +572,7 @@ export class FighterMelodie {
       for (let j = 0; j < 3; j++) note(T, p.x - 8 + j * 7, p.y - ((this.age * 3 + j * 25) % Math.max(1, hh)), a);
       T.lineStyle(2, acc, a); T.strokeEllipse(p.x, p.y, 50 * (0.6 + k), 10 * (0.6 + k)); T.lineStyle(0);
     }
-    const m = this.def.moves.neutralB;
+    const m = this.mlB().neutralB;
     for (const R of this.mlRings || []) {                                                       // RESONANCE: the ring of sound
       const rad = R.r * Math.min(1, R.t / m.grow), a = R.t < m.grow ? 1 : 1 - (R.t - m.grow) / 10, ry = rad / 1.2;
       T.lineStyle(4, P.mid, 0.3 * a); T.strokeEllipse(R.x, R.y, rad * 2, ry * 2);

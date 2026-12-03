@@ -15,6 +15,7 @@ import { DEFAULT_GRAB } from './common.js';
 import { NU } from './nu.js';
 import { tuned } from './moveTune.js';
 import { ML_MOVES } from './mlMoves.js';
+import { ML_SPEAR_MOVES } from './mlSpearMoves.js';
 
 // her colours: lilac light, indigo, white
 export const PAL_SONG = { outline: 0x0c0820, deep: 0x5a3aa8, mid: 0xa68ae0, light: 0xe8dcff, core: 0xffffff, shade: 0x2c2450, void: 0x08060f, accent: 0xc8b4ff };
@@ -81,7 +82,7 @@ export const MELODIE = {
       burst: { r: [28, 44], dmg: [5, 9], angle: 82, base: 3.6, growth: 4.2 } },
     // FERMATA (down): the note held - a crescent of light round her, the blade upright. Anything that strikes it in
     // `counterWin` is STUNNED (dizzy `stun` frames) and pushed back; a projectile is thrown back at whoever threw it.
-    downB: { frames: 36, show: true, landLag: 8, counterWin: [4, 24], stun: 70, push: 5 },
+    downB: { frames: 36, show: true, landLag: 8, counterWin: [4, 24], stun: 70, push: 5, switchAt: 18 },
   },
 
   // THE MELODY: each special plays its note; three notes in a row, each within `gap` frames of the one before, that
@@ -115,3 +116,68 @@ export const MELODIE = {
     colors: PAL_SONG,
   },
 };
+
+// ---- THE SPEAR FORM. Down special (FERMATA, the weapon twirled overhead) turns her blade into a spear at `switchAt`
+// - and back again. The spear has a whole moveset of its own: longer, two-handed thrusts and sweeps instead of NU's
+// normals, and its own specials (each still plays its note: neutral ド, side ミ, up ソ, down ラ). Same body, stats a
+// little heavier. Art: trio_moves.py's melodie_spear (MELODIE_SPEAR) -> public/assets/fighters/melodie/spear/.
+const S = (from, to, box, dmg, angle, base, growth, more) => ({ from, to, box, dmg, angle, base, growth, ...more });
+export const MELODIE_SPEAR = {
+  ...MELODIE,
+  sheets: { idle: 'ml_spear_idle', run: 'ml_spear_run', jump: 'ml_spear_jump', fall: 'ml_spear_fall', moves: 'ml_spear_moves' },
+  costumeSheets: Object.fromEntries(SETS.map((s) => [s, Object.fromEntries(['idle', 'run', 'jump', 'fall', 'moves'].map((k) => [k, 'ml_spear_' + s + '_' + k]))])),
+  moveAnims: ML_SPEAR_MOVES,
+  weight: 0.95, walkSpeed: 3.2, airSpeed: 3.0,
+  moves: {
+    ...DEFAULT_GRAB,
+    // ---- normals: the spear
+    // DOUBLE THRUST: two quick jabs of the point
+    jab: { frames: 22, multi: true, fx: 'thrust', hits: [S(3, 5, [14, -44, 40, 12], 2, 20, 1.6, 0, { stun: 10 }), S(12, 14, [14, -44, 46, 12], 4, 32, 3.0, 2.6)] },
+    // LONG THRUST: the whole length of it
+    ftilt: { frames: 28, fx: 'thrust', hits: [S(9, 12, [16, -46, 50, 14], 9, 34, 3.6, 5.2)] },
+    // CRESCENT: swept up from low ahead to over her head and behind
+    utilt: { frames: 28, fx: 'spin', hits: [S(7, 13, [-36, -96, 80, 56], 8, 96, 3.6, 5.0)] },
+    // REAP: a low sweep that trips
+    dtilt: { frames: 20, fx: 'low', hits: [S(6, 9, [10, -16, 50, 14], 6, 18, 3.0, 3.6)] },
+    // LANCE RUN: flying in lance-first (her run is a flight)
+    dashAttack: { frames: 34, fx: 'thrust', slide: { from: 2, to: 22, vx: 7.6 }, hits: [S(4, 12, [12, -48, 46, 18], 9, 40, 4.0, 4.2), S(22, 25, [16, -46, 44, 14], 5, 30, 2.6, 3.0)] },
+    // PIERCE: wound right back, then the longest thrust she has
+    fsmash: { frames: 48, lunge: 2.4, fx: 'thrust', hits: [S(18, 22, [18, -48, 62, 16], 17, 32, 4.6, 7.4)] },
+    // SPIRE: the point driven straight up
+    usmash: { frames: 44, fx: 'up', hits: [S(14, 20, [-12, -116, 30, 86], 15, 90, 4.6, 7.0)] },
+    // TIDE: swept in front, then round behind her
+    dsmash: { frames: 44, fx: 'low2', hits: [S(15, 18, [8, -18, 54, 16], 12, 28, 4.0, 6.4), S(23, 26, [-62, -18, 54, 16], 13, 150, 4.0, 6.6)] },
+    // ---- aerials
+    // WHEEL: the spear twirled round her
+    nair: { frames: 28, landLag: 7, fx: 'spin', hits: [S(5, 18, [-44, -66, 88, 60], 7, 45, 3.0, 3.8)] },
+    // LANCE: a thrust ahead
+    fair: { frames: 26, landLag: 9, fx: 'thrust', hits: [S(6, 10, [14, -48, 48, 16], 10, 38, 3.2, 5.6)] },
+    // RECOIL: thrust behind her
+    bair: { frames: 24, landLag: 9, fx: 'back', hits: [S(5, 9, [-62, -46, 48, 16], 12, 145, 3.4, 6.2)] },
+    // STEEPLE: the point straight up
+    uair: { frames: 24, landLag: 6, fx: 'up', hits: [S(5, 11, [-12, -104, 26, 58], 9, 86, 3.2, 5.4)] },
+    // PLUNGE: the spear driven down beneath her - a spike
+    dair: { frames: 34, landLag: 14, fx: 'down', hits: [S(10, 16, [-8, -16, 18, 44], 11, -80, 3.0, 4.4)] },
+    // ---- specials
+    // LANCE OF LIGHT 光槍 (neutral): cocked back and thrown like a javelin - a spear of light flies straight ahead
+    // through everyone in its way (`lance`); the real one stays in her hand
+    neutralB: { frames: 32, show: true, landLag: 8, throwAt: 14,
+      lance: { speed: 9.5, life: 38, w: 44, h: 10, dmg: 8, angle: 30, base: 3.6, growth: 3.8 } },
+    // LANCE CHARGE 突撃 (side): she flies at them flat out, lance levelled - `speed` px a frame from `flyFrom` to
+    // `flyTo` - three quick hits and a launcher as she pulls up. Once per airtime.
+    sideB: { frames: 40, show: true, landLag: 10, multi: true, flyFrom: 8, flyTo: 30, speed: 8.6, hits: [
+      S(10, 12, [10, -48, 44, 20], 3, 40, 1.2, 0, { stun: 12 }), S(16, 18, [10, -48, 44, 20], 3, 40, 1.2, 0, { stun: 12 }),
+      S(22, 24, [10, -48, 44, 20], 3, 40, 1.2, 0, { stun: 12 }), S(30, 33, [12, -50, 48, 22], 7, 42, 4.6, 4.8)] },
+    // SPIRAL 螺旋 (up): the spear spun over her head like a rotor as she rises (`rise`, slowing), hitting all the way
+    // up, then thrust straight up. Helpless after.
+    upb: { frames: 40, show: true, landLag: 12, multi: true, riseFrom: 4, riseTo: 30, rise: 8.4, hits: [
+      S(8, 10, [-26, -92, 52, 44], 2, 90, 1.0, 0, { stun: 10 }), S(13, 15, [-26, -92, 52, 44], 2, 90, 1.0, 0, { stun: 10 }),
+      S(18, 20, [-26, -92, 52, 44], 2, 90, 1.0, 0, { stun: 10 }), S(23, 25, [-26, -92, 52, 44], 2, 90, 1.0, 0, { stun: 10 }),
+      S(32, 35, [-12, -116, 30, 60], 7, 88, 4.4, 4.6)] },
+    // FERMATA / THE SWITCH (down): the same twirl - a guard that stuns - and back to her blade at `switchAt`
+    downB: MELODIE.moves.downB,
+  },
+  taunt: { ...MELODIE.taunt, name: 'PLANTED' },
+};
+MELODIE.spear = MELODIE_SPEAR;
+MELODIE_SPEAR.blade = MELODIE;
