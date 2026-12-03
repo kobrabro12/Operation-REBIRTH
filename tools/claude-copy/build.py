@@ -11,6 +11,7 @@ for root, _, files in os.walk(DIST):
     for f in sorted(files):
         p = os.path.relpath(os.path.join(root, f), DIST)
         if p in SKIP or p.endswith('.mp3'): continue
+        if p.endswith('.png') and os.path.exists(os.path.join(DIST, p[:-4] + '.webp')): continue   # (the game loads the .webp instead - src/webp.js; keeps the copy under claude.ai's 256 MiB)
         parts = p.split('/')
         if parts[0] == 'assets' and len(parts) > 2 and not p.startswith('assets/ui/loading/'):   # (the loading screen's art shows before pack-shim.js runs)
             packed.setdefault(os.path.dirname(p), []).append(p)
