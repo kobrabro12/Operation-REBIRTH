@@ -151,10 +151,19 @@ export class CpuController extends Controller {
         if (adx > 40 && adx < 90) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
       }
     }
-    if (kind === 'null') {                                              // NULL: NULL (down) once someone carries 3+ cuts (always at 5); TSUBAME GAESHI close-ish; TSUKIGIRI's moons from range
+    if (kind === 'melodie') {                                           // MELODIE: MODULATE when the SCORE is full; FERMATA when someone swings at her close; REPERTOIRE mid range; GAZE from far
+      const S = me.def.show.score;
+      if (me.state !== 'attack' && (me.mlScore || 0) >= S.max && (me.mlMov || 0) < 2 && adx > 70) { this.y = 1; this.tap('special'); return; }
+      const swinging = this.match.fighters.some((o) => o !== me && o.state === 'attack' && Math.abs(o.x - me.x) < 70 && Math.abs(o.y - me.y) < 50);
+      if (swinging && me.state !== 'attack' && Math.random() < 0.1 * L.aggression) { this.y = 1; this.tap('special'); return; }
+      if (adx > 50 && adx < 140 && Math.abs(dy) < 40 && me.grounded && Math.random() < 0.05 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
+      if (adx > 150 && adx < 360 && Math.random() < 0.035 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
+    }
+    if (kind === 'null') {                                              // NULL: NULL (down) once someone carries 3+ cuts (always at 5); UTSUSEMI when someone swings at him close; TSUKIGIRI's moons from range
       const most = Math.max(0, ...this.match.fighters.filter((o) => o !== me).map((o) => me.nlCutsOn(o)));
       if (me.state !== 'attack' && (most >= 5 || (most >= 3 && Math.random() < 0.05 * L.aggression))) { this.y = 1; this.tap('special'); return; }
-      if (adx > 30 && adx < 90 && Math.abs(dy) < 40 && !(me.nlDashed && !me.grounded) && Math.random() < 0.06 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
+      const swinging = this.match.fighters.some((o) => o !== me && o.state === 'attack' && Math.abs(o.x - me.x) < 80 && Math.abs(o.y - me.y) < 50);
+      if (swinging && me.state !== 'attack' && !(me.nlDashed && !me.grounded) && Math.random() < 0.12 * L.aggression) { this.x = Math.sign(dx) || me.facing; this.tap('special'); return; }
       if (adx > 130 && adx < 320 && Math.abs(dy) < 30 && me.grounded && Math.random() < 0.04 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
     }
     if (kind === 'kami') {

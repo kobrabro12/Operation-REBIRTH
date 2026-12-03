@@ -130,7 +130,12 @@ export class FighterSpecials {
 
   // ---- counter (Lacy's Riposte): a guard window that answers a hit with a stronger slash
   startCounter() { this.setState('counter'); this.vx *= 0.3; if (!this.grounded) this.vy = Math.min(this.vy, 0) * 0.5; }
-  counterReady() { const C = this.def.moves.counter; return this.state === 'counter' && C && this.t >= C.start && this.t <= C.end; }
+  /** True while a hit landing now would be countered: Lacy's guard window, or a show fighter's own counter move in its
+   *  `counterWin` (NULL's UTSUSEMI, MELODIE's FERMATA). MatchScene asks it before applying a hit. */
+  counterReady() {
+    if (this.state === 'attack' && this.move && this.move.counterWin) return this.t >= this.move.counterWin[0] && this.t <= this.move.counterWin[1];   // a show fighter's own counter move (NULL's UTSUSEMI)
+    const C = this.def.moves.counter; return this.state === 'counter' && C && this.t >= C.start && this.t <= C.end;
+  }
   st_counter() {
     const C = this.def.moves.counter;
     if (!this.grounded) this.vy = Math.min(this.vy, 1.2);         // floats a little in the air
@@ -139,6 +144,7 @@ export class FighterSpecials {
   }
   // called by the match when a hit lands during the guard window
   counterHit(hb) {
+    if (this.move && this.move.counterWin && this.def.show) { this.showCounter(hb); return; }   // (its own answer: fighterShow.js)
     this.quip('counter');
     const C = this.def.moves.counter, src = hb.owner;
     const inDmg = (hb.h && hb.h.dmg) || 6;

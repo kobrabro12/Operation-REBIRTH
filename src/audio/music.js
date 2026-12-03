@@ -34,8 +34,12 @@ export const TRACKS = [
   'trophy_hall',
   // THE ARCHIVIST's cassettes in the RECORDS OFFICE: Mason's pixelated_audio 25, 27, 28 + his two lofi tapes (RUNNING FROM THE INTERNET, the pixel lofi shop theme)
   'tape_25', 'tape_27', 'tape_28', 'tape_internet', 'tape_shop',
+  // THE RECORDS OFFICE's own theme: Mason's pixelated_audio 32 (the first cassette, and what plays with the tapes off)
+  'records_theme',
   // NULL's five costume themes (tools/audio/null_music.py; skins.js `music`, played by MatchScene.skinMusic)
   'null_dotmatrix', 'null_cartridge', 'null_warrior', 'null_crystal', 'null_ashen',
+  // MELODIE's theme (a mystical chase theme) and its THIRD MOVEMENT layer (tools/audio/melodie_music.py; melodie.js `music` / `musicIII`)
+  'melodie', 'melodie_iii',
   // costume outro music (tools/audio/outro_music.py)
   ...['shrine', 'rosebud', 'abyss', 'dialup', 'western', 'monster', 'ragtime', 'victory', 'weather', 'cartridge', 'bride', 'ember', 'murder', 'heartwood', 'forge', 'keeper', 'devoted', 'surf', 'tide', 'aero64', 'pop', 'exec', 'sunshine', 'campfire'].map((n) => 'outro_' + n),
 ];
@@ -45,6 +49,8 @@ const FILES = { endless_castle: 'endless-castle' };
 // tracks played louder than the volume asked for (Web Audio only - a plain <audio> element stops at 1)
 const GAIN = { bgm_boss_kagari: 1.25 };
 export function musicExists(key) { return KNOWN.has(key); }
+/** The key of the music playing now (null if none) - MELODIE switches her theme's layer by it. */
+export function nowPlaying() { return currentKey; }
 
 let ext = null;
 function trackUrl(key) {

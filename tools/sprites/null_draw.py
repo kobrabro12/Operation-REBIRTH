@@ -70,8 +70,9 @@ def over(a, b):
 
 def setp(a, pts, c):
     """Sets pixels whether or not the layer has anything there."""
+    H, W = a.shape[:2]
     for (x, y) in pts:
-        if 0 <= y < 64 and 0 <= x < 64: a[y, x] = hx(c)
+        if 0 <= y < H and 0 <= x < W: a[y, x] = hx(c)
 
 def put(a, pts, c):
     """Paints over the layer's existing pixels only."""
@@ -218,35 +219,58 @@ def draw_parts():
     P['can'] = blank_arr()
     return P
 
+# The katana is drawn on a bigger layer than the rest of him (KPAD px of room each way: 96x96), so the long blade is never
+# cut off at the edge of a 64x64 part; trio_moves.py's padded rig pads every other part to match (PADDED).
+KPAD = 16
+PADDED = True
+
 def katana(fist, B, lk):
     """The sword in his front fist (a normal grip), pointing ahead and up: a black wrapped hilt with a pommel behind
-    the fist, a round guard, then a long dark blade with a glowing edge (ramp B: glow, edge, edge colour, steel,
-    outline). CRYSTAL HERO swings a broad crystal blade; ASHEN a broken greatsword; DOT MATRIX a light-green bar."""
-    fx, fy = fist; k = blank_arr()
+    the fist, a round guard, then a long dark blade with a glowing edge that tapers to a sharp point - the kissaki
+    sweeps back to a one-pixel tip (ramp B: glow, edge, edge colour, steel, outline). CRYSTAL HERO swings a broad
+    crystal blade; ASHEN a broken greatsword with a jagged end; DOT MATRIX a light-green bar. Drawn on the 96x96 layer
+    (`KPAD` in from its corner)."""
+    fx, fy = fist[0] + KPAD, fist[1] + KPAD; S = 64 + 2 * KPAD; k = np.zeros((S, S, 4), np.uint8)
     ang = math.radians(-28)                                                                          # the blade's angle: ahead and a little up
     ux, uy = math.cos(ang), math.sin(ang); nx, ny = -uy, ux
+    P = lambda x, y: [(int(round(x)), int(round(y)))]
     for i in range(-6, 0):                                                                           # the hilt behind the fist, wrapped
         x, y = fx + ux * i, fy + uy * i
-        setp(k, [(int(round(x)), int(round(y)))], 0x100c18 if i % 2 else lk['hilt'])
-        setp(k, [(int(round(x + nx)), int(round(y + ny)))], 0x06040c)
-    setp(k, [(int(round(fx - ux * 7)), int(round(fy - uy * 7)))], lk['metal'][1])                   # the pommel
+        setp(k, P(x, y), 0x100c18 if i % 2 else lk['hilt'])
+        setp(k, P(x + nx, y + ny), 0x06040c)
+    setp(k, P(fx - ux * 7, fy - uy * 7), lk['metal'][1])                                             # the pommel
     for d in (-2, -1, 0, 1, 2):                                                                       # the guard
-        setp(k, [(int(round(fx + ux * 2 + nx * d)), int(round(fy + uy * 2 + ny * d)))], lk['metal'][2] if abs(d) == 2 else lk['metal'][1])
-    length = 21 if not lk.get('crystal') else 20
-    w = 2 if lk.get('crystal') or lk.get('hood') else 1
-    for i in range(3, 3 + length):
-        if lk.get('hood') and i > length - 2: break                                                   # ASHEN: snapped off near the tip
+        setp(k, P(fx + ux * 2 + nx * d, fy + uy * 2 + ny * d), lk['metal'][2] if abs(d) == 2 else lk['metal'][1])
+    broken = lk.get('hood')
+    length = 27 if lk.get('crystal') else 30
+    if broken: length = 22
+    w = 2 if lk.get('crystal') or broken else 1
+    end = 3 + length
+    for i in range(3, end):
+        rem = end - i                                                                                 # how far from the tip
         for sub in (0, 0.5):
             x, y = fx + ux * (i + sub), fy + uy * (i + sub)
+            if not broken and rem <= 6:                                                               # the kissaki: the edge curves back to a point
+                q = (6 - rem + sub) / 6; back = q * q * (w + 0.6)
+                ww = max(0, w - int(q * (w + 1)))
+                for j in range(-ww, 1): setp(k, P(x + nx * (j + back), y + ny * (j + back)), B[3])
+                setp(k, P(x + nx * (1 + back * 0.5), y + ny * (1 + back * 0.5)), B[4])
+                setp(k, P(x - nx * (ww - back), y - ny * (ww - back)), B[1])
+                if rem > 2: setp(k, P(x - nx * (ww + 1 - back), y - ny * (ww + 1 - back)), B[2])
+                continue
             for j in range(-w, 1):
-                setp(k, [(int(round(x + nx * j)), int(round(y + ny * j)))], B[3])                    # the steel
-            setp(k, [(int(round(x + nx)), int(round(y + ny)))], B[4])                                # the back outline
-            setp(k, [(int(round(x - nx * w)), int(round(y - ny * w)))], B[1])                        # the bright edge
-            setp(k, [(int(round(x - nx * (w + 1))), int(round(y - ny * (w + 1))))], B[2])             # its glow
-    tx, ty = fx + ux * (3 + length), fy + uy * (3 + length)
-    setp(k, [(int(round(tx)), int(round(ty)))], B[0]); setp(k, [(int(round(tx - nx)), int(round(ty - ny)))], B[1])
+                setp(k, P(x + nx * j, y + ny * j), B[3])                                             # the steel
+            setp(k, P(x + nx, y + ny), B[4])                                                         # the back outline
+            setp(k, P(x - nx * w, y - ny * w), B[1])                                                 # the bright edge
+            setp(k, P(x - nx * (w + 1), y - ny * (w + 1)), B[2])                                     # its glow
+            if (i + int(sub * 2)) % 7 == 0: setp(k, P(x - nx * (w - 0.6), y - ny * (w - 0.6)), B[0]) # a glint running down the edge
+    tx, ty = fx + ux * (end - 0.5), fy + uy * (end - 0.5)
+    if broken:                                                                                        # ASHEN: snapped off - a jagged end
+        for j, d in enumerate((-1, 0, 1, 2)): setp(k, P(tx - ux * (j % 2) + nx * (d - 1), ty - uy * (j % 2) + ny * (d - 1)), B[4])
+    else:
+        setp(k, P(tx, ty), 0xffffff); setp(k, P(tx + ux * 0.8, ty + uy * 0.8), B[1])                  # the point, one white pixel
     if lk.get('crystal'):                                                                             # facets in the crystal
-        for i in range(6, 3 + length, 4): setp(k, [(int(round(fx + ux * i - nx)), int(round(fy + uy * i - ny)))], B[0])
+        for i in range(6, end - 4, 4): setp(k, P(fx + ux * i - nx, fy + uy * i - ny), B[0])
     return k
 
 def composite(P, hide=('can',)):
@@ -254,7 +278,9 @@ def composite(P, hide=('can',)):
     out = np.zeros((64, 64, 4), np.uint8)
     for n in ORDER:
         if n in hide or n not in P: continue
-        a = P[n]; m = a[..., 3] > 0
+        a = P[n]
+        if a.shape[0] != 64: a = a[KPAD:KPAD + 64, KPAD:KPAD + 64]                               # (the katana's bigger layer)
+        m = a[..., 3] > 0
         out[m] = a[m]
     return out
 

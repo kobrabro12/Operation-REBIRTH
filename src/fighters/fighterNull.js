@@ -1,7 +1,7 @@
 // Fighter methods: NULL (def null.js) - the swordsman with no shadow. SEVER: every attack of his that lands leaves a
 // glowing cut on the foe (`o.nlCuts[his slot]`, up to `sever.max`, fading `sever.fade` frames after the last; each
-// makes his hits on them land harder). TSUKIGIRI (neutral: crescent moons, hold to charge), TSUBAME GAESHI (side: a
-// leaping cut there and back), KAGEROU (up: the blade hurled up, he vanishes into the haze and catches it), NULL (down:
+// makes his hits on them land harder). TSUKIGIRI (neutral: crescent moons, hold to charge), UTSUSEMI (side: a gliding
+// counter - a hit strikes a hollow shell and he appears behind them), KAGEROU (up: the blade hurled up, he vanishes into the haze and catches it), NULL (down:
 // he sheathes - CLICK - and every cut opens at once; five = ERASED) and his Limit ZERO (the world stops, a void opens, a
 // storm of cuts, the screen cracks and shatters). HIS VOICE: Japanese call-outs pop up big with his combos, specials
 // and big hits, the English small in their corner (`nlSay`; `NL_LINES`), and every cut he lands flashes 斬 and the count.
@@ -25,7 +25,7 @@ const CUT_SPOTS = [[-6, -10, 35], [7, 4, -40], [-4, 12, 60], [8, -16, 15], [0, 0
 // HIS VOICE: what he says (Japanese, then the English shown small in the corner). Combos: said at that many hits in a row.
 const NL_LINES = {
   combo: { 3: ['遅い。', 'TOO SLOW.'], 5: ['見えたか？', 'DID YOU SEE THAT?'], 8: ['もう斬った。', 'ALREADY CUT.'], 12: ['終わりだ。', "IT'S OVER."] },
-  moon: ['月斬り！', 'MOON CUT!'], moon3: ['満月斬り！', 'FULL MOON CUT!'], swallow: ['燕返し！', 'SWALLOW RETURN!'], haze: ['陽炎。', 'HEAT HAZE.'],
+  moon: ['月斬り！', 'MOON CUT!'], moon3: ['満月斬り！', 'FULL MOON CUT!'], shell: ['空蝉。', 'EMPTY SHELL.'], behind: ['後ろだ。', 'BEHIND YOU.'], haze: ['陽炎。', 'HEAT HAZE.'],
   sheathe: ['納刀。', 'SHEATHE.'], click: ['カチッ。', '*CLICK*'], severed: ['断ち切る。', 'SEVERED.'], erased: ['無に還れ。', 'RETURN TO NOTHING.'],
   big: ['一閃。', 'ONE FLASH.'], ko: ['消えろ。', 'VANISH.'],
 };
@@ -78,7 +78,7 @@ export class FighterNull {
   nlClear(o) { if (o.nlCuts) delete o.nlCuts[this.slot]; }
 
   // ------------------------------------------------------------------ specials
-  /** His specials: TSUKIGIRI / TSUBAME GAESHI / KAGEROU / NULL. */
+  /** His specials: TSUKIGIRI / UTSUSEMI / KAGEROU / NULL. */
   nullSpecial(c) {
     if (c.up) {
       if (this.usedUpB) return false;
@@ -88,7 +88,7 @@ export class FighterNull {
     if (Math.abs(c.x) > 0.5) {
       if (!this.grounded && this.nlDashed) return false;
       if (!this.grounded) this.nlDashed = true;
-      this.facing = Math.sign(c.x); this.startAttack('sideB'); this.nlSay(...NL_LINES.swallow); return true;
+      this.facing = Math.sign(c.x); this.startAttack('sideB'); this.nlSay(...NL_LINES.shell, true); sfx('shing', 0.35, 1.8); return true;
     }
     this.nlCh = 0; this.nlCpuCh = this.isCpu ? [0, 0, 24, 48][1 + Math.floor(Math.random() * 3)] : 0;
     this.startAttack('neutralB'); sfx('shing', 0.25, 0.8); return true;
@@ -110,20 +110,16 @@ export class FighterNull {
       if (!this.grounded && t < m.releaseAt + 6) this.vy = Math.min(this.vy, 1.2);
       return false;
     }
-    if (this.moveName === 'sideB') {                                                         // TSUBAME GAESHI: out, turn, back
-      const O = m.out, B = m.back;
-      if (t === O.from) { this.vy = O.hop; this.grounded = false; this.platform = null; sfx('whoosh', 0.5, 0.9); }
-      if (t >= O.from && t <= O.to) { this.vx = F * O.vx * (1 - 0.5 * (t - O.from) / (O.to - O.from)); if (t > O.from + 3) this.vy = Math.min(this.vy, 0.6); }
-      if (t === 6) { this.nlSlash(this.x + F * 22, this.y - 30, 30, F > 0 ? -120 : 300, F > 0 ? 70 : 110, R.blade, 7, 0.32); sfx('slash', 0.5, 1.1); }
-      if (t === m.turnAt) {                                                                  // he turns in the air: the swallow comes back
-        this.facing = -F; this.vx = 0; this.vy = Math.min(this.vy, -1.2);
-        this.nlFx(neonImpact({ x: this.x, y: this.y - 30, colors: R.pale, size: 0.6, seed: this.age | 0 }), this.x, this.y - 30, this.x, this.y - 30, 26);
-        sfx('whoosh', 0.45, 1.3);
-      }
-      if (t >= B.from && t <= B.to) { this.vx = this.facing * B.vx * (1 - 0.6 * (t - B.from) / (B.to - B.from)); this.vy = Math.min(this.vy, 0.5); }
-      if (t === 22) {
-        const f2 = this.facing; this.nlSlash(this.x + f2 * 22, this.y - 32, 34, f2 > 0 ? 80 : 100, f2 > 0 ? -150 : 330, R.pale, 7, 0.34);
-        this.nlCut(this.x - f2 * 30, this.y - 10, this.x + f2 * 50, this.y - 60, R.blade, 0.04); sfx('slash', 0.6, 1.4);
+    if (this.moveName === 'sideB') {                                                         // UTSUSEMI: the guard glide, or the whiff's slash
+      const W = m.counterWin;
+      if (t >= W[0] && t <= W[1]) { this.vx = F * m.glide; if (!this.grounded) this.vy = Math.min(this.vy, 0.8); }
+      if (t === 25) { this.nlSlash(this.x + F * 22, this.y - 28, 26, F > 0 ? -90 : 270, F > 0 ? 60 : 120, R.blade, 5, 0.26); sfx('slash', 0.45, 1.3); }
+      return false;
+    }
+    if (this.moveName === 'utsusemi') {                                                      // the cut from behind
+      if (t === 5) {
+        this.nlSlash(this.x + F * 20, this.y - 32, 36, F > 0 ? -140 : 320, F > 0 ? 80 : 100, R.pale, 8, 0.36);
+        this.nlCut(this.x - F * 10, this.y - 66, this.x + F * 50, this.y - 6, R.blade, 0.03); sfx('slash', 0.7, 0.9); sfx('shing', 0.5, 1.6); M.shake(4, 6);
       }
       return false;
     }
@@ -265,6 +261,25 @@ export class FighterNull {
     else if (hb.h && hb.h.dmg >= 12 && !hb.h.noCut) this.nlSay(...NL_LINES.big);
   }
 
+  /** UTSUSEMI caught a hit (from counterHit): no damage - the hit struck a hollow shell he leaves standing where he
+   *  was; he appears behind whoever hit him (a projectile: he steps through it) and cuts. */
+  nullCounter(hb) {
+    const M = this.match, src = hb.owner, R = this.nlRamps();
+    this.nlShellAt = { x: this.x, y: this.y, facing: this.facing, at: this.age, made: false };          // (drawn by drawNull from his sprite)
+    if (hb.projectile) hb.projectile.kill();
+    const near = src && src !== this && src.alive && !hb.projectile && Math.abs(src.x - this.x) < 220;
+    if (near) {
+      const side = -(src.facing || 1);                                                         // behind them: the side they aren't facing
+      this.x = src.x + side * 34; this.y = src.y; this.facing = -side;
+      src.hitstop = Math.max(src.hitstop || 0, 20); src.silhouette = 20;
+    } else this.x += this.facing * 40;
+    this.vx = this.vy = 0; this.lx = this.ly = 0; this.invincible = Math.max(this.invincible, 14);
+    this.startAttack('utsusemi'); this.hitstop = 6;
+    this.nlFx(neonImpact({ x: this.nlShellAt.x, y: this.nlShellAt.y - 30, colors: R.pale, size: 1, seed: this.age | 0 }), this.nlShellAt.x, this.nlShellAt.y - 30, this.nlShellAt.x, this.nlShellAt.y - 30, 34);
+    sfx('glitch', 0.5, 1.6); sfx('shield', 0.6, 2.4); M.shake(5, 4);
+    this.nlSay(...NL_LINES.behind);
+  }
+
   /** He KO'd someone: VANISH. */
   nullKO(victim) { if (victim !== this) this.nlSay(...NL_LINES.ko); }
 
@@ -360,6 +375,18 @@ export class FighterNull {
       g.lineStyle(10, P.mid, 0.25 * k); g.lineBetween(Z.x0, Z.y0 - 30, this.x, this.y - 30);
       g.lineStyle(2, acc, 0.8 * k); g.lineBetween(Z.x0, Z.y0 - 30, this.x, this.y - 30); g.lineStyle(0);
       for (let i = 1; i <= 3; i++) { const q = i / 4; g.fillStyle(P.mid, 0.3 * k); g.fillEllipse(Z.x0 + (this.x - Z.x0) * q, Z.y0 - 30 + (this.y - Z.y0) * q, 14, 30); }
+    }
+    if (this.nlShellAt) {                                                                      // UTSUSEMI's shell: a hollow grey copy of him, cracking and crumbling
+      const H = this.nlShellAt, k = (this.age - H.at) / 50;
+      if (!this.nlShell || !this.nlShell.scene) { this.nlShell = this.match.add.image(0, 0, spr.texture.key).setDepth(spr.depth - 0.1); this.match.addWorld(this.nlShell); }
+      if (!H.made) { H.made = true; this.nlShell.setTexture(spr.texture.key, spr.frame.name).setOrigin(spr.originX, spr.originY).setFlipX(spr.flipX).setScale(spr.scaleX, spr.scaleY); H.sx = spr.x - this.x; H.sy = spr.y - this.y; }
+      if (k >= 1) { this.nlShell.setVisible(false); this.nlShellAt = null; }
+      else {
+        this.nlShell.setVisible(true).setPosition(H.x + H.sx + (k > 0.6 ? Math.sin(this.age) * 1 : 0), H.y + H.sy + Math.max(0, k - 0.6) * 20).setTint(k < 0.08 ? 0xffffff : 0x8a82a0).setTintMode(Phaser.TintModes.FILL).setAlpha(0.75 * (1 - Math.max(0, k - 0.5) * 2));
+        const cx = H.x, cy = H.y - 30;                                                            // the crack down its back
+        g.lineStyle(1, acc, 0.9 * (1 - k)); g.lineBetween(cx, cy - 22, cx + 3, cy - 8); g.lineBetween(cx + 3, cy - 8, cx - 2, cy + 6); g.lineBetween(cx - 2, cy + 6, cx + 2, cy + 22); g.lineStyle(0);
+        if (k > 0.55) for (let i = 0; i < 4; i++) { g.fillStyle(0x8a82a0, 1 - k); g.fillRect(cx - 8 + i * 5, cy + 8 + (k - 0.55) * 60 * (1 + i % 2), 2, 2); }
+      }
     }
     if (this.nlFlash > 0) { D.fillStyle(0xffffff, 0.05 * this.nlFlash); D.fillRect(-1200, -900, 2400, 1800); }
     const hid = mv && this.moveName === 'upb' && this.t >= mv.zipAt && this.t < mv.zipAt + mv.zipFor;   // KAGEROU: gone into the haze

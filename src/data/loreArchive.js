@@ -278,6 +278,24 @@ He came to the arenas because of the PULL, like everyone. But the Archivist thin
 
 At the end of his Limit, when the whole rose hangs over the stage and all seven hours light at once, look at the very top. The violet pane is the last to light. For one frame, there is a picture in it.`,
   },
+  melodie: {
+    background: `Every game has a final boss, and every final boss has a song.
+
+This one was in a game nobody finished - a cartridge with a gold label and no title on it, the kind that turns up at the bottom of a box at a yard sale. Plenty of people played it. Nobody reached the end. The ones who got close said the same thing: a long white corridor, a door, and behind it a room with a halo hanging in the dark and a song that started the moment you walked in. Then they turned the game off. Nobody could say why. The song was beautiful. That was the problem - it sounded like it was about you.
+
+So the song looped. For years. In an empty room, in a cartridge in a box, it played to nobody, waiting for a player who would stay to the end.
+
+Then the purple star broke over the Sky Sanctum and its shards went everywhere at once, and one of them fell into that room. The Archivist thinks the shard meant to wake the boss. It woke the song instead. The song looked round the room for a body, found the boss's - the halo of light, the long coat, the thin bright blade - and put it on like a costume. Then it gave itself a name, the only one it knew: MELODIE.
+
+She is not the boss. She is what the boss was FOR. Her eyes are the audience: every player who ever stood in that doorway and quit, still watching, still waiting to see how it ends. Her three movements are the boss's three phases. And the line - "...this is not the end" - was the boss's line, said before every phase, written to make you sweat. Melodie says it because it is true. The song has never once been allowed to finish.`,
+    why: `The Pull sounds like music to her. Not to anyone else - the others describe it as a hook behind the ribs, a hum, a tug toward the floating arenas - but to Melodie it is a melody, in a key she almost knows. When the reborn fight, their shards ring, and the rings make chords. She heard her first chord from inside the cartridge and climbed out to find the rest.
+
+Her theory, which she has explained to the Archivist at length and with diagrams: the purple star was SINGING as it fell. Every shard carries one note of it. Put the reborn in the same arena, make them strike each other hard enough, and for a moment you can hear a bar of the star's song. Melodie wants to hear the whole thing. She thinks that if she can learn it - all of it, to the last note - she can finally play her own song to the end, and the boss's room can go quiet.
+
+The Archivist filed her under FINAL BOSS and then crossed it out. In the margin, in Melodie's handwriting: "Encore."
+
+THE PHANTOM MAESTRO has sent her four letters asking her to sing in his opera. She has answered every one with the same three words.`,
+  },
   null: {
     background: `At eleven minutes past midnight, on the night of the Starfall, every clock in a certain neon city skipped a second. Nobody noticed - the sky was falling, the grid had gone dark, there were other things to look at. But the second went somewhere. The Archivist calls it THE NULL SECOND: the shard that fell on that city did not land in a place, it landed in a moment, and it took that moment out of the world.
 
@@ -992,6 +1010,32 @@ KNOWN ISSUES:
 - Some users report CDs falling from the sky in the screensaver, then in the room. Please do not stand under the monitor.
 
 (Appended, in a goldfish-shaped font nobody installed: WE HAVE LEFT. THANK YOU FOR THE ELEVEN YEARS. THE MEADOW IS IN THE SKY NOW. COME AND VISIT.)`,
+  },
+  { id: 'f-melodie-setlist', cat: 'fighters', title: 'SETLIST (THE LAST ROOM)', kind: 'SHEET MUSIC, ONE PAGE, PENCIL', from: 'FOUND FOLDED IN A CARTRIDGE BOX WITH A GOLD LABEL AND NO TITLE',
+    text: `I.   ADAGIO - for the ones who walk in slowly.
+     (the door. the halo. look at them. let them look back.)
+
+II.  ALLEGRO - for the ones who stay.
+     (open the doors. the gun first, then the knives, then the sword, then the cross.
+      never the same order twice. never let them get comfortable.)
+
+III. CRESCENDO - for the ones who are about to win.
+     (all of it at once. every eye open.)
+
+     ...and then the last bar, which I have never played,
+     because nobody has ever been there to hear it.
+
+DA CAPO - if they leave, from the top.
+          they always leave.
+          from the top.
+
+notes to self:
+- the line before every phase is "this is not the end." keep it. it scares them. it shouldn't. it's a promise.
+- the star sings in the key of something I almost know. the arena makes chords. find the rest.
+- the old man in the opera house keeps writing. no.
+- one day someone will stay to the end. practise the bow.
+
+                                                        - M.`,
   },
   { id: 'f-null-belt', cat: 'fighters', title: 'THE ELEVENTH HOOK', kind: 'NOTE (FOLDED SMALL)', from: 'TUCKED BEHIND THE EMPTY HOOK ON A MASK HUNTER\'S BELT, THE NEON ROOFTOP',
     text: `Kid -

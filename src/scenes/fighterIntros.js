@@ -46,12 +46,16 @@ export const INTROS = {
   vitrail: { kind: 'glass', color: 0xb87aff, color2: 0xf2c84a, pre: ['glass', 0.45, 0.8], sfx: ['ding', 0.6, 1.0] },
   // NULL: a cut opens in the air and he steps out of it
   null: { kind: 'slash', color: 0xa060ff, sfx: ['shing', 0.7, 0.6] },
+  melodie: { kind: 'portal', color: 0xa68ae0, color2: 0xffffff, sfx: ['ding', 0.6, 0.8] },
   'last-seen': { kind: 'flicker', color: 0xfff0c0, pre: ['buzz', 0.35, 0.6], sfx: ['curse', 0.35, 0.7] },
 };
 
 // the special costumes' own arrivals ('fighter id:COSTUME NAME')
 export const SKIN_INTROS = {
   // NULL's video-game costumes
+  'melodie:TRUE ENDING': { kind: 'rise', color: 0xfcd870, shape: 'star', pre: ['ding', 0.5, 1.6], sfx: ['limitready', 0.5, 1.0] },
+  'melodie:BAD ENDING': { kind: 'portal', color: 0xe0202e, color2: 0x140810, pre: ['glitch', 0.5, 0.6], sfx: ['bighit', 0.6, 0.7] },
+  'melodie:NEW GAME+': { kind: 'flicker', color: 0x3ae8ff, pre: ['menu', 0.5, 1.4], sfx: ['ding', 0.5, 2.2] },
   'null:DOT MATRIX': { kind: 'flicker', color: 0x9bbc0f, pre: ['menu', 0.5, 1.6], sfx: ['ding', 0.5, 2.0] },
   'null:NIGHT CARTRIDGE': { kind: 'bolt', color: 0xf8b800, sfx: ['thunder', 0.5, 1.3] },
   'null:WORLD WARRIOR': { kind: 'drop', color: 0xffc83a, trail: 0xffffff, sfx: ['bighit', 0.6, 1.1] },
