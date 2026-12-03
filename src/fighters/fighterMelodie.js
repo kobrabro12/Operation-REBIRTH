@@ -1,36 +1,42 @@
-// Fighter methods: MELODIE (def melodie.js) - the song at the end. THE SCORE fills as she lands hits (and takes them);
-// full, her down special MODULATEs her into the next MOVEMENT (I -> II -> III: faster, harder, more eyes watching round
-// her; III shoots, and after its time DA CAPO - back to I). GAZE (neutral: homing eyes), REFLECTION (side: her
-// reflection steps out of a mirror behind the nearest foe and does every attack she does, mirrored; side again = they
-// change places), VEIL (up: charged and aimed - down through one door, up out of another), FERMATA (down: a crescent guard - whoever strikes it is stunned, projectiles come back as eyes) and her Limit
-// FINALE (an eye opens in the sky, pillars of light, the explosion). Her voice: Japanese call-outs, the English small in
-// their corner (JpVoice); every hit she lands sings a note of the scale (ド レ ミ ...). Reached through the `def.show`
-// hooks (fighterShow.js): melodieSpecial / melodieStep / melodieTick / melodieBonus / melodieLanded / melodieHurt /
-// melodieCounter / melodieKO / drawMelodie / drawMelodieHud / finaleLimit. Mixed into the Fighter class - `this` is she.
+// Fighter methods: MELODIE (def melodie.js) - the song at the end. THE MELODY: every special plays a note (neutral ド,
+// side ミ, up ソ, down ラ) on the stave on her player plate; three notes in a row that spell one of her SONGS sing it
+// (LULLABY, CRESCENDO, REQUIEM, HYMN, DISSONANCE), then she has to REST. RESONANCE (neutral: a tuning-fork ring that
+// throws projectiles back and leaves foes RESONATING), REFLECTION (side: her reflection steps out of a mirror behind the
+// nearest foe and does every attack she does, mirrored; side again = they change places), VEIL (up: charged and aimed -
+// down through one door, up out of another), FERMATA (down: a crescent guard - whoever strikes it is stunned) and her
+// Limit SYMPHONY NO. 0. Her voice: Japanese call-outs, the English small in their corner (JpVoice); every hit she lands
+// sings a note of the scale (ド レ ミ ...). Reached through the `def.show` hooks (fighterShow.js): melodieSpecial /
+// melodieStep / melodieTick / melodieBonus / melodieLanded / melodieCounter / melodieKO / drawMelodie / drawMelodieHud /
+// symphonyLimit. Mixed into the Fighter class - `this` is she.
 import { sfx } from '../audio/sfx.js';
 import { FONT } from '../config.js';
 import { playMusic, nowPlaying, musicExists } from '../audio/music.js';
 import { burstHit, skyLayer, foesOf, spawnShot, nearestFoe } from './showShot.js';
 import { hex } from '../fx/sfMovement.js';
-import { neonSlash, neonImpact, neonRise, neonRamp } from '../fx/sfSlash.js';
+import { neonSlash, neonImpact, neonRamp } from '../fx/sfSlash.js';
 import { sfSpawn } from '../fx/sfRunner.js';
 import { JpVoice, JP_FONT } from './jpVoice.js';
 
 const RAD = Math.PI / 180;
 // what she says (Japanese, then the English shown small in the corner)
 const ML_LINES = {
-  gaze: ['見てるよ。', 'I SEE YOU.'], gaze3: ['目を開けて。', 'OPEN YOUR EYES.'],
+  res: ['響いて。', 'RING.'], resBig: ['共鳴せよ。', 'RESONATE.'], ring: ['共鳴！', 'RESONANCE!'],
   mirror: ['鏡よ。', 'MIRROR.'], swap: ['入れ替わり。', 'SWITCH.'], reflect: ['映して。', 'REFLECT.'],
   veil: ['また後で。', 'SEE YOU LATER.'], fermata: ['止まれ。', 'HOLD.'], stunned: ['静かに。', 'QUIET.'],
-  mov: [null, ['第二楽章。', 'SECOND MOVEMENT.'], ['第三楽章。', 'THIRD MOVEMENT.']], dacapo: ['ダ・カーポ。', 'FROM THE TOP.'],
   combo: { 3: ['きれいな音。', 'WHAT A PRETTY SOUND.'], 5: ['もっと聞かせて。', 'LET ME HEAR MORE.'], 8: ['アンコール！', 'ENCORE!'], 12: ['フィナーレ。', 'FINALE.'] },
   big: ['響け！', 'RING OUT!'], ko: ['おやすみ。', 'GOOD NIGHT.'],
-  curtain: ['幕を上げて。', 'RAISE THE CURTAIN.'], end: ['これは終わりじゃない。', 'THIS IS NOT THE END.'],
+  curtain: ['指揮を執ります。', 'I WILL CONDUCT.'], end: ['交響曲 第零番。', 'SYMPHONY NO. 0.'],
 };
+// what each special plays (its note on the stave: the solfege, the English, and how high it sits - 0 low .. 3 high)
+const NOTE = { N: ['ド', 'DO', 0], S: ['ミ', 'MI', 1], U: ['ソ', 'SOL', 2], D: ['ラ', 'LA', 3] };
+// the tune of SYMPHONY NO. 0's twelve beats (steps of SCALE)
+const SYMPH_TUNE = [0, 2, 4, 2, 5, 4, 2, 0, 4, 5, 6, 4];
 // the scale her hits sing, one note a hit in a combo (solfege in katakana; the English is the note)
 const SCALE = [['ド', 'DO'], ['レ', 'RE'], ['ミ', 'MI'], ['ファ', 'FA'], ['ソ', 'SOL'], ['ラ', 'LA'], ['シ', 'TI']];
 // how long two hits can be apart and still be one combo (frames)
 const COMBO_GAP = 48;
+// what FERMATA throws a caught projectile back as: one of her eyes
+const FERMATA_EYE = { r: 7, dmg: 7, angle: 42, base: 3.0, growth: 3.4 };
 // the runes in her glyph aura (5x5, a row of bits each)
 const GLYPHS = [[4, 14, 21, 4, 4], [17, 10, 4, 10, 17], [14, 17, 21, 17, 14], [4, 10, 31, 10, 4], [31, 4, 14, 4, 31], [8, 12, 14, 12, 8]];
 
@@ -55,44 +61,66 @@ export class FighterMelodie {
   }
   /** A flash of light at (x, y). */
   mlFlash(x, y, ramp, size = 1) { this.mlFx(neonImpact({ x, y, colors: ramp, size, seed: (this.age * 13 + x) | 0 }), x, y, x, y, 34 * size); }
-  /** Her movement now (0 = I, 1 = II, 2 = III). */
-  mlMovNow() { return this.mlMov || 0; }
-  /** The current movement's numbers. */
-  mlMovDef() { return this.def.show.movements[this.mlMovNow()]; }
-  /** Adds notes to her SCORE (capped; a chime when it fills). */
-  mlAddScore(n) {
-    const S = this.def.show.score, was = this.mlScore || 0;
-    if (this.mlMovNow() >= 2) return;                                                           // (III: the score waits for DA CAPO)
-    this.mlScore = Math.min(S.max, was + n);
-    if (this.mlScore >= S.max && was < S.max && !this.match.demo) { sfx('limitready', 0.4, 1.3); this.match.popText(this, 'MODULATE READY', '#' + (this.pal.accent ?? 0xc8b4ff).toString(16).padStart(6, '0')); }
+  /** Is CRESCENDO playing (her song of power)? */
+  mlCresc() { return (this.mlCrescUntil || 0) > this.age; }
+  /** A song's numbers by its id. */
+  mlSongDef(id) { return this.def.show.songs.find((s) => s.id === id); }
+  /** A special was played: its note goes on her stave (unless she's resting after a song). Three notes in a row - each
+   *  within the melody's `gap` of the last - that spell a song sing it. */
+  mlNote(k) {
+    const S = this.def.show, M = this.match;
+    if ((this.mlRest || 0) > this.age) return;
+    let ph = (this.mlPhrase || []).filter((n) => this.age - n.at <= S.melody.gap);
+    ph.push({ k, at: this.age }); if (ph.length > 3) ph = ph.slice(-3);
+    this.mlPhrase = ph;
+    const note = NOTE[k];
+    if (!M.demo) { this.mlVoice().pop(note[0], note[1], this.x - this.facing * 16, this.y - (this.def.headTop || 66) - 6); sfx('ding', 0.22, 1 + note[2] * 0.19); }
+    const tune = ph.map((n) => n.k).join(''), song = S.songs.find((x) => x.notes === tune);
+    if (song) { this.mlPhrase = []; this.mlRest = this.age + S.melody.rest; this.mlLater(6, () => this.mlSing(song)); }
+  }
+  /** The songs the notes played so far could still become, with the note each needs next (for the HUD and the CPU). */
+  mlCanBe() {
+    const ph = (this.mlPhrase || []).filter((n) => this.age - n.at <= this.def.show.melody.gap).map((n) => n.k).join('');
+    const out = [];
+    for (let i = Math.max(0, ph.length - 2); i < ph.length; i++) {
+      const tail = ph.slice(i);
+      for (const s of this.def.show.songs) if (s.notes.startsWith(tail) && !out.some((o) => o.song === s)) out.push({ song: s, next: s.notes[tail.length] });
+    }
+    return out;
   }
 
   // ------------------------------------------------------------------ specials
-  /** Her specials: GAZE / REFLECTION (or SWITCH) / VEIL / FERMATA (MODULATE with the SCORE full). */
+  /** Her specials: RESONANCE / REFLECTION (or SWITCH) / VEIL / FERMATA - each one plays its note (THE MELODY). */
   melodieSpecial(c) {
     if (c.up) {
       if (this.usedUpB) return false;
-      this.usedUpB = true; this.startAttack('upb'); this.mlSay(ML_LINES.veil, true); return true;
+      this.usedUpB = true; this.startAttack('upb'); this.mlSay(ML_LINES.veil, true); this.mlNote('U'); return true;
     }
-    if (c.down) {
-      if ((this.mlScore || 0) >= this.def.show.score.max && this.mlMovNow() < 2) { this.startAttack('modulate'); this.invincible = Math.max(this.invincible, this.def.moves.modulate.armor); sfx('limit', 0.5, 1.4); return true; }
-      this.startAttack('downB'); sfx('shield', 0.4, 1.6); this.mlSay(ML_LINES.fermata, true); return true;
-    }
+    if (c.down) { this.startAttack('downB'); sfx('shield', 0.4, 1.6); this.mlSay(ML_LINES.fermata, true); this.mlNote('D'); return true; }
     if (Math.abs(c.x) > 0.5) {
-      if (this.mlMir && !this.mlMir.swapped) { this.startAttack('swap'); return true; }          // her reflection is out: change places with it
+      if (this.mlMir && !this.mlMir.swapped) { this.startAttack('swap'); this.mlNote('S'); return true; }          // her reflection is out: change places with it
       if (!this.grounded && this.mlDoorUsed) return false;
       if (!this.grounded) this.mlDoorUsed = true;
-      this.facing = Math.sign(c.x); this.startAttack('sideB'); return true;
+      this.facing = Math.sign(c.x); this.startAttack('sideB'); this.mlNote('S'); return true;
     }
-    this.startAttack('neutralB'); return true;
+    this.startAttack('neutralB'); this.mlNote('N'); return true;
   }
 
   /** Every frame of one of her specials (false = st_attack goes on with the usual hits and the end). */
   melodieStep(m, c) {
     const t = this.t, n = this.moveName, F = this.facing, R = this.mlRamps();
-    if (n === 'neutralB') {
+    if (n === 'neutralB') {                                                                  // RESONANCE: hold to charge, then strike
       if (!this.grounded) this.vy = Math.min(this.vy, 1.2);
-      if (t === m.castAt) this.mlGaze(m);
+      if (t === 1) { this.mlResCh = 0; this.mlCpuCh = this.isCpu ? Math.floor(Math.random() * (m.maxCharge + 1)) : 0; }
+      if (t === m.chargeAt) {
+        const held = this.isCpu ? this.mlResCh < this.mlCpuCh : !!(c && c.held('special'));
+        if (held && this.mlResCh < m.maxCharge) {
+          this.mlResCh++; this.t--; if (!this.grounded) this.vy = Math.min(this.vy, 0.4);
+          if (this.mlResCh % 8 === 0) sfx('ding', 0.16, 1.6 + this.mlResCh / m.maxCharge);
+          return false;
+        }
+      }
+      if (t === m.strikeAt) this.mlResonate(m);
       return false;
     }
     if (n === 'sideB') {
@@ -142,11 +170,6 @@ export class FighterMelodie {
       if (!this.grounded) this.vy = Math.min(this.vy, 0.6);
       return false;
     }
-    if (n === 'modulate') {
-      if (!this.grounded) this.vy = Math.min(this.vy, 0.2);
-      if (t === m.at) this.mlModulate(m);
-      return false;
-    }
     return false;
   }
 
@@ -155,39 +178,46 @@ export class FighterMelodie {
     this.mlFx(neonSlash({ x, y, r, a0: a0 * RAD, a1: a1 * RAD, colors: ramp, thick, dur, seed: (this.age * 31 + r) | 0 }), x - r, y - r, x + r, y + r, 30);
   }
 
-  /** GAZE: one, two or three eyes (by movement) open in front of her palm and go after the nearest foe (and one from her
-   *  reflection, if it's out). */
-  mlGaze(m) {
-    const mv = this.mlMovNow(), k = mv + 1, E = m.eye, F = this.facing;
-    this.mlSay(mv >= 2 ? ML_LINES.gaze3 : ML_LINES.gaze);
-    sfx('ding', 0.35, 1.1); sfx('whoosh', 0.3, 1.6);
-    for (let i = 0; i < k; i++) {
-      const a = (i - (k - 1) / 2) * E.spread * RAD;
-      const s = spawnShot(this.match, this, { x: this.x + F * 18, y: this.y - 36, vx: Math.cos(a) * F * E.speed, vy: Math.sin(a) * E.speed, life: E.life, solid: false, name: 'GAZE',
-        w: E.r * 2, h: E.r * 2, hit: { dmg: E.dmg, angle: E.angle, base: E.base, growth: E.growth },
-        step: (q) => this.mlEyeStep(q, E), draw: (g, q) => this.mlDrawEye(g, q.x, q.y, E.r, Math.atan2(q.vy, q.vx), q.t, Math.min(1, q.life / 10)) });
-      s.hitId = 'mleye' + this.age + ':' + i; s.mlEye = mv >= 2;
-    }
-    const W = this.mlMir;                                                                       // her reflection opens one too, the other way
-    if (W) {
-      const s = spawnShot(this.match, this, { x: W.x - F * 18, y: W.y - 36, vx: -F * E.speed, vy: 0, life: E.life, solid: false, name: 'GAZE (REFLECTION)',
-        w: E.r * 2, h: E.r * 2, hit: { dmg: Math.max(1, Math.round(E.dmg * this.def.moves.sideB.mirror)), angle: E.angle, base: E.base, growth: E.growth },
-        step: (q) => this.mlEyeStep(q, E), draw: (g, q) => this.mlDrawEye(g, q.x, q.y, E.r, Math.atan2(q.vy, q.vx), q.t, 0.7 * Math.min(1, q.life / 10)) });
-      s.hitId = 'mleyem' + this.age;
-    }
+  /** RESONANCE: the blade struck - a ring of sound spreads from her (and from her reflection, weaker), its size and
+   *  damage by the charge. */
+  mlResonate(m) {
+    const k = Math.min(1, (this.mlResCh || 0) / m.maxCharge), L = (v) => v[0] + (v[1] - v[0]) * k;
+    const h = { dmg: Math.round(L(m.hit.dmg)), angle: m.hit.angle, base: m.hit.base + k, growth: m.hit.growth };
+    (this.mlRings = this.mlRings || []).push({ x: this.x + this.facing * 6, y: this.y - 34, r: L(m.r), t: 0, h, id: 'mlres' + this.attackId, hit: new Set(), k });
+    const W = this.mlMir;
+    if (W) this.mlRings.push({ x: W.x - this.facing * 6, y: W.y - 34, r: L(m.r) * 0.8, t: 0, h: { ...h, dmg: Math.max(1, Math.round(h.dmg * this.def.moves.sideB.mirror)) }, id: 'mlresm' + this.attackId, hit: new Set(), k, mir: true });
+    this.mlFlash(this.x + this.facing * 10, this.y - 40, this.mlRamps().pale, 0.7 + k * 0.6);
+    sfx('ding', 0.5, 0.8 + k * 0.4); sfx('glass', 0.3, 1.6); if (k >= 1) this.match.shake(3, 5);
+    this.mlSay(k >= 1 ? ML_LINES.resBig : ML_LINES.res, k < 1);
   }
-  /** An eye in flight: it turns toward the nearest foe for `home` frames, a trail of light behind it. */
-  mlEyeStep(q, E) {
-    if (q.t < E.home) {
-      const o = nearestFoe(this, q);
-      if (o) {
-        const c = o.center(), want = Math.atan2(c.y - q.y, c.x - q.x), cur = Math.atan2(q.vy, q.vx);
-        let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-        const nd = cur + Math.max(-E.turn, Math.min(E.turn, d)), sp = Math.hypot(q.vx, q.vy);
-        q.vx = Math.cos(nd) * sp; q.vy = Math.sin(nd) * sp;
+  /** Every frame: her rings of sound spread; each catches a foe once (and leaves them RESONATING) and throws back any
+   *  enemy projectile it touches. */
+  mlRingStep() {
+    if (!this.mlRings || !this.mlRings.length) return;
+    const M = this.match, m = this.def.moves.neutralB;
+    for (const R of this.mlRings) {
+      R.t++;
+      const rad = R.r * Math.min(1, R.t / m.grow), inner = Math.max(0, rad - 18);
+      for (const o of foesOf(this)) {
+        if (!o.alive || o.state === 'respawn' || R.hit.has(o.slot)) continue;
+        const c = o.center(), d = Math.hypot(c.x - R.x, (c.y - R.y) * 1.2);
+        if (d > rad + 8 || d < inner - 8) continue;
+        R.hit.add(o.slot);
+        M.limitHits.push({ t: 0, hb: { x1: c.x - 4, x2: c.x + 4, y1: c.y - 4, y2: c.y + 4, h: R.h, owner: this, facing: Math.sign(c.x - R.x) || this.facing, id: R.id + ':' + o.slot, label: 'RESONANCE' } });
+        o.mlRes = { by: this.slot, until: this.age + m.mark };
+      }
+      for (const q of M.projectiles) {                                                          // thrown back
+        if (!q.alive || !q.owner || q.owner === this || q.owner.team === this.team || q.mlRung === R.id) continue;
+        const d = Math.hypot(q.x - R.x, q.y - R.y); if (d > rad + 6 || d < inner - 10) continue;
+        q.mlRung = R.id; q.owner = this; q.group = null;
+        if (typeof q.vx === 'number') q.vx = -q.vx || (Math.sign(q.x - R.x) || 1) * 4;
+        if (typeof q.vy === 'number') q.vy = -q.vy * 0.5;
+        if (typeof q.dir === 'number') q.dir = -q.dir || this.facing;
+        if (typeof q.life === 'number') q.life = Math.max(q.life, 50);
+        M.puff(q.x, q.y, 0xffffff, 8); sfx('clang', 0.5, 1.6);
       }
     }
-    if (q.t % 3 === 0) this.match.particles.push({ x: q.x - q.vx * 2, y: q.y - q.vy * 2, vx: -q.vx * 0.1, vy: -q.vy * 0.1, life: 14, color: q.t % 6 ? this.pal.mid : (this.pal.accent ?? 0xc8b4ff), size: 2 });
+    this.mlRings = this.mlRings.filter((R) => R.t < m.grow + 10);
   }
   /** An eye: a white almond with a violet iris and a dark slit, its lashes of light; it blinks now and then. */
   mlDrawEye(g, x, y, r, a, t, al = 1) {
@@ -234,7 +264,7 @@ export class FighterMelodie {
     this.x = W.x; this.y = W.y - 2; this.grounded = false; this.platform = null; this.vx = 0; this.vy = Math.min(this.vy, -1);
     W.x = ox; W.y = oy; W.swapped = true; this.facing = -this.facing;
     this.invincible = Math.max(this.invincible, 6);
-    burstHit(this, this.x, this.y - 30, m.cut.r, m.cut, 'mlswap' + this.attackId, 'REFLECTION: SWITCH');
+    burstHit(this, this.x, this.y - 30, m.slash.r, m.slash, 'mlswap' + this.attackId, 'REFLECTION: SWITCH');
     this.mlFlash(this.x, this.y - 30, R.pale, 0.9); this.mlFlash(ox, oy - 30, R.pale, 0.7);
     sfx('glitch', 0.45, 2.0); sfx('whoosh', 0.4, 1.4);
     this.mlSay(ML_LINES.swap, true);
@@ -245,7 +275,7 @@ export class FighterMelodie {
     const W = this.mlMir, m = this.def.moves.sideB;
     if (!W) return;
     if (!this.alive || this.state === 'respawn' || this.age - W.at >= W.life) { this.mlShatter(true); return; }
-    if (this.state !== 'attack' || !this.move || this.moveName === 'sideB' || this.moveName === 'swap' || this.moveName === 'modulate') return;
+    if (this.state !== 'attack' || !this.move || this.moveName === 'sideB' || this.moveName === 'swap') return;
     const hbs = this.activeHitboxes(); if (!hbs.length) return;
     this.mlMirH = this.mlMirH || new WeakMap();
     for (const hb of hbs) {
@@ -280,91 +310,102 @@ export class FighterMelodie {
    *  an oval hand mirror of light. */
   mlDoor(x, y, kind, life) { (this.mlDoors = this.mlDoors || []).push({ x, y, kind, life, t: 0, F: this.facing }); }
 
-  /** MODULATE: the next movement - a ring of eyes bursts out, everyone near is knocked back, her look and her music
-   *  change. */
-  mlModulate(m) {
-    const M = this.match, next = Math.min(2, this.mlMovNow() + 1), R = this.mlRamps();
-    this.mlMov = next; this.mlScore = 0;
-    if (next === 2) this.mlMovT = this.def.show.movements[2].time;
-    burstHit(this, this.x, this.y - 30, m.burst.r, m.burst, 'mlmod' + this.attackId, 'MODULATE');
-    this.mlFlash(this.x, this.y - 30, R.pale, 2.2); this.mlRing = { at: this.age, x: this.x, y: this.y - 30 };
-    M.shake(8, 12); sfx('bighit', 0.8, 0.7); sfx('limitready', 0.6, 0.9);
-    this.mlSay(ML_LINES.mov[next]);
-    this.mlMusic();
-  }
-  /** Her theme follows her movement: III's layer while she's in III (only if her theme is what's playing). */
+  /** Her theme follows CRESCENDO: its third-movement layer while CRESCENDO plays (only if her theme is what's playing). */
   mlMusic() {
-    const d = this.def, now = nowPlaying(), want = this.mlMovNow() >= 2 ? d.musicIII : d.music;
+    const d = this.def, now = nowPlaying(), want = this.mlCresc() ? d.musicIII : d.music;
     if (this.match.demo || !want || !musicExists(want) || (now !== d.music && now !== d.musicIII) || now === want) return;
     playMusic(this.match, want);
   }
 
-  // ------------------------------------------------------------------ hooks
-  /** Every frame: the score's slow trickle, III's time and its eyes' rays, her queue, her doors, her voice. */
-  melodieTick() {
-    const S = this.def.show, M = this.match;
-    if (this.grounded || this.state === 'ledge' || this.state === 'respawn') this.mlDoorUsed = false;
-    if (this.state !== 'respawn' && !M.demo) this.mlAddScore(S.score.tick);
-    const D = this.mlMovDef(); this.demonSpeed = D.speed;
-    if (this.mlMovNow() >= 2) {                                                                // III: it ends; its eyes shoot
-      this.mlMovT = (this.mlMovT || 0) - 1;
-      if (this.mlMovT <= 0) { this.mlMov = 0; this.mlScore = 0; this.mlSay(ML_LINES.dacapo); sfx('ding', 0.4, 0.7); this.mlMusic(); }
-      else if (this.age % D.rayEvery === 0 && this.state !== 'respawn' && this.alive) this.mlRay(D);
+  // ------------------------------------------------------------------ THE MELODY: her songs
+  /** Sings `song` (its phrase was just played): the song's name in Japanese and English, its notes ringing, and what
+   *  it does. */
+  mlSing(song) {
+    const M = this.match, R = this.mlRamps();
+    if (!this.alive || this.state === 'respawn') return;
+    this.mlSongFx = { song, at: this.age, x: this.x, y: this.y - 40 };
+    this.mlVoice().say(song.jp + '。', song.name + '!');
+    song.notes.split('').forEach((k, i) => this.mlLater(i * 5, () => sfx('ding', 0.4, 1 + NOTE[k][2] * 0.19)));
+    sfx('limitready', 0.45, 1.3); this.mlFlash(this.x, this.y - 40, R.pale, 1.4); M.shake(3, 6);
+    const near = (r) => foesOf(this).filter((o) => o.alive && o.state !== 'respawn' && Math.hypot(o.x - this.x, (o.y - this.y) * 1.3) < r);
+    if (song.id === 'lullaby') {                                                              // everyone near falls asleep
+      for (const o of near(song.r)) { if (o.state === 'limit' || o.state === 'grabbed' || o.state === 'seized') continue; o.setState('dizzy'); o.t = Math.max(0, 150 - song.sleep); o.lx = o.ly = o.vx = 0; o.mlSleep = { by: this.slot, until: this.age + song.sleep }; }
+    } else if (song.id === 'crescendo') {
+      this.mlCrescUntil = this.age + song.time; this.mlMusic();
+    } else if (song.id === 'requiem') {                                                       // pillars of sound walk along the floor ahead
+      const F = this.facing, x0 = this.x, y0 = this.grounded ? this.y : this.y + 30;
+      for (let i = 0; i < song.n; i++) this.mlLater(i * song.every, () => this.mlPillar(x0 + F * (song.first + i * song.step), y0, song, i));
+    } else if (song.id === 'hymn') {
+      if (M.mode === 'stamina') this.hp = Math.min(this.maxHp, this.hp + song.heal); else this.percent = Math.max(0, this.percent - song.heal);
+      this.mlHymn = this.age + song.time; M.popText(this, '-' + song.heal + '%', '#ffe8a0');
+    } else if (song.id === 'dissonance') {
+      for (const o of near(song.r)) o.mlOut = { by: this.slot, until: this.age + song.time };
     }
-    if (this.state === 'respawn' && this.mlMovNow()) { this.mlMov = 0; this.mlScore = 0; this.mlMusic(); }   // (a KO ends the movement)
+  }
+  /** REQUIEM: one pillar of sound up out of the floor at x. */
+  mlPillar(x, y, song, i) {
+    const M = this.match;
+    M.limitHits.push({ t: 0, hb: { x1: x - song.w / 2, x2: x + song.w / 2, y1: y - song.h, y2: y, h: song.hit, owner: this, facing: this.facing, id: 'mlreq' + this.age + ':' + i, label: 'REQUIEM' } });
+    (this.mlPillars = this.mlPillars || []).push({ x, y, at: this.age, h: song.h });
+    this.mlFlash(x, y - 30, this.mlRamps().main, 1); sfx('bighit', 0.35, 1.2 + i * 0.1); M.shake(3, 4);
+  }
+  /** HYMN: hits land but don't make her flinch (asked by fighterLastSeen's armoured() with the hit). */
+  mlArmoured(hb) { return !!hb && (this.mlHymn || 0) > this.age; }
+
+  // ------------------------------------------------------------------ hooks
+  /** Every frame: CRESCENDO's speed (and its music ending), her rings, her queue, her doors, her reflection, her voice. */
+  melodieTick() {
+    if (this.grounded || this.state === 'ledge' || this.state === 'respawn') this.mlDoorUsed = false;
+    if (this.state === 'respawn') { this.mlCrescUntil = 0; this.mlHymn = 0; }
+    const cr = this.mlCresc(); this.demonSpeed = cr ? this.mlSongDef('crescendo').speed : 1;
+    if (this.mlWasCresc && !cr) this.mlMusic();
+    this.mlWasCresc = cr;
     if (this.mlQ && this.mlQ.length) { for (const q of this.mlQ) if (this.age >= q.at) { q.done = true; q.fn(); } this.mlQ = this.mlQ.filter((q) => !q.done); }
     if (this.mlDoors) { for (const d of this.mlDoors) d.t++; this.mlDoors = this.mlDoors.filter((d) => d.t < d.life); }
+    if (this.mlPillars) this.mlPillars = this.mlPillars.filter((p) => this.age - p.at < 26);
+    if (this.mlBursts) this.mlBursts = this.mlBursts.filter((b) => this.age - b.at < 24);
+    this.mlRingStep();
     this.mlMirrorStep();
-    if (this.state !== 'limit' && this.mlFin) this.mlFinaleEnd();
+    if (this.state !== 'limit' && this.mlSym) this.mlSymphonyEnd();
     this.mlVoice().step();
   }
-  /** III: one of the eyes round her shoots a little ray at the nearest foe. */
-  mlRay(D) {
-    const o = nearestFoe(this); if (!o) return;
-    const c = o.center(), i = Math.floor(this.age / D.rayEvery) % D.eyes, e = this.mlOrbit(i, D.eyes);
-    if (Math.hypot(c.x - e.x, c.y - e.y) > 300) return;
-    const a = Math.atan2(c.y - e.y, c.x - e.x);
-    const s = spawnShot(this.match, this, { x: e.x, y: e.y, vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, life: 40, solid: false, name: 'CRESCENDO', w: 8, h: 8, hit: D.ray,
-      draw: (g, q) => { g.lineStyle(3, this.pal.mid, 0.5); g.lineBetween(q.x - q.vx, q.y - q.vy, q.x, q.y); g.lineStyle(1, 0xffffff, 1); g.lineBetween(q.x - q.vx * 0.6, q.y - q.vy * 0.6, q.x, q.y); g.lineStyle(0); } });
-    s.hitId = 'mlray' + this.age; sfx('ding', 0.15, 2.2);
+  /** Her hits land harder in CRESCENDO, and on anyone she's put out of tune (DISSONANCE). */
+  melodieBonus(t) {
+    let d = this.mlCresc() ? this.mlSongDef('crescendo').dmg : 1;
+    if (t && t.mlOut && t.mlOut.by === this.slot && t.mlOut.until > this.age) d *= this.mlSongDef('dissonance').dmg;
+    return d !== 1 ? { dmg: d, kb: 1 } : null;
   }
-  /** Where watching eye `i` of `n` is round her now. */
-  mlOrbit(i, n) {
-    const a = this.age * 0.04 + (i / n) * Math.PI * 2;
-    return { x: this.x + Math.cos(a) * 30, y: this.y - 40 + Math.sin(a) * 14, a };
-  }
-  /** Her hits land harder in the later movements. */
-  melodieBonus() { const d = this.mlMovDef().dmg; return d !== 1 ? { dmg: d, kb: 1 } : null; }
-  /** A hit landed: notes into the SCORE, a note of the scale sung, her combo counted (and III's eyes burst into stars). */
+  /** A hit landed: a note of the scale sung, her combo counted, and a RESONATING foe rings out (RESONANCE). */
   melodieLanded(t, hb) {
-    const S = this.def.show.score, M = this.match;
-    this.mlAddScore(S.hit);
+    const M = this.match;
     const C = t.mlCombo && t.mlCombo.by === this.slot && this.age - t.mlCombo.at <= COMBO_GAP ? t.mlCombo : (t.mlCombo = { by: this.slot, n: 0, at: 0 });
     C.n++; C.at = this.age;
     const c = t.center(), note = SCALE[(C.n - 1) % SCALE.length];
-    if (this.state === 'limit') return;                                                         // (FINALE says its own lines)
+    const id = String(hb.id || ''), res = t.mlRes && t.mlRes.by === this.slot && t.mlRes.until > this.age && !id.startsWith('mlres') && !id.startsWith('mlring');
+    if (res) {                                                                                  // it rings out: a second hit, a burst of sound
+      t.mlRes = null; const m = this.def.moves.neutralB;
+      this.mlLater(3, () => { if (t.alive && t.state !== 'respawn') M.applyHit(t, { h: m.ring, owner: this, facing: Math.sign(t.x - this.x) || this.facing, id: 'mlring' + this.age + ':' + t.slot, label: 'RESONANCE' }, this.x); });
+      (this.mlBursts = this.mlBursts || []).push({ x: c.x, y: c.y, at: this.age });
+      this.mlFlash(c.x, c.y, this.mlRamps().pale, 1.3); sfx('glass', 0.5, 1.2); sfx('ding', 0.4, 2.0);
+      if (this.state !== 'limit') this.mlSay(ML_LINES.ring, true);
+    }
+    if (this.state === 'limit') return;                                                         // (SYMPHONY says its own lines)
     this.mlVoice().pop(note[0], note[1], c.x + 14, c.y - 18);
     if (!M.demo) sfx('ding', 0.18, 1 + ((C.n - 1) % 7) * 0.12);                                // (the note, climbing the scale)
+    if (res) return;
     if (ML_LINES.combo[C.n]) this.mlSay(ML_LINES.combo[C.n]);
     else if (hb.h && hb.h.dmg >= 12) this.mlSay(ML_LINES.big);
-    if (hb.projectile && hb.projectile.mlEye) {                                               // III's eyes burst into stars
-      const St = this.def.moves.neutralB.stars;
-      this.mlLater(2, () => burstHit(this, c.x, c.y, St.r, St, 'mlstar' + hb.projectile.hitId, 'GAZE'));
-      this.mlFlash(c.x, c.y, this.mlRamps().pale, 0.9);
-    }
   }
-  /** She was hit: a few notes into the SCORE. */
-  melodieHurt() { this.mlAddScore(this.def.show.score.hurt); }
-  /** FERMATA caught a hit (from counterHit): no damage. A projectile comes back at its owner as an eye; whoever struck
-   *  her is STUNNED and pushed back. Notes into the SCORE. */
+  /** FERMATA caught a hit (from counterHit): no damage. A projectile comes back at whoever threw it as one of her eyes;
+   *  whoever struck her is STUNNED and pushed back. */
   melodieCounter(hb) {
     const M = this.match, m = this.def.moves.downB, src = hb.owner, R = this.mlRamps();
-    this.mlAddScore(m.score); this.invincible = Math.max(this.invincible, 12);
+    this.invincible = Math.max(this.invincible, 12);
     if (hb.projectile) {
       const p = hb.projectile; p.kill();
-      const a = src ? Math.atan2(src.y - 30 - p.y, src.x - p.x) : (this.facing > 0 ? 0 : Math.PI), E = this.def.moves.neutralB.eye;
+      const a = src ? Math.atan2(src.y - 30 - p.y, src.x - p.x) : (this.facing > 0 ? 0 : Math.PI), E = FERMATA_EYE;
       const s = spawnShot(M, this, { x: p.x, y: p.y, vx: Math.cos(a) * 6, vy: Math.sin(a) * 6, life: 60, solid: false, name: 'FERMATA', w: E.r * 2, h: E.r * 2,
-        hit: { dmg: E.dmg + 2, angle: E.angle, base: E.base, growth: E.growth }, draw: (g, q) => this.mlDrawEye(g, q.x, q.y, E.r, Math.atan2(q.vy, q.vx), q.t, 1) });
+        hit: { dmg: E.dmg, angle: E.angle, base: E.base, growth: E.growth }, draw: (g, q) => this.mlDrawEye(g, q.x, q.y, E.r, Math.atan2(q.vy, q.vx), q.t, 1) });
       s.hitId = 'mlback' + this.age;
     } else if (src && src !== this && src.alive) {
       src.setState('dizzy'); src.t = Math.max(0, 150 - m.stun); src.vx = Math.sign(src.x - this.x || 1) * m.push; src.silhouette = 10;
@@ -384,16 +425,13 @@ export class FighterMelodie {
     if (!this.mlTopG || !this.mlTopG.scene) { this.mlTopG = M.add.graphics().setDepth(5.6); M.addWorld(this.mlTopG); }
     return this.mlTopG;
   }
-  /** What's drawn round her: her movement's glow and watching eyes, her reflection, her glyph aura, her doors, the
-   *  FERMATA crescent, the MODULATE ring, stars over whoever she stunned, her vanishing in VEIL; and the FINALE. */
+  /** What's drawn round her: her songs (CRESCENDO's notes, HYMN's shell, the song being sung, REQUIEM's pillars), her
+   *  rings of sound and the marks on foes (RESONATING, asleep, out of tune), her reflection, her glyph aura, her doors,
+   *  the FERMATA crescent, stars over whoever she stunned, her vanishing in VEIL; and SYMPHONY NO. 0. */
   drawMelodie(g, spr) {
-    const P = this.pal, acc = P.accent ?? 0xc8b4ff, f = this.anim || 0, mv = this.mlMovNow(), D = this.mlMovDef();
+    const P = this.pal, acc = P.accent ?? 0xc8b4ff, f = this.anim || 0;
     const T = this.mlTopLayer(); T.clear();
-    if (mv > 0 && this.state !== 'respawn') {                                                  // II / III: a glow under her halo, eyes watching round her
-      g.fillStyle(P.mid, 0.08 + 0.04 * mv + 0.03 * Math.sin(f * 0.2)); g.fillCircle(this.x, this.y - 58, 14 + 4 * mv);
-      for (let i = 0; i < D.eyes; i++) { const e = this.mlOrbit(i, D.eyes); this.mlDrawEye(g, e.x, e.y, 4, this.facing > 0 ? 0 : Math.PI, f + i * 11, 0.9); }
-      if (mv >= 2) { const left = this.mlMovT / D.time; g.lineStyle(2, acc, 0.8); g.beginPath(); g.arc(this.x, this.y - 58, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); g.strokePath(); g.lineStyle(0); }
-    }
+    this.mlDrawSongs(g, T, f);
     for (const d of this.mlDoors || []) this.mlDrawDoor(T, d);
     this.mlDrawMirror(g, spr);
     this.mlDrawAura(g);
@@ -403,11 +441,6 @@ export class FighterMelodie {
       g.lineStyle(6, P.mid, 0.3 * k); g.beginPath(); g.arc(cx, cy, 30, a0 * RAD, a1 * RAD); g.strokePath();
       g.lineStyle(2, 0xffffff, 0.9 * k); g.beginPath(); g.arc(cx, cy, 30, a0 * RAD, a1 * RAD); g.strokePath(); g.lineStyle(0);
     }
-    if (this.mlRing && this.age - this.mlRing.at < 40) {                                       // MODULATE: a ring of eyes bursting out
-      const k = (this.age - this.mlRing.at) / 40;
-      for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + k; this.mlDrawEye(T, this.mlRing.x + Math.cos(a) * (20 + 90 * k), this.mlRing.y + Math.sin(a) * (14 + 60 * k), 6, a, f + i * 5, 1 - k); }
-      T.lineStyle(2, 0xffffff, 1 - k); T.strokeCircle(this.mlRing.x, this.mlRing.y, 10 + 110 * k); T.lineStyle(0);
-    }
     if (this.mlStunned && this.age < this.mlStunned.until && this.mlStunned.o.state === 'dizzy') {   // stars round whoever FERMATA stunned
       const o = this.mlStunned.o, hy = o.y - (o.def.headTop || 56) - 4;
       for (let i = 0; i < 3; i++) { const a = f * 0.15 + i * 2.1; const sx = o.x + Math.cos(a) * 12, sy = hy + Math.sin(a) * 4; g.fillStyle(i % 2 ? 0xffffff : acc, 1); g.fillRect(sx - 1, sy - 3, 2, 6); g.fillRect(sx - 3, sy - 1, 6, 2); }
@@ -415,8 +448,79 @@ export class FighterMelodie {
     const hid = st && this.moveName === 'upb' && this.t >= st.sinkAt && this.t < st.outAt;   // VEIL: gone through the door
     if (hid || this.mlHid) { spr.setAlpha(hid ? 0 : 1); this.mlHid = hid; }
     if (st && this.moveName === 'upb' && this.t <= st.chargeAt && this.mlAim) this.mlDrawVeilAim(T, st);
-    if (this.state === 'limit' && this.mlFin) this.drawFinale(g, spr, T, this.def.limit, this.mlFin);
+    if (st && this.moveName === 'neutralB' && this.t <= st.chargeAt && this.mlResCh) {          // RESONANCE charging: the blade humming
+      const k = Math.min(1, this.mlResCh / st.maxCharge), r = 8 + 6 * k + Math.sin(this.age * 0.8) * 1.5;
+      g.lineStyle(1, acc, 0.6 + 0.3 * k); g.strokeCircle(this.x + this.facing * 12, this.y - 44, r); g.strokeCircle(this.x + this.facing * 12, this.y - 44, r * 0.6); g.lineStyle(0);
+    }
+    if (this.state === 'limit' && this.mlSym) this.drawSymphony(g, T, this.def.limit, this.mlSym);
     else if (this.showSky) this.showSky.clear();
+  }
+  /** The melody's effects: CRESCENDO (notes circling her), HYMN (a gold shell round her), the song just sung (a
+   *  stave wheeling round her with its three notes), REQUIEM's pillars, her rings of sound and the bursts where a
+   *  RESONATING foe rang out, and the marks on foes - RESONATING (sound waves either side), asleep (Z's), out of tune (a
+   *  cracked flat sign). */
+  mlDrawSongs(g, T, f) {
+    const P = this.pal, acc = P.accent ?? 0xc8b4ff, live = this.state !== 'respawn' && this.alive;
+    const note = (G, x, y, a, c = 0xffffff) => { G.fillStyle(c, a); G.fillEllipse(x, y, 5, 4); G.fillRect(x + 1.5, y - 9, 1, 9); G.fillRect(x + 2, y - 9, 3, 1); G.fillRect(x + 4, y - 8, 1, 2); };
+    if (live && this.mlCresc()) {
+      const left = (this.mlCrescUntil - this.age) / this.mlSongDef('crescendo').time;
+      g.fillStyle(P.mid, 0.1 + 0.04 * Math.sin(f * 0.25)); g.fillCircle(this.x, this.y - 32, 30);
+      for (let i = 0; i < 3; i++) { const a = this.age * 0.06 + i * 2.09; note(g, this.x + Math.cos(a) * 26, this.y - 34 + Math.sin(a) * 12, left < 0.2 && this.age % 8 < 4 ? 0.4 : 0.9, i % 2 ? acc : 0xffffff); }
+    }
+    if (live && (this.mlHymn || 0) > this.age) {
+      const pulse = 0.25 + 0.12 * Math.sin(this.age * 0.2);
+      g.lineStyle(2, 0xffe8a0, pulse + 0.3); g.strokeEllipse(this.x, this.y - 30, 44, 66); g.lineStyle(1, 0xffffff, pulse); g.strokeEllipse(this.x, this.y - 30, 38, 58); g.lineStyle(0);
+      g.fillStyle(0xffe8a0, 0.06); g.fillEllipse(this.x, this.y - 30, 44, 66);
+    }
+    const SF = this.mlSongFx;
+    if (SF && this.age - SF.at < 46) {                                                         // the song just sung: a stave wheeling round her
+      const k = (this.age - SF.at) / 46, a0 = k * 2.4, r = 34 + 30 * k, al = 1 - k;
+      for (let j = 0; j < 5; j++) { T.lineStyle(1, j === 2 ? 0xffffff : acc, al * 0.8); T.beginPath(); T.arc(this.x, this.y - 36, r + j * 3, a0, a0 + 2.6); T.strokePath(); }
+      T.lineStyle(0);
+      SF.song.notes.split('').forEach((nk, i) => { const a = a0 + 0.5 + i * 0.8, rr = r + NOTE[nk][2] * 3; note(T, this.x + Math.cos(a) * rr, this.y - 36 + Math.sin(a) * rr, al); });
+    }
+    for (const p of this.mlPillars || []) {                                                     // REQUIEM: pillars of sound
+      const k = (this.age - p.at) / 26, a = 1 - k, hh = p.h * Math.min(1, k * 5);
+      T.fillStyle(P.mid, 0.35 * a); T.fillRect(p.x - 15, p.y - hh, 30, hh);
+      T.fillStyle(0xffffff, 0.85 * a); T.fillRect(p.x - 3, p.y - hh, 6, hh);
+      for (let j = 0; j < 5; j++) { T.fillStyle(acc, 0.7 * a); T.fillRect(p.x - 15, p.y - hh * 0.4 - j * 5, 30, 1); }
+      for (let j = 0; j < 3; j++) note(T, p.x - 8 + j * 7, p.y - ((this.age * 3 + j * 25) % Math.max(1, hh)), a);
+      T.lineStyle(2, acc, a); T.strokeEllipse(p.x, p.y, 50 * (0.6 + k), 10 * (0.6 + k)); T.lineStyle(0);
+    }
+    const m = this.def.moves.neutralB;
+    for (const R of this.mlRings || []) {                                                       // RESONANCE: the ring of sound
+      const rad = R.r * Math.min(1, R.t / m.grow), a = R.t < m.grow ? 1 : 1 - (R.t - m.grow) / 10, ry = rad / 1.2;
+      T.lineStyle(4, P.mid, 0.3 * a); T.strokeEllipse(R.x, R.y, rad * 2, ry * 2);
+      T.lineStyle(1, 0xffffff, 0.9 * a); T.strokeEllipse(R.x, R.y, rad * 2, ry * 2); T.strokeEllipse(R.x, R.y, rad * 1.7, ry * 1.7);
+      T.lineStyle(0);
+      for (let i = 0; i < 6; i++) { const q = i * 1.047 + R.t * 0.05; note(T, R.x + Math.cos(q) * rad, R.y + Math.sin(q) * ry, a * (R.mir ? 0.6 : 1), i % 2 ? acc : 0xffffff); }
+    }
+    for (const b of this.mlBursts || []) {                                                      // a RESONATING foe rang out
+      const k = (this.age - b.at) / 24;
+      for (let j = 0; j < 3; j++) { T.lineStyle(2 - j * 0.5, j ? acc : 0xffffff, 1 - k); T.strokeCircle(b.x, b.y, 8 + (40 + j * 10) * k); }
+      T.lineStyle(0);
+    }
+    for (const o of foesOf(this)) {                                                             // marks on foes
+      if (!o.alive || o.state === 'respawn') continue;
+      const c = o.center(), hy = o.y - (o.def.headTop || 56) - 6;
+      if (o.mlRes && o.mlRes.by === this.slot && o.mlRes.until > this.age) {
+        const w = 3 + (this.age % 12) / 3;
+        for (const sd of [-1, 1]) for (let j = 0; j < 2; j++) { g.lineStyle(1, j ? acc : 0xffffff, 0.8 - j * 0.3); g.beginPath(); g.arc(c.x + sd * (14 + j * 4 + w), c.y, 6 + j * 2, sd > 0 ? -0.8 : Math.PI - 0.8, sd > 0 ? 0.8 : Math.PI + 0.8); g.strokePath(); }
+        g.lineStyle(0);
+      }
+      if (o.mlSleep && o.mlSleep.by === this.slot && o.mlSleep.until > this.age && o.state === 'dizzy') {
+        for (let j = 0; j < 3; j++) {
+          const ph = ((this.age + j * 14) % 42) / 42, zx = o.x + 8 + j * 5 + ph * 6, zy = hy - ph * 18, s2 = 2 + j, al = Math.sin(ph * Math.PI);
+          g.lineStyle(1, 0xffffff, al); g.lineBetween(zx, zy, zx + s2, zy); g.lineBetween(zx + s2, zy, zx, zy + s2); g.lineBetween(zx, zy + s2, zx + s2, zy + s2);
+        }
+        g.lineStyle(0);
+      }
+      if (o.mlOut && o.mlOut.by === this.slot && o.mlOut.until > this.age) {                     // out of tune: a cracked flat over them
+        const x = o.x + Math.sin(this.age * 0.9) * 1.5, y = hy - 6;
+        g.lineStyle(2, 0xff4a7a, 0.9); g.lineBetween(x - 2, y - 8, x - 2, y + 3); g.beginPath(); g.arc(x, y + 1, 2.5, -Math.PI / 2, Math.PI / 2); g.strokePath();
+        g.lineStyle(1, 0xffffff, 0.8); g.lineBetween(x - 4, y - 4, x + 3, y - 1); g.lineStyle(0);
+      }
+    }
   }
   /** One of her doors: it opens (grows from a line), glows, and closes. 'stand' = an arched door standing up with an eye
    *  over it; 'floor' = an oval lying flat. */
@@ -461,10 +565,10 @@ export class FighterMelodie {
   }
   /** Her aura, by costume (skins.js `vfx.mlAura`): runes of light drifting up round her and a slow circle of runes on the
    *  floor under her (her own look), feathers of light falling round her (SERAPH), stars twinkling on and off round her
-   *  (ASTRAL). More of them in the later movements. */
+   *  (ASTRAL). More of them while CRESCENDO plays. */
   mlDrawAura(g) {
     if (this.state === 'respawn' || this.mlHid || !this.alive) return;
-    const P = this.pal, acc = P.accent ?? 0xc8b4ff, mv = this.mlMovNow(), kind = (this.vfx && this.vfx.mlAura) || 'glyph', n = 4 + 2 * mv;
+    const P = this.pal, acc = P.accent ?? 0xc8b4ff, mv = this.mlCresc() ? 2 : 0, kind = (this.vfx && this.vfx.mlAura) || 'glyph', n = 4 + 2 * mv;
     for (let i = 0; i < n; i++) {
       const per = kind === 'feather' ? 110 : 90, ph = (this.age + i * Math.floor(per / n)) % per, k = ph / per, a = Math.sin(k * Math.PI) * 0.75;
       if (kind === 'feather') {                                                                // a feather of light, falling and rocking
@@ -500,101 +604,118 @@ export class FighterMelodie {
     g.fillStyle(P.mid, 0.15); g.fillEllipse(x1, y1, 18, 30);
     g.lineStyle(2, acc, 0.9); g.beginPath(); g.arc(x0, y0, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.strokePath(); g.lineStyle(0);
   }
-  /** On her player plate: THE SCORE - a little stave with note heads filling it, her movement's numeral, and the next
-   *  her reflection's time under it while one is out. */
+  /** On her player plate: THE MELODY - a little stave with the notes she's played lately (by height: ド low .. ラ high),
+   *  greyed out while she RESTs after a song; beside it the song the notes could still become and the note it needs
+   *  next (or REST / CRESC); her reflection's time under it while one is out. */
   drawMelodieHud(g, x, y, frame) {
-    const S = this.def.show.score, P = this.pal, acc = P.accent ?? 0xc8b4ff, n = Math.floor(((this.mlScore || 0) / S.max) * 8), full = n >= 8, mv = this.mlMovNow();
-    const bx = x + 62, by = y + 1;
+    const P = this.pal, acc = P.accent ?? 0xc8b4ff, bx = x + 62, by = y + 1, rest = (this.mlRest || 0) > this.age;
     g.fillStyle(0x000000, 0.7); g.fillRect(bx - 3, by - 1, 58, 11);
     for (let i = 0; i < 5; i++) { g.fillStyle(0x4a4068, 1); g.fillRect(bx, by + i * 2, 40, 1); }
-    for (let i = 0; i < 8; i++) {
-      const on = i < n || mv >= 2, nx = bx + 2 + i * 5, ny = by + 7 - (i % 4) * 2;
-      g.fillStyle(on ? (full && frame % 10 < 5 ? 0xffffff : acc) : 0x2a2440, 1); g.fillRect(nx, ny, 3, 2);
-      if (on) g.fillRect(nx + 2, ny - 4, 1, 4);
-    }
+    const gap = this.def.show.melody.gap, ph = (this.mlPhrase || []).filter((n) => this.age - n.at <= gap);
+    ph.forEach((n, i) => {
+      const h = NOTE[n.k][2], nx = bx + 5 + i * 12, ny = by + 7 - h * 2, fade = Math.max(0.35, 1 - (this.age - n.at) / gap);
+      g.fillStyle(acc, fade); g.fillRect(nx, ny, 4, 2); g.fillRect(nx + 3, ny - 5, 1, 5);
+    });
+    if (rest) { const k = (this.mlRest - this.age) / this.def.show.melody.rest; g.fillStyle(0x0c0820, 0.6); g.fillRect(bx, by, 40, 9); g.fillStyle(acc, 0.9); g.fillRect(bx, by + 9, 40 * k, 1); }
     if (!this.mlHudT || !this.mlHudT.scene) { this.mlHudT = this.match.add.text(0, 0, '', { fontFamily: FONT, fontSize: '5px', color: '#ffffff', stroke: '#06040c', strokeThickness: 2 }).setOrigin(0, 0.5).setDepth(12); this.match.addUI(this.mlHudT); }
     const W = this.mlMir, mir = W ? Math.max(0, W.life - (this.age - W.at)) / W.life : 0;
     if (W) { g.fillStyle(0x2a2440, 1); g.fillRect(bx, by + 11, 40, 2); g.fillStyle(acc, 1); g.fillRect(bx, by + 11, 40 * mir, 2); }   // her reflection's time
-    this.mlHudT.setText(full && mv < 2 ? (frame % 20 < 10 ? 'MOD!' : ['I', 'II', 'III'][mv]) : ['I', 'II', 'III'][mv] + (W ? ' M' : '')).setPosition(bx + 42, by + 4).setVisible(!this.eliminated);
+    let label = '';
+    if (rest) label = this.mlCresc() ? 'CRESC' : 'REST';
+    else {
+      const can = ph.length ? this.mlCanBe() : [];
+      if (can.length) { const c = can[Math.floor(frame / 60) % can.length]; label = c.next + ':' + c.song.name; }
+      else if (this.mlCresc()) label = 'CRESC';
+    }
+    this.mlHudT.setText(label).setPosition(bx + 42, by + 4).setVisible(!this.eliminated);
   }
 
-  // ------------------------------------------------------------------ Limit: FINALE
-  /** FINALE (Limit, `type: 'finale'`): the sky goes dark and a giant eye opens over the stage; everyone near her is held
-   *  where they stand while pillars of light come down on them one after another; the eye opens all the way, little eyes
-   *  swarm round them, and it all goes white. */
-  finaleLimit(L) {
-    const t = this.t, M = this.match, R = this.mlRamps();
-    if (t === 1 || !this.mlFin) {
-      this.mlFin = { foes: foesOf(this).filter((o) => Math.abs(o.x - this.x) < L.range.x && Math.abs(o.y - this.y) < L.range.y), white: 0 };
+  // ------------------------------------------------------------------ Limit: SYMPHONY NO. 0
+  /** SYMPHONY NO. 0 (Limit, `type: 'symphony'`): the lights go down; five stave lines stretch across the stage at the
+   *  height of everyone near her (they're held where they stand); a shadow orchestra rises along the bottom of the
+   *  screen; she conducts `beats` beats - on each a note lands on everyone caught - and at `chordAt` every note on the
+   *  stave flies into them: the final chord. */
+  symphonyLimit(L) {
+    const t = this.t, M = this.match;
+    if (t === 1 || !this.mlSym) {
+      const foes = foesOf(this).filter((o) => o.alive && o.state !== 'respawn' && Math.abs(o.x - this.x) < L.range.x && Math.abs(o.y - this.y) < L.range.y);
+      this.mlSym = { foes, notes: [], white: 0, staveY: foes.length ? foes.reduce((a, o) => a + o.center().y, 0) / foes.length : this.y - 40 };
       sfx('limit', 0.8, 0.8); this.mlSay(ML_LINES.curtain);
     }
-    const Z = this.mlFin; this.invincible = Math.max(this.invincible, 2); this.vx = 0; this.vy = Math.min(this.vy, 0);
-    if (t >= L.holdAt && t < L.boomAt) for (const o of Z.foes) if (o.alive && o.state !== 'respawn') { o.hitstop = Math.max(o.hitstop || 0, 2); o.lx = o.ly = o.vx = o.vy = 0; }
-    if (t === L.eyeAt) { sfx('rumble', 0.6, 0.6); sfx('glitch', 0.4, 0.5); M.shake(3, 12); }
-    const i = (t - L.pillarsAt) / L.every;
-    if (t >= L.pillarsAt && Number.isInteger(i) && i < L.pillars) {                              // the pillars of light, one after another
-      for (const o of Z.foes) if (o.alive && o.state !== 'respawn') {
-        M.applyHit(o, { h: L.pillar, owner: this, facing: this.facing, id: 'mlfin' + this.slot + ':' + t + ':' + o.slot, pillar: true, label: 'FINALE' }, this.x);
+    const Z = this.mlSym; this.invincible = Math.max(this.invincible, 2); this.vx = 0; this.vy = Math.min(this.vy, 0);
+    const alive = Z.foes.filter((o) => o.alive && o.state !== 'respawn');
+    if (t >= L.holdAt && t < L.chordAt) for (const o of alive) { o.hitstop = Math.max(o.hitstop || 0, 2); o.lx = o.ly = o.vx = o.vy = 0; }
+    if (t === L.orchestraAt) { sfx('rumble', 0.5, 0.7); }
+    const i = (t - L.beatsAt) / L.every;
+    if (t >= L.beatsAt && Number.isInteger(i) && i < L.beats) {                                // a beat: a note lands on everyone caught
+      const tune = SYMPH_TUNE[i % SYMPH_TUNE.length];
+      for (const o of alive) {
+        M.applyHit(o, { h: L.beat, owner: this, facing: this.facing, id: 'mlsym' + this.slot + ':' + t + ':' + o.slot, pillar: true, label: 'SYMPHONY NO. 0' }, this.x);
         o.lx = o.ly = 0; const c = o.center();
-        (Z.pillars = Z.pillars || []).push({ x: c.x + ((i * 37) % 21 - 10), y: o.y, at: t });
-        this.mlFlash(c.x, c.y, i % 2 ? R.main : R.pale, 0.9);
+        Z.notes.push({ x: c.x + (i - L.beats / 2) * 7, y: Z.staveY + 8 - tune * 3, at: t, o });
+        this.mlFlash(c.x, c.y, i % 2 ? this.mlRamps().main : this.mlRamps().pale, 0.6);
       }
-      sfx('bighit', 0.5, 1.4 + 0.08 * i); sfx('ding', 0.4, 0.7 + 0.15 * i); M.shake(4, 5);
+      if (!alive.length) Z.notes.push({ x: this.x + this.facing * (30 + i * 12), y: Z.staveY + 8 - tune * 3, at: t, o: null });
+      sfx('ding', 0.45, 0.9 + tune * 0.12); if (i % 4 === 0) sfx('hit', 0.4, 0.8); M.shake(2, 3);
     }
-    if (t === L.swarmAt) { sfx('glitch', 0.5, 1.2); }
-    if (t === L.boomAt) {                                                                       // it all goes white
-      for (const o of Z.foes) if (o.alive && o.state !== 'respawn') {
-        M.applyHit(o, { h: L.final, owner: this, facing: Math.sign(o.x - this.x) || this.facing, id: 'mlfinF' + this.slot + ':' + o.slot, pillar: true, label: 'FINALE' }, this.x);
-        const c = o.center(); this.mlFlash(c.x, c.y, R.pale, 2.2);
+    if (t === L.chordAt) {                                                                      // the final chord
+      for (const o of alive) {
+        M.applyHit(o, { h: L.chord, owner: this, facing: Math.sign(o.x - this.x) || this.facing, id: 'mlsymF' + this.slot + ':' + o.slot, pillar: true, label: 'SYMPHONY NO. 0' }, this.x);
+        const c = o.center(); this.mlFlash(c.x, c.y, this.mlRamps().pale, 2.2);
       }
-      Z.white = 18; sfx('bighit', 1, 0.5); sfx('glass', 0.8, 0.7); M.shake(16, 24);
+      Z.white = 16; sfx('bighit', 1, 0.5); sfx('glass', 0.8, 0.8); sfx('ding', 0.6, 0.7); M.shake(16, 22);
       this.mlSay(ML_LINES.end);
     }
     if (Z.white > 0) Z.white--;
-    if (t >= L.frames) { this.mlFinaleEnd(); this.invincible = 24; this.setState(this.grounded ? 'idle' : 'air'); }
+    if (t >= L.frames) { this.mlSymphonyEnd(); this.invincible = 24; this.setState(this.grounded ? 'idle' : 'air'); }
   }
-  /** FINALE is over: its layers away. */
-  mlFinaleEnd() {
-    this.mlFin = null; const T = this.mlFinT;
-    if (T && T.g.scene) { T.g.clear(); T.jp.setVisible(false); }
+  /** SYMPHONY NO. 0 is over: its layers away. */
+  mlSymphonyEnd() {
+    this.mlSym = null; const U = this.mlSymU;
+    if (U && U.g.scene) { U.g.clear(); U.o.clear(); U.jp.setVisible(false); U.en.setVisible(false); }
     if (this.showSky) this.showSky.clear();
   }
-  /** FINALE's look: the dark sky, the giant eye opening over the stage (screen space), the pillars, the swarm of little
-   *  eyes round each foe, the white. */
-  drawFinale(g, spr, T, L, Z) {
-    const t = this.t, M = this.match, P = this.pal, acc = P.accent ?? 0xc8b4ff, f = this.anim || 0;
-    const k = Math.min(1, Math.max(0, (t - 4) / 12)) * (t > L.frames - 14 ? (L.frames - t) / 14 : 1);
-    const sky = skyLayer(this); sky.clear(); sky.fillStyle(0x0a0618, 0.9 * k); sky.fillRect(0, 0, 640, 360);
-    if (!this.mlFinT || !this.mlFinT.g.scene) {
+  /** SYMPHONY NO. 0's look: the dark, a spotlight on her, the stave across the stage with its clef and every note that
+   *  has landed (they fly into the foes at the chord), the shadow orchestra rising along the bottom of the screen and
+   *  bowing on the beat, the white, and the title. */
+  drawSymphony(g, T, L, Z) {
+    const t = this.t, M = this.match, P = this.pal, acc = P.accent ?? 0xc8b4ff;
+    const k = Math.min(1, Math.max(0, (t - 2) / 10)) * (t > L.frames - 14 ? (L.frames - t) / 14 : 1);
+    const sky = skyLayer(this); sky.clear(); sky.fillStyle(0x07050f, 0.92 * k); sky.fillRect(0, 0, 640, 360);
+    if (!this.mlSymU || !this.mlSymU.g.scene) {
       const gg = M.add.graphics().setDepth(43); M.addUI(gg);
-      const jp = M.add.text(320, 300, 'これは終わりじゃない。', { fontFamily: JP_FONT, fontSize: '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#' + (P.mid >>> 0).toString(16).padStart(6, '0'), strokeThickness: 6 }).setOrigin(0.5).setDepth(44).setVisible(false);
-      M.addUI(jp); this.mlFinT = { g: gg, jp };
+      const jp = M.add.text(320, 74, '交響曲 第零番', { fontFamily: JP_FONT, fontSize: '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#' + (P.mid >>> 0).toString(16).padStart(6, '0'), strokeThickness: 6 }).setOrigin(0.5).setDepth(44).setVisible(false);
+      const en = M.add.text(320, 94, 'SYMPHONY NO. 0', { fontFamily: FONT, fontSize: '8px', color: '#' + (acc >>> 0).toString(16).padStart(6, '0'), stroke: '#06040c', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(44).setVisible(false);
+      const og = M.add.graphics().setDepth(9); M.addUI(og);                                    // (the orchestra: behind the player plates)
+      M.addUI(jp, en); this.mlSymU = { g: gg, o: og, jp, en };
     }
-    const U = this.mlFinT.g; U.clear();
-    if (t >= L.eyeAt && t < L.boomAt + 10) {                                                    // the eye in the sky
-      const open = Math.min(1, (t - L.eyeAt) / 30) * (t >= L.swarmAt ? 1 : 0.55), ex = 320, ey = 70, W = 150, H = 46 * open;
-      for (let r = 0; r < 14; r++) { const a = (r / 14) * Math.PI * 2 + f * 0.01; U.lineStyle(1, acc, 0.35 * open); U.lineBetween(ex + Math.cos(a) * (W * 0.6), ey + Math.sin(a) * 40, ex + Math.cos(a) * (W * 0.95), ey + Math.sin(a) * 70); }
-      const top = [], bot = [];
-      for (let q = 0; q <= 16; q++) { const u = -W + (2 * W * q) / 16, h = Math.sqrt(Math.max(0, 1 - (u / W) ** 2)) * H; top.push({ x: ex + u, y: ey - h }); bot.push({ x: ex + u, y: ey + h }); }
-      U.fillStyle(0xffffff, 0.95); U.fillPoints(top.concat(bot.slice().reverse()), true);
-      if (open > 0.15) {
-        const look = Z.foes[0] ? Math.max(-40, Math.min(40, (Z.foes[0].x - this.x) * 0.15)) : 0;
-        U.fillStyle(P.mid, 1); U.fillCircle(ex + look, ey, Math.min(30, H * 0.9)); U.fillStyle(0x0c0820, 1); U.fillRect(ex + look - 3, ey - Math.min(26, H * 0.8), 6, Math.min(52, H * 1.6));
-        U.fillStyle(0xffffff, 1); U.fillCircle(ex + look - 9, ey - 8, 3);
+    T.fillStyle(0xfff4d8, 0.1 * k); T.fillTriangle(this.x - 8, this.y - 320, this.x + 8, this.y - 320, this.x + 34, this.y); T.fillTriangle(this.x - 8, this.y - 320, this.x - 34, this.y, this.x + 34, this.y);   // the spotlight
+    T.fillStyle(0xfff4d8, 0.16 * k); T.fillEllipse(this.x, this.y, 72, 12);
+    if (t >= L.staveAt) {                                                                       // the stave across the stage
+      const grow = Math.min(1, (t - L.staveAt) / 14), x0 = this.x - 340, x1 = x0 + 680 * grow, sy = Z.staveY, fly = t >= L.chordAt ? Math.min(1, (t - L.chordAt + 6) / 6) : 0;
+      for (let j = 0; j < 5; j++) { T.fillStyle(j === 2 ? 0xffffff : acc, (0.75 - 0.6 * fly) * k); T.fillRect(x0, sy - 6 + j * 3, x1 - x0, 1); }
+      T.lineStyle(2, 0xffffff, k * (1 - fly)); T.beginPath(); T.arc(x0 + 10, sy + 1, 4, 0.6, Math.PI * 2.2); T.strokePath(); T.lineBetween(x0 + 12, sy - 12, x0 + 9, sy + 10); T.lineStyle(0);   // a clef
+      for (const n of Z.notes) {
+        const pop = Math.min(1, (t - n.at) / 3), c = n.o ? n.o.center() : { x: n.x, y: n.y }, q = fly * fly;
+        const x = n.x + (c.x - n.x) * q, y = n.y + (c.y - n.y) * q, s = 1 + (1 - pop) * 0.8;
+        T.fillStyle(0xffffff, k); T.fillEllipse(x, y, 6 * s, 4.5 * s); T.fillRect(x + 2, y - 11, 1, 11);
+        T.fillStyle(acc, k); T.fillRect(x + 2, y - 11, 4, 1); T.fillRect(x + 5, y - 10, 1, 3);
       }
-      U.lineStyle(3, acc, 1); U.strokePoints(top, false); U.strokePoints(bot, false); U.lineStyle(0);
     }
-    for (const p of Z.pillars || []) {                                                          // the pillars of light
-      const a = 1 - (t - p.at) / 24; if (a <= 0) continue;
-      T.fillStyle(P.mid, 0.35 * a); T.fillRect(p.x - 16, p.y - 400, 32, 400);
-      T.fillStyle(0xffffff, 0.9 * a); T.fillRect(p.x - 5, p.y - 400, 10, 400);
-      T.lineStyle(2, acc, a); T.strokeEllipse(p.x, p.y, 50 * (1.4 - a), 10 * (1.4 - a)); T.lineStyle(0);
+    const U = this.mlSymU.g, O = this.mlSymU.o; U.clear(); O.clear();
+    if (t >= L.orchestraAt) {                                                                   // the shadow orchestra
+      const rise = Math.min(1, (t - L.orchestraAt) / 18) * k, beat = t >= L.beatsAt ? ((t - L.beatsAt) % L.every) / L.every : 0;
+      for (let i = 0; i < 7; i++) {
+        const x = 46 + i * 91, base = 360 + 70 - 70 * rise, cello = i % 3 === 1, bow = Math.sin(beat * Math.PI) * 10 * (i % 2 ? 1 : -1);
+        O.fillStyle(0x0a0614, 1); O.fillCircle(x, base - 58, 9); O.fillRect(x - 12, base - 48, 24, 48);
+        if (cello) { O.fillEllipse(x + 4, base - 22, 22, 34); O.fillRect(x + 3, base - 60, 2, 26); }
+        else { O.fillEllipse(x - 10, base - 50, 16, 9); }
+        O.lineStyle(2, 0x0a0614, 1); O.lineBetween(cello ? x - 12 + bow : x - 4 + bow, cello ? base - 30 : base - 56, cello ? x + 18 + bow : x - 22 + bow, cello ? base - 18 : base - 44); O.lineStyle(0);
+        O.lineStyle(1, P.mid, 0.6 * rise); O.strokeCircle(x, base - 58, 9); O.lineBetween(x - 12, base - 48, x + 12, base - 48); O.lineStyle(0);   // the stage light on their edges
+      }
     }
-    if (t >= L.swarmAt && t < L.boomAt) for (const o of Z.foes) {                               // little eyes swarm round them
-      const c = o.center();
-      for (let i = 0; i < 8; i++) { const a = f * 0.12 + (i / 8) * Math.PI * 2, r = 34 - ((t - L.swarmAt) / (L.boomAt - L.swarmAt)) * 16; this.mlDrawEye(T, c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.7, 4, a + Math.PI, f + i * 7, 1); }
-    }
-    if (Z.white > 0) { U.fillStyle(0xffffff, Z.white / 18); U.fillRect(0, 0, 640, 360); }
-    this.mlFinT.jp.setVisible(t >= L.boomAt && t < L.frames - 4).setAlpha(Math.min(1, (t - L.boomAt) / 8));
+    if (Z.white > 0) { U.fillStyle(0xffffff, Z.white / 16); U.fillRect(0, 0, 640, 360); }
+    const show = t >= L.chordAt && t < L.frames - 4, a = Math.min(1, (t - L.chordAt) / 8);
+    this.mlSymU.jp.setVisible(show).setAlpha(a); this.mlSymU.en.setVisible(show).setAlpha(a);
   }
 }

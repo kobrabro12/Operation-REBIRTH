@@ -1011,23 +1011,22 @@ KNOWN ISSUES:
 
 (Appended, in a goldfish-shaped font nobody installed: WE HAVE LEFT. THANK YOU FOR THE ELEVEN YEARS. THE MEADOW IS IN THE SKY NOW. COME AND VISIT.)`,
   },
-  { id: 'f-melodie-setlist', cat: 'fighters', title: 'SETLIST (THE LAST ROOM)', kind: 'SHEET MUSIC, ONE PAGE, PENCIL', from: 'FOUND FOLDED IN A CARTRIDGE BOX WITH A GOLD LABEL AND NO TITLE',
-    text: `I.   ADAGIO - for the ones who walk in slowly.
-     (the door. the halo. look at them. let them look back.)
+  { id: 'f-melodie-setlist', cat: 'fighters', title: 'SONGBOOK (THE LAST ROOM)', kind: 'SHEET MUSIC, ONE PAGE, PENCIL', from: 'FOUND FOLDED IN A CARTRIDGE BOX WITH A GOLD LABEL AND NO TITLE',
+    text: `SONGBOOK (learn these before you go out there)
 
-II.  ALLEGRO - for the ones who stay.
-     (open the doors. the gun first, then the knives, then the sword, then the cross.
-      never the same order twice. never let them get comfortable.)
+  LA . DO . LA     LULLABY      - for the ones who won't stop. let them sleep.
+  DO . MI . SOL    CRESCENDO    - climbing. for when I have to win.
+  SOL . MI . DO    REQUIEM      - the same, falling. for when they have to lose.
+  SOL . LA . SOL   HYMN         - for me. it doesn't hurt while I'm singing it.
+  MI . LA . MI     DISSONANCE   - wrong on purpose. it makes them ring wrong too.
 
-III. CRESCENDO - for the ones who are about to win.
-     (all of it at once. every eye open.)
+  (DO is the tuning fork. MI is the mirror. SOL is the door up. LA is the held note.
+   three in a row, not too far apart, and the song happens by itself.
+   after each one: a rest. you can't sing forever. the rest is part of the song.)
 
-     ...and then the last bar, which I have never played,
+SYMPHONY NO. 0 - the last bar, which I have never played,
      because nobody has ever been there to hear it.
-
-DA CAPO - if they leave, from the top.
-          they always leave.
-          from the top.
+     twelve beats. then the chord.
 
 notes to self:
 - the line before every phase is "this is not the end." keep it. it scares them. it shouldn't. it's a promise.

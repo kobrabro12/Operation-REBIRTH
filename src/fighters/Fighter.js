@@ -304,7 +304,11 @@ export class Fighter {
   st_jumpsquat(c) {
     // W doubles as jump; pressing attack/special during the squat turns it into an up attack / up special
     if (this.buffer.attack && c.up) { this.buffer.attack = 0; this.startAttack(this.def.moves.usmash && this.smashed(this.tapUp) ? 'usmash' : 'utilt'); return; }
-    if (this.buffer.special && c.up && !this.usedUpB) { this.buffer.special = 0; this.startUpB(c); return; }
+    if (this.buffer.special && c.up && !this.usedUpB) {
+      this.buffer.special = 0;
+      if (this.def.show) { const r = this.showSpecial(c); if (r !== undefined) return; }   // (a fighter whose up special is its own move - MELODIE's VEIL has no upb hits)
+      this.startUpB(c); return;
+    }
     if (this.t >= 4) {
       const full = c.held('jump');
       this.vy = (full ? this.def.jumpV : this.def.shortHopV) * this.jumpMult;
@@ -446,7 +450,7 @@ export class Fighter {
       if (h && st >= h.from && st <= h.to) add(h, this.def.moves.upb);
       return out;
     }
-    if (this.state === 'upb') for (const h of this.def.moves.upb.hits) if (this.t >= h.from && this.t <= h.to) add(h, this.def.moves.upb);
+    if (this.state === 'upb') for (const h of this.def.moves.upb.hits || []) if (this.t >= h.from && this.t <= h.to) add(h, this.def.moves.upb);
     return out;
   }
 

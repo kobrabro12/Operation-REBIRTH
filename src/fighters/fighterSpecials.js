@@ -179,7 +179,7 @@ export class FighterSpecials {
   }
   st_upb(c) {
     const u = this.def.moves.upb;
-    if (u.hits.length > 1 && !(u.spin && this.spinGround) && u.hits.some((h) => h.from === this.t) && this.t > u.riseAt) { this.attackId = newAttackId(); }   // multi-hit: each window hits again
+    if ((u.hits || []).length > 1 && !(u.spin && this.spinGround) && u.hits.some((h) => h.from === this.t) && this.t > u.riseAt) { this.attackId = newAttackId(); }   // multi-hit: each window hits again
     if (u.jet) return this.jetUpB(c, u);
     if (u.spin) return this.spinUpB(c, u);
     if (u.tvhead) return this.tvUpB(c, u);                  // WHAT ONCE WAS: OUT OF BODY (fighterWhatOnceWas.js)
