@@ -272,6 +272,11 @@ M_FERMATA = P(torso=(4, 0, 0), head=(4, 0, 0), coat=(8, 0, 0), fupper=(-60, 0, 0
 M_COIL = P(torso=(24, 2, 2), head=(26, 1, 1), coat=(20, 0, 0), fupper=(40, 0, 0), ffore=(110, 0, 0), mic=(160, 0, 0), bupper=(50, 0, 0), bfore=(-110, 0, 0), root=(0, 0, 3, 1.1, 0.86), **legs(26, -36, -24, 36, 8, -10))
 M_BLOOM = P(torso=(-14, -1, -2), head=(-30, 0, 0), coat=(36, 0, 0), fupper=(-120, 0, -1), ffore=(-30, 0, 0), mic=(-60, 0, 0), bupper=(-120, 0, -1), bfore=(-30, 0, 0), root=(0, 0, -4, 0.94, 1.1), **legs(4, 0, -6, 4))
 M_BOW = P(torso=(40, 3, 3), head=(24, 2, 1), coat=(-10, 0, 0), fupper=(70, 0, 0), ffore=(30, 0, 0), mic=(100, 0, 0), bupper=(-30, 0, 0), bfore=(-60, 0, 0), root=(0, -2, 3, 1.04, 0.94), **legs(36, -30, -6, 20, 10, -4))
+# REFLECTION: the blade held upright before her face like a mirror she looks into (M_MIRROR), then flicked out (M_FLICK);
+# VEIL's charge: crouched, the blade pointing down at the door she's drawing, the back hand raised (M_CHARGE)
+M_MIRROR = P(torso=(2, 0, 0), head=(8, 0, 0), coat=(8, 0, 0), fupper=(-50, 0, 0), ffore=(-64, 0, 0), mic=(-70, 0, 0), bupper=(-46, 0, 0), bfore=(-84, 0, 0), root=(0, 0, 1, 1.02, 0.98), **legs(10, -6, -12, 10, 2, -6))
+M_FLICK = P(torso=(16, 2, 1), head=(-8, 1, 0), coat=(-16, 0, 0), mane=(10, 0, 0), fupper=(-84, 0, 0), ffore=(-8, 0, 0), mic=(-18, 0, 0), bupper=(44, 0, 0), bfore=(-20, 0, 0), root=(0, 3, 1, 1.04, 0.96), **legs(24, -8, -26, 16, 0, -10))
+M_CHARGE = P(torso=(14, 1, 1), head=(-12, 0, 0), coat=(26, 0, 0), mane=(12, 0, 0), fupper=(10, 0, 0), ffore=(64, 0, 0), mic=(84, 0, 0), bupper=(-134, 0, -1), bfore=(-20, 0, 0), root=(0, 0, 2, 1.06, 0.92), **legs(24, -30, -22, 30, 8, -10))
 M_SKY = P(torso=(-16, -1, -2), head=(-30, 0, 0), coat=(30, 0, 0), fupper=(-178, 0, -2), ffore=(-4, 0, 0), mic=(-90, 0, 0), bupper=(-100, 0, 0), bfore=(-30, 0, 0), root=(0, 0, -3, 0.94, 1.08), **legs(8, -4, -10, 6))
 
 def melodie_idle():
@@ -302,10 +307,13 @@ MSWING = ('ffore', 'mic', 'ffist', 'coat', 'mane')
 MELODIE = {
     # GAZE (neutral): the back hand raised palm out, an eye opening in front of it - it looks, and it goes
     'neutralB': move(30, [k(0, REST), k(8, M_GAZE, 'out'), k(12, M_GAZE2, 'snap'), k(20, M_GAZE2), k(30, REST, 'back')]),
-    # REPERTOIRE (side): the blade traced up and brought down through the air - a door opens where it cut
-    'sideB': move(36, [k(0, REST), k(7, M_TRACE, 'out'), k(12, M_OPEN, 'snap'), k(18, mix(M_OPEN, bupper=(-90, 0, 0), bfore=(0, 0, 0))), k(36, REST, 'back')], smear=MSWING),
-    # VEIL (up): she sinks into a door under her feet (the game hides her) and rises out of another, arms up
-    'upb': move(44, [k(0, REST), k(6, M_SINK, 'out'), k(10, M_SINK), k(20, M_RISE, 'snap'), k(30, mix(M_RISE, torso=(-6, 0, -1))), k(44, FALL, 'out')], smear=MSWING),
+    # REFLECTION (side): she looks into her blade like a mirror, then flicks it out - her reflection steps out of the glass
+    'sideB': move(34, [k(0, REST), k(6, M_MIRROR, 'out'), k(10, mix(M_MIRROR, head=(12, 0, 0))), k(13, M_FLICK, 'snap'), k(20, M_FLICK), k(34, REST, 'back')], smear=MSWING),
+    # SWITCH (side again, her reflection out): the same look into the blade, a flick - and she's where it was
+    'swap': move(22, [k(0, REST), k(4, M_MIRROR, 'out'), k(8, M_FLICK, 'snap'), k(14, M_FLICK), k(22, REST, 'back')], smear=MSWING),
+    # VEIL (up): crouched over the door she's drawing while she charges (the game holds frame 6 while special is held),
+    # then she sinks into it (the game hides her) and rises out of another, arms up
+    'upb': move(44, [k(0, REST), k(5, M_CHARGE, 'out'), k(7, M_CHARGE), k(10, M_SINK, 'snap'), k(14, M_SINK), k(20, M_RISE, 'snap'), k(30, mix(M_RISE, torso=(-6, 0, -1))), k(44, FALL, 'out')], smear=MSWING),
     # FERMATA (down): the blade held upright before her face, the back hand on its flat - a crescent of light round her
     'downB': move(36, [k(0, REST), k(4, M_FERMATA, 'snap'), k(24, mix(M_FERMATA, root=(0, 0, 1, 1.05, 0.95))), k(36, REST, 'back')]),
     # MODULATE (down at a full SCORE): the transformation - curled up, then flung open, head back, eyes everywhere
@@ -316,12 +324,141 @@ MELODIE = {
     'taunt': move(70, [k(0, REST), k(14, M_BOW, 'out'), k(40, mix(M_BOW, head=(30, 2, 1))), k(54, mix(REST, head=(-16, 0, 0), hair=(-14, 0, 0), mane=(20, 0, 0)), 'snap'), k(70, REST, 'back')], step=2),
 }
 
+# ---- MELODIE's two wild costumes animate their own way (show_moves.build's own_for): SERAPH floats in her robe, six
+# wings beating in three pairs (`wingu` / `wingm` / `wingl`: a pair closes as it turns toward the middle pair), her halo
+# of eyes rocking; ASTRAL sits cross-legged on nothing, her zodiac wheel (`wings`) turning behind her. Every NU normal and
+# every special is put through `_xform` (legs held in the float, the body lifted, the wings / wheel moving); idle, run,
+# jump, fall, taunt and the transformation are their own.
+LEGP = ('bthigh', 'bshin', 'fthigh', 'fshin', 'bshoe', 'fshoe')
+def _f(v): v = list(v or ()); return (v + [0, 0, 0, 1, 1][len(v):])[:5]
+def ml_float(pose, hang, keep, lift):
+    """A pose floating: the legs mostly in `hang` (`keep` of the move's own leg swing kept), the body `lift` px up."""
+    p = dict(pose)
+    for n in LEGP:
+        a = _f(pose.get(n)); h = hang.get(n, (0, 0, 0))
+        p[n] = (a[0] * keep + h[0] * (1 - keep), 0, 0)
+    r = _f(pose.get('root')); r[2] -= lift; p['root'] = tuple(r)
+    return p
+def wings_at(p, spread):
+    """SERAPH's wings: `spread` 1 = beaten closed toward the middle pair, -1 = flung wide open."""
+    return {**p, 'wingu': (-22 * spread, 0, 0), 'wingm': (8 * spread, 0, 0), 'wingl': (22 * spread, 0, 0)}
+
+SER_HANG = legs(6, 4, -6, 6, 0, 0)                                          # the robe hanging straight under her
+SER_LIFT = 4
+SER_BEAT = {'jump': 1.0, 'upb': 1.4, 'modulate': 1.2, 'limit': 1.0, 'fsmash': 0.8, 'usmash': 0.9, 'dsmash': 0.8, 'sideB': 0.7, 'swap': 0.9}
+def seraph_xf(name, pose, t):
+    """SERAPH under every borrowed pose: floating in the robe (a little of the move's kick left in its swing), the
+    wings beating - harder in the big moves - and the halo of eyes rocking."""
+    p = ml_float(pose, SER_HANG, 0.3, SER_LIFT)
+    amp = SER_BEAT.get(name, 0.5)
+    p = wings_at(p, amp * math.sin(t * 0.22))
+    p['halo'] = (6 * math.sin(t * 0.05), 0, 0)
+    return p
+
+def seraph_idle():
+    """Hovering above the floor: a slow rise and fall, the wings beating twice a loop, the robe swaying, her back hand
+    open palm down in a blessing, the flaming sword hanging; once a loop she lifts it upright before her face."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 48; q = max(0.0, min(1.0, (i - 100) / 30)) * max(0.0, min(1.0, (176 - i) / 30)); lift = math.sin(q * math.pi / 2)
+        p = P(torso=(2 + 2 * math.sin(ph), 0, 1), head=(4 * math.sin(ph * 0.5) - 8 * lift, 0, 0), hair=(4 * math.sin(ph + 0.5), 0, 0), coat=(6 + 6 * math.sin(ph + 0.8), 0, 0), mane=(4 * math.sin(ph + 1.2), 0, 0),
+              fupper=(16 - 64 * lift, 0, 0), ffore=(140 - 150 * lift, 0, 0), mic=(-100 + 36 * lift, 0, 0), bupper=(-24 + 6 * math.sin(ph), 0, 0), bfore=(-50 + 6 * math.sin(ph + 1), 0, 0),
+              root=(0, 0, -SER_LIFT - 2 * math.sin(ph * 0.5), 1, 1), **legs(6 + 4 * math.sin(ph + 1), 4, -6 + 4 * math.sin(ph + 1.3), 6))
+        p = wings_at(p, 0.8 * math.sin(i * math.pi / 48)); p['halo'] = (8 * math.sin(i * math.pi / 96), 0, 0)
+        out.append(k(i, p, 'linear'))
+    return out
+
+def seraph_run():
+    """Not a run: a glide, leaning hard into it, wings swept back and beating once a stride, the robe and her hair
+    streaming out behind her, the sword trailing."""
+    base = dict(torso=(26, 3, 1), head=(-20, 1, 0), hair=(14, 0, 0), coat=(34, 0, 0), mane=(26, 0, 0), fupper=(60, 0, 0), ffore=(30, 0, 0), mic=(100, 0, 0), bupper=(70, 0, 0), bfore=(-30, 0, 0))
+    out = []
+    for i in range(0, 49, 6):
+        b = math.sin(i * math.pi / 24)
+        p = P(**base, root=(0, 0, -SER_LIFT - 2 - 2 * b, 1, 1), **legs(40 + 6 * b, 20, 30 + 6 * b, 20))
+        p = wings_at(p, -0.6 + 0.9 * b); p['halo'] = (-6, 0, 0); out.append(k(i, p, 'linear'))
+    return out
+
+def seraph_air(jump):
+    """Jump: one great downbeat of all six wings; fall: wings held open, drifting."""
+    if jump:
+        return [k(0, wings_at(ml_float(N.JUMP, SER_HANG, 0, SER_LIFT), -1.3)), k(10, wings_at(ml_float(N.JUMP2, SER_HANG, 0, SER_LIFT), 1.2), 'out'), k(24, wings_at(ml_float(N.JUMP, SER_HANG, 0, SER_LIFT), -0.6))]
+    return [k(0, wings_at(ml_float(N.FALL, SER_HANG, 0, SER_LIFT), -1.0)), k(12, wings_at(ml_float(N.FALL2, SER_HANG, 0, SER_LIFT), -1.3)), k(24, wings_at(ml_float(N.FALL, SER_HANG, 0, SER_LIFT), -1.0))]
+
+def seraph_own():
+    """SERAPH's own moves: BE NOT AFRAID (taunt: the wings flung open, arms wide, head back, every eye open - then
+    they fold round her like a cocoon and open again) and her transformation (the wings wrap her, then burst open)."""
+    def S(pose, sp, t=0): p = wings_at(ml_float(pose, SER_HANG, 0, SER_LIFT), sp); p['halo'] = (6 * math.sin(t * 0.05), 0, 0); return p
+    WIDE = mix(ARMS_WIDE, head=(-28, 0, 0), coat=(-10, 0, 0), mic=(-60, 0, 0))
+    taunt = move(70, [k(0, S(REST, 0)), k(12, S(WIDE, -1.6, 12), 'out'), k(30, S(mix(WIDE, head=(-34, 0, 0)), -1.7, 30)), k(42, S(mix(HUG, mic=(140, 0, 0)), 1.8, 42), 'snap'),
+                      k(56, S(mix(HUG, mic=(140, 0, 0)), 1.9, 56)), k(62, S(WIDE, -1.4, 62), 'snap'), k(70, S(REST, 0, 70), 'back')], step=2)
+    modulate = move(60, [k(0, S(REST, 0)), k(12, S(M_COIL, 2.0, 12), 'out'), k(28, S(mix(M_COIL, root=(0, 0, 4, 1.12, 0.84)), 2.2, 28)), k(32, S(M_BLOOM, -2.0, 32), 'snap'),
+                         k(48, S(mix(M_BLOOM, head=(-34, 0, 0)), -1.8, 48)), k(60, S(REST, 0, 60), 'back')], smear=MSWING)
+    return {'taunt': taunt, 'modulate': modulate}
+
+AST_HANG = legs(-84, 150, -78, 146, -40, -40)                                # cross-legged
+AST_LIFT = 9
+def astral_xf(name, pose, t):
+    """ASTRAL under every borrowed pose: still cross-legged in the air (a little of a kick's swing gets through), the
+    wheel behind her turning, faster in the big moves, the crescent rocking."""
+    p = ml_float(pose, AST_HANG, 0.15, AST_LIFT)
+    p['wings'] = (t * (3.0 if name in ('limit', 'modulate', 'upb', 'taunt') else 1.2), 0, 0)
+    p['halo'] = (5 * math.sin(t * 0.06), 0, 0)
+    return p
+
+def astral_idle():
+    """Meditating on nothing: legs crossed, her back hand resting in her lap, the sword of starlight held upright before
+    her in her front hand like a candle; a slow drifting rise and fall, the wheel turning all the way round once a loop,
+    her head bowing and lifting."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 48
+        p = P(torso=(-2 + 2 * math.sin(ph), 0, 0), head=(6 + 6 * math.sin(ph * 0.5), 0, 0), hair=(4 * math.sin(ph + 0.5), 0, 0), coat=(10 + 4 * math.sin(ph), 0, 0), mane=(6 * math.sin(ph + 1.2), 0, 0),
+              fupper=(-60 + 3 * math.sin(ph), 0, 0), ffore=(-40, 0, 0), mic=(-64 + 4 * math.sin(ph + 0.4), 0, 0), bupper=(24, 0, 0), bfore=(-92 + 4 * math.sin(ph), 0, 0),
+              root=(0, 0, -AST_LIFT - 2.5 * math.sin(ph * 0.5), 1, 1), **AST_HANG)
+        p['wings'] = (i * 360 / 192, 0, 0); p['halo'] = (6 * math.sin(i * math.pi / 96), 0, 0)
+        out.append(k(i, p, 'linear'))
+    return out
+
+def astral_run():
+    """She doesn't get up: she drifts along still sitting, leaning in, hair and coat streaming like a comet's tail."""
+    out = []
+    for i in range(0, 49, 6):
+        b = math.sin(i * math.pi / 24)
+        p = P(torso=(18, 2, 0), head=(-14 + 3 * b, 0, 0), hair=(18, 0, 0), coat=(40 + 4 * b, 0, 0), mane=(30 + 4 * b, 0, 0), fupper=(50, 0, 0), ffore=(30, 0, 0), mic=(96, 0, 0),
+              bupper=(40, 0, 0), bfore=(-60, 0, 0), root=(0, 0, -AST_LIFT - 2 - 1.5 * b, 1, 1), **AST_HANG)
+        p['wings'] = (i * 7.5, 0, 0); p['halo'] = (-4, 0, 0); out.append(k(i, p, 'linear'))
+    return out
+
+def astral_air(jump):
+    """Jump: rising straight up still crossed, arms lifting; fall: arms floating up, the wheel spinning."""
+    A = lambda pose, w: {**ml_float(pose, AST_HANG, 0, AST_LIFT), 'wings': (w, 0, 0)}
+    if jump: return [k(0, A(N.JUMP, 0)), k(12, A(N.JUMP2, 45)), k(24, A(N.JUMP, 90))]
+    return [k(0, A(N.FALL, 0)), k(12, A(N.FALL2, 45)), k(24, A(N.FALL, 90))]
+
+def astral_own():
+    """ASTRAL's own moves: ALIGNMENT (taunt: palms pressed together, the wheel spinning twice round, her head bowed -
+    then she looks up and opens her hands) and her transformation (folding in, the wheel whirling, opening into the sky)."""
+    def A(pose, w): p = ml_float(pose, AST_HANG, 0, AST_LIFT); p['wings'] = (w, 0, 0); return p
+    PRAY = P(torso=(6, 0, 0), head=(18, 1, 0), fupper=(-30, 0, 0), ffore=(-110, 0, 0), mic=(-80, 0, 0), bupper=(-20, 0, 0), bfore=(-110, 0, 0))
+    OPEN = mix(ARMS_WIDE, head=(-26, 0, 0), mic=(-70, 0, 0))
+    taunt = move(70, [k(0, A(REST, 0)), k(12, A(PRAY, 120), 'out'), k(44, A(mix(PRAY, head=(24, 1, 0)), 720)), k(54, A(OPEN, 820), 'snap'), k(64, A(OPEN, 880)), k(70, A(REST, 900), 'back')], step=2)
+    modulate = move(60, [k(0, A(REST, 0)), k(12, A(M_COIL, 200), 'out'), k(28, A(mix(M_COIL, root=(0, 0, 4, 1.12, 0.84)), 600)), k(32, A(M_BLOOM, 700), 'snap'),
+                         k(48, A(mix(M_BLOOM, head=(-34, 0, 0)), 900)), k(60, A(REST, 960), 'back')], smear=MSWING)
+    return {'taunt': taunt, 'modulate': modulate}
+
+def melodie_own_for(s):
+    """MELODIE's costumes that move their own way (show_moves.build's `own_for`)."""
+    if s == 'seraph': return {'_xform': seraph_xf, '_idle': seraph_idle(), '_run': seraph_run(), '_jump': seraph_air(True), '_fall': seraph_air(False), **seraph_own()}
+    if s == 'astral': return {'_xform': astral_xf, '_idle': astral_idle(), '_run': astral_run(), '_jump': astral_air(True), '_fall': astral_air(False), **astral_own()}
+    return {}
+
 FIGHTERS = {
     'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder'], (190, 150, 255)),
     'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom'], (80, 240, 255)),
     'kami': (kami_draw, KAMI, kami_idle, 'kami', 'kmMoves.js', 'KM_MOVES', ['default', 'newsprint', 'gold', 'sakura', 'blueprint', 'scroll', 'washi', 'inkwash'], (255, 150, 140)),
     'vitrail': (vitrail_draw, VITRAIL, vitrail_idle, 'vitrail', 'vrMoves.js', 'VR_MOVES', ['default', 'nocturne', 'ember', 'verdant', 'abyss', 'cardinal', 'ossuary', 'prism'], (200, 150, 255)),
-    'melodie': (melodie_draw, MELODIE, melodie_idle, 'melodie', 'mlMoves.js', 'ML_MOVES', ['default', 'true', 'bad', 'newgame'], (190, 160, 255)),
+    'melodie': (melodie_draw, MELODIE, melodie_idle, 'melodie', 'mlMoves.js', 'ML_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral'], (190, 160, 255)),
     'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen'], (180, 130, 255)),
 }
 
@@ -357,9 +494,11 @@ if __name__ == '__main__':
     names = [a for a in sys.argv[1:] if a in FIGHTERS] or list(FIGHTERS)
     for n in names:
         draw, own, idle, folder, js, const, sets, ghost = FIGHTERS[n]
-        follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {}), **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0)} if n == 'melodie' else {})}
+        follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {}),
+                  **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0), 'wingu': (0.3, 0.6), 'wingm': (0.3, 0.8), 'wingl': (0.3, 0.6), 'wings': (0.05, 0)} if n == 'melodie' else {})}
         N.run_keys = {'null': null_run_keys, 'melodie': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
-        build(draw, follow, own, folder, js, const, idle, sets, ghost)
+        only = os.environ.get('SETS')                                         # (SETS=a,b builds just those costumes - the frame table is the same)
+        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n == 'melodie' else None)
         if getattr(draw, 'TALL', 0):                                         # (her icon: the head sits TALL rows lower in her strips)
             from PIL import Image as _I
             d0 = os.path.join(os.path.dirname(__file__), '../../public/assets/fighters', folder)

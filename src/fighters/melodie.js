@@ -2,9 +2,9 @@
 // everything she lands (and everything that lands on her, less) writes notes into her SCORE; with the score full her
 // down special becomes MODULATE - she transforms into the next movement (I ADAGIO -> II ALLEGRO -> III CRESCENDO), each
 // faster and harder-hitting, with more of her watching eyes round her; the third movement lasts `time` frames, then
-// DA CAPO - back to the beginning. Her specials are the things on her sheet: GAZE (eyes that look, and go), REPERTOIRE
-// (a door opens and a weapon comes out of it - gun, dagger, sword, cross, in turn), VEIL (down through one door and up out
-// of another), FERMATA (the note held - a crescent guard that stuns whoever strikes it) and her Limit FINALE (an eye
+// DA CAPO - back to the beginning. Her specials are the things on her sheet: GAZE (eyes that look, and go), REFLECTION
+// (her reflection steps out of a mirror behind you and copies everything she does), VEIL (charged and aimed: down through
+// one door and up out of another), FERMATA (the note held - a crescent guard that stuns whoever strikes it) and her Limit FINALE (an eye
 // opens in the sky; pillars of light; "...this is not the end.").
 // Data only - stats, sheets, every move's numbers. Boxes are [x, y, w, h] from her feet facing right (negative y = up).
 // Art: tools/sprites/melodie_draw.py + trio_moves.py; code: fighterMelodie.js; her voice: jpVoice.js.
@@ -16,8 +16,9 @@ import { ML_MOVES } from './mlMoves.js';
 // her colours: lilac light, indigo, white
 export const PAL_SONG = { outline: 0x0c0820, deep: 0x5a3aa8, mid: 0xa68ae0, light: 0xe8dcff, core: 0xffffff, shade: 0x2c2450, void: 0x08060f, accent: 0xc8b4ff };
 
-// her three costumes (melodie_draw.py LOOKS): TRUE ENDING, BAD ENDING, NEW GAME+
-export const SETS = ['true', 'bad', 'newgame'];
+// her drawn costumes (melodie_draw.py LOOKS): TRUE ENDING, BAD ENDING, NEW GAME+, SERAPH, ASTRAL (the last two float and move
+// their own way - trio_moves.py melodie_own_for)
+export const SETS = ['true', 'bad', 'newgame', 'seraph', 'astral'];
 
 export const MELODIE = {
   id: 'melodie',
@@ -57,19 +58,20 @@ export const MELODIE = {
     neutralB: { frames: 30, show: true, landLag: 8, castAt: 12,
       eye: { speed: 4.2, life: 72, home: 40, turn: 0.07, r: 7, dmg: 5, angle: 42, base: 3.0, growth: 3.4, spread: 14 },
       stars: { n: 4, r: 20, dmg: 2, angle: 70, base: 1.6, growth: 1.2 } },
-    // REPERTOIRE 演目 (side): she traces a door in the air and it opens `at` px ahead; out comes the next weapon of her
-    // set (`set`, in turn - the HUD shows what's next): GUN (three shots), DAGGER (a fan of three, thrown), SWORD (falls
-    // point-first out of the sky in front of the door), CROSS (a pillar of light up out of the floor). III: all four.
-    sideB: { frames: 36, show: true, landLag: 10, openAt: 12, at: 46,
-      set: ['gun', 'dagger', 'sword', 'cross'],
-      gun: { shots: 3, every: 5, speed: 9, life: 40, dmg: 2, angle: 20, base: 1.4, growth: 0.6 },
-      dagger: { n: 3, speed: 6.4, spread: 12, gravity: 0.12, life: 50, dmg: 3, angle: 35, base: 2.2, growth: 1.6 },
-      sword: { from: 130, speed: 11, dmg: 9, angle: 75, base: 4.2, growth: 4.8, w: 14 },
-      cross: { delay: 10, h: 110, w: 26, dmg: 7, angle: 88, base: 4.0, growth: 4.0 } },
-    // VEIL 帳 (up): a door opens under her feet and she sinks into it (gone - can't be hit), then she rises out of
-    // another `dist` px the way the stick points (up if it points nowhere); the door she comes out of bursts. Helpless after.
-    upb: { frames: 44, show: true, landLag: 12, sinkAt: 8, outAt: 20, dist: 150,
-      burst: { r: 34, dmg: 6, angle: 82, base: 3.6, growth: 4.2 } },
+    // REFLECTION 鏡像 (side): she opens a hand mirror of light and her reflection steps out of another on the far side
+    // of the nearest foe (within `range`; else `ahead` px in front of her), arriving with a cut (`arrive`). For `life`
+    // frames it does every attack she does, mirrored round itself, at `mirror` of the damage (GAZE too). Side special
+    // again while it's out = SWITCH (move `swap`): she and her reflection change places, a cut where she lands.
+    sideB: { frames: 34, show: true, landLag: 10, openAt: 12, range: 220, behind: 40, ahead: 70, life: 300, mirror: 0.6,
+      arrive: { r: 22, dmg: 5, angle: 40, base: 3.2, growth: 2.4 } },
+    swap: { frames: 22, show: true, landLag: 6, at: 8,
+      cut: { r: 20, dmg: 4, angle: 70, base: 3.0, growth: 2.2 } },
+    // VEIL 帳 (up): charged and aimed. She holds at `chargeAt` while special is held (up to `maxCharge` frames), the stick
+    // aiming (a dotted line, a ghost door where she'll come out); then a door opens under her feet, she sinks into it
+    // (gone - can't be hit) and rises out of another `dist` px away (90 uncharged -> 200 full) the way she aimed; the
+    // door bursts (`burst`: radius and damage grow with the charge). Helpless after.
+    upb: { frames: 44, show: true, landLag: 12, chargeAt: 6, maxCharge: 50, sinkAt: 8, outAt: 20, dist: [90, 200],
+      burst: { r: [28, 44], dmg: [5, 9], angle: 82, base: 3.6, growth: 4.2 } },
     // FERMATA (down): the note held - a crescent of light round her, the blade upright. Anything that strikes it in
     // `counterWin` is STUNNED (dizzy `stun` frames) and pushed back; a projectile is thrown back as an eye. Writes `score`
     // into her SCORE. With the SCORE full, down special is MODULATE instead.
