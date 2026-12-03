@@ -89,8 +89,8 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('aero_king_n64_moves', 'assets/fighters/aero/n64/king/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     this.load.spritesheet('nu_moves', 'assets/fighters/nu/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     // LUMEN / VANTA / KAMI / VITRAIL / NULL / MELODIE (tools/sprites/trio_moves.py, NU's rig): base sheets + their drawn costumes (those load per match - lazySheets.js)
-    for (const [pre, dir, sets] of [['lm', 'lumen', LM_SETS], ['vt', 'vanta', VT_SETS], ['km', 'kami', KM_SETS], ['vr', 'vitrail', VR_SETS], ['nl', 'null', NL_SETS], ['ml', 'melodie', ML_SETS]]) {
-      const tall = pre === 'ml' ? 80 : 64;                                // (MELODIE's strips are 64x80: room for her halo)
+    for (const [pre, dir, sets] of [['lm', 'lumen', LM_SETS], ['vt', 'vanta', VT_SETS], ['km', 'kami', KM_SETS], ['vr', 'vitrail', VR_SETS], ['nl', 'null', NL_SETS], ['ml', 'melodie', ML_SETS], ['ml_spear', 'melodie/spear', ML_SETS]]) {   // (+ MELODIE's SPEAR FORM)
+      const tall = pre.startsWith('ml') ? 80 : 64;                                // (MELODIE's strips are 64x80: room for her halo)
       for (const set of ['', ...sets]) {
         const key = pre + '_' + (set ? set + '_' : ''), path = 'assets/fighters/' + dir + '/' + (set ? set + '/' : '');
         for (const k of ['idle', 'run', 'jump', 'fall']) this.load.spritesheet(key + k, path + k + '_sheet.png', { frameWidth: 64, frameHeight: tall });

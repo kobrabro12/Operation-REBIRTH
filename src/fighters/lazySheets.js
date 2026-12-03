@@ -33,7 +33,7 @@ function costumeGroups() {
   groups = new Map();
   const always = new Set(), add = (g, keys) => { const l = groups.get(g) || []; for (const k of keys) if (!l.includes(k)) l.push(k); groups.set(g, l); };
   for (const { def } of [...ROSTER, ...TEST_ROSTER]) {
-    const nested = [def, def.fullAero, def.wrongDef].filter(Boolean);
+    const nested = [def, def.fullAero, def.wrongDef, def.spear].filter(Boolean);   // (def.spear: MELODIE's SPEAR FORM)
     for (const d of nested) {
       for (const k of [...keysOf(d.sheets), ...keysOf(d.wornSheets), ...keysOf(d.sludgeSheets), ...keysOf(d.menuSheets), ...Object.values(d.bodySheets || {}).flatMap(keysOf)]) always.add(k);
       for (const [set, sh] of Object.entries(d.costumeSheets || {})) add(def.id + ':' + set, Object.entries(sh).filter(([n]) => n !== 'idle').map(([, k]) => k));

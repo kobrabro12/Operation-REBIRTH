@@ -310,15 +310,40 @@ def melodie_idle():
                           bupper=(10 + 4 * math.sin(ph), 0, 0), bfore=(-30 + 6 * math.sin(ph + 1), 0, 0), root=(0, 0, 1, 1, 1), **legs(6, -6, -8, 8, 2, 0)), 'linear'))
     return out
 
+# ---- aiming her arms and weapon by WORLD angle (0 = up, 90 = ahead, 180 = down, 270 = behind; clockwise) instead of
+# by each joint's turn. The rig's rest geometry: her front upper arm hangs at 150, the forearm points up at 22, the
+# weapon in her fist at 64 (ahead and a little up); the back upper arm hangs at 196, its forearm at 164; thighs at 160
+# (front) / 194 (back), shins at 172 / 196. Legs hang off the hips (not the torso), arms off the torso.
+def arm(up, fore, weapon, torso=0, r=0):
+    """Front arm + weapon pointing at world angles `up` (upper arm), `fore` (forearm), `weapon`."""
+    return dict(fupper=(up - 150 - r - torso, 0, 0), ffore=(fore - up + 128, 0, 0), mic=(weapon - fore - 42, 0, 0))
+def barm(up, fore, torso=0, r=0):
+    """Back arm at world angles `up` / `fore`."""
+    return dict(bupper=(up - 196 - r - torso, 0, 0), bfore=(fore - up + 32, 0, 0))
+def lg(bt, bs, ft, fs, r=0, bshoe=0, fshoe=0):
+    """Legs at world angles (back thigh, back shin, front thigh, front shin)."""
+    return dict(bthigh=(bt - 194 - r, 0, 0), bshin=(bs - bt - 2, 0, 0), fthigh=(ft - 160 - r, 0, 0), fshin=(fs - ft - 12, 0, 0), bshoe=(bshoe, 0, 0), fshoe=(fshoe, 0, 0))
+
+def iron_flight(b=0.0, weapon=250, lift=10):
+    """Her run, both weapons: she doesn't run - she FLIES, a hand's width off the floor, body laid out almost flat
+    and pitched into it, head up looking ahead, arms down along her sides with the palms back like thrusters, legs
+    together trailing straight out behind, hair and coat streaming. `b` = the bob (-1..1)."""
+    t = 56 + 3 * b
+    return P(torso=(t, 0, 0), head=(-44 - 2 * b, 0, 0), hair=(18, 0, 0), coat=(20 + 6 * b, 0, 0), mane=(14 + 6 * b, 0, 0),
+             **arm(222 + 4 * b, 236 + 4 * b, weapon, torso=t), **barm(218 - 4 * b, 232 - 3 * b, torso=t),
+             **lg(236 - 3 * b, 244 - 4 * b, 232 + 3 * b, 240 + 4 * b, bshoe=20, fshoe=20), root=(0, -2, -lift - 2 * b, 1, 1))
+
 def melodie_run_keys():
-    """Her run, after the sheet: light and quick, leaning in, the blade trailing low behind her, the back arm swinging,
-    her hair and coat streaming out behind."""
-    base = dict(torso=(18, 2, 1), head=(-14, 1, 0), hair=(10, 0, 0), coat=(22, 0, 0), mane=(16, 0, 0), fupper=(50, 0, 0), ffore=(30, 0, 0), mic=(96, 0, 0))
-    A = P(**base, bupper=(-50, 0, 0), bfore=(-40, 0, 0), root=(0, 0, 3, 1.04, 0.95), **legs(44, 30, -52, 20, 4, -12))
-    B = P(**{**base, 'coat': (30, 0, 0), 'mane': (24, 0, 0)}, bupper=(-10, 0, 0), bfore=(-30, 0, 0), root=(0, 0, -1, 0.99, 1.02), **legs(-4, 80, -10, 18, -16, 0))
-    C = P(**base, bupper=(40, 0, 0), bfore=(-50, 0, 0), root=(0, 0, 3, 1.04, 0.95), **legs(-30, 36, 26, 58, -10, 0))
-    D = P(**{**base, 'coat': (30, 0, 0), 'mane': (24, 0, 0)}, bupper=(0, 0, 0), bfore=(-30, 0, 0), root=(0, 0, -1, 0.99, 1.02), **legs(-8, 18, -4, 80, 0, -16))
-    return [k(0, A), k(12, B, 'out'), k(24, C, 'in'), k(36, D, 'out'), k(48, A, 'in')]
+    """Her run: IRON FLIGHT (iron_flight) - a hover, bobbing, every stride a pulse of the thrusters."""
+    return [k(0, iron_flight(0)), k(12, iron_flight(1), 'out'), k(24, iron_flight(0), 'in'), k(36, iron_flight(-1), 'out'), k(48, iron_flight(0), 'in')]
+
+def melodie_twirl():
+    """FERMATA / THE SWITCH: the weapon twirled overhead twice, then brought down into her guard."""
+    out = [k(0, REST)]
+    for i, t in enumerate(range(3, 25, 3)):
+        out.append(k(t, P(torso=(-4, 0, -1), head=(-14, 0, 0), coat=(10 + 4 * (i % 2), 0, 0), **arm(20, 340, 300 + i * 95), **barm(170, 120), root=(0, 0, 1, 1.03, 0.97), **legs(14, -12, -14, 14, 4, -6)), 'linear'))
+    out += [k(28, P(torso=(6, 1, 0), head=(4, 0, 0), **arm(100, 60, 70), **barm(150, 100), **legs(16, -14, -16, 16, 4, -8)), 'snap'), k(36, REST, 'back')]
+    return out
 
 MSWING = ('ffore', 'mic', 'ffist', 'coat', 'mane')
 MELODIE = {
@@ -334,7 +359,9 @@ MELODIE = {
     # then she sinks into it (the game hides her) and rises out of another, arms up
     'upb': move(44, [k(0, REST), k(5, M_CHARGE, 'out'), k(7, M_CHARGE), k(10, M_SINK, 'snap'), k(14, M_SINK), k(20, M_RISE, 'snap'), k(30, mix(M_RISE, torso=(-6, 0, -1))), k(44, FALL, 'out')], smear=MSWING),
     # FERMATA (down): the blade held upright before her face, the back hand on its flat - a crescent of light round her
-    'downB': move(36, [k(0, REST), k(4, M_FERMATA, 'snap'), k(24, mix(M_FERMATA, root=(0, 0, 1, 1.05, 0.95))), k(36, REST, 'back')]),
+    # FERMATA / THE SWITCH (down): her weapon twirled overhead - a crescent of light that stuns whoever strikes it - and
+    # at frame 18 (under a flash) it becomes the other weapon; she brings it down into her guard
+    'downB': move(36, melodie_twirl(), smear=MSWING),
     # MODULATE (down at a full SCORE): the transformation - curled up, then flung open, head back, eyes everywhere
     # FINALE (Limit): the blade raised to the sky and held while the eye opens; a slow bow as it ends
     # SYMPHONY NO. 0 (Limit): she raises her blade like a baton, conducts twelve beats (frames 36-135, one every 9: the
@@ -342,6 +369,78 @@ MELODIE = {
     'limit': move(180, melodie_conduct(), step=2),
     # TAUNT: a curtsy - the coat swept out, a deep bow, a flick of her hair as she rises
     'taunt': move(70, [k(0, REST), k(14, M_BOW, 'out'), k(40, mix(M_BOW, head=(30, 2, 1))), k(54, mix(REST, head=(-16, 0, 0), hair=(-14, 0, 0), mane=(20, 0, 0)), 'snap'), k(70, REST, 'back')], step=2),
+}
+
+# ---- MELODIE's SPEAR FORM (down special switches to it and back): the spear in her fist (melodie_draw WEAPON = 'spear')
+# and a whole moveset of its own - two-handed thrusts, sweeps and a spinning guard. Poses by world angle (arm / barm /
+# lg). Hit timings are in src/fighters/melodie.js (MELODIE_SPEAR).
+def SP(up, fore, wpn, torso=0, head=0, b=(None, None), legs_=None, root=None, **kw):
+    """A spear pose: front arm + spear by world angle, the back hand on the shaft (or `b` = back arm angles)."""
+    bu, bf = b
+    if bu is None: bu, bf = up + 12, fore + 20                         # (the back hand follows the front one up the shaft)
+    out = dict(torso=(torso, 0, 0), head=(head, 0, 0), **arm(up, fore, wpn, torso=torso), **barm(bu, bf, torso=torso), **(legs_ or {}))
+    if root: out['root'] = root
+    out.update(kw); return P(**out)
+S_REST = SP(170, 60, 4, b=(196, 150), coat=(4, 0, 0))                     # the spear held upright at her side, butt down
+S_GUARD = SP(120, 70, 82, torso=6, head=-4, legs_=STANCE)                # levelled ahead, both hands on it
+S_DRAW = SP(160, 110, 92, torso=-10, head=-6, b=(200, 150), legs_=legs(10, -6, -16, 14, 0, -6), coat=(16, 0, 0))   # pulled back to thrust
+S_THRUST = SP(92, 88, 88, torso=16, head=-14, b=(110, 96), legs_=legs(30, -10, -40, 22, 0, -10), root=(0, 4, 1, 1.04, 0.96), coat=(-10, 0, 0), mane=(14, 0, 0))
+S_THRUST2 = mix(S_THRUST, **arm(88, 86, 86, torso=16), root=(0, 6, 1, 1.05, 0.95))
+S_HIGH = SP(10, 350, 330, torso=-12, head=-24, b=(30, 10), legs_=legs(6, -2, -8, 6), root=(0, 0, -2, 0.96, 1.05), coat=(20, 0, 0))   # raised overhead, point back
+S_OVER = SP(60, 40, 20, torso=-4, head=-30, b=(40, 30), legs_=STANCE)    # swung up over her head
+S_LOW = SP(130, 120, 118, torso=26, head=-12, b=(140, 130), **CROUCH)     # a low sweep ahead
+S_LOW_B = SP(200, 220, 250, torso=-14, head=10, b=(210, 230), **CROUCH)   # swept round behind
+S_UP = SP(20, 10, 2, torso=-6, head=-30, b=(30, 20), legs_=legs(6, -4, -6, 4), root=(0, 0, -4, 0.94, 1.08))   # thrust straight up
+S_DOWN = SP(170, 175, 180, torso=10, head=20, b=(160, 170), **TUCK)       # plunged straight down
+S_BACK = SP(250, 255, 262, torso=-18, head=-10, b=(240, 250), legs_=legs(-20, 40, 20, 10, 0, 0))   # thrust behind
+S_SPIN = lambda a: SP(80 + a * 0.2, 80 + a * 0.2, 90 + a, torso=4, head=-8, legs_=TUCK)              # twirling round her (air)
+S_THROW_UP = SP(330, 320, 300, torso=-14, head=-16, b=(120, 100), legs_=legs(18, -8, -22, 14, 0, -8), coat=(18, 0, 0))   # javelin cocked back
+S_THROW = SP(80, 82, 84, torso=20, head=-10, b=(250, 230), legs_=legs(34, -10, -36, 20, 0, -10), root=(0, 4, 1, 1.04, 0.96))
+S_CHARGE = lambda b=0: mix(iron_flight(b, weapon=88, lift=4), **arm(95, 90, 88, torso=62 + 3 * b), **barm(110, 100, torso=62 + 3 * b))   # LANCE CHARGE: flying, lance levelled
+S_SPIRAL = lambda a: SP(5, 355, 270 + a, torso=-6, head=-26, b=(25, 15), legs_=legs(4, 30, -4, 28, 0, 0), root=(0, 0, -2, 0.96, 1.05))
+SSWING = ('ffore', 'mic', 'ffist', 'coat', 'mane')
+
+def spear_idle():
+    """The spear form's idle: the spear upright at her side like a standard, her other hand open at her hip; she rolls
+    it in her fingers, plants it, and once a loop twirls it once and catches it."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 48; q = max(0.0, min(1.0, (i - 110) / 20)) * max(0.0, min(1.0, (170 - i) / 20))
+        p = SP(170 + 3 * math.sin(ph), 60, 4 + 4 * math.sin(ph * 0.5) + 360 * q, b=(196 + 4 * math.sin(ph + 1), 150), coat=(4 + 4 * math.sin(ph), 0, 0),
+               mane=(4 * math.sin(ph + 1.2), 0, 0), hair=(3 * math.sin(ph + 0.5), 0, 0), head=4 * math.sin(ph * 0.5) - 6 * q, torso=2 * math.sin(ph),
+               root=(0, 0, -abs(math.sin(ph * 0.5)) * 0.6, 1, 1), legs_=legs(8, -4, -10, 6))
+        out.append(k(i, p, 'linear'))
+    return out
+
+MELODIE_SPEAR = {
+    # ---- normals
+    'jab': move(22, [k(0, S_GUARD), k(3, S_THRUST, 'snap'), k(6, S_GUARD, 'out'), k(10, S_DRAW, 'in'), k(12, S_THRUST2, 'snap'), k(16, S_THRUST2), k(22, S_REST, 'back')], smear=SSWING),
+    'ftilt': move(28, [k(0, S_REST), k(6, S_DRAW, 'out'), k(9, S_THRUST, 'snap'), k(16, S_THRUST), k(28, S_REST, 'back')], smear=SSWING),
+    'utilt': move(28, [k(0, S_REST), k(5, S_LOW, 'out'), k(9, S_OVER, 'snap'), k(13, S_HIGH, 'out'), k(18, S_HIGH), k(28, S_REST, 'back')], smear=SSWING),
+    'dtilt': move(20, [k(0, S_REST), k(4, mix(S_LOW, **arm(150, 140, 160, torso=26)), 'out'), k(7, S_LOW, 'snap'), k(12, S_LOW), k(20, S_REST, 'back')], smear=SSWING),
+    'dashAttack': move(34, [k(0, S_CHARGE(0)), k(4, S_CHARGE(1), 'out'), k(10, S_CHARGE(-1)), k(16, S_CHARGE(1)), k(22, S_THRUST, 'out'), k(34, S_REST, 'back')], smear=SSWING),
+    'fsmash': move(48, [k(0, S_REST), k(10, mix(S_DRAW, root=(0, -3, 2, 1.06, 0.92)), 'out'), k(16, mix(S_DRAW, torso=(-14, 0, 0), root=(0, -4, 2, 1.08, 0.9))), k(18, mix(S_THRUST, root=(0, 8, 1, 1.06, 0.94)), 'snap'),
+                        k(26, mix(S_THRUST, root=(0, 8, 1, 1.06, 0.94))), k(48, S_REST, 'back')], smear=SSWING),
+    'usmash': move(44, [k(0, S_REST), k(10, mix(S_LOW, **arm(150, 100, 20, torso=26)), 'out'), k(14, S_UP, 'snap'), k(22, S_UP), k(44, S_REST, 'back')], smear=SSWING),
+    'dsmash': move(44, [k(0, S_REST), k(10, mix(S_HIGH, **CROUCH), 'out'), k(15, S_LOW, 'snap'), k(19, S_LOW), k(23, S_LOW_B, 'snap'), k(28, S_LOW_B), k(44, S_REST, 'back')], smear=SSWING),
+    'nair': move(28, [k(0, S_SPIN(0))] + [k(4 + 3 * i, S_SPIN(90 * (i + 1)), 'linear') for i in range(5)] + [k(28, mix(FALL, **arm(120, 80, 60)), 'back')], smear=SSWING),
+    'fair': move(26, [k(0, mix(S_DRAW, **TUCK)), k(6, mix(S_THRUST, **TUCK), 'snap'), k(12, mix(S_THRUST, **TUCK)), k(26, FALL, 'back')], smear=SSWING),
+    'bair': move(24, [k(0, mix(S_GUARD, **TUCK)), k(5, S_BACK, 'snap'), k(11, S_BACK), k(24, FALL, 'back')], smear=SSWING),
+    'uair': move(24, [k(0, mix(S_GUARD, **TUCK)), k(5, S_UP, 'snap'), k(12, S_UP), k(24, FALL, 'back')], smear=SSWING),
+    'dair': move(34, [k(0, mix(S_HIGH, **TUCK)), k(8, mix(S_HIGH, **TUCK), 'out'), k(10, S_DOWN, 'snap'), k(18, S_DOWN), k(34, FALL, 'back')], smear=SSWING),
+    # ---- specials
+    # LANCE OF LIGHT (neutral): the spear cocked back like a javelin, then thrown with her whole body (a copy of light
+    # flies; the real one stays in her hand)
+    'neutralB': move(32, [k(0, S_REST), k(8, S_THROW_UP, 'out'), k(12, S_THROW_UP), k(14, S_THROW, 'snap'), k(22, S_THROW), k(32, S_REST, 'back')], smear=SSWING),
+    # LANCE CHARGE (side): she flies at them flat out, lance levelled, then pulls up
+    'sideB': move(40, [k(0, S_GUARD), k(5, S_DRAW, 'out'), k(8, S_CHARGE(0), 'snap')] + [k(10 + 4 * i, S_CHARGE(1 if i % 2 else -1), 'inout') for i in range(5)] + [k(32, S_THRUST, 'out'), k(40, S_REST, 'back')], smear=SSWING),
+    # SPIRAL (up): the spear spun over her head like a rotor as she rises, then thrust up
+    'upb': move(40, [k(0, S_GUARD), k(4, S_SPIRAL(0), 'out')] + [k(6 + 3 * i, S_SPIRAL(120 * (i + 1)), 'linear') for i in range(8)] + [k(32, S_UP, 'snap'), k(40, FALL, 'out')], smear=SSWING),
+    'downB': MELODIE['downB'],
+    'limit': MELODIE['limit'],
+    # TAUNT: the spear twirled, then planted butt-first in the floor with a ring; she leans on it
+    'taunt': move(70, [k(0, S_REST), k(8, S_SPIN(0)), k(16, S_SPIN(180), 'linear'), k(24, S_SPIN(360), 'linear'), k(32, mix(S_REST, root=(0, 0, 2, 1.06, 0.92)), 'snap'),
+                       k(56, mix(S_REST, torso=(-10, -1, 0), head=(-8, 0, 0))), k(70, S_REST, 'back')], step=2),
 }
 
 # ---- MELODIE's two wild costumes animate their own way (show_moves.build's own_for): SERAPH floats in her robe, six
@@ -475,6 +574,8 @@ FIGHTERS = {
     'kami': (kami_draw, KAMI, kami_idle, 'kami', 'kmMoves.js', 'KM_MOVES', ['default', 'newsprint', 'gold', 'sakura', 'blueprint', 'scroll', 'washi', 'inkwash'], (255, 150, 140)),
     'vitrail': (vitrail_draw, VITRAIL, vitrail_idle, 'vitrail', 'vrMoves.js', 'VR_MOVES', ['default', 'nocturne', 'ember', 'verdant', 'abyss', 'cardinal', 'ossuary', 'prism'], (200, 150, 255)),
     'melodie': (melodie_draw, MELODIE, melodie_idle, 'melodie', 'mlMoves.js', 'ML_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral'], (190, 160, 255)),
+    # her SPEAR FORM: the same drawing with the spear (WEAPON), its own moveset, into melodie/spear/[<costume>/]
+    'melodie_spear': (melodie_draw, MELODIE_SPEAR, spear_idle, 'melodie/spear', 'mlSpearMoves.js', 'ML_SPEAR_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral'], (190, 160, 255)),
     'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen'], (180, 130, 255)),
 }
 
@@ -510,11 +611,12 @@ if __name__ == '__main__':
     names = [a for a in sys.argv[1:] if a in FIGHTERS] or list(FIGHTERS)
     for n in names:
         draw, own, idle, folder, js, const, sets, ghost = FIGHTERS[n]
+        if draw is melodie_draw: melodie_draw.WEAPON = 'spear' if n == 'melodie_spear' else 'blade'
         follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {}),
-                  **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0), 'wingu': (0.3, 0.6), 'wingm': (0.3, 0.8), 'wingl': (0.3, 0.6), 'wings': (0.05, 0)} if n == 'melodie' else {})}
-        N.run_keys = {'null': null_run_keys, 'melodie': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
+                  **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0), 'wingu': (0.3, 0.6), 'wingm': (0.3, 0.8), 'wingl': (0.3, 0.6), 'wings': (0.05, 0)} if n.startswith('melodie') else {})}
+        N.run_keys = {'null': null_run_keys, 'melodie': melodie_run_keys, 'melodie_spear': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
         only = os.environ.get('SETS')                                         # (SETS=a,b builds just those costumes - the frame table is the same)
-        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n == 'melodie' else None)
+        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n.startswith('melodie') else None)
         if getattr(draw, 'TALL', 0):                                         # (her icon: the head sits TALL rows lower in her strips)
             from PIL import Image as _I
             d0 = os.path.join(os.path.dirname(__file__), '../../public/assets/fighters', folder)
