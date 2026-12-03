@@ -19,7 +19,7 @@ import { sfx } from '../audio/sfx.js';
 import { RECORDS_FRAMES as RF } from './recordsFrames.js';
 
 // her cassettes (music.js TRACKS 'tape_25' ...: Mason's pixelated_audio 25, 27, 28) and each label's colour
-export const TAPES = [['bgm_tape_25', 0xf8c838], ['bgm_tape_27', 0xf070b0], ['bgm_tape_28', 0x3ec8a0]];
+export const TAPES = [['bgm_tape_25', 0xf8c838], ['bgm_tape_27', 0xf070b0], ['bgm_tape_28', 0x3ec8a0], ['bgm_tape_internet', 0x7a8cff], ['bgm_tape_shop', 0xff9a4a]];
 // the cocoa break: frames left alone before the first one, then between them
 export const COCOA = { first: 60 * 35, every: 60 * 70 };
 // the notes out of the boombox: frames between them, their colours

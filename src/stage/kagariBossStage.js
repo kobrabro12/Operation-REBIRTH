@@ -388,7 +388,7 @@ export class KagariBossStage extends BossArena {
   /** A big sound word in screen space over the action (SHING!, KRAK!, GRAAAH!). */
   word(text, col = '#ffffff') { this.wordT = { text, col, t: 0 }; }
   /** His masks (the belt): NEON only on a rival's roof. */
-  beltList() { return BELT.filter((m) => m !== 'neon' || this.rival); }
+  beltList() { return BELT.filter((m) => m !== 'neon' || this.neonRival()); }
   /** His aura colour: his mask's, the kaiju's red, or the bare blade's white. */
   aura() { return this.k.form === 'kaiju' ? 0xff3a2a : this.k.mask ? MASKS[this.k.mask].aura : 0xd8e0ff; }
 
@@ -1493,7 +1493,7 @@ export class KagariBossStage extends BossArena {
     for (const s of [-1, 1]) this.poly(g, [{ x: j.chest.x + s * 8, y: j.chest.y - 4 }, { x: j.chest.x + s * 13, y: j.chest.y - 2 }, { x: j.hip.x + s * 12, y: j.hip.y + 10 }, { x: j.hip.x + s * 7, y: j.hip.y + 4 }], C.coat);
     // the belt and its masks (the one he wears is missing)
     g.fillStyle(INK, 1); g.fillRect(j.hip.x - 19, j.hip.y - 4, 38, 6); g.fillStyle(C.belt, 1); g.fillRect(j.hip.x - 18, j.hip.y - 3, 36, 4);
-    if (this.belt) { let i = 0; for (const m of BELT) { if (m === K.mask || (m === 'hlb' && !this.hlbOn) || (m === 'neon' && !this.rival)) { i++; continue; } this.drawMask(g, m, j.hip.x - d * 17 + d * i * 3.2, j.hip.y + 6 + (i % 2) * 3, 0.3, d, 0.1 * (i - 3) + Math.sin(t * 0.1 + i) * 0.08); i++; } }
+    if (this.belt) { let i = 0; for (const m of BELT) { if (m === K.mask || (m === 'hlb' && !this.hlbOn) || (m === 'neon' && !this.neonRival())) { i++; continue; } this.drawMask(g, m, j.hip.x - d * 17 + d * i * 3.2, j.hip.y + 6 + (i % 2) * 3, 0.3, d, 0.1 * (i - 3) + Math.sin(t * 0.1 + i) * 0.08); i++; } }
     // front leg
     this.limb(g, j.hip, j.kn1, 9, C.suit2); this.limb(g, j.kn1, j.ft1, 8, C.suit2); this.poly(g, [{ x: j.ft1.x - d * 4, y: j.ft1.y - 4 }, { x: j.ft1.x + d * 11, y: j.ft1.y - 2 }, { x: j.ft1.x + d * 11, y: j.ft1.y + 2 }, { x: j.ft1.x - d * 4, y: j.ft1.y + 2 }], 0x0a0a10);
     // head

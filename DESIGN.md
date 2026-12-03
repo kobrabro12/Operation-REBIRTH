@@ -120,7 +120,7 @@ The stage grid has 12 slots, 2 across and 6 down (last = Random); 11 stages fill
 
 ## 9. Fighters
 
-The select grid has 12 slots; 10 fighters are playable (Soul Summoner, Mr Wake, Lacy, NU, AERO, GNASH, LUMEN, VANTA, KAMI, VITRAIL). Fighter files are **data only**; behaviour lives in `src/fighters/fighter*.js`.
+The select grid has 12 slots; 11 fighters are playable (Soul Summoner, Mr Wake, Lacy, NU, AERO, GNASH, LUMEN, VANTA, KAMI, VITRAIL, NULL). Fighter files are **data only**; behaviour lives in `src/fighters/fighter*.js`.
 
 ### Soul Summoner — summoner / all-rounder (weight 1.0)
 - **Neutral special**: fireball, hold to charge (full at 84 ticks), 4–16%.
@@ -194,6 +194,16 @@ The Sky Sanctum chapel's great rose window (THE ROSE OF SEVEN HOURS), broken by 
 - **THE CHAIN**: any of his moves that LANDS (normals too) can be cancelled into an element special not yet in the chain (special + direction). An element landing opens the chain for 1.5 s; each element already in it makes the next one hit 12% harder. All four in one chain = **PRISM BREAK**: holy light and a burst where the fourth hit (8% and a big launch), and his up and side specials come back. A hit on him breaks the chain. Shards round him and his HUD rose light up with the chain.
 - **Limit**: THE ROSE OF SEVEN HOURS. The sky darkens and the great rose window hangs over the stage; its panes light one by one in the four colours, and each hour a shaft of holy light comes down on a foe (3% each, holds them); then the eighth hour on everyone at once (18% and a huge launch). One foe: 39%.
 - Every effect he makes is one of Sprite Fusion's (src/fx/sfMagic.js).
+
+### NULL (`null`) — the swordsman with no shadow, ADVANCED (weight 0.94)
+Mason's "Project: Null": a cyber-gothic swordsman - spiky black hair, one violet eye, a long tattered black coat, a belt and chain, and a long katana with a violet edge. Born in the NULL SECOND (eleven past midnight, the Starfall) with no shadow; KAGARI found him, named him, and he once cut her free of the FOURTH MASK. Quick (walk 3.2, air 3.0); his normals are NU's with a katana's reach (+8 px, 1.02x damage), and every one draws a violet blade arc.
+- **SEVER** (passive): every attack of his that lands leaves a glowing CUT on the foe (up to 5; they fade 8 s after the last). Each cut makes his hits on that foe 5% harder. Cut pips over the foe and on his player plate.
+- **Neutral special**: RAPID SLASHES - five quick cuts that hold them (2% each), then a last one that sends them (6%). Counts as two cuts.
+- **Side special**: DASH STRIKE - sinks low, then a flat lunge 112 px straight through them (7%, he can't be hit mid-dash); a straight cut opens behind him. Two cuts. Once per airtime.
+- **Up special**: VOID ASCENT - a rising cut with a violet crescent over his head (9%). Helpless after.
+- **Down special**: NULL - he sheathes the blade, slowly... CLICK: every cut on every foe opens at once (3% a cut, knockback growing with the count). Five cuts = ERASED: +8% and a huge launch. No cuts out: a small burst round him (4%).
+- **Limit**: ZERO. He raises the blade and the world stops - grey-violet, everyone near him frozen and drawn into a void that opens in front of him (零). A storm of ten cuts (2% each, holding them), he's back where he started sheathing, the cuts freeze white, the screen cracks... CLICK - it shatters like glass (22% and a huge launch). One foe: 42%.
+- **Costumes / MUSIC SKINS**: five drawn costumes, each in a video-game era and each with its own theme that plays when a player wears it (MatchScene `skinMusic`): DOT MATRIX (a handheld's four greens), NIGHT CARTRIDGE (an 8-bit gothic castle's palette), WORLD WARRIOR (a 16-bit fighter's indigo gi, headband and bare feet), CRYSTAL HERO (a JRPG hero: silver hair, blue coat, crimson scarf, crystal blade) and ASHEN (a hooded, ember-eyed knight with a broken greatsword). All five themes are the same leitmotif in five eras (`tools/audio/null_music.py`).
 
 ### HOW HARD?
 Every fighter is rated 1-5 TO PLAY (execution) and TO LEARN (knowledge) in `src/data/fighterDifficulty.js`; the harder of the two is the rank (EASY / STRAIGHTFORWARD / INTERMEDIATE / ADVANCED / EXPERT). Shown in THE DOSSIERS (the HOW HARD? page and a tag on the file) and in THE RECORDS OFFICE's files.

@@ -76,11 +76,24 @@ export const FILES = {
     origin: 'THE GREAT WINDOW OF THE SKY SANCTUM\'S CHAPEL', moves: 'CINDER STEP - RIME BLOOM - FULGURITE - UMBRA - PRISM BREAK', limit: 'THE ROSE OF SEVEN HOURS',
     lore: 'For four hundred years he was a window: the great rose of the Sanctum chapel, seven hours of the world\'s history told in coloured glass. At eleven minutes past midnight the star came down through him. He woke up on the chapel floor in nine hundred pieces and put himself back together in the shape of the monks who used to sit under him - a hood, a robe, a white glass mask with the star\'s crack down it - and the rose itself burning behind his head. Its glazier set four elements in it: FIRE, ICE, LIGHTNING and the dark between the stars. He throws them one into the next, and when all four go through the same person, the light comes out white. He remembers everything the window ever saw. He is still learning which of it happened to him.',
   },
+  null: {
+    no: '011', alias: 'THE SWORDSMAN WITH NO SHADOW', cls: 'DUELIST (STORED DAMAGE)', weapon: 'A KATANA CUT FROM A SECOND THAT NEVER HAPPENED',
+    origin: 'A NEON ROOFTOP, AT ELEVEN MINUTES PAST MIDNIGHT', moves: 'RAPID SLASHES - DASH STRIKE - VOID ASCENT - NULL', limit: 'ZERO',
+    lore: 'When the purple star fell, one second went missing from the clocks of a neon city. A boy was standing on a rooftop inside that second. When the clocks started again he was still there - but not his shadow, and not his name. His sword cuts the space between things, and what it cuts only opens when the blade goes back in its sheath. KAGARI found him on that roof. Devils could not possess him - there was nothing in him to hold - so the mask hunter named him NULL and taught him the CLICK. They hunted together for years. They do not any more.',
+  },
+
 
 };
 
 // lore for costumes that aren't milestones, by fighter id and costume name
 export const SKIN_LORE = {
+  null: {
+    'DOT MATRIX': 'Somewhere there is a grey handheld with a cartridge nobody remembers buying. On its little green screen a swordsman with no shadow waits at the edge of every level - which is easy, because nothing on that screen has a shadow. The batteries died in 1991. He did not. Four shades of green, and he still cuts like the fifth.',
+    'NIGHT CARTRIDGE': 'Stage 1: the castle gate. Stage 6: the clock tower. Stage 7 does not exist - the cartridge only holds six. He has been on stage 7 for a very long time, fighting things the programmers never drew, with a coat the colour of the title screen and a blade that only ever had two frames of animation.',
+    'WORLD WARRIOR': 'The cabinet said ROUND 1. It never said ROUND 2. He beat every challenger in the arcade, then the arcade, then the street outside it. KAGARI used to make him bow before every spar; he still does it, before every fight, even the ones he walks into by accident.',
+    'CRYSTAL HERO': 'Disc 3 of 4. The hero was supposed to die here, under the great crystal, so the story could go on without him. He read the script, put it down, and drew his sword instead. Somewhere a summon is still waiting for a cue that will never come.',
+    ASHEN: 'A kingdom of ash where the fire is going out. Everyone there has died a hundred times and come back a little less each time. He came back a little MORE - which is how they knew he did not belong there, and why the bonfires go quiet when he passes.',
+  },
   'soul-summoner': {
     SOULFIRE: 'The blue flame he was buried with. It has never once gone out - not in rain, not in the grave, not in his hand.',
     EMBER: 'A summer spent guarding the forges below the Sanctum. The cape came back scorched red and the flame never cooled down.',
@@ -137,6 +150,12 @@ export const SKIN_LORE = {
 // the full backstory of each milestone costume, shown in LORE (even before it's unlocked).
 // The one-line `lore` in skins.js is what the unlock screen shows.
 export const MILESTONE_LORE = {
+  null: {
+    UNSHEATHED: 'The first time he drew the sword in front of anyone, the colour went out of everything near it for one second - the second he came from. Some of it never came back. He wears that grey now, so people know to step back.',
+    'BLOOD MOON CUT': 'KAGARI taught him to fight under a red moon - the only nights devils come out without hiding. Three hundred red moons on the same rooftop, the same rain, the same lesson: the cut is finished before the sword is put away. He learned to wear the moon\'s colour so he would never forget the roof.',
+    'ELEVENTH MASK': 'KAGARI\'s belt has ten masks and one empty hook. Every mask he tried to give his apprentice slid straight off his face - there was nothing in him for a devil to hold on to. So the eleventh hook stayed empty, and KAGARI never let anyone else hang a mask on it. That empty hook is the mask NULL wears: none.',
+    'THE ABSOLUTE': 'Zero is not nothing. Zero is where every number starts. Dressed in white, he looks like the moment before the first star was lit - and when he sheathes the blade, for one frame, so does the world.',
+  },
   'soul-summoner': {
     GRAVEKEEPER: 'Before the crown, before the fire, he dug graves below the Sky Sanctum for a copper a day. One night, with rain in the open pits, the dead whispered his name - and he was the only one in the kingdom who whispered back.',
     WRAITHBINDER: 'He learned their names, and a name is a leash. Two wraiths came first: a drowned sailor and a soldier with no face. They never left his side again, and they never once disobeyed him.',

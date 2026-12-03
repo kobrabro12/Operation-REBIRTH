@@ -44,11 +44,19 @@ export const INTROS = {
   kami: { kind: 'fold', color: 0xf0503c, color2: 0xffffff, pre: ['petal', 0.45, 1.6], sfx: ['whoosh', 0.5, 1.8], shape: 'pixel' },
   // VITRAIL: shards of coloured glass fly in from everywhere and lead themselves together into him
   vitrail: { kind: 'glass', color: 0xb87aff, color2: 0xf2c84a, pre: ['glass', 0.45, 0.8], sfx: ['ding', 0.6, 1.0] },
+  // NULL: a cut opens in the air and he steps out of it
+  null: { kind: 'slash', color: 0xa060ff, sfx: ['shing', 0.7, 0.6] },
   'last-seen': { kind: 'flicker', color: 0xfff0c0, pre: ['buzz', 0.35, 0.6], sfx: ['curse', 0.35, 0.7] },
 };
 
 // the special costumes' own arrivals ('fighter id:COSTUME NAME')
 export const SKIN_INTROS = {
+  // NULL's video-game costumes
+  'null:DOT MATRIX': { kind: 'flicker', color: 0x9bbc0f, pre: ['menu', 0.5, 1.6], sfx: ['ding', 0.5, 2.0] },
+  'null:NIGHT CARTRIDGE': { kind: 'bolt', color: 0xf8b800, sfx: ['thunder', 0.5, 1.3] },
+  'null:WORLD WARRIOR': { kind: 'drop', color: 0xffc83a, trail: 0xffffff, sfx: ['bighit', 0.6, 1.1] },
+  'null:CRYSTAL HERO': { kind: 'n64', color: 0x7ae8ff, color2: 0xe83a4a, gem: [0x7ae8ff, 0xd8fcff, 0x3a8ac8, 0xe83a4a], pre: ['glass', 0.4, 1.4], sfx: ['limitready', 0.5, 1.2] },
+  'null:ASHEN': { kind: 'rise', color: 0xff8a2a, shape: 'wisp', pre: ['flame', 0.5, 0.7], sfx: ['clang', 0.5, 0.7] },
   'soul-summoner:JUDGMENT':{kind:'judgment-door',dur:100,color:0x77eaff,color2:0xf3f9ff,pre:['glass',.25,.8],sfx:['ding',.3,.7]},
   'soul-summoner:ORRERY':{kind:'clockwork',dur:100,shape:'ring',color:0xd9bb74,color2:0x95ebcf,pre:['clocktick',.35,.8],sfx:['glass',.35,.8]},
   'hero-knight:PRISM REGENT':{kind:'prism-shell',dur:100,shape:'star',color:0xa2eee7,color2:0xe4b5f5,pre:['glass',.3,.8],sfx:['glass',.4,1.2]},

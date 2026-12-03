@@ -32,14 +32,18 @@ export const TRACKS = [
     'noli', 'riphood', 'riphood2', 'soviet', 'korobeiniki', 'balalaika', 'troika'].map((n) => 'shop_' + n),
   // the TROPHY HALL (tools/audio/trophy_hall_music.py)
   'trophy_hall',
-  // THE ARCHIVIST's cassettes in the RECORDS OFFICE: Mason's pixelated_audio 25, 27, 28
-  'tape_25', 'tape_27', 'tape_28',
+  // THE ARCHIVIST's cassettes in the RECORDS OFFICE: Mason's pixelated_audio 25, 27, 28 + his two lofi tapes (RUNNING FROM THE INTERNET, the pixel lofi shop theme)
+  'tape_25', 'tape_27', 'tape_28', 'tape_internet', 'tape_shop',
+  // NULL's five costume themes (tools/audio/null_music.py; skins.js `music`, played by MatchScene.skinMusic)
+  'null_dotmatrix', 'null_cartridge', 'null_warrior', 'null_crystal', 'null_ashen',
   // costume outro music (tools/audio/outro_music.py)
   ...['shrine', 'rosebud', 'abyss', 'dialup', 'western', 'monster', 'ragtime', 'victory', 'weather', 'cartridge', 'bride', 'ember', 'murder', 'heartwood', 'forge', 'keeper', 'devoted', 'surf', 'tide', 'aero64', 'pop', 'exec', 'sunshine', 'campfire'].map((n) => 'outro_' + n),
 ];
 const KNOWN = new Set(TRACKS.map((n) => 'bgm_' + n));
 // tracks whose file name isn't simply the key without 'bgm_'
 const FILES = { endless_castle: 'endless-castle' };
+// tracks played louder than the volume asked for (Web Audio only - a plain <audio> element stops at 1)
+const GAIN = { bgm_boss_kagari: 1.25 };
 export function musicExists(key) { return KNOWN.has(key); }
 
 let ext = null;
@@ -127,7 +131,7 @@ export function playMusic(scene, key, volume = 0.6) {
   if (key && key === currentKey && current) return;
   stopMusic();
   if (!key) return;
-  base = volume;
+  base = volume * (GAIN[key] || 1);
   const t = KNOWN.has(key) ? makeTrack(scene, key, true) : makePhaserTrack(scene, key, true);
   if (!t) return;
   currentKey = key; current = t;

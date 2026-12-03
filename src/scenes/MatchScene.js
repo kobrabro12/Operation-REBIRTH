@@ -47,8 +47,8 @@ function demoSettings() {
   };
 }
 
-import { playMusic, playPlaylist, stopMusic } from '../audio/music.js';
-import { resolveSkins, skinUnlocked } from '../fighters/skins.js';
+import { playMusic, playPlaylist, stopMusic, musicExists } from '../audio/music.js';
+import { resolveSkins, skinUnlocked, skinInfo } from '../fighters/skins.js';
 import { queueSheets, matchPicks, needsLoading } from '../fighters/lazySheets.js';
 import { VIEW_W, VIEW_H, STEP_MS, FONT, PHYS, LIMIT_MAX, DIFFICULTY } from '../config.js';
 import { settings, MODE_NAMES, demoRequest } from '../settings.js';
@@ -154,7 +154,6 @@ export class MatchScene extends Phaser.Scene {
     if (this.demo) setSfxMuted(true);
     // a stage with its own opening (THE UNDERGROUND) starts its music when the opening reaches the act (startMusic)
     this.stageIntro = !this.bossFight && !!this.stage.startIntro && !this.demo && !this.recorder && !this.shopPreview && S.mode !== 'training';
-    if (!this.demo && !(this.stageIntro && this.stage.holdMusic)) this.startMusic(); else if (!this.demo) stopMusic();
     this.fxG = this.add.graphics().setDepth(5); this.addWorld(this.fxG);
     this.extras = new MatchExtras(this);              // stage effects and extras bought in the shop (matchExtras.js)
 
@@ -192,6 +191,7 @@ export class MatchScene extends Phaser.Scene {
       this.fighters.push(f);
     }
     this.kbCtrl = kb;
+    if (!this.demo && !(this.stageIntro && this.stage.holdMusic)) this.startMusic(); else if (!this.demo) stopMusic();   // (after the fighters: a costume can bring its own theme)
 
     this.items = S.items ? new ItemSpawner(this) : null;
     this.hud = new Hud(this);
@@ -256,6 +256,7 @@ export class MatchScene extends Phaser.Scene {
     if (this.soulEncounter?.music) playMusic(this,this.soulEncounter.music,0.55);
     else if (this.bossFight) playMusic(this, this.stage.music, 0.55);   // a boss always fights to its own theme
     else if (this.pickedTrack()) { const tr = this.pickedTrack(); if (tr.musicList) playPlaylist(this, tr.musicList, 0.55); else playMusic(this, tr.music, 0.55); }   // picked on the stage select screen
+    else if (this.skinMusic()) playMusic(this, this.skinMusic(), 0.55);   // a costume with its own theme (NULL's video-game costumes), worn by a player
     else if (equippedMusic()) playMusic(this, 'bgm_shop_' + equippedMusic().slice(4), 0.55);   // a track bought in the shop and switched on
     else if (this.stage.musicList) playPlaylist(this, this.stage.musicList, 0.55); else if (this.stage.music) playMusic(this, this.stage.music, 0.55); else stopMusic();
   }
@@ -264,6 +265,12 @@ export class MatchScene extends Phaser.Scene {
   addWorld(...objs) { for (const o of objs) { this.bgCam.ignore(o); this.uiCam.ignore(o); } }
   addUI(...objs) { for (const o of objs) { this.uiList.push(o); if(o.plate)this.uiList.push(o.plate); this.bgCam.ignore(o); this.worldCam.ignore(o); if (o.plate) { this.bgCam.ignore(o.plate); this.worldCam.ignore(o.plate); } } }   // (a button's plate goes with it)
   sfxVol() { return this.demo ? 0 : settings.sfxVolume; }
+  /** A costume's own theme (skins.js `music`, e.g. NULL's DOT MATRIX) worn by a human player - the first one found; null if none. */
+  skinMusic() {
+    if (this.demo || !this.fighters) return null;
+    for (const f of this.fighters) { const sk = !f.isCpu && skinInfo(f.def.id, f.skin); if (sk && sk.music && musicExists(sk.music)) return sk.music; }
+    return null;
+  }
   // the track picked on the stage select screen (null = AUTO: the stage's own, or the shop track switched on)
   pickedTrack() {
     if (this._track !== undefined) return this._track;

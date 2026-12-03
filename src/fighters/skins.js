@@ -1210,3 +1210,43 @@ SKINS['vitrail'] = [
   ms('THE SEVENTH HOUR', 3, 0x6affd8, 'The window was named for seven hours. Nobody alive remembers what the seventh one was for. He does. He will not tell.', VRG, { ruby: { to: 170 }, sapphire: { to: 190 }, emerald: { to: 150 }, violet: { to: 165, sat: 1.0 }, lead: { val: 0.6 } }, 'poly', [0x6affd8, 0xd8fff4, 0xffffff], { vfx: { aura: { motes: { colors: [0x6affd8, 0xffffff], rate: 6 } } } }),
   ms('SANCTUM REBORN', 4, 0xffd860, 'Every pane of him gilded, the lead turned to gold. This is what the window looked like on the day the Sanctum was first built - before anyone needed it to remember anything.', VRG, { lead: { ramp: GOLD_RAMP, lo: 0.1, hi: 0.45 }, ruby: { to: 45 }, sapphire: { to: 40, sat: 0.6 }, emerald: { to: 50 }, violet: { to: 0, sat: 0, val: 1.5 } }, 'star', [0xffd860, 0xfff6dc, 0xffffff], { outline: 0x6a4a10 }),
 ];
+
+// NULL: the swordsman with no shadow (null_draw.py LOOKS). Groups: the black (coat, hair, trousers), the violet (lining, eye, blade).
+// His five drawn costumes are video-game homages of our own (no real game's characters, names or logos), and each has
+// its own THEME (`music`): worn by a player in a match on AUTO, it plays instead of the stage's music (MatchScene.startMusic).
+const NLG = {
+  black: { s: [0, 0.45], v: [0, 0.45], center: 0 },
+  violet: { h: [255, 295], s: [0.3, 1], v: [0.3, 1], center: 270 },
+};
+SKINS['null'] = [
+  { name: 'DEFAULT', swatch: 0xa060ff, vfx: { hit: { shape: 'spark', colors: [0xa060ff, 0xd8b8ff, 0xffffff], n: 9, ring: 0x6a3ec8 }, trail: 0xa060ff } },
+  // DOT MATRIX (null_draw.py 'dotmatrix'): the handheld - four greens, nothing else
+  { name: 'DOT MATRIX', sheetSet: 'dotmatrix', swatch: 0x8bac0f, fx: 0x9bbc0f, music: 'bgm_null_dotmatrix',
+    lore: 'Somewhere there is a grey handheld with a cartridge nobody remembers buying. On its little green screen a swordsman with no shadow waits at the edge of every level. The batteries died in 1991. He did not.',
+    pal: { outline: 0x0f380f, deep: 0x306230, mid: 0x8bac0f, light: 0x9bbc0f, core: 0x9bbc0f, shade: 0x0f380f, void: 0x0f380f, accent: 0x9bbc0f },
+    vfx: { hit: { shape: 'square', colors: [0x9bbc0f, 0x8bac0f, 0x306230], n: 8, ring: 0x306230 }, trail: 0x8bac0f, aura: { motes: { colors: [0x8bac0f, 0x9bbc0f], rate: 7 } } } },
+  // NIGHT CARTRIDGE (null_draw.py 'cartridge'): an 8-bit gothic vampire hunter - crimson coat, gold trim
+  { name: 'NIGHT CARTRIDGE', sheetSet: 'cartridge', swatch: 0xa81000, fx: 0xf8b800, music: 'bgm_null_cartridge',
+    lore: 'Stage 1: the castle gate. Stage 6: the clock tower. Stage 7 does not exist - the cartridge only holds six. He has been on stage 7 for a very long time.',
+    pal: { outline: 0x000000, deep: 0x881400, mid: 0xf83800, light: 0xfcc0b0, core: 0xfcfcfc, shade: 0x503000, void: 0x000000, accent: 0xf8b800 },
+    vfx: { hit: { shape: 'square', colors: [0xf83800, 0xf8b800, 0xfcfcfc], n: 9, ring: 0xa81000 }, trail: 0xf83800, aura: { motes: { colors: [0xf8b800, 0xf83800], rate: 6 } } } },
+  // WORLD WARRIOR (null_draw.py 'warrior'): a 16-bit arcade fighter of our own - an indigo gi, a long white headband
+  { name: 'WORLD WARRIOR', sheetSet: 'warrior', swatch: 0x5a4aa8, fx: 0xffc83a, music: 'bgm_null_warrior',
+    lore: 'The cabinet said ROUND 1. It never said ROUND 2. He beat every challenger in the arcade, then the arcade, then the street outside it. He still bows before every fight.',
+    pal: { outline: 0x0a061c, deep: 0x3a2e7a, mid: 0xffc83a, light: 0xfff0a0, core: 0xffffff, shade: 0x22184a, void: 0x0a061c, accent: 0xff5a3a },
+    vfx: { hit: { shape: 'star', colors: [0xffc83a, 0xff5a3a, 0xffffff], n: 10, ring: 0xffc83a }, trail: 0xffc83a, aura: { motes: { colors: [0xffc83a, 0xffffff], rate: 6 } } } },
+  // CRYSTAL HERO (null_draw.py 'crystal'): a 32-bit RPG hero - silver hair, midnight coat, crimson scarf, a crystal sword
+  { name: 'CRYSTAL HERO', sheetSet: 'crystal', swatch: 0x3a5aa8, fx: 0x7ae8ff, music: 'bgm_null_crystal',
+    lore: 'Disc 3 of 4. The hero was supposed to die here, under the crystal, so the story could go on without him. He read the script, put it down, and drew his sword instead.',
+    pal: { outline: 0x040a1c, deep: 0x3a8ac8, mid: 0x7ae8ff, light: 0xd8fcff, core: 0xffffff, shade: 0x122248, void: 0x040a1c, accent: 0xe83a4a },
+    vfx: { hit: { shape: 'poly', colors: [0x7ae8ff, 0xd8fcff, 0xffffff], n: 10, ring: 0x3a8ac8 }, trail: 0x7ae8ff, aura: { motes: { colors: [0x7ae8ff, 0xffffff], rate: 7 } } } },
+  // ASHEN (null_draw.py 'ashen'): a dark-fantasy wanderer - a hooded ash-grey cloak, ember eyes, a broken greatsword
+  { name: 'ASHEN', sheetSet: 'ashen', swatch: 0x6a6458, fx: 0xff8a2a, music: 'bgm_null_ashen',
+    lore: 'A kingdom of ash where the fire is going out. Everyone there has died a hundred times and come back a little less. He came back a little MORE - which is how they knew he did not belong.',
+    pal: { outline: 0x0c0a08, deep: 0xc04a14, mid: 0xff8a2a, light: 0xffd08a, core: 0xfff0c8, shade: 0x2e2a24, void: 0x0c0a08, accent: 0xffd08a },
+    vfx: { hit: { shape: 'spark', colors: [0xff8a2a, 0xffd08a, 0xfff0c8], n: 10, ring: 0xc04a14 }, trail: 0xff8a2a, aura: { inferno: true } } },
+  ms('UNSHEATHED', 1, 0x8a8a9a, 'The first time he drew the sword in front of anyone, the colour went out of everything near it. Some of it never came back.', NLG, { violet: { sat: 0.1, val: 1.2 } }, 'spark', [0xc8c8d8, 0xffffff, 0xffffff]),
+  ms('BLOOD MOON CUT', 2, 0xe83a4a, 'KAGARI taught him to fight under a red moon - the only night devils come out without hiding. He learned to wear its colour.', NLG, { violet: { to: 355, sat: 1.0 } }, 'spark', [0xe83a4a, 0xff9a9a, 0xffffff]),
+  ms('ELEVENTH MASK', 3, 0x3af0d8, 'The empty slot on KAGARI\'s belt. Every mask he tried to give him slid off his face - there was nothing for a devil to hold. That is the mask he wears: none.', NLG, { violet: { to: 172, sat: 1.0 }, black: { val: 0.8 } }, 'poly', [0x3af0d8, 0xd8fff8, 0xffffff], { vfx: { aura: { motes: { colors: [0x3af0d8, 0xffffff], rate: 6 } } } }),
+  ms('THE ABSOLUTE', 4, 0xffffff, 'Zero is not nothing. Zero is where every number starts. Wearing white, he looks like the moment before the first star was lit.', NLG, { black: { ramp: [0x8a86a0, 0xb8b4cc, 0xdcd8ec, 0xf4f2fc, 0xffffff], lo: 0.1, hi: 0.45 }, violet: { to: 275, sat: 0.6, val: 1.3 } }, 'star', [0xffffff, 0xd8b8ff, 0xffffff], { outline: 0x3a3450 }),
+];
