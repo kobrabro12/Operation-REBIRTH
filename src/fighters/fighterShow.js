@@ -19,6 +19,8 @@ export class FighterShow {
   /** This fighter was hurt for dmg (from MatchScene.applyHit). */
   showHurt(dmg, hb) { const f = this.showFn('Hurt'); if (f) f.call(this, dmg, hb); }
   /** It KO'd `victim` (from MatchScene.onKO). */
+  /** A hit landed in the fighter's own counter move's window (`move.counterWin`; from counterHit). */
+  showCounter(hb) { const f = this.showFn('Counter'); if (f) f.call(this, hb); }
   showKO(victim) { const f = this.showFn('KO'); if (f) f.call(this, victim); }
   /** A special pressed: the fighter's own routing (undefined = the usual specials). */
   showSpecial(c) { const f = this.showFn('Special'); return f ? f.call(this, c) : undefined; }

@@ -107,6 +107,7 @@ export const CLASSIC_TROPHIES = {
   vanta: { name: 'VANTA', line: 'A COURIER FROM A CITY THAT NEVER SWITCHES OFF, WITH A SHARD OF STARLIGHT IN HIS BLADE. HE SAVES BEFORE EVERY FIGHT. HE HAS NEVER NEEDED TO LOAD.' },
   kami: { name: 'KAMI', line: 'A PAGE OF THE ARCHIVE THAT FOLDED ITSELF INTO A HERO. HE STILL DOES NOT KNOW WHAT HE SAYS. HE IS TRYING TO BE READY.' },
   vitrail: { name: 'VITRAIL', line: 'THE SANCTUM\'S ROSE WINDOW, BROKEN BY THE STAR AND REBORN IN THE WRONG ORDER. NINE HUNDRED PANES, FOUR COLOURS, ONE HOUR STILL TO COME.' },
+  melodie: { name: 'MELODIE', line: 'THE SONG FROM THE LAST ROOM OF A GAME NOBODY FINISHED. THREE MOVEMENTS, A SET OF DOORS, A HUNDRED EYES. THIS IS NOT THE END.' },
   null: { name: 'NULL', line: 'A BOY CUT OUT OF A SECOND THAT NEVER HAPPENED. NO SHADOW, NO NAME, NO MASK THAT FITS. EVERYTHING HE CUTS OPENS WHEN HE SAYS SO.' },
   gnash: { name: 'GNASH', line: 'A STREET PUNK KID IN A NEON MASK WITH AN AXE BIGGER THAN HE IS. NOBODY KNOWS WHAT IS UNDER THE MASK. NOBODY HAS ASKED TWICE.' },
 };
@@ -215,6 +216,16 @@ export const ENDINGS = {
     { bg: 'sky', act: 'none', star: true, text: ['AT THE TOP OF THE ROSE,', 'THE VIOLET PANE LIT UP.'] },
     { bg: 'sky', act: 'none', night: true, star: true, text: ['FOR THE FIRST TIME IN FOUR HUNDRED YEARS', 'IT WAS NOT EMPTY.'] },
     { bg: 'shrine', act: 'far', text: ['NOBODY KNOWS WHAT THE SEVENTH HOUR SHOWED.', 'BUT THE BROTHERS SAY HE WAS SMILING.'] },
+  ] },
+  melodie: { music: 'bgm_trophy_hall', tint: 0xa68ae0, shots: [
+    { bg: 'ruin', act: 'stand', text: ['%B HAS FALLEN.', 'THE LAST NOTE RANG OUT OVER THE ARENA.'] },
+    { bg: 'sky', act: 'none', night: true, star: true, text: ['FOR ONE BAR, EVERY SHARD IN THE ARENA RANG AT ONCE.', 'SHE HEARD IT: A PIECE OF THE STAR\'S SONG.'] },
+    { bg: 'road', act: 'walk', night: true, text: ['SHE WALKED HOME HUMMING IT,', 'GETTING IT WRONG, STARTING AGAIN.'] },
+    { bg: 'castle', act: 'stand', night: true, quiet: true, text: ['THE LAST ROOM WAS DARK.', 'THE HALO HUNG WHERE IT ALWAYS HAD.'] },
+    { bg: 'castle', act: 'stand', night: true, text: ['SHE PLAYED THE SONG.', 'ALL THE WAY TO THE END THIS TIME.'] },
+    { bg: 'shrine', act: 'stand', text: ['IN THE DOORWAY, SOMEONE WAS STILL WATCHING.', 'THEY HAD STAYED.'] },
+    { bg: 'dawn', act: 'stand', text: ['SHE BOWED.', 'THEY CLAPPED.'] },
+    { bg: 'dawn', act: 'far', text: ['...THIS IS NOT THE END.', 'IT NEVER IS. THAT IS THE BEST PART.'] },
   ] },
   null: { music: 'bgm_trophy_hall', tint: 0xa060ff, shots: [
     { bg: 'ruin', act: 'stand', text: ['%B HAS FALLEN.', 'NULL PUT HIS SWORD AWAY. CLICK.'] },

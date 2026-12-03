@@ -269,6 +269,7 @@ export class MatchScene extends Phaser.Scene {
   skinMusic() {
     if (this.demo || !this.fighters) return null;
     for (const f of this.fighters) { const sk = !f.isCpu && skinInfo(f.def.id, f.skin); if (sk && sk.music && musicExists(sk.music)) return sk.music; }
+    for (const f of this.fighters) if (!f.isCpu && f.def.music && musicExists(f.def.music)) return f.def.music;   // (a fighter's own theme: MELODIE's)
     return null;
   }
   // the track picked on the stage select screen (null = AUTO: the stage's own, or the shop track switched on)

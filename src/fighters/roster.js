@@ -12,6 +12,7 @@ import { GNASH } from './gnash.js';
 import { LUMEN } from './lumen.js';
 import { VANTA } from './vanta.js';
 import { NULL } from './null.js';
+import { MELODIE } from './melodie.js';
 import { KAMI } from './kami.js';
 import { VITRAIL } from './vitrail.js';
 import { LAST_SEEN } from './lastSeen.js';
@@ -36,6 +37,7 @@ export const ROSTER = [
   { id: 'vitrail', name: 'VITRAIL', def: VITRAIL, available: true },
   // the swordsman with no shadow (Mason's sheet "Project: Null"): KAGARI's lost apprentice
   { id: 'null', name: 'NULL', def: NULL, available: true },
+  { id: 'melodie', name: 'MELODIE', def: MELODIE, available: true },
 ];
 
 // TEST FIGHTERS (Trinkets > TEST FIGHTERS): experimental fighters people can try in training or against a
@@ -62,7 +64,7 @@ export const TEST_ROSTER = [
       + 'LIMIT  I SEE IT TOO - TURN NOW\n       THE BIRTHDAY SHOW (AS SEEN) - 52%' },
 ];
 
-export const GRID_SLOTS = 12;          // tiles on the select grid; empty ones show as "???"
+export const GRID_SLOTS = 14;          // tiles on the select grid; empty ones show as "???"
 
 // Show a fighter's idle sprite on a menu: right texture, origin and facing (all face right on menus).
 export function showFighter(sprite, def, frame = 0, skin = 0) {

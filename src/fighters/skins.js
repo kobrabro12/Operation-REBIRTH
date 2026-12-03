@@ -1250,3 +1250,33 @@ SKINS['null'] = [
   ms('ELEVENTH MASK', 3, 0x3af0d8, 'The empty slot on KAGARI\'s belt. Every mask he tried to give him slid off his face - there was nothing for a devil to hold. That is the mask he wears: none.', NLG, { violet: { to: 172, sat: 1.0 }, black: { val: 0.8 } }, 'poly', [0x3af0d8, 0xd8fff8, 0xffffff], { vfx: { aura: { motes: { colors: [0x3af0d8, 0xffffff], rate: 6 } } } }),
   ms('THE ABSOLUTE', 4, 0xffffff, 'Zero is not nothing. Zero is where every number starts. Wearing white, he looks like the moment before the first star was lit.', NLG, { black: { ramp: [0x8a86a0, 0xb8b4cc, 0xdcd8ec, 0xf4f2fc, 0xffffff], lo: 0.1, hi: 0.45 }, violet: { to: 275, sat: 0.6, val: 1.3 } }, 'star', [0xffffff, 0xd8b8ff, 0xffffff], { outline: 0x3a3450 }),
 ];
+
+// MELODIE (melodie.js / melodie_draw.py): three drawn costumes, each an ENDING - TRUE ENDING (white and gold), BAD
+// ENDING (black and blood) and NEW GAME+ (cyan and magenta) - then four milestones. Her colour groups: her lilac light
+// (hair, halo, lining) and the dark of her suit.
+const MLG = {
+  lilac: { h: [235, 300], s: [0.15, 1], v: [0.35, 1], center: 265 },
+  dark: { s: [0, 0.6], v: [0, 0.35], center: 0 },
+};
+SKINS['melodie'] = [
+  { name: 'DEFAULT', swatch: 0xa68ae0, vfx: { hit: { shape: 'star', colors: [0xa68ae0, 0xe8dcff, 0xffffff], n: 9, ring: 0x5a3aa8 }, trail: 0xa68ae0 } },
+  // TRUE ENDING (melodie_draw.py 'true'): white and gold, an angel at the credits
+  { name: 'TRUE ENDING', sheetSet: 'true', swatch: 0xf0d070, fx: 0xffd86a,
+    lore: 'The ending you only get if you saved everyone. The credits roll over a field of white flowers and she is standing in it, waiting to thank you. Nobody has ever reached it. She is still waiting, and she has started to wonder whether she should go and get you.',
+    pal: { outline: 0x4a3c22, deep: 0xd8a830, mid: 0xfcd870, light: 0xfff6c8, core: 0xffffff, shade: 0xc4b494, void: 0x3a2e1a, accent: 0xfff6c8 },
+    vfx: { hit: { shape: 'star', colors: [0xfcd870, 0xffffff, 0xfff6c8], n: 11, ring: 0xd8a830 }, trail: 0xfcd870, aura: { motes: { colors: [0xffffff, 0xfcd870], rate: 5 } } } },
+  // BAD ENDING (melodie_draw.py 'bad'): black and blood, the ending where nobody wins
+  { name: 'BAD ENDING', sheetSet: 'bad', swatch: 0x8a0a16, fx: 0xff2a3a,
+    lore: 'The ending where nobody wins. No credits - just the title screen again, a little darker, and her standing where the menu used to be. The halo cracked the first time she let someone lose. It has not stopped bleeding since.',
+    pal: { outline: 0x050308, deep: 0x8a0a16, mid: 0xe0202e, light: 0xff6a6a, core: 0xffd0d0, shade: 0x241e2c, void: 0x050308, accent: 0xff2a3a },
+    vfx: { hit: { shape: 'spark', colors: [0xe0202e, 0xff6a6a, 0x140810], n: 11, ring: 0x8a0a16 }, trail: 0xe0202e, aura: { motes: { colors: [0xe0202e, 0x140810], rate: 6 } } } },
+  // NEW GAME+ (melodie_draw.py 'newgame'): the save file that remembered everything
+  { name: 'NEW GAME+', sheetSet: 'newgame', swatch: 0x3ae8ff, fx: 0xff5ae0,
+    lore: 'You finished it. You pressed START again. Everything was the same - except her. She remembered. NEW GAME+ keeps your items and your level; it also keeps whatever was watching you the first time.',
+    pal: { outline: 0x10062a, deep: 0x2a7ad8, mid: 0x3ae8ff, light: 0xc8fcff, core: 0xffffff, shade: 0x1a2450, void: 0x04060f, accent: 0xff5ae0 },
+    vfx: { hit: { shape: 'square', colors: [0x3ae8ff, 0xff5ae0, 0xffffff], n: 10, ring: 0xff5ae0 }, trail: 0x3ae8ff, aura: { motes: { colors: [0x3ae8ff, 0xff5ae0], rate: 6 } } } },
+  ms('PIANISSIMO', 1, 0xd8d4e4, 'Very softly. The colour drains out of her the way a held note fades - you lean in to hear the rest of it, and that is when she cuts.', MLG, { lilac: { sat: 0.12, val: 1.15 } }, 'star', [0xd8d4e4, 0xffffff, 0xffffff]),
+  ms('MINOR KEY', 2, 0x3a6ad8, 'The same song, three notes lower. Everything she says sounds like an apology. None of it is one.', MLG, { lilac: { to: 220, sat: 0.9 } }, 'star', [0x3a6ad8, 0x9ac0ff, 0xffffff]),
+  ms('DISSONANCE', 3, 0x3af0a0, 'Two notes that should never be played together, played together. Her eyes do not blink in this one. Nothing around her quite lines up.', MLG, { lilac: { to: 150, sat: 1.0 }, dark: { val: 0.7 } }, 'poly', [0x3af0a0, 0xd8fff0, 0xffffff], { vfx: { aura: { motes: { colors: [0x3af0a0, 0xffffff], rate: 6 } } } }),
+  ms('THE LAST NOTE', 4, 0xfff4c8, 'The one the whole song was walking toward. Held until there is no breath left - white and gold, and then silence, and then, somewhere, applause.', MLG, { dark: { ramp: [0x8a7a5a, 0xc4b494, 0xf0e8d6, 0xfffdf6, 0xffffff], lo: 0.1, hi: 0.45 }, lilac: { to: 45, sat: 0.7, val: 1.3 } }, 'star', [0xfff4c8, 0xfcd870, 0xffffff], { outline: 0x4a3c22 }),
+];

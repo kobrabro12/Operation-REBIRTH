@@ -78,15 +78,25 @@ export const FILES = {
   },
   null: {
     no: '011', alias: 'THE SWORDSMAN WITH NO SHADOW', cls: 'DUELIST (STORED DAMAGE)', weapon: 'A KATANA CUT FROM A SECOND THAT NEVER HAPPENED',
-    origin: 'A NEON ROOFTOP, AT ELEVEN MINUTES PAST MIDNIGHT', moves: 'TSUKIGIRI - TSUBAME GAESHI - KAGEROU - NULL', limit: 'ZERO',
+    origin: 'A NEON ROOFTOP, AT ELEVEN MINUTES PAST MIDNIGHT', moves: 'TSUKIGIRI - UTSUSEMI - KAGEROU - NULL', limit: 'ZERO',
     lore: 'When the purple star fell, one second went missing from the clocks of a neon city. A boy was standing on a rooftop inside that second. When the clocks started again he was still there - but not his shadow, and not his name. His sword cuts the space between things, and what it cuts only opens when the blade goes back in its sheath. KAGARI found him on that roof. Devils could not possess him - there was nothing in him to hold - so the mask hunter named him NULL and taught him the CLICK. They hunted together for years. They do not any more.',
+  },  melodie: {
+    no: '012', alias: 'THE SONG AT THE END', cls: 'CONDUCTOR (THREE MOVEMENTS)', weapon: 'A BLADE OF LIGHT AND A SET OF DOORS',
+    origin: 'THE LAST ROOM OF A GAME NOBODY FINISHED', moves: 'GAZE - REPERTOIRE - VEIL - FERMATA', limit: 'FINALE',
+    lore: 'Every game has a final boss, and every final boss has a song. When the purple star broke, one shard fell into the last room of a game nobody ever finished - where the boss music had been looping for years, waiting for a player. It woke the song, not the boss. The song took the boss\'s shape - the halo, the coat, the blade - and named itself MELODIE. She fights in three movements, the way the boss had three phases. Her eyes are the audience: everyone who reached that room and quit. "...this is not the end." The boss said it before every phase. She says it because she means it.',
   },
+
 
 
 };
 
 // lore for costumes that aren't milestones, by fighter id and costume name
 export const SKIN_LORE = {
+  melodie: {
+    'TRUE ENDING': 'The ending you only get if you saved everyone. The credits roll over a field of white flowers, a gold halo, a coat embroidered with the song itself, and her in the middle of it, waiting to thank you. Nobody has ever reached it. She has started to wonder whether she should go and get you.',
+    'BAD ENDING': 'The ending where nobody wins. No credits - just the title screen again, a little darker, and her standing where the menu used to be. The halo cracked the first time she let a player lose on purpose. It has not stopped bleeding since, and the eyes on her coat are the ones that watched it happen.',
+    'NEW GAME+': 'You finished it. You pressed START again. Everything was the same - the same rooms, the same music - except her. She remembered. NEW GAME+ keeps your items and your level; it also keeps whatever was watching you the first time. The little plus over her shoulder is the save file. It follows her everywhere.',
+  },
   null: {
     'DOT MATRIX': 'Somewhere there is a grey handheld with a cartridge nobody remembers buying. On its little green screen a swordsman with no shadow waits at the edge of every level - which is easy, because nothing on that screen has a shadow. The batteries died in 1991. He did not. Four shades of green, and he still cuts like the fifth.',
     'NIGHT CARTRIDGE': 'Stage 1: the castle gate. Stage 6: the clock tower. Stage 7 does not exist - the cartridge only holds six. He has been on stage 7 for a very long time, fighting things the programmers never drew, with a coat the colour of the title screen and a blade that only ever had two frames of animation.',
@@ -150,6 +160,12 @@ export const SKIN_LORE = {
 // the full backstory of each milestone costume, shown in LORE (even before it's unlocked).
 // The one-line `lore` in skins.js is what the unlock screen shows.
 export const MILESTONE_LORE = {
+  melodie: {
+    PIANISSIMO: 'Very softly. The colour drains out of her the way a held note fades - you lean in to hear the rest of it, and that is when she cuts. The first players who reached her room all said the same thing afterwards: the music got quiet, and then it was over.',
+    'MINOR KEY': 'The same song, three notes lower. In this one everything she says sounds like an apology, and the eyes round her look away when she hits you. None of it is an apology. The game had a sad ending once; it was cut before release. She found it anyway.',
+    DISSONANCE: 'Two notes that should never be played together, played together. Her eyes do not blink in this one and nothing around her quite lines up - the doors open a frame early, the light comes down a frame late. A glitch in the cartridge, the forums said. She has never been a glitch.',
+    'THE LAST NOTE': 'The one the whole song was walking toward. Held until there is no breath left - white and gold, and then silence, and then, somewhere far away, applause. For one moment, the game was finished. She wears the moment.',
+  },
   null: {
     UNSHEATHED: 'The first time he drew the sword in front of anyone, the colour went out of everything near it for one second - the second he came from. Some of it never came back. He wears that grey now, so people know to step back.',
     'BLOOD MOON CUT': 'KAGARI taught him to fight under a red moon - the only nights devils come out without hiding. Three hundred red moons on the same rooftop, the same rain, the same lesson: the cut is finished before the sword is put away. He learned to wear the moon\'s colour so he would never forget the roof.',

@@ -3,14 +3,15 @@ NU's puppet rig with show_moves.build: NU's normals (jab, tilts, smashes, aerial
 fighter's own idle, specials, Limit and taunt (`OWN[name]`). Writes public/assets/fighters/<id>/[<costume>/] (idle /
 run / jump / fall strips 64x64, moves 112x104 at 36 a row, feet at 56,95, icon) and src/fighters/<xx>Moves.js.
 
-  python3 tools/sprites/trio_moves.py [lumen|vanta|kami|vitrail|null ...] [--preview DIR]   (NULL: null_draw.py)
+  python3 tools/sprites/trio_moves.py [lumen|vanta|kami|vitrail|null|melodie ...] [--preview DIR]   (NULL: null_draw.py, MELODIE: melodie_draw.py)
 """
 import os, sys, math
+import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 import nu_moves as N
 from nu_moves import P, k, mix, legs, REST, DEEP, CROUCH, TUCK, STANCE, LIFT, SLAM, HORN_UP, POINT, SHOVE, TOSS, FALL, HOLD
 from show_moves import build
-import lumen_draw, vanta_draw, kami_draw, vitrail_draw, null_draw
+import lumen_draw, vanta_draw, kami_draw, vitrail_draw, null_draw, melodie_draw
 
 def move(t, keys, step=1, smear=(), loop=False):
     """One of the fighter's own moves, in show_moves' format (ticks, keys, step, smear parts, loops, centre)."""
@@ -210,6 +211,8 @@ N_MOON_CUT = P(torso=(28, 3, 2), head=(-20, 1, 0), coat=(-36, 0, 0), fupper=(-13
 N_SWALLOW_A = P(torso=(30, 3, 3), head=(-22, 1, 0), coat=(-40, 0, 0), fupper=(-150, 0, -1), ffore=(-30, 0, 0), mic=(-50, 0, 0), bupper=(60, 0, 0), bfore=(-40, 0, 0), root=(0, 6, -4, 1.1, 0.92), **legs(-30, 70, -60, 80, -10, -14))
 N_SWALLOW_A2 = P(torso=(40, 4, 3), head=(-26, 2, 0), coat=(-54, 0, 0), fupper=(40, 0, 0), ffore=(40, 0, 0), mic=(70, 0, 0), bupper=(60, 0, 0), bfore=(-30, 0, 0), root=(0, 6, -2, 1.12, 0.9), **legs(-20, 60, -50, 70, -10, -12))
 N_SWALLOW_B = P(torso=(24, 3, 2), head=(-24, 1, 0), coat=(-40, 0, 0), fupper=(-140, 0, -1), ffore=(-20, 0, 0), mic=(-40, 0, 0), bupper=(70, 0, 0), bfore=(-20, 0, 0), root=(0, 4, -2, 1.06, 0.95), **legs(-40, 60, -30, 70, -10, -10))
+# UTSUSEMI: the guard - crouched, blade level across his body, the back hand on its spine
+N_SHELL = P(torso=(14, 1, 1), head=(-10, 0, 0), coat=(14, 0, 0), fupper=(-40, 0, 0), ffore=(70, 0, 0), mic=(-28, 0, 0), bupper=(-30, 0, 0), bfore=(-80, 0, 0), root=(0, 0, 2, 1.06, 0.9), **legs(30, -36, -26, 34, 10, -10))
 # KAGEROU: the hurl, the look up, the zip (stretched thin), the catch and the cut down
 N_HURL = P(torso=(-14, -1, -2), head=(-26, 0, 0), coat=(30, 0, 0), fupper=(-175, 0, -2), ffore=(-6, 0, 0), mic=(-90, 0, 0), bupper=(30, 0, 0), bfore=(-40, 0, 0), root=(0, 0, -3, 0.94, 1.08), **legs(8, 0, -10, 2))
 N_LOOKUP = P(torso=(-10, -1, -1), head=(-34, 0, 0), coat=(24, 0, 0), fupper=(-150, 0, -1), ffore=(-30, 0, 0), bupper=(-20, 0, 0), bfore=(-40, 0, 0), root=(0, 0, -1, 1.04, 0.96), **legs(20, -24, -20, 26, 6, -8))
@@ -232,10 +235,10 @@ NULL = {
     # special is held), then one rising cut up and ahead that throws the crescent moon
     'neutralB': move(34, [k(0, REST), k(10, N_MOON_WIND, 'out'), k(13, N_MOON_CUT, 'snap'), k(20, mix(N_MOON_CUT, torso=(34, 4, 2), coat=(-44, 0, 0), mic=(-10, 0, 0)), 'out'),
                           k(34, REST, 'back')], smear=NSWING),
-    # TSUBAME GAESHI (side): a leaping cut forward, high to low; he turns in the air (the game flips him at frame 18)
-    # and the swallow comes back - a second cut, low to high, the other way
-    'sideB': move(44, [k(0, mix(CROUCH, coat=(14, 0, 0), **N_BACK)), k(5, N_SWALLOW_A, 'snap'), k(12, N_SWALLOW_A2, 'out'), k(17, mix(N_SWALLOW_A2, torso=(10, 2, 1)), 'linear'),
-                       k(18, mix(CROUCH, coat=(16, 0, 0), **N_BACK), 'snap'), k(22, N_SWALLOW_B, 'snap'), k(30, mix(N_SWALLOW_B, torso=(-20, -2, -1), mic=(-90, 0, 0)), 'out'), k(44, REST, 'back')], smear=NSWING),
+    # UTSUSEMI (side): a low guard, the blade held level across him, gliding; a short slash at the end if nothing came
+    'sideB': move(40, [k(0, REST), k(4, N_SHELL, 'out'), k(22, mix(N_SHELL, torso=(16, 2, 1), coat=(20, 0, 0)), 'linear'), k(25, N_CUT_B, 'snap'), k(30, mix(N_CUT_B, torso=(28, 3, 2)), 'out'), k(40, REST, 'back')], smear=NSWING),
+    # the counter's cut from behind: low and coiled, then a huge downward diagonal cut through them
+    'utsusemi': move(28, [k(0, mix(N_DRAW, coat=(30, 0, 0))), k(5, N_SWALLOW_A, 'snap'), k(9, N_SWALLOW_A2, 'out'), k(16, mix(N_SWALLOW_A2, torso=(30, 3, 2)), 'linear'), k(28, REST, 'back')], smear=NSWING),
     # KAGEROU (up): crouches, hurls the blade straight up spinning (his hand empty from frame 9), looks up after it,
     # vanishes into the haze (the game moves him to it at 22-28), catches it and cuts down; helpless after
     'upb': move(46, [k(0, mix(CROUCH, **N_BACK)), k(8, N_HURL, 'snap'), k(9, mix(N_HURL, _hide=('can', 'fcan', 'mic')), 'snap'), k(20, mix(N_LOOKUP, _hide=('can', 'fcan', 'mic')), 'out'),
@@ -251,22 +254,116 @@ NULL = {
                       [k(56, mix(POINT, mic=(0, 0, 0), head=(-6, 0, 0)), 'snap'), k(72, REST, 'back')], step=2),
 }
 
+
+# ======================================================================= MELODIE
+# The song at the end (melodie_draw.py): a long thin blade in her front hand (the `mic` slot, pointing ahead and a
+# little up), a halo behind her head, her long hair (`mane`) and coat tails (`coat`) swinging behind her - FOLLOW in
+# __main__. Her poses: the blade held low (M_LOW), the back hand raised palm out (M_GAZE), the blade raised to trace a
+# door in the air (M_TRACE) and brought down through it (M_OPEN), sinking (M_SINK) and rising through a portal
+# (M_RISE), the blade held upright before her face (M_FERMATA), the transformation (M_COIL -> M_BLOOM), the bow.
+M_LOW = dict(fupper=(16, 0, 0), ffore=(140, 0, 0), mic=(-100, 0, 0))                     # sword arm hanging, the blade pointing down and back
+M_GAZE = P(torso=(6, 1, 0), head=(-6, 0, 0), coat=(6, 0, 0), bupper=(-96, 0, 0), bfore=(-12, 0, 0), root=(0, 2, 0, 1.02, 0.98), **{**M_LOW, **legs(14, -4, -16, 12, 0, -8)})
+M_GAZE2 = mix(M_GAZE, torso=(12, 2, 1), bupper=(-90, 0, 0), bfore=(-4, 0, 0), head=(-10, 1, 0), root=(0, 4, 0, 1.04, 0.96))
+M_TRACE = P(torso=(-8, -1, -1), head=(-14, 0, 0), coat=(16, 0, 0), fupper=(-160, 0, -1), ffore=(-20, 0, 0), mic=(-40, 0, 0), bupper=(30, 0, 0), bfore=(-40, 0, 0), root=(0, 0, -2, 0.96, 1.05), **legs(10, -6, -12, 10))
+M_OPEN = P(torso=(22, 3, 2), head=(-12, 1, 0), coat=(-24, 0, 0), fupper=(20, 0, 0), ffore=(60, 0, 0), mic=(70, 0, 0), bupper=(-80, 0, 0), bfore=(-6, 0, 0), root=(0, 4, 1, 1.06, 0.94), **legs(26, -8, -28, 18, 0, -10))
+M_SINK = P(torso=(10, 1, 1), head=(10, 0, 0), coat=(30, 0, 0), fupper=(-60, 0, 0), ffore=(40, 0, 0), mic=(0, 0, 0), bupper=(-50, 0, 0), bfore=(30, 0, 0), root=(0, 0, 4, 1.14, 0.78), **legs(30, -50, -30, 50, 12, -12))
+M_RISE = P(torso=(-12, -1, -2), head=(-22, 0, 0), coat=(40, 0, 0), fupper=(-150, 0, -1), ffore=(-20, 0, 0), mic=(-50, 0, 0), bupper=(-130, 0, -1), bfore=(-20, 0, 0), root=(0, 0, -4, 0.9, 1.12), **legs(6, 10, -8, 14, -10, -10))
+M_FERMATA = P(torso=(4, 0, 0), head=(4, 0, 0), coat=(8, 0, 0), fupper=(-60, 0, 0), ffore=(-40, 0, 0), mic=(-64, 0, 0), bupper=(-60, 0, 0), bfore=(-70, 0, 0), root=(0, 0, 1, 1.04, 0.96), **legs(14, -12, -14, 14, 4, -6))
+M_COIL = P(torso=(24, 2, 2), head=(26, 1, 1), coat=(20, 0, 0), fupper=(40, 0, 0), ffore=(110, 0, 0), mic=(160, 0, 0), bupper=(50, 0, 0), bfore=(-110, 0, 0), root=(0, 0, 3, 1.1, 0.86), **legs(26, -36, -24, 36, 8, -10))
+M_BLOOM = P(torso=(-14, -1, -2), head=(-30, 0, 0), coat=(36, 0, 0), fupper=(-120, 0, -1), ffore=(-30, 0, 0), mic=(-60, 0, 0), bupper=(-120, 0, -1), bfore=(-30, 0, 0), root=(0, 0, -4, 0.94, 1.1), **legs(4, 0, -6, 4))
+M_BOW = P(torso=(40, 3, 3), head=(24, 2, 1), coat=(-10, 0, 0), fupper=(70, 0, 0), ffore=(30, 0, 0), mic=(100, 0, 0), bupper=(-30, 0, 0), bfore=(-60, 0, 0), root=(0, -2, 3, 1.04, 0.94), **legs(36, -30, -6, 20, 10, -4))
+M_SKY = P(torso=(-16, -1, -2), head=(-30, 0, 0), coat=(30, 0, 0), fupper=(-178, 0, -2), ffore=(-4, 0, 0), mic=(-90, 0, 0), bupper=(-100, 0, 0), bfore=(-30, 0, 0), root=(0, 0, -3, 0.94, 1.08), **legs(8, -4, -10, 6))
+
+def melodie_idle():
+    """After Mason's sheet: standing tall and still like the last boss, the blade hanging at her side pointing down; a
+    slow breath, her hair and coat stirring, her head tilting a little; once a loop she lifts the blade before her face
+    in a salute, holds it, and lets it fall again."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 48
+        q = max(0.0, min(1.0, (i - 100) / 30)) * max(0.0, min(1.0, (176 - i) / 30)); lift = math.sin(q * math.pi / 2) if q < 1 else 1
+        out.append(k(i, P(torso=(2 + 2 * math.sin(ph), 0, 1), head=(6 * math.sin(ph * 0.5) - 6 * lift, 0, 0), hair=(4 * math.sin(ph + 0.5), 0, 0),
+                          coat=(4 + 6 * math.sin(ph + 0.8), 0, 0), mane=(3 * math.sin(ph + 1.2), 0, 0),
+                          fupper=(16 - 60 * lift, 0, 0), ffore=(140 - 150 * lift, 0, 0), mic=(-100 + 30 * lift + 3 * math.sin(ph), 0, 0),
+                          bupper=(10 + 4 * math.sin(ph), 0, 0), bfore=(-30 + 6 * math.sin(ph + 1), 0, 0), root=(0, 0, 1, 1, 1), **legs(6, -6, -8, 8, 2, 0)), 'linear'))
+    return out
+
+def melodie_run_keys():
+    """Her run, after the sheet: light and quick, leaning in, the blade trailing low behind her, the back arm swinging,
+    her hair and coat streaming out behind."""
+    base = dict(torso=(18, 2, 1), head=(-14, 1, 0), hair=(10, 0, 0), coat=(22, 0, 0), mane=(16, 0, 0), fupper=(50, 0, 0), ffore=(30, 0, 0), mic=(96, 0, 0))
+    A = P(**base, bupper=(-50, 0, 0), bfore=(-40, 0, 0), root=(0, 0, 3, 1.04, 0.95), **legs(44, 30, -52, 20, 4, -12))
+    B = P(**{**base, 'coat': (30, 0, 0), 'mane': (24, 0, 0)}, bupper=(-10, 0, 0), bfore=(-30, 0, 0), root=(0, 0, -1, 0.99, 1.02), **legs(-4, 80, -10, 18, -16, 0))
+    C = P(**base, bupper=(40, 0, 0), bfore=(-50, 0, 0), root=(0, 0, 3, 1.04, 0.95), **legs(-30, 36, 26, 58, -10, 0))
+    D = P(**{**base, 'coat': (30, 0, 0), 'mane': (24, 0, 0)}, bupper=(0, 0, 0), bfore=(-30, 0, 0), root=(0, 0, -1, 0.99, 1.02), **legs(-8, 18, -4, 80, 0, -16))
+    return [k(0, A), k(12, B, 'out'), k(24, C, 'in'), k(36, D, 'out'), k(48, A, 'in')]
+
+MSWING = ('ffore', 'mic', 'ffist', 'coat', 'mane')
+MELODIE = {
+    # GAZE (neutral): the back hand raised palm out, an eye opening in front of it - it looks, and it goes
+    'neutralB': move(30, [k(0, REST), k(8, M_GAZE, 'out'), k(12, M_GAZE2, 'snap'), k(20, M_GAZE2), k(30, REST, 'back')]),
+    # REPERTOIRE (side): the blade traced up and brought down through the air - a door opens where it cut
+    'sideB': move(36, [k(0, REST), k(7, M_TRACE, 'out'), k(12, M_OPEN, 'snap'), k(18, mix(M_OPEN, bupper=(-90, 0, 0), bfore=(0, 0, 0))), k(36, REST, 'back')], smear=MSWING),
+    # VEIL (up): she sinks into a door under her feet (the game hides her) and rises out of another, arms up
+    'upb': move(44, [k(0, REST), k(6, M_SINK, 'out'), k(10, M_SINK), k(20, M_RISE, 'snap'), k(30, mix(M_RISE, torso=(-6, 0, -1))), k(44, FALL, 'out')], smear=MSWING),
+    # FERMATA (down): the blade held upright before her face, the back hand on its flat - a crescent of light round her
+    'downB': move(36, [k(0, REST), k(4, M_FERMATA, 'snap'), k(24, mix(M_FERMATA, root=(0, 0, 1, 1.05, 0.95))), k(36, REST, 'back')]),
+    # MODULATE (down at a full SCORE): the transformation - curled up, then flung open, head back, eyes everywhere
+    'modulate': move(60, [k(0, REST), k(12, M_COIL, 'out'), k(28, mix(M_COIL, root=(0, 0, 4, 1.12, 0.84))), k(32, M_BLOOM, 'snap'), k(48, mix(M_BLOOM, head=(-34, 0, 0))), k(60, REST, 'back')], smear=MSWING),
+    # FINALE (Limit): the blade raised to the sky and held while the eye opens; a slow bow as it ends
+    'limit': move(180, [k(0, REST), k(16, M_SKY, 'out'), k(110, mix(M_SKY, torso=(-20, -1, -2))), k(130, M_BLOOM, 'snap'), k(150, M_BLOOM), k(166, M_BOW, 'inout'), k(180, REST, 'back')], step=2),
+    # TAUNT: a curtsy - the coat swept out, a deep bow, a flick of her hair as she rises
+    'taunt': move(70, [k(0, REST), k(14, M_BOW, 'out'), k(40, mix(M_BOW, head=(30, 2, 1))), k(54, mix(REST, head=(-16, 0, 0), hair=(-14, 0, 0), mane=(20, 0, 0)), 'snap'), k(70, REST, 'back')], step=2),
+}
+
 FIGHTERS = {
     'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder'], (190, 150, 255)),
     'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom'], (80, 240, 255)),
     'kami': (kami_draw, KAMI, kami_idle, 'kami', 'kmMoves.js', 'KM_MOVES', ['default', 'newsprint', 'gold', 'sakura', 'blueprint', 'scroll', 'washi', 'inkwash'], (255, 150, 140)),
     'vitrail': (vitrail_draw, VITRAIL, vitrail_idle, 'vitrail', 'vrMoves.js', 'VR_MOVES', ['default', 'nocturne', 'ember', 'verdant', 'abyss', 'cardinal', 'ossuary', 'prism'], (200, 150, 255)),
+    'melodie': (melodie_draw, MELODIE, melodie_idle, 'melodie', 'mlMoves.js', 'ML_MOVES', ['default', 'true', 'bad', 'newgame'], (190, 160, 255)),
     'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen'], (180, 130, 255)),
 }
 
 RUN = N.run_keys
+
+# ---- the padded rig: a drawing module with PADDED = True draws some layers bigger than 64x64 (NULL's katana): every
+# layer is padded to the same size, every pivot moved in by the padding, and the canvases shifted back - same frames,
+# nothing clipped at a part's edge.
+from puppet import Part, Rig
+_build_rig = N.build_rig
+
+def padded_rig(draw, follow, order=None):
+    """N.build_rig for a padded drawing: (small rig, big rig), the same 64x64 / 112x104 frames as everyone's."""
+    pad = draw.KPAD; S = 64 + 2 * pad
+    def grow(a):
+        if a.shape[0] == S: return a
+        out = np.zeros((S, S, 4), np.uint8); out[pad:pad + 64, pad:pad + 64] = a; return out
+    layers = {n: grow(v) for n, v in draw.draw_parts().items()}
+    base = np.zeros((S, S, 4), np.uint8)
+    for n in draw.ORDER:
+        if n in layers and n != 'can': m = layers[n][..., 3] > 0; base[m] = layers[n][m]
+    parts = []
+    for z, n in enumerate(draw.ORDER):
+        if n not in layers or n == 'can': continue
+        (px, py), parent = draw.RIG[n]; dr, sw = follow.get(n, (0, 0))
+        parts.append(Part(n, layers[n][..., 3] > 0, (px + pad, py + pad), parent, z=z, variants=[layers[n]], drag=dr, sway=sw))
+    feet = (N.FEET[0] + pad, N.FEET[1] + pad); tall = getattr(draw, 'TALL', 0)   # (TALL: extra rows on top of her strips - MELODIE's halo)
+    return Rig(base, parts, (64, 64 + tall), (-pad, tall - pad), feet), Rig(base, parts, (112, 104), (24 - pad, 36 - pad), feet)
+
+N.build_rig = lambda draw, follow, order=None: padded_rig(draw, follow, order) if getattr(draw, 'PADDED', False) else _build_rig(draw, follow, order)
+
 if __name__ == '__main__':
     names = [a for a in sys.argv[1:] if a in FIGHTERS] or list(FIGHTERS)
     for n in names:
         draw, own, idle, folder, js, const, sets, ghost = FIGHTERS[n]
-        follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {})}
-        N.run_keys = null_run_keys if n == 'null' else RUN                   # (NULL runs his own way)
+        follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {}), **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0)} if n == 'melodie' else {})}
+        N.run_keys = {'null': null_run_keys, 'melodie': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
         build(draw, follow, own, folder, js, const, idle, sets, ghost)
+        if getattr(draw, 'TALL', 0):                                         # (her icon: the head sits TALL rows lower in her strips)
+            from PIL import Image as _I
+            d0 = os.path.join(os.path.dirname(__file__), '../../public/assets/fighters', folder)
+            _I.open(os.path.join(d0, 'idle_sheet.png')).crop((16, draw.TALL, 52, draw.TALL + 19)).resize((72, 38), _I.NEAREST).save(os.path.join(d0, 'icon.png'))
         p = os.path.join(os.path.dirname(__file__), '../../src/fighters', js); t = open(p).read()
         open(p, 'w').write(t.replace('Generated by tools/sprites/show_moves.py', 'Generated by tools/sprites/trio_moves.py (via show_moves.py)'))
         print('built', n)

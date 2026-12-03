@@ -1,7 +1,7 @@
 // NULL: the swordsman with no shadow (Mason's character sheet "Project: Null"). A katana fighter built round CUTS:
 // every attack of his that lands leaves a glowing cut on the foe (up to five - SEVER, `show.sever`), his hits land
 // harder on a cut-up foe, and his down special NULL sheathes the blade - CLICK - and every cut on every foe opens at
-// once. Five cuts = ERASED. His Limit ZERO stops the world. TSUKIGIRI / TSUBAME GAESHI / KAGEROU and his Japanese
+// once. Five cuts = ERASED. His Limit ZERO stops the world. TSUKIGIRI / UTSUSEMI / KAGEROU and his Japanese
 // call-outs (with the English small in the corner) are in fighterNull.js.
 // Data only - stats, sheets, every move's numbers. Boxes are [x, y, w, h] from his feet facing right (negative y = up).
 // Art: tools/sprites/null_draw.py + tools/sprites/trio_moves.py; code: fighterNull.js; effects: src/fx/sfSlash.js (the
@@ -34,7 +34,7 @@ export const NULL = {
   headTop: 60,
   tagY: 70,
   weight: 0.94,                     // a swordsman: quick, not heavy
-  walkSpeed: 3.2, runAccel: 0.65, groundFriction: 0.6,
+  walkSpeed: 4.0, runAccel: 0.85, groundFriction: 0.6,   // (the fastest runner on the roster)
   airSpeed: 3.0, airAccel: 0.28, airFriction: 0.04,
   jumpV: -9.4, shortHopV: -6.2, doubleJumpV: -8.8,
 
@@ -52,12 +52,13 @@ export const NULL = {
     neutralB: { frames: 34, show: true, landLag: 8, chargeAt: 10, maxCharge: 60, releaseAt: 13, levels: [0, 22, 44],
       moon: { speed: 5.4, life: 54, gap: 5, r: 15, dmg: 5, angle: 38, base: 3.0, growth: 3.4 },
       big: { r: 24, dmg: 9, angle: 40, base: 4.2, growth: 5.2 } },
-    // TSUBAME GAESHI 燕返し - SWALLOW RETURN (side): a leaping cut forward that pops them up, then he turns in the air
-    // and the swallow comes back - the second cut sends them the other way. Both hits are cuts. Once per airtime.
-    sideB: { frames: 44, show: true, multi: true, cutEach: true, landLag: 10, turnAt: 18,
-      out: { from: 5, to: 15, vx: 6.6, hop: -3.4 }, back: { from: 20, to: 28, vx: 6.0 },
-      hits: [{ from: 6, to: 11, box: [-4, -58, 52, 56], dmg: 6, angle: 84, base: 3.6, growth: 1.0 },
-        { from: 22, to: 26, box: [-6, -62, 54, 60], dmg: 7, angle: 40, base: 3.6, growth: 4.8 }] },
+    // UTSUSEMI 空蝉 - CICADA SHELL (side): he glides forward in a low guard, blade level. Anything that hits him in
+    // `counterWin` hits a hollow shell instead: he leaves it standing there, appears BEHIND whoever hit him and cuts
+    // (move `utsusemi`). A projectile: he steps through it and cuts ahead. Nothing hits him: a short slash at the end.
+    sideB: { frames: 40, show: true, landLag: 10, counterWin: [4, 22], glide: 2.2,
+      hits: [{ from: 25, to: 28, box: [4, -50, 44, 46], dmg: 5, angle: 40, base: 3.0, growth: 3.4 }] },
+    // the counter's cut, from behind them
+    utsusemi: { frames: 28, show: true, hits: [{ from: 5, to: 9, box: [-6, -60, 58, 60], dmg: 11, angle: 38, base: 5.4, growth: 5.6 }] },
     // KAGEROU 陽炎 - HEAT HAZE (up): he hurls the blade straight up, spinning (it cuts on the way), vanishes into the
     // haze and appears where it is (can't be hit while he goes), catches it and cuts down. Hold left / right to lean
     // the throw. Helpless after.

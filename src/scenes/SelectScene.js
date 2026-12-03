@@ -17,7 +17,7 @@ import { skinsFor, skinInfo, resolveSkins, skinTier, skinUnlocked, stepSkin } fr
 import { getKOs, MILESTONE_KOS } from '../progress.js';
 import { ArcadeBg, titleBanner, hintBar, slant, ARC, shade } from '../ui/arcade.js';
 
-const COLS = 6, TILE_W = 72, TILE_H = 50, GAP = 4;
+const COLS = 7, TILE_W = 72, TILE_H = 50, GAP = 4;
 const GRID_X = Math.round((VIEW_W - (COLS * TILE_W + (COLS - 1) * GAP)) / 2), GRID_Y = 30;
 const CARD_Y = 148, CARD_H = 196, CARD_GAP = 8;
 
