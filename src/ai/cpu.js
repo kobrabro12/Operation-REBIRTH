@@ -151,11 +151,11 @@ export class CpuController extends Controller {
         if (adx > 40 && adx < 90) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
       }
     }
-    if (kind === 'null') {                                              // NULL: NULL (down) once someone carries 3+ cuts (always at 5); DASH STRIKE in; RAPID SLASHES close
+    if (kind === 'null') {                                              // NULL: NULL (down) once someone carries 3+ cuts (always at 5); TSUBAME GAESHI close-ish; TSUKIGIRI's moons from range
       const most = Math.max(0, ...this.match.fighters.filter((o) => o !== me).map((o) => me.nlCutsOn(o)));
       if (me.state !== 'attack' && (most >= 5 || (most >= 3 && Math.random() < 0.05 * L.aggression))) { this.y = 1; this.tap('special'); return; }
-      if (adx > 60 && adx < 150 && Math.abs(dy) < 30 && !(me.nlDashed && !me.grounded) && Math.random() < 0.06 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
-      if (adx < 50 && Math.abs(dy) < 30 && Math.random() < 0.05 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
+      if (adx > 30 && adx < 90 && Math.abs(dy) < 40 && !(me.nlDashed && !me.grounded) && Math.random() < 0.06 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
+      if (adx > 130 && adx < 320 && Math.abs(dy) < 30 && me.grounded && Math.random() < 0.04 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
     }
     if (kind === 'kami') {
       if (me.grounded && adx > 160 && Math.random() < 0.01 * L.aggression) { this.y = 1; this.tap('special'); return; }

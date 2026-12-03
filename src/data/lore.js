@@ -78,7 +78,7 @@ export const FILES = {
   },
   null: {
     no: '011', alias: 'THE SWORDSMAN WITH NO SHADOW', cls: 'DUELIST (STORED DAMAGE)', weapon: 'A KATANA CUT FROM A SECOND THAT NEVER HAPPENED',
-    origin: 'A NEON ROOFTOP, AT ELEVEN MINUTES PAST MIDNIGHT', moves: 'RAPID SLASHES - DASH STRIKE - VOID ASCENT - NULL', limit: 'ZERO',
+    origin: 'A NEON ROOFTOP, AT ELEVEN MINUTES PAST MIDNIGHT', moves: 'TSUKIGIRI - TSUBAME GAESHI - KAGEROU - NULL', limit: 'ZERO',
     lore: 'When the purple star fell, one second went missing from the clocks of a neon city. A boy was standing on a rooftop inside that second. When the clocks started again he was still there - but not his shadow, and not his name. His sword cuts the space between things, and what it cuts only opens when the blade goes back in its sheath. KAGARI found him on that roof. Devils could not possess him - there was nothing in him to hold - so the mask hunter named him NULL and taught him the CLICK. They hunted together for years. They do not any more.',
   },
 
