@@ -276,6 +276,15 @@ Every fighter is rated 1-5 TO PLAY (execution) and TO LEARN (knowledge) in `src/
   2500 each; the stage theme THE WAITING DREAM (1200); the extras SECOND OPINION (his head pops up after KOs with a
   comment) and DOOR TO NOWHERE (two doors on the stage that teleport you), 800 each. His things are never on the other
   shelves or in the gacha machines.
+- Three of his costumes come in and win out of his dream (arrival + win cutscene): SLEEPWALKER (a ring of candles lights,
+  his floating door rises and opens and he drifts out asleep; outro DON'T WAKE UP - the beaten asleep in a four-poster
+  bed, the room falling away into HANZ's dusk, the beaten turned to wax candles, the clock strikes thirteen and he blows
+  them out), MELTED HOUR (a gold pocket watch swings in, its hands spinning backwards, melts into a pool and she rises out
+  of it; outro OUT OF TIME - a clock tower, its face melting with the beaten sliding down it, a dream desert where they
+  lie draped like melted watches, a pocket watch snapping shut on them) and TWO-FACED (a red and a grey mask half spin in
+  and slam together over the spot, crack and burst; outro HEADS OR TAILS - a coin toss in a red-and-grey room, HEADS: the
+  axe comes round, the screen split between laughing red and sorry grey, the coin landing on its edge). Their outros use
+  HANZ's own music (THIRTEEN O'CLOCK, the dream track, CLOSING HOUR). ROOM IN A BOWL has neither yet.
 
 ## 11. CPU
 
