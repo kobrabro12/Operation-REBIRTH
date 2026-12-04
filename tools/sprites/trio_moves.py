@@ -582,6 +582,71 @@ def melodie_own_for(s):
     if s == 'astral': return {'_xform': astral_xf, '_idle': astral_idle(), '_run': astral_run(), '_jump': astral_air(True), '_fall': astral_air(False), **astral_own()}
     return {}
 
+# ---- NULL's SLUGGER (null_draw.py 'slugger'): the bat in the katana's slot, so the same rig - poses by WORLD angle
+# (arm / barm / lg; the bat is drawn where the katana is, so the weapon angles match). His own idle (THE BATTER'S BOX),
+# run (rounding the bases), a level swing for TSUKIGIRI (LINE DRIVE), the HOME RUN swing as his forward smash, a slide
+# into base for his dash attack, the bat on his shoulder and a tip of the cap for NULL (down), and THE CALLED SHOT
+# for his taunt. Same lengths as the moves they replace (one frame table fits every costume).
+def SL(tor, up, fore, bat, bup, bfore, leg, root=(0, 0, 0, 1, 1), head=0, **more):
+    """A SLUGGER pose: torso lean, front arm + bat and back arm by world angle, legs (a dict), the root squash."""
+    return P(torso=(tor, 0, 0), head=(head, 0, 0), **arm(up, fore, bat, tor), **barm(bup, bfore, tor), **leg, root=root, **more)
+SL_LEGS = lg(214, 200, 146, 178)                                                    # a wide stance, knees bent
+SL_STANCE = SL(6, 205, 320, 345, 200, 318, SL_LEGS, (0, 0, 2, 1.04, 0.95), head=-4)   # hands by the back shoulder, the bat up behind his head
+SL_LOAD = SL(-4, 215, 300, 300, 210, 300, lg(220, 205, 140, 176), (0, -2, 2, 1.04, 0.95), head=-2)   # weight back, the bat laid back
+SL_CONTACT = SL(18, 100, 92, 92, 112, 98, lg(200, 196, 128, 170), (0, 3, 2, 1.06, 0.94), head=-8)    # through the zone: arms out, the bat level
+SL_FOLLOW = SL(10, 30, 330, 270, 40, 340, lg(196, 200, 140, 168), (0, 2, 1, 1.02, 0.97), head=-14)   # follow-through: wrapped over his shoulder
+SL_SHOULDER = SL(4, 170, 330, 300, 196, 164, lg(198, 196, 158, 172))                 # standing easy, the bat resting on his shoulder
+
+def slugger_idle():
+    """THE BATTER'S BOX: in his stance, the bat up behind his head, waggling; his weight rocking; once a loop he steps out,
+    taps the plate with the bat twice and settles back in."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 24; q = max(0.0, min(1.0, (i - 112) / 16)) * max(0.0, min(1.0, (176 - i) / 16))
+        tap = abs(math.sin((i - 112) * math.pi / 24)) if 112 <= i <= 160 else 0
+        bat = 345 + 10 * math.sin(ph); fore = 320 + 4 * math.sin(ph + 0.4)
+        stance = SL(6 + 2 * math.sin(ph / 2), 205, fore, bat, 200, 318, SL_LEGS, (0, 0, 2 + math.sin(ph / 2), 1.04, 0.95), head=-4)
+        tapp = SL(16, 120, 150 + 20 * tap, 150 + 20 * tap, 196, 170, lg(204, 196, 152, 174), (0, 1, 1, 1.02, 0.97), head=12)
+        num = lambda v: isinstance(v, tuple) and all(isinstance(x, (int, float)) for x in v)
+        pose = {kk: tuple(a + (b - a) * q for a, b in zip(stance[kk], tapp[kk])) if num(stance[kk]) and num(tapp.get(kk)) else stance[kk] for kk in stance}
+        out.append(k(i, pose, 'linear'))
+    return out
+
+def slugger_run():
+    """Rounding the bases: bent into it, head up, the bat in his front hand pumping with his arms, long strides."""
+    def R(fa, ba, lgs, rt):
+        return SL(22, fa, fa - 70, fa - 40, ba, ba - 60, lgs, rt, head=-18)
+    A = R(60, 160, lg(240, 260, 120, 150), (0, -2, 3, 1.04, 0.94))
+    B = R(110, 110, lg(200, 230, 160, 200), (0, -2, -1, 1.0, 0.98))
+    C = R(160, 60, lg(120, 150, 240, 260), (0, -2, 3, 1.04, 0.94))
+    D = R(110, 110, lg(160, 200, 200, 230), (0, -2, -1, 1.0, 0.98))
+    return [k(0, A), k(12, B, 'out'), k(24, C, 'in'), k(36, D, 'out'), k(48, A, 'in')]
+
+def null_own_for(s):
+    """NULL's costumes that move their own way (show_moves.build's `own_for`): SLUGGER."""
+    if s != 'slugger': return {}
+    L = lambda n: (NULL.get(n) or N.MOVES[n])[0]
+    SW = ('ffore', 'mic', 'ffist')
+    fs = L('fsmash')
+    return {
+        '_idle': slugger_idle(), '_run': slugger_run(),
+        # LINE DRIVE (TSUKIGIRI): loaded and held while special is held (frame 10), then the level swing at 13
+        'neutralB': move(L('neutralB'), [k(0, SL_STANCE), k(10, SL_LOAD, 'out'), k(13, SL_CONTACT, 'snap'), k(20, SL_FOLLOW, 'out'), k(L('neutralB'), SL_STANCE, 'back')], smear=SW),
+        # THE HOME RUN SWING (forward smash): a big load and a leg kick, through the zone on the hit (18), the bat flung
+        # all the way round, and he admires it
+        'fsmash': move(fs, [k(0, SL_STANCE), k(8, mix(SL_LOAD, **lg(226, 210, 110, 140)), 'out'), k(15, SL_LOAD, 'in'), k(18, SL_CONTACT, 'snap'),
+                            k(22, SL_FOLLOW, 'out'), k(36, mix(SL_FOLLOW, head=(-20, 0, 0)), 'linear'), k(fs, SL_STANCE, 'back')], smear=SW),
+        # THE SLIDE (dash attack): feet first along the floor (4-20), the bat held up out of the way, then up again
+        'dashAttack': move(L('dashAttack'), [k(0, slugger_run()[1][1]), k(4, SL(-40, 40, 10, 20, 20, 0, lg(110, 100, 96, 92), (0, 0, 14, 1.08, 0.9), head=10), 'snap'),
+                                            k(20, SL(-36, 40, 10, 20, 20, 0, lg(112, 102, 98, 94), (0, 0, 14, 1.08, 0.9), head=8), 'linear'), k(L('dashAttack'), SL_STANCE, 'out')], smear=()),
+        # TIME (NULL, down): the bat laid on his shoulder, then the back hand tips his cap at 26 (the click)
+        'downB': move(L('downB'), [k(0, SL_STANCE), k(10, SL_SHOULDER, 'out'), k(22, SL_SHOULDER), k(26, mix(SL_SHOULDER, **barm(20, 330, 4), head=(8, 0, 0)), 'snap'),
+                                   k(L('downB'), SL_STANCE, 'back')]),
+        # THE CALLED SHOT (taunt): the bat pointed out at the far stands, held, then back on his shoulder with a nod
+        'taunt': move(L('taunt'), [k(0, SL_STANCE), k(10, SL(-4, 70, 60, 60, 196, 170, lg(198, 196, 158, 172), head=-14), 'out'), k(44, SL(-4, 68, 58, 58, 196, 170, lg(198, 196, 158, 172), head=-16)),
+                                   k(54, SL_SHOULDER, 'inout'), k(62, mix(SL_SHOULDER, head=(10, 0, 0))), k(L('taunt'), SL_STANCE, 'back')], step=2),
+    }
+
 FIGHTERS = {
     'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder'], (190, 150, 255)),
     'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom'], (80, 240, 255)),
@@ -590,7 +655,7 @@ FIGHTERS = {
     'melodie': (melodie_draw, MELODIE, melodie_idle, 'melodie', 'mlMoves.js', 'ML_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral'], (190, 160, 255)),
     # her SPEAR FORM: the same drawing with the spear (WEAPON), its own moveset, into melodie/spear/[<costume>/]
     'melodie_spear': (melodie_draw, MELODIE_SPEAR, spear_idle, 'melodie/spear', 'mlSpearMoves.js', 'ML_SPEAR_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral'], (190, 160, 255)),
-    'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen'], (180, 130, 255)),
+    'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen', 'slugger'], (180, 130, 255)),
 }
 
 RUN = N.run_keys
@@ -630,7 +695,7 @@ if __name__ == '__main__':
                   **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0), 'wingu': (0.3, 0.6), 'wingm': (0.3, 0.8), 'wingl': (0.3, 0.6), 'wings': (0.05, 0)} if n.startswith('melodie') else {})}
         N.run_keys = {'null': null_run_keys, 'melodie': melodie_run_keys, 'melodie_spear': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
         only = os.environ.get('SETS')                                         # (SETS=a,b builds just those costumes - the frame table is the same)
-        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n.startswith('melodie') else None)
+        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n.startswith('melodie') else null_own_for if n == 'null' else None)
         if getattr(draw, 'TALL', 0):                                         # (her icon: the head sits TALL rows lower in her strips)
             from PIL import Image as _I
             d0 = os.path.join(os.path.dirname(__file__), '../../public/assets/fighters', folder)

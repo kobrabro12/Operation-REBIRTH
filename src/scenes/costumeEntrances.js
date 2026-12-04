@@ -20,9 +20,14 @@
 //                flies, and he's standing behind it
 //   chalk-mural  POP LINES: a black subway ad panel stands on the spot, a white chalk figure draws itself onto it line by
 //                line, energy dashes pop out round it, then flat colour floods the panel and he steps out of the picture
+// NULL's SLUGGER:
+//   walkup       the lights go down and two stadium light towers snap on over the spot; a pitch comes in from the side,
+//                a CRACK and a white flash - he's standing there in his stance - and the ball is gone, fireworks going
+//                up where it went
+import { sfx } from '../audio/sfx.js';
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
-const KINDS = ['stormcall', 'sun-rise', 're-entry', 'insert-coin', 'gargoyle', 'virus-popup', 'chalk-mural', 'headsman'];
+const KINDS = ['stormcall', 'sun-rise', 're-entry', 'insert-coin', 'gargoyle', 'virus-popup', 'chalk-mural', 'headsman', 'walkup'];
 
 /** One frame of a miracle costume's arrival (see the top of the file). */
 export function drawCostumeEntrance(g, e, p, t) {
@@ -37,6 +42,7 @@ export function drawCostumeEntrance(g, e, p, t) {
   if (I.kind === 'virus-popup') return virusPopup(g, x, y, p, t);
   if (I.kind === 'chalk-mural') return chalkMural(g, x, y, p, t);
   if (I.kind === 'headsman') return headsman(g, x, y, p, t);
+  if (I.kind === 'walkup') return walkup(g, x, y, p, t, e);
   return reEntry(g, x, y, p, t, e);
 }
 
@@ -267,4 +273,39 @@ function headsman(g, x, y, p, t) {
   }
   if (p > 0.52 && p < 0.6) { g.fillStyle(0xffffff, (0.6 - p) * 6); g.fillRect(x - 400, y - 300, 800, 320); }   // the flash of the blow
   return { vis: clamp((p - 0.55) / 0.12), dy: 0, sc: 1 };
+}
+
+/** SLUGGER's walk-up: the dark, the stadium lights, the pitch, the CRACK, the ball gone and fireworks where it went. */
+function walkup(g, x, y, p, t, e) {
+  const CRACK = 0.52, dark = ease(p / 0.12) * (1 - ease((p - 0.85) / 0.15)), lights = ease((p - 0.1) / 0.06);
+  if (dark > 0) { g.fillStyle(0x060a1c, 0.55 * dark); g.fillRect(x - 1600, y - 1200, 3200, 1600); }
+  if (lights > 0 && !e.lit) { e.lit = true; sfx('clang', 0.4, 0.5); }
+  for (const sx of [-1, 1]) {                                                       // the light towers' beams onto the spot
+    if (lights <= 0) break;
+    const tx = x + sx * 220, ty = y - 260;
+    g.fillStyle(0xfff6d8, 0.1 * lights * dark); g.fillTriangle(tx - 10, ty, tx + 10, ty, x + sx * 40, y); g.fillTriangle(tx, ty, x - sx * 30, y, x + sx * 40, y);
+    g.fillStyle(0x2a2e40, lights); g.fillRect(tx - 14, ty - 8, 28, 12);
+    for (let i = 0; i < 4; i++) { g.fillStyle(0xfff6d8, lights); g.fillRect(tx - 12 + i * 7, ty - 6, 5, 8); }
+  }
+  if (lights > 0) { g.fillStyle(0xfff6d8, 0.16 * lights * dark); g.fillEllipse(x, y, 110, 16); }
+  if (p > 0.22 && p < CRACK) {                                                     // the pitch, in from the side
+    const q = (p - 0.22) / (CRACK - 0.22), bx = x + 320 - 300 * q, by = y - 70 + 30 * q * q;
+    for (let i = 1; i < 5; i++) { g.fillStyle(0xffffff, 0.25); g.fillRect(bx + i * 9, by - 1, 6, 1); }
+    g.fillStyle(0x2a2840, 1); g.fillCircle(bx, by, 4); g.fillStyle(0xffffff, 1); g.fillCircle(bx, by, 3); g.fillStyle(0xe8323a, 1); g.fillRect(bx - 2, by, 1, 1); g.fillRect(bx + 1, by - 1, 1, 1);
+  }
+  if (p >= CRACK && !e.cracked) { e.cracked = true; sfx('bighit', 0.9, 0.7); sfx('airhorn', 0.5, 1); if (e.f && e.f.match) e.f.match.shake(10, 10); }
+  const after = clamp((p - CRACK) / 0.42);
+  if (after > 0 && after < 1) {
+    if (after < 0.12) { g.fillStyle(0xffffff, 0.8 * (1 - after / 0.12)); g.fillCircle(x + 14, y - 30, 40 + after * 300); }   // the flash
+    const bx = x + 10 - 380 * after, by = y - 40 - 300 * after + 160 * after * after;   // the ball, gone
+    if (after < 0.5) { g.fillStyle(0xffffff, 1); g.fillCircle(bx, by, 3); for (let i = 1; i < 6; i++) { g.fillStyle(0xffffff, 0.4 - i * 0.06); g.fillCircle(bx + i * 8, by + i * 5, 2); } }
+    for (let k = 0; k < 3; k++) {                                                   // the fireworks where it went
+      const f = after - 0.35 - k * 0.12; if (f <= 0) continue;
+      const cx = x - 200 + k * 140, cy = y - 230 + (k % 2) * 30, r = 12 + 60 * Math.min(1, f * 2.4), a = Math.max(0, 1 - f * 2);
+      const col = [0xe8323a, 0xffd23f, 0x5a7aff][k];
+      for (let i = 0; i < 16; i++) { const an = i / 16 * Math.PI * 2; g.fillStyle(i % 2 ? col : 0xffffff, a); g.fillRect(cx + Math.cos(an) * r - 1, cy + Math.sin(an) * r + f * f * 40 - 1, 3, 3); }
+    }
+  }
+  const vis = p < CRACK ? 0 : 1, sc = p < CRACK ? 1 : 1 + 0.08 * (1 - clamp((p - CRACK) / 0.08));
+  return { vis, dy: 0, sc };
 }
