@@ -32,6 +32,9 @@ import { StarBossStage, drawObservatoryPreview } from './starBossStage.js';
 import { UndergroundStage, drawUndergroundPreview } from './undergroundStage.js';
 import { KingdomStage, drawKingdomPreview } from './kingdomStage.js';
 import { HanzBossStage, drawHanzPreview } from './hanzBossStage.js';
+import { AtlantisStage, drawAtlantisPreview } from './atlantisStage.js';
+import { YggdrasilStage, drawYggdrasilPreview } from './yggdrasilStage.js';
+import { OlympusStage, drawOlympusPreview } from './olympusStage.js';
 import { owns } from '../progress.js';
 
 export const STAGES = [
@@ -161,6 +164,25 @@ export const STAGES = [
     blurb: ['An 8-bit overworld - every colour from the', 'NES palette: hills, a castle, block ledges.'],
     hazard: 'BAD CARTRIDGE: A COLUMN CORRUPTS.\nCANNON VOLLEY / NIGHTFALL (PIXEL BATS).',
     preview: drawKingdomPreview,
+  },
+  // THE MYTH STAGES (mythKit.js): each changes as the match goes on
+  {
+    id: 'atlantis', music: 'bgm_atlantis', name: 'SUNKEN ATLANTIS', available: true, make: (scene) => new AtlantisStage(scene),
+    blurb: ['The marble plaza of the drowned city at dusk.', 'The tide comes in: swim, ride the column tops.'],
+    hazard: 'THE TIDE FLOODS THE PLAZA AND GOES OUT.\nLEVIATHAN / MAELSTROM / THE TRIDENT.',
+    preview: drawAtlantisPreview,
+  },
+  {
+    id: 'yggdrasil', music: 'bgm_yggdrasil', name: 'YGGDRASIL', available: true, make: (scene) => new YggdrasilStage(scene),
+    blurb: ['One limb of the World Tree, the realms all round.', 'The seasons turn: branches grow, snap and ice over.'],
+    hazard: 'SEASONS CHANGE THE BRANCHES (WINTER IS ICY).\nNIDHOGG / RATATOSKR / THE EAGLE.',
+    preview: drawYggdrasilPreview,
+  },
+  {
+    id: 'olympus', music: 'bgm_olympus', name: 'MOUNT OLYMPUS', available: true, make: (scene) => new OlympusStage(scene),
+    blurb: ['A temple of the gods on a cloud at golden hour,', 'three cloud ledges circling it all match.'],
+    hazard: 'THUNDERBOLTS FOLLOW YOU. THE SUN CHARIOT\nCROSSES (RIDE IT). A COLUMN TOPPLES.',
+    preview: drawOlympusPreview,
   },
   // BOSS ARENAS (Trinkets > BOSS FIGHTS, src/data/bosses.js): `bossArena` = locked until that boss is beaten on HARD
   // or NIGHTMARE (then playable in VS with just its hazards); never RANDOM while locked.

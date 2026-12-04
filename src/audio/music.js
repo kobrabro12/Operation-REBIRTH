@@ -19,6 +19,8 @@ export const TRACKS = [
   'castle_court', 'jungle_falls', 'starlight_fountain',
   // CARTRIDGE KINGDOM, the NES stage (tools/audio/kingdom_music.py)
   'kingdom',
+  // the MYTH stages (tools/audio/myth_music.py)
+  'atlantis', 'yggdrasil', 'olympus',
   // HANZ & $@L's secret boss theme (tools/audio/hanz_boss_music.py)
   'boss_hanz',
   // the BOSS FIGHTS themes (tools/audio/boss_music.py)
