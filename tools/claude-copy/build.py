@@ -5,12 +5,16 @@ DIST = '/home/claude/operation-rebirth/dist'
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/rebirth-artifact'   # (outside the repo)
 TARGET = 1536 * 1024; CAP = 3 * 1024 * 1024
 SKIP = {'sw.js'}
+# the full-size soul pictures the game only uses baked (SOUL_ATLASES in src/souls/portraits.js - BootScene loads
+# assets/souls/baked/ unless baking is forced on), left out to keep the copy under claude.ai's 256 MiB
+import re
+SOUL_SOURCES = {'assets/souls/' + f[:-4] + ext for f in re.findall(r"file: '([^']+\.png)'", open('/home/claude/operation-rebirth/src/souls/portraits.js').read()) for ext in ('.png', '.webp')}
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
 real, packed = [], {}
 for root, _, files in os.walk(DIST):
     for f in sorted(files):
         p = os.path.relpath(os.path.join(root, f), DIST)
-        if p in SKIP or p.endswith('.mp3'): continue
+        if p in SKIP or p in SOUL_SOURCES or p.endswith('.mp3'): continue
         if p.endswith('.png') and os.path.exists(os.path.join(DIST, p[:-4] + '.webp')): continue   # (the game loads the .webp instead - src/webp.js; keeps the copy under claude.ai's 256 MiB)
         parts = p.split('/')
         if parts[0] == 'assets' and len(parts) > 2 and not p.startswith('assets/ui/loading/'):   # (the loading screen's art shows before pack-shim.js runs)
