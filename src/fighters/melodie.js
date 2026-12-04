@@ -163,11 +163,29 @@ export const MELODIE_SPEAR = {
     // through everyone in its way (`lance`); the real one stays in her hand
     neutralB: { frames: 32, show: true, landLag: 8, throwAt: 14,
       lance: { speed: 9.5, life: 38, w: 44, h: 10, dmg: 8, angle: 30, base: 3.6, growth: 3.8 } },
-    // LANCE CHARGE 突撃 (side): she flies at them flat out, lance levelled - `speed` px a frame from `flyFrom` to
-    // `flyTo` - three quick hits and a launcher as she pulls up. Once per airtime.
-    sideB: { frames: 40, show: true, landLag: 10, multi: true, flyFrom: 8, flyTo: 30, speed: 8.6, hits: [
-      S(10, 12, [10, -48, 44, 20], 3, 40, 1.2, 0, { stun: 12 }), S(16, 18, [10, -48, 44, 20], 3, 40, 1.2, 0, { stun: 12 }),
-      S(22, 24, [10, -48, 44, 20], 3, 40, 1.2, 0, { stun: 12 }), S(30, 33, [12, -50, 48, 22], 7, 42, 4.6, 4.8)] },
+    // IMPALE 串刺し (side): a lunge, point first - a COMMAND GRAB (it goes through shields). Whoever the point catches
+    // between `impale.from` and `.to` is IMPALED (`impale.dmg`) and held up on the spear (move spearHold) while she
+    // picks a finish with the stick: back = DA CAPO, up = FORTISSIMO, down = CODA, forward (or attack / special) =
+    // ACCELERANDO; nothing picked by the end of the hold = forward. Once per airtime.
+    sideB: { frames: 36, show: true, landLag: 12, lunge: 3.4, impale: { from: 9, to: 16, box: [10, -64, 62, 50], dmg: 4 } },
+    // the hold: they hang on the point (`at` = where, from her feet) for up to `frames`; the stick is read after `wait`
+    spearHold: { frames: 150, show: true, clutch: { at: [52, -26], wait: 4 } },
+    // DA CAPO (back): they vanish off the point and reappear BEHIND her (`blinkAt`, `behind` px); she wheels round
+    // (`turnAt`) and cuts them down (`hitAt`)
+    spearBack: { frames: 38, show: true, finish: 'back', blinkAt: 6, behind: 46, turnAt: 11, hitAt: 15,
+      hit: { dmg: 9, angle: 38, base: 4.6, growth: 6.4 } },
+    // FORTISSIMO (up): dropped off the point, the spear wound right back - a home-run swing that sends them sky-high
+    spearUp: { frames: 42, show: true, finish: 'up', hitAt: 19, hit: { dmg: 11, angle: 80, base: 5.4, growth: 7.6 } },
+    // CODA (down): she leaps (`jump`) with them over her head, turns over at the top (`flipAt`) and drives them down
+    // into the floor (`slam` px a frame) - the slam knocks them back and throws out a shockwave (`wave`). With no
+    // floor under her by `latest`, they're hit down there anyway.
+    spearDown: { frames: 60, show: true, finish: 'down', jumpAt: 6, jump: -9.6, flipAt: 18, slam: 12, latest: 44,
+      hit: { dmg: 12, angle: 42, base: 5.6, growth: 6.8 }, wave: { r: 70, dmg: 6, angle: 60, base: 4, growth: 3 } },
+    // ACCELERANDO (forward): she lets go and blinks away (`blinkAt`, `back` px - never off her platform), leaving them
+    // hanging stunned in the air, then flies back at them lance first (`chargeFrom`..`chargeTo`, `speed`) and runs
+    // them through
+    spearFwd: { frames: 46, show: true, finish: 'forward', blinkAt: 6, back: 120, chargeFrom: 15, chargeTo: 32, speed: 10.5,
+      hit: { dmg: 11, angle: 34, base: 5.2, growth: 7.2 } },
     // SPIRAL 螺旋 (up): the spear spun over her head like a rotor as she rises (`rise`, slowing), hitting all the way
     // up, then thrust straight up. Helpless after.
     upb: { frames: 40, show: true, landLag: 12, multi: true, riseFrom: 4, riseTo: 30, rise: 8.4, hits: [

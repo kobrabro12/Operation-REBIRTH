@@ -1,7 +1,9 @@
 """Losslessly trim move cels; retain every frame number, logical size and origin."""
 from pathlib import Path
 from PIL import Image
-import json,hashlib,math,subprocess,os,re
+import json,hashlib,math,subprocess,os,re,sys
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from png_fit import save_fit
 ROOT=Path(__file__).resolve().parents[2]
 loads=json.loads(subprocess.check_output(['node',str(ROOT/'tools/sprites/sprite_loads.mjs')],cwd=ROOT))
 # ONLY=key1,key2 repacks just those sheets and keeps the rest of the existing manifest as it is
@@ -34,7 +36,7 @@ for a in loads:
  for i,(index,b) in enumerate(cells):
   x,y=positions[index];w,h=unique[index].size
   frames[str(i)]={'frame':{'x':x,'y':y,'w':w,'h':h},'rotated':False,'trimmed':True,'spriteSourceSize':{'x':b[0],'y':b[1],'w':w,'h':h},'sourceSize':{'w':fw,'h':fh}}
- stem='assets/mobile/'+key;atlas.save(ROOT/'public'/(stem+'.png'),optimize=False)
+ stem='assets/mobile/'+key;save_fit(atlas,ROOT/'public'/(stem+'.png'),optimize=False)  # (exact palette PNG if it'd be over 2 MB)
  data={'frames':frames,'meta':{'app':'REBIRTH lossless mobile packer','original':{'width':im.width,'height':im.height,'frameWidth':fw,'frameHeight':fh,'columns':cols}}}
  (ROOT/'public'/(stem+'.json')).write_text(json.dumps(data,separators=(',',':')))
  manifest[key]={'image':stem+'.png','json':stem+'.json','original':data['meta']['original']}
