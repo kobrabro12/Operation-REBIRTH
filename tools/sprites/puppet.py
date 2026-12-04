@@ -16,6 +16,7 @@ Used by tools/sprites/*_moves.py to animate every move from a fighter's single i
 import math
 import numpy as np
 from PIL import Image
+from png_fit import save_fit
 
 # ---------------------------------------------------------------- RotSprite helpers
 def _pack(a):  # RGBA uint8 array -> uint32 per pixel
@@ -226,7 +227,7 @@ def save_atlas(frames_by_move, path, cols=16):
     sheet = Image.new('RGBA', (w * cols, h * rows), (0, 0, 0, 0))
     for i, f in enumerate(allf):
         sheet.alpha_composite(Image.fromarray(f, 'RGBA'), ((i % cols) * w, (i // cols) * h))
-    sheet.save(path)
+    save_fit(sheet, path)                                              # (an exact palette PNG if it'd be over 2 MB - png_fit.py)
     return index
 
 def contact(frames, path, scale=3, cols=12, bg=(120, 160, 220, 255)):

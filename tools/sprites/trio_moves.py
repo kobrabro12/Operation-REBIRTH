@@ -396,9 +396,10 @@ S_BACK = SP(250, 255, 262, torso=-18, head=-10, b=(240, 250), legs_=legs(-20, 40
 S_SPIN = lambda a: SP(80 + a * 0.2, 80 + a * 0.2, 90 + a, torso=4, head=-8, legs_=TUCK)              # twirling round her (air)
 S_THROW_UP = SP(330, 320, 300, torso=-14, head=-16, b=(120, 100), legs_=legs(18, -8, -22, 14, 0, -8), coat=(18, 0, 0))   # javelin cocked back
 S_THROW = SP(80, 82, 84, torso=20, head=-10, b=(250, 230), legs_=legs(34, -10, -36, 20, 0, -10), root=(0, 4, 1, 1.04, 0.96))
-S_CHARGE = lambda b=0: mix(iron_flight(b, weapon=88, lift=4), **arm(95, 90, 88, torso=62 + 3 * b), **barm(110, 100, torso=62 + 3 * b))   # LANCE CHARGE: flying, lance levelled
+S_CHARGE = lambda b=0: mix(iron_flight(b, weapon=88, lift=4), **arm(95, 90, 88, torso=62 + 3 * b), **barm(110, 100, torso=62 + 3 * b))   # flying, lance levelled (dash attack, ACCELERANDO)
 S_SPIRAL = lambda a: SP(5, 355, 270 + a, torso=-6, head=-26, b=(25, 15), legs_=legs(4, 30, -4, 28, 0, 0), root=(0, 0, -2, 0.96, 1.05))
 SSWING = ('ffore', 'mic', 'ffist', 'coat', 'mane')
+S_HOLD = lambda b=0: SP(70 + 2 * b, 62 + 2 * b, 64 + 3 * b, torso=-12, head=-8, b=(96, 70), legs_=legs(26, -12, -32, 20, 0, -8), root=(0, 2, 1, 1, 1), coat=(12 + 3 * b, 0, 0), mane=(8 + 3 * b, 0, 0))   # IMPALE: someone up on the point, leaning back to bear them
 
 def spear_idle():
     """The spear form's idle: the spear upright at her side like a standard, her other hand open at her hip; she rolls
@@ -432,8 +433,21 @@ MELODIE_SPEAR = {
     # LANCE OF LIGHT (neutral): the spear cocked back like a javelin, then thrown with her whole body (a copy of light
     # flies; the real one stays in her hand)
     'neutralB': move(32, [k(0, S_REST), k(8, S_THROW_UP, 'out'), k(12, S_THROW_UP), k(14, S_THROW, 'snap'), k(22, S_THROW), k(32, S_REST, 'back')], smear=SSWING),
-    # LANCE CHARGE (side): she flies at them flat out, lance levelled, then pulls up
-    'sideB': move(40, [k(0, S_GUARD), k(5, S_DRAW, 'out'), k(8, S_CHARGE(0), 'snap')] + [k(10 + 4 * i, S_CHARGE(1 if i % 2 else -1), 'inout') for i in range(5)] + [k(32, S_THRUST, 'out'), k(40, S_REST, 'back')], smear=SSWING),
+    # IMPALE (side): a lunge, point first (the command grab), then back to her rest if it catches nobody
+    'sideB': move(36, [k(0, S_GUARD), k(6, S_DRAW, 'out'), k(9, S_THRUST2, 'snap'), k(16, S_THRUST2), k(36, S_REST, 'back')], smear=SSWING),
+    # ... caught: she holds them up on the point, leaning back, the spear bobbing with the weight (loops)
+    'spearHold': move(32, [k(0, S_HOLD(0)), k(16, S_HOLD(1), 'inout'), k(32, S_HOLD(0), 'inout')], loop=True),
+    # DA CAPO (back): the point emptied (they blink behind her), the spear raised as she wheels round, cut down
+    'spearBack': move(38, [k(0, S_HOLD(0)), k(6, S_GUARD, 'snap'), k(11, S_HIGH, 'out'), k(15, S_LOW, 'snap'), k(22, S_LOW), k(38, S_REST, 'back')], smear=SSWING),
+    # FORTISSIMO (up): wound right back low behind her, then swung up through them like a bat - a home run
+    'spearUp': move(42, [k(0, S_HOLD(0)), k(10, S_LOW_B, 'out'), k(16, S_LOW_B), k(19, S_OVER, 'snap'), k(26, S_HIGH, 'out'), k(42, S_REST, 'back')], smear=SSWING),
+    # CODA (down): crouch, leap with them held up overhead, turn over at the top and drive them down (held while she
+    # falls), then the landing - the game skips to frame 46 when she hits the floor
+    'spearDown': move(60, [k(0, S_HOLD(0)), k(5, mix(S_LOW, **arm(60, 40, 30, torso=26)), 'out'), k(10, S_UP, 'snap'), k(16, S_UP), k(20, S_DOWN, 'snap'), k(44, S_DOWN),
+                           k(46, mix(S_DOWN, root=(0, 0, 3, 1.08, 0.9)), 'snap'), k(52, S_LOW, 'out'), k(60, S_REST, 'back')], smear=SSWING),
+    # ACCELERANDO (forward): she lets go and blinks away, draws back, flies at them lance levelled, runs them through
+    'spearFwd': move(46, [k(0, S_HOLD(0)), k(5, S_GUARD, 'snap'), k(10, S_DRAW, 'out'), k(15, S_CHARGE(0), 'snap')] + [k(18 + 4 * i, S_CHARGE(1 if i % 2 else -1), 'inout') for i in range(4)]
+                         + [k(32, S_THRUST2, 'snap'), k(38, S_THRUST2), k(46, S_REST, 'back')], smear=SSWING),
     # SPIRAL (up): the spear spun over her head like a rotor as she rises, then thrust up
     'upb': move(40, [k(0, S_GUARD), k(4, S_SPIRAL(0), 'out')] + [k(6 + 3 * i, S_SPIRAL(120 * (i + 1)), 'linear') for i in range(8)] + [k(32, S_UP, 'snap'), k(40, FALL, 'out')], smear=SSWING),
     'downB': MELODIE['downB'],

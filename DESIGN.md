@@ -222,7 +222,11 @@ Mason's "Final Boss" sheet, made more of a sorceress: a halo of thin light with 
 - **THE SPEAR FORM** 槍 - a whole moveset of its own (a little heavier, walk 3.2); her songs, RESONANCE rings and REFLECTION already out keep working (the reflection copies the spear's attacks too):
   - Normals: DOUBLE THRUST (jab), LONG THRUST (ftilt, 9%), CRESCENT (utilt: low ahead, over her head, behind), REAP (dtilt: a low tripping sweep), LANCE RUN (dash attack: flying in lance-first), PIERCE (fsmash: wound right back, the longest thrust, 17%), SPIRE (usmash: straight up, 15%), TIDE (dsmash: in front then behind), WHEEL (nair: twirled round her), LANCE (fair), RECOIL (bair, 12%), STEEPLE (uair), PLUNGE (dair: a spike).
   - Neutral special: LANCE OF LIGHT 光槍 - cocked back and thrown like a javelin: a spear of light flies straight ahead through everyone in its way (8%).
-  - Side special: LANCE CHARGE 突撃 - she flies at them flat out, lance levelled, thrusters blazing: three quick hits and a launcher as she pulls up (3 x 3 + 7). Once per airtime.
+  - Side special: IMPALE 串刺し - a COMMAND GRAB: a lunge, point first, that goes through shields. Whoever it catches is run through (4%) and held up on the spear for up to 2.5 s while she picks a finish with the stick (attack / special = forward; nothing = forward when the hold runs out). Once per airtime.
+    - Back: DA CAPO - they vanish off the point and reappear behind her; she wheels round and cuts them down (9).
+    - Up: FORTISSIMO - wound right back and swung up through them like a bat: a HOME RUN straight up (11).
+    - Down: CODA - she leaps with them over her head, turns over and drives them into the floor; the slam knocks them back (12) and throws out a shockwave that hits anyone else near (6).
+    - Forward: ACCELERANDO - she lets go and blinks away (never off her platform), leaving them hanging, then flies back at them lance first and runs them through (11).
   - Up special: SPIRAL 螺旋 - the spear spun over her head like a rotor as she rises, hitting all the way up, then thrust straight up (4 x 2 + 7). Helpless after.
   - Down special: FERMATA / THE SWITCH - back to the blade.
   - Taunt: PLANTED - the spear twirled and planted butt-first in the floor.

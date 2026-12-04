@@ -8,6 +8,7 @@ from PIL import Image
 from puppet import animate, save_atlas, contact
 import nu_moves as N
 from nu_moves import k
+from png_fit import save_fit
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 SKIP = ('micdrop', 'spraytag', 'neutralB', 'sideB', 'upb', 'downB', 'limit', 'taunt')   # NU's own specials / extras
@@ -17,7 +18,7 @@ def strip(frames, path):
     h, w = frames[0].shape[:2]; cols = min(len(frames), 4096 // w); rows = -(-len(frames) // cols)   # (wraps past 4096 px)
     sheet = Image.new('RGBA', (w * cols, h * rows), (0, 0, 0, 0))
     for i, f in enumerate(frames): sheet.alpha_composite(Image.fromarray(f, 'RGBA'), ((i % cols) * w, (i // cols) * h))
-    sheet.save(path)
+    save_fit(sheet, path)                                              # (an exact palette PNG if it'd be over 2 MB)
 
 def build(draw, follow, own, folder, js, const, idle, sets, ghost=(200, 200, 255), own_for=None):
     """Every costume of one fighter: its own moves on top of NU's, written to folder/<costume>/ and one frame table.

@@ -20,6 +20,7 @@ export class CpuController extends Controller {
     if (!me || !me.alive || this.match.frozen) return;
     if (me.state === 'grabbed') { if (Math.random() < this.lv.mash * 1.5) this.tap(['attack', 'jump', 'shield'][Math.floor(Math.random() * 3)]); return; }
     if (me.state === 'holding') return this.throwPlan(me);
+    if (me.state === 'attack' && me.moveName === 'spearHold') return this.mlFinishPlan(me);   // MELODIE's IMPALE: pick a finish
     if (me.state === 'respawn') { if (Math.random() < 0.03) this.x = Math.random() < 0.5 ? -1 : 1; return; }
     if (me.state === 'charge' || me.state === 'swingcharge') { this.cur.special = true; return; }
     if (me.state === 'axecharge') { this.cur.special = true; const t = this.pickTarget(me); this.x = t && Math.abs(t.x - me.x) > 50 ? Math.sign(t.x - me.x) : 0; return; }   // SEEN: lumbers toward them while it charges
@@ -167,7 +168,7 @@ export class CpuController extends Controller {
         else if (next === 'U') { this.y = -1; this.tap('special'); return; }
       }
       if (swinging && free && Math.random() < 0.1 * L.aggression) { this.y = 1; this.tap('special'); return; }
-      if (me.mlSpear && free && adx > 70 && adx < 220 && Math.abs(dy) < 40 && Math.random() < 0.04 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }   // SPEAR: LANCE CHARGE
+      if (me.mlSpear && free && adx < 70 && Math.abs(dy) < 40 && Math.random() < 0.06 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }   // SPEAR: IMPALE (a command grab) up close
       if (!me.mlSpear && me.mlMir && !me.mlMir.swapped && free && Math.abs(me.mlMir.x - tgt.x) < 50 && Math.random() < 0.03 * L.aggression) { this.x = me.facing; this.tap('special'); return; }
       if (!me.mlSpear && !me.mlMir && adx > 50 && adx < 200 && Math.abs(dy) < 50 && me.grounded && Math.random() < 0.04 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }
       if (adx > 40 && adx < 110 && Math.random() < 0.03 * L.aggression) { this.tap('special'); return; }
@@ -249,6 +250,19 @@ export class CpuController extends Controller {
   }
 
   // holding someone: a pummel or two, then a throw - toward the nearest edge, or up once they're high
+  /**
+   * MELODIE has someone on her spear (IMPALE): waits a moment, then pushes the stick for a finish - toward the
+   * nearer edge (forward ACCELERANDO or back DA CAPO) when they're near one, else FORTISSIMO (up) at high damage or
+   * CODA (down).
+   */
+  mlFinishPlan(me) {
+    if (me.t < 14 + Math.floor(Math.random() * 30) && me.t < 60) return;
+    const P = this.match.stage.platforms[0], v = me.skewered, pct = v ? v.percent : 0;
+    const ahead = me.facing > 0 ? P.x2 - me.x : me.x - P.x1, behind = me.facing > 0 ? me.x - P.x1 : P.x2 - me.x;
+    if (Math.min(ahead, behind) < 110) { this.x = ahead < behind ? me.facing : -me.facing; return; }
+    if (pct > 90 && Math.random() < 0.6) { this.y = -1; return; }
+    if (Math.random() < 0.5) this.y = 1; else this.x = Math.random() < 0.5 ? me.facing : -me.facing;
+  }
   throwPlan(me) {
     const t = me.grabbed; if (!t) return;
     if (me.t < 8) return;

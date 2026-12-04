@@ -26,7 +26,7 @@ const ML_LINES = {
   veil: ['また後で。', 'SEE YOU LATER.'], fermata: ['止まれ。', 'HOLD.'], stunned: ['静かに。', 'QUIET.'],
   combo: { 3: ['きれいな音。', 'WHAT A PRETTY SOUND.'], 5: ['もっと聞かせて。', 'LET ME HEAR MORE.'], 8: ['アンコール！', 'ENCORE!'], 12: ['フィナーレ。', 'FINALE.'] },
   big: ['響け！', 'RING OUT!'], ko: ['おやすみ。', 'GOOD NIGHT.'],
-  spear: ['槍よ。', 'SPEAR.'], blade: ['剣に戻れ。', 'BACK TO THE BLADE.'], lance: ['貫け！', 'PIERCE!'], charge: ['突撃！', 'CHARGE!'], spiral: ['螺旋。', 'SPIRAL.'],
+  spear: ['槍よ。', 'SPEAR.'], blade: ['剣に戻れ。', 'BACK TO THE BLADE.'], lance: ['貫け！', 'PIERCE!'], impale: ['捕らえた。', 'CAUGHT.'], dacapo: ['ダ・カーポ。', 'DA CAPO.'], forte: ['フォルティッシモ！', 'FORTISSIMO!'], coda: ['コーダ。', 'CODA.'], accel: ['アッチェレランド！', 'ACCELERANDO!'], spiral: ['螺旋。', 'SPIRAL.'],
   curtain: ['指揮を執ります。', 'I WILL CONDUCT.'], end: ['交響曲 第零番。', 'SYMPHONY NO. 0.'],
 };
 // what each special plays (its note on the stave: the solfege, the English, and how high it sits - 0 low .. 3 high)
@@ -122,7 +122,7 @@ export class FighterMelodie {
     this.startAttack('neutralB'); this.mlNote('N'); return true;
   }
 
-  /** The SPEAR FORM's specials: LANCE OF LIGHT / LANCE CHARGE / SPIRAL / THE SWITCH back - each plays its note too. */
+  /** The SPEAR FORM's specials: LANCE OF LIGHT / IMPALE (a command grab) / SPIRAL / THE SWITCH back - each plays its note too. */
   mlSpearSpecial(c) {
     if (c.up) {
       if (this.usedUpB) return false;
@@ -132,7 +132,7 @@ export class FighterMelodie {
     if (Math.abs(c.x) > 0.5) {
       if (!this.grounded && this.mlDoorUsed) return false;
       if (!this.grounded) this.mlDoorUsed = true;
-      this.facing = Math.sign(c.x); this.startAttack('sideB'); this.mlSay(ML_LINES.charge, true); this.mlNote('S'); return true;
+      this.facing = Math.sign(c.x); this.startAttack('sideB'); this.mlNote('S'); return true;
     }
     this.startAttack('neutralB'); this.mlNote('N'); return true;
   }
@@ -146,12 +146,9 @@ export class FighterMelodie {
       if (t === m.throwAt) this.mlLance(m.lance);
       return false;
     }
-    if (m.flyFrom) {                                                                         // LANCE CHARGE: flat out, lance levelled
-      if (t >= m.flyFrom && t <= m.flyTo) { this.vx = F * m.speed; this.vy = 0; if (t % 3 === 0) this.mlJet(F, 1.2); }
-      if (t === m.flyFrom) { sfx('whoosh', 0.5, 0.8); sfx('dash', 0.4, 1.2); }
-      if (t === m.flyTo + 1) this.vx = F * 2;
-      return false;
-    }
+    if (m.impale) return this.mlImpaleStep(m);                                              // IMPALE: the grab
+    if (m.clutch) return this.mlClutchStep(m, c);                                           // ... held on the point
+    if (m.finish) return this.mlFinishStep(m);                                              // ... and the finish
     if (m.riseFrom) {                                                                        // SPIRAL: rising on the spinning spear
       if (t >= m.riseFrom && t <= m.riseTo) { this.vy = -m.rise * (1 - (t - m.riseFrom) / (m.riseTo - m.riseFrom + 6)); this.vx *= 0.9; }
       if (t === m.riseFrom) sfx('whoosh', 0.5, 1.4);
@@ -228,6 +225,122 @@ export class FighterMelodie {
     this.mlFx(neonSlash({ x, y, r, a0: a0 * RAD, a1: a1 * RAD, colors: ramp, thick, dur, seed: (this.age * 31 + r) | 0 }), x - r, y - r, x + r, y + r, 30);
   }
 
+  /** IMPALE's lunge: the first foe the point reaches (shield or not) is run through and held - move spearHold. */
+  mlImpaleStep(m) {
+    const I = m.impale;
+    if (!this.grounded) this.vy = Math.min(this.vy, 1.2);
+    if (this.t === I.from - 2) { sfx('whoosh', 0.5, 1.3); this.mlJet(this.facing, 0.8); }
+    if (this.t < I.from || this.t > I.to || this.skewered) return false;
+    const o = this.grabTarget(I.box);
+    if (!o) return false;
+    const M = this.match, R = this.mlRamps();
+    if (o.grabbed) { o.grabbed.grabbedBy = null; o.grabbed.setState('air'); o.grabbed = null; }
+    o.stopChargeSound(); o.setState('seized'); o.seizedBy = this; o.vx = o.vy = o.lx = o.ly = 0; o.possessed = 0;
+    this.skewered = o; this.vx = 0;
+    if (M.mode === 'stamina') o.hp -= I.dmg; else o.percent = Math.min(999, o.percent + I.dmg);
+    o.flash = 4; o.hitstop = this.hitstop = 6; M.shake(4, 6);
+    this.mlFlash(o.x, o.y - 30, R.pale, 1.1); sfx('hit', 0.9, 0.7); sfx('slash', 0.6, 0.6);
+    this.startAttack('spearHold'); this.mlSay(ML_LINES.impale, true);
+    return true;
+  }
+  /** Where her victim hangs off the spear's point (`at` = [ahead, up] from her feet). */
+  mlPin(at) { const o = this.skewered; if (!o) return; o.x = this.x + this.facing * at[0]; o.y = this.y + at[1]; o.vx = o.vy = 0; o.grounded = false; o.platform = null; }
+  /** Lets her victim off the point (before a finish hits them). */
+  mlUnpin() { const o = this.skewered; this.skewered = null; if (o) { o.seizedBy = null; if (o.state === 'seized') o.setState('air'); } return o; }
+  /** Is her victim still on the point? (drops them if they were KO'd or broke away somehow) */
+  mlPinned() {
+    const o = this.skewered;
+    if (o && (!o.alive || o.state !== 'seized' || o.seizedBy !== this)) { this.skewered = null; if (o.seizedBy === this) o.seizedBy = null; }
+    return this.skewered;
+  }
+  /** The hold: she keeps them up on the point and waits for a direction (stick back / up / down / forward, or
+   *  attack / special = forward; the CPU pushes the stick too); the hold running out = forward. */
+  mlClutchStep(m, c) {
+    const C = m.clutch, F = this.facing;
+    if (!this.mlPinned()) { this.setState(this.grounded ? 'idle' : 'air'); return true; }
+    this.vx *= 0.7; if (!this.grounded) { this.vy = 0; this.fastFalling = false; }
+    this.mlPin(C.at);
+    if (this.t % 20 === 0) this.match.particles.push({ x: this.skewered.x, y: this.skewered.y - 20, vx: 0, vy: -0.6, life: 16, color: this.pal.accent ?? 0xc8b4ff, size: 2, grav: 0 });
+    let dir = null;
+    if (this.t > C.wait) {
+      if (c.up) dir = 'up'; else if (c.down) dir = 'down';
+      else if (Math.abs(c.x) > 0.5) dir = Math.sign(c.x) === F ? 'forward' : 'back';
+      else if (this.buffer.attack || this.buffer.special) { this.buffer.attack = this.buffer.special = 0; dir = 'forward'; }
+    }
+    if (!dir && this.t >= m.frames - 1) dir = 'forward';
+    if (!dir) return true;
+    const name = { back: 'spearBack', up: 'spearUp', down: 'spearDown', forward: 'spearFwd' }[dir];
+    this.startAttack(name);
+    this.mlSay({ back: ML_LINES.dacapo, up: ML_LINES.forte, down: ML_LINES.coda, forward: ML_LINES.accel }[dir], true);
+    return true;
+  }
+  /** One of IMPALE's four finishes, every frame (DA CAPO / FORTISSIMO / CODA / ACCELERANDO - see melodie.js). */
+  mlFinishStep(m) {
+    const t = this.t, F = this.facing, M = this.match, R = this.mlRamps(), o = this.mlPinned();
+    const A = (a) => (F > 0 ? a : 180 - a);                                       // an arc's angle, mirrored when she faces left
+    const strike = (h, dirF, label) => {
+      const v = this.mlUnpin(); if (!v) return;
+      M.applyHit(v, { x1: v.x - 12, x2: v.x + 12, y1: v.y - 40, y2: v.y, h, label, owner: this, id: 'mlfin' + this.attackId, facing: dirF }, this.x);
+      M.shake(6, 8); this.hitstop = 6; sfx('bighit', 0.9, 0.7);
+      this.mlFlash(v.x, v.y - 28, R.pale, 1.5);
+    };
+    const done = () => { if (t >= m.frames) { this.mlUnpin(); this.setState(this.grounded ? 'idle' : 'air'); return true; } return false; };
+    if (m.finish === 'back') {                                                    // DA CAPO
+      if (!this.grounded) this.vy = Math.min(this.vy, 0.8);
+      if (o && t < m.blinkAt) this.mlPin([52, -26]);
+      if (o && t === m.blinkAt) {
+        this.mlFlash(o.x, o.y - 28, R.main, 1); this.mlSlashAt(o.x, o.y - 28, 18, 0, 360, R.pale, 2, 0.25);
+        this.mlPin([-m.behind, -8]); this.mlFlash(o.x, o.y - 28, R.pale, 1.2); sfx('glass', 0.5, 1.6); sfx('whoosh', 0.4, 1.8);
+      } else if (o && t > m.blinkAt && t < m.turnAt) this.mlPin([-m.behind, -8]);
+      if (o && t === m.turnAt) { this.facing = -F; this.mlPin([m.behind, -8]); }
+      else if (o && t > m.turnAt && t < m.hitAt) this.mlPin([m.behind, -8]);
+      if (t === m.hitAt) { this.mlSlashAt(this.x + F * 30, this.y - 40, 40, A(-60), A(120), R.main, 5, 0.3); strike(m.hit, F, 'DA CAPO'); }
+      return done();
+    }
+    if (m.finish === 'up') {                                                      // FORTISSIMO
+      this.vx *= 0.8; if (!this.grounded) this.vy = Math.min(this.vy, 0.6);
+      if (o && t < m.hitAt) this.mlPin([Math.max(24, 52 - 2 * t), -26 + 2 * Math.min(t, 10)]);   // lowered off the point as she winds up
+      if (t === m.hitAt - 4) sfx('whoosh', 0.6, 0.7);
+      if (t === m.hitAt) { this.mlSlashAt(this.x + F * 10, this.y - 50, 48, A(120), A(-40), R.main, 6, 0.35); strike(m.hit, F, 'FORTISSIMO'); sfx('shing', 0.6, 0.6); M.popText(this, 'HOME RUN!', '#ffffff'); }
+      return done();
+    }
+    if (m.finish === 'down') {                                                    // CODA
+      if (t === m.jumpAt) { this.vy = m.jump; this.grounded = false; this.platform = null; sfx('djump', 0.6, 0.9); this.mlJet(F, 1.4); }
+      if (o && t < m.flipAt) this.mlPin([Math.max(4, 52 - 6 * t), -26 - Math.min(80, 8 * t)]);   // swung up over her head
+      if (o && t >= m.flipAt) {
+        if (t === m.flipAt) { this.vy = m.slam; sfx('whoosh', 0.6, 0.6); }
+        this.vy = Math.max(this.vy, m.slam); this.mlPin([6, 22]);                  // driven down under her
+        if (t % 2 === 0) M.particles.push({ x: o.x, y: o.y - 20, vx: 0, vy: -2, life: 12, color: this.pal.accent ?? 0xffffff, size: 2, grav: 0 });
+        if (this.grounded || t >= m.latest) {
+          const gx = o.x, gy = this.y; o.y = this.y;                                // slammed onto the floor, not into it
+          const wid = 'mlcoda' + this.attackId; M.hits.add(wid + ':' + o.slot);              // (the shockwave spares whoever's slammed)
+          strike(m.hit, F, 'CODA'); burstHit(this, gx, gy - 10, m.wave.r, { ...m.wave }, wid, 'CODA');
+          this.mlSlashAt(gx, gy - 6, m.wave.r * 0.7, 180, 360, R.main, 4, 0.35); M.shake(10, 12);
+          for (let i = 0; i < 14; i++) M.particles.push({ x: gx, y: gy - 4, vx: (i - 7) * 0.8, vy: -1 - Math.random() * 2, life: 18, color: i % 2 ? 0xffffff : (this.pal.accent ?? 0xc8b4ff), size: 2, grav: 0.1 });
+          this.t = Math.max(this.t, m.frames - 14);                                // a short landing
+        }
+      }
+      return done();
+    }
+    // ACCELERANDO
+    if (o && t < m.blinkAt) this.mlPin([52, -26]);
+    if (t === m.blinkAt) {
+      if (o) { o.hitstop = Math.max(o.hitstop || 0, 2); }
+      this.mlFlash(this.x, this.y - 40, R.pale, 1);
+      let nx = this.x - F * m.back; const P = this.platform;
+      if (P && this.grounded) nx = Math.max(P.x1 + 12, Math.min(P.x2 - 12, nx));
+      this.x = nx; this.vx = 0; this.mlFlash(this.x, this.y - 40, R.main, 1.2); sfx('glass', 0.5, 1.4); sfx('whoosh', 0.4, 1.9);
+    }
+    if (!this.grounded) this.vy = Math.min(this.vy, 0.4);
+    if (t >= m.chargeFrom && t <= m.chargeTo && o) {
+      if (t === m.chargeFrom) { sfx('dash', 0.6, 1.1); sfx('whoosh', 0.5, 0.8); }
+      this.facing = Math.sign(o.x - this.x) || F; this.vx = this.facing * m.speed; this.vy = 0;
+      if (t % 2 === 0) this.mlJet(this.facing, 1.4);
+      if (Math.abs(o.x - (this.x + this.facing * 36)) < 18 || t === m.chargeTo) { this.mlSlashAt(o.x, o.y - 28, 30, 60, 120, R.main, 5, 0.3); strike(m.hit, this.facing, 'ACCELERANDO'); this.vx = this.facing * 2; this.t = Math.max(this.t, m.chargeTo); }
+    }
+    if (t > m.chargeTo) this.vx *= 0.8;
+    return done();
+  }
   /** LANCE OF LIGHT: a spear of light flies straight ahead from her hand, through everyone in its way. */
   mlLance(L) {
     const F = this.facing, R = this.mlRamps(), P = this.pal, acc = P.accent ?? 0xc8b4ff;
@@ -438,6 +551,7 @@ export class FighterMelodie {
     if (this.mlPillars) this.mlPillars = this.mlPillars.filter((p) => this.age - p.at < 26);
     if (this.mlBursts) this.mlBursts = this.mlBursts.filter((b) => this.age - b.at < 24);
     if (this.state === 'run' && this.mlFlies() && this.age % 2 === 0) this.mlJet(this.facing, 0.8);   // IRON FLIGHT's thrusters
+    if (this.skewered && this.state !== 'attack') this.mlUnpin();                       // knocked out of IMPALE: they drop
     this.mlRingStep();
     this.mlMirrorStep();
     if (this.state !== 'limit' && this.mlSym) this.mlSymphonyEnd();
