@@ -33,6 +33,11 @@ def layerB(fn, mat):
     """layer() on the big canvas (the axe)."""
     P = pal(); im = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0)); fn(ImageDraw.Draw(im), hx(P[mat][2])); return shade5(im, P[mat])
 
+def paintB(a, pts, col):
+    """paint() on the big canvas: set pixels whether or not anything's there."""
+    for (x, y) in pts:
+        if 0 <= y < SIZE and 0 <= x < SIZE: a[y, x] = hx(col)
+
 def putB(a, pts, col):
     """put() on the big canvas: recolour drawn pixels only."""
     for (x, y) in pts:
@@ -52,6 +57,7 @@ NEONS = {   # each look's three neons: the outfit's outline, the eyes / laces / 
     'infected': (0xff2a8a, 0xff2a2a, 0xff7ab0),     # INFECTED.EXE - the old PC: ILOVEYOU pink, THE RED ROOM's red, a love-letter heart
     'exec': (0x1a0d08, 0xff6a20, 0x9a0a0a),          # EXECUTIONER - the headsman: dark leather edges, embers for eyes, old blood
     'pop': (0x000000, 0x000000, 0xe8281e),
+    'metal': (0xff7a1a, 0xff2a2a, 0xffd21e),          # HEAVY METAL - the mech: hazard-orange edges, a red mono-eye, hazard yellow
     'twoface': (0xe8202c, 0xf4f2ee, 0xe8202c),        # TWO-FACED (LOST) - HANZ / $@L: blood red down his left, pale grey down his right          # POP LINES - in the style of 80s subway pop art: thick black lines, flat bright colours
 }
 
@@ -116,6 +122,17 @@ VARIANTS = {
     'twoface': {'horn': 'redh', 'hornW': 4.8, 'oneHorn': True, 'emblem': 'split', 'pal': {
         'mask': (0xe8e6e2, 0xd2d0cc, 0xa8a6a2, 0x6a6864, 0x1a1818), 'redh': (0xff8a8a, 0xe8202c, 0xb8121c, 0x6e0810, 0x1a0204),
         'hair': (0x5a5658, 0x3a3638, 0x262224, 0x161214, 0x060404)}},
+    # HEAVY METAL: GNASH in a walking mech suit - steel armour plates edged in hazard orange, a steel helmet with a red
+    # mono-eye visor and a mouth grille, two hydraulic pistons for horns, exhaust stacks out the back, a glowing
+    # reactor on his chest, and a CHAINSAW AXE: a broad steel blade ringed with chain teeth, an engine block at the
+    # haft with a pull cord, hazard stripes where the diamond was
+    'metal': {'horn': 'piston', 'hornW': 4.6, 'face': 'mech', 'blade': 'saw', 'emblem': 'hazard', 'pal': {
+        'jacket': (0xe0e6ee, 0xaab2be, 0x747c8a, 0x4a505c, 0xff7a1a), 'tee': (0x8a929e, 0x646a76, 0x464c56, 0x2c3038, 0xff7a1a),
+        'jeans': (0x8a929e, 0x60666f, 0x42464e, 0x2a2d34, 0xff7a1a), 'shoe': (0xb8c0cc, 0x8a929e, 0x5c626e, 0x3a3e48, 0xff7a1a),
+        'mask': (0xe8eef4, 0xb4bcc8, 0x7c8492, 0x4a505c, 0x14161c), 'hair': (0x9aa2ae, 0x6a7280, 0x4a505c, 0x2e323a, 0x0c0e12),
+        'piston': (0xffffff, 0xd0d6de, 0x9aa2ae, 0x5e6470, 0x14161c), 'haft': (0x6a7078, 0x4a4e56, 0x34373e, 0x22242a, 0x0a0a0e),
+        'glass': (0xf4f8fc, 0xc0c8d2, 0x8a929e, 0x5a606c, 0x14161c), 'skin': (0xb8c0cc, 0x8a929e, 0x5c626e, 0x3a3e48, 0x14161c),
+        'tape': (0xfff08a, 0xffd21e, 0xc89a10, 0x6a5008, 0x1a1404), 'stud': (0xffffff, 0xd8dce8, 0xa0a8b8, 0x5a6070, 0x1a1c24)}},
     'infected': {'horn': 'neon2', 'emblem': 'heart', 'glitch': True, 'pal': {
         'jacket': (0x2a6ad8, 0x1a4ab0, 0x0a2484, 0x061650, 0xff2a8a), 'tee': (0xfff6e8, 0xe0d0b8, 0xc0b098, 0x8a7a64, 0xff2a8a),
         'hair': (0x5af0e0, 0x2aa0a0, 0x108484, 0x0a6a6a, 0x022a2a), 'glass': (0xffffff, 0xc0c0c0, 0x9a9a9a, 0x6a6a6a, 0x0a0a12),
@@ -204,6 +221,11 @@ def draw_parts():
             put(a, [(cx - 1, 10), (cx, 10), (cx + 1, 10), (cx - 1, 11), (cx + 1, 11)], 0x0a0505); put(a, [(cx, 11)], P['neon2'][2]); put(a, [(cx, 10)], P['neon2'][0])
         put(a, [(30, 14), (31, 15), (33, 15), (35, 16), (37, 15), (39, 15), (40, 14)], P['mask'][3])                       # the cloth gathered at the mouth
         put(a, [(x, 19) for x in range(29, 41)], P['mask'][3]); put(a, [(30, 20), (34, 20), (38, 20)], P['mask'][3])          # the hem and its frayed threads
+    if face == 'mech':                                                                                                      # HEAVY METAL: the mono-eye visor and the mouth grille
+        put(a, [(x, y) for x in range(29, 42) for y in (10, 11, 12)], 0x0a0a10)
+        put(a, [(x, 11) for x in range(30, 41)], 0x6a0a0a); put(a, [(36, 11), (37, 11)], P['neon2'][2]); put(a, [(36, 10), (37, 12)], P['neon2'][1]); put(a, [(38, 11)], 0xffffff)
+        for x in range(31, 40, 2): put(a, [(x, y) for y in range(15, 20)], P['mask'][4])
+        put(a, [(29, 8), (30, 7), (31, 7)], P['mask'][0]); put(a, [(28, 14), (41, 14)], P['stud'][1])                     # a shine, two bolts
     if face is None: put(a, [(29, 9), (30, 8), (31, 8)], P['mask'][0])                                                     # a shine
     for cx in (33, 39) if face is None else ():                                                                                                     # the X eyes: big, glowing
         put(a, [(cx - 2, 8), (cx + 2, 8), (cx - 1, 9), (cx + 1, 9), (cx - 1, 11), (cx + 1, 11), (cx - 2, 12), (cx + 2, 12)], P['neon2'][2])
@@ -216,7 +238,10 @@ def draw_parts():
         put(a, [(x, 18) for x in range(30, 41, 2)], P['mask'][1])                                                           # the stitching under it
     parts['head'] = a
     # ---------------- the 'hair' slot: a mess of dark spikes out the back, and the two NEON HORNS
-    if VARIANTS[VARIANT].get('face') == 'hood':                                   # the hood's back: draped to his shoulders, a limp point at the top
+    if VARIANTS[VARIANT].get('face') == 'mech':                                   # HEAVY METAL: two exhaust stacks out the back of the helmet
+        h = layer(lambda d, c: (d.rectangle([24, 9, 28, 13], fill=c), d.rectangle([22, 6, 25, 15], fill=c), d.rectangle([25, 14, 28, 17], fill=c), d.rectangle([22, 13, 25, 20], fill=c)), 'haft')
+        paint(h, [(23, 6), (24, 6), (23, 13), (24, 13)], 0x2a2a2a); paint(h, [(22, 5), (25, 5)], 0x14161c)
+    elif VARIANTS[VARIANT].get('face') == 'hood':                                   # the hood's back: draped to his shoulders, a limp point at the top
         h = layer(lambda d, c: (d.polygon([(29, 6), (24, 9), (21, 15), (21, 21), (25, 25), (30, 23), (30, 12)], fill=c),
                                 d.polygon([(30, 8), (27, 2), (24, -1), (29, 1), (34, 6)], fill=c)), 'mask')
     else:
@@ -224,6 +249,7 @@ def draw_parts():
                                 d.polygon([(30, 7), (29, 3), (32, 6), (33, 4), (34, 7)], fill=c)), 'hair')
     HL = ([(30, 9), (27, 7), (25, 4), (25, 1), (26, 0)], [(38, 8), (41, 6), (43, 3), (43, 1), (42, 0)])
     if VARIANTS[VARIANT].get('face') == 'hood': HL = ([(31, 8), (29, 5), (28, 2)], [(37, 7), (39, 4), (40, 1)])          # (stubby iron horns through the hood)
+    if VARIANTS[VARIANT].get('face') == 'mech': HL = ([(31, 8), (29, 4), (28, 1)], [(38, 7), (40, 3), (41, 0)])          # (stubby hydraulic pistons)
     if VARIANTS[VARIANT].get('oneHorn'): HL = HL[:1]                             # TWO-FACED: only his red side has a horn
     for line in HL:         # the horns: tapered neon, curling up and in
         V = VARIANTS[VARIANT]
@@ -246,7 +272,7 @@ def draw_parts():
         q = -1.5 + i * (3.0 / 16); r = 22 if i % 2 else 16
         spikes.append((cx + math.cos(q) * r, cy + math.sin(q) * r * 0.98))
     inner = [(cx + 1 + math.cos(q) * 5, cy + math.sin(q) * 10) for q in (1.2, 0.4, -0.4, -1.2)]
-    if VARIANTS[VARIANT].get('blade') == 'broad':                                 # EXECUTIONER: a headsman's broad iron blade, bearded, with a hammer poll behind
+    if VARIANTS[VARIANT].get('blade') in ('broad', 'saw'):                         # EXECUTIONER / HEAVY METAL: a headsman's broad iron blade, bearded, with a hammer poll behind
         edge = [(cx + 13 + math.cos(q) * 5, cy + math.sin(q) * 21) for q in [-1.45 + i * 0.29 for i in range(11)]]
         shape = [(cx - 1, cy - 19), (cx + 8, cy - 22)] + edge + [(cx + 9, cy + 22), (cx + 4, cy + 10), (cx - 1, cy + 6)]
         b = layerB(lambda d, c: d.polygon(shape, fill=c), 'glass')
@@ -256,6 +282,18 @@ def draw_parts():
             putB(b, [(round(x) - 3, round(y)), (round(x) - 4, round(y) + (i % 2))], 0x5a0a0a)
             if i % 3 == 0: putB(b, [(round(x) - 4, round(y) + k) for k in range(1, 4)], 0x4a0606)
         for (x, y) in ((cx + 3, cy - 12), (cx + 3, cy + 2), (cx + 9, cy - 16)): putB(b, [(x, y)], P['glass'][0]); putB(b, [(x + 1, y + 1)], P['glass'][3])   # rivets
+        if VARIANTS[VARIANT].get('blade') == 'saw':                                                                         # HEAVY METAL: chain teeth round the edge, the engine
+            for i in range(len(edge) - 1):
+                (x0, y0), (x1, y1) = edge[i], edge[i + 1]
+                for j in range(3):
+                    tx, ty = x0 + (x1 - x0) * j / 3, y0 + (y1 - y0) * j / 3
+                    paintB(b, [(round(tx) + 1, round(ty)), (round(tx) + 2, round(ty))], 0x14161c if j % 2 else 0xd8dee6)
+                    if j == 1: paintB(b, [(round(tx) + 3, round(ty))], 0x14161c)
+            eng = layerB(lambda d, c: d.rectangle([cx - 8, cy + 4, cx + 4, cy + 14], fill=c), 'haft')
+            b = over(b, eng)
+            putB(b, [(x, cy + 6) for x in range(cx - 7, cx + 4)], P['tape'][2]); putB(b, [(x, cy + 8) for x in range(cx - 7, cx + 4, 2)], 0x14161c)   # its hazard band, cooling fins
+            paintB(b, [(cx - 9, cy + 5), (cx - 10, cy + 4), (cx - 11, cy + 4)], 0x4a4e56); paintB(b, [(cx - 12, cy + 4)], 0x14161c)                     # the exhaust pipe
+            paintB(b, [(cx + 5, cy + 12), (cx + 6, cy + 13), (cx + 7, cy + 13)], P['neon'][2])                                                           # the pull cord's grip
     else:
         b = layerB(lambda d, c: d.polygon(spikes + inner, fill=c), 'glass')
         b = over(b, layerB(lambda d, c: d.polygon([(49 + O, -21 + O), (40 + O, -30 + O), (39 + O, -23 + O)], fill=c), 'glass'))   # a hooked spike off the back
@@ -336,7 +374,14 @@ def emblem_split(d, P, x, y):
     d.polygon([(x, y - 8), (x - 5, y), (x, y + 8)], fill=hx(0x2a0204)); d.polygon([(x, y - 8), (x + 5, y), (x, y + 8)], fill=hx(0x1a1818))
     d.line([(x, y - 8), (x - 5, y), (x, y + 8)], fill=hx(0xe8202c), width=2); d.line([(x, y - 8), (x + 5, y), (x, y + 8)], fill=hx(0xf4f2ee), width=2)
 
-EMBLEMS = {'split': emblem_split, 'pop': emblem_pop, 'sun': emblem_sun, 'moon': emblem_moon, 'heart': emblem_heart}
+def emblem_hazard(d, P, x, y):
+    """HEAVY METAL: a hazard plate - yellow and black diagonal stripes in a riveted square."""
+    for px in range(x - 6, x + 7):
+        for py in range(y - 7, y + 8): d.point((px, py), fill=hx(P['tape'][1] if ((px + py) // 2) % 2 else P['tape'][4]))
+    d.rectangle([x - 7, y - 8, x + 7, y + 8], outline=hx(P['glass'][3]))
+    for (px, py) in ((x - 6, y - 7), (x + 6, y - 7), (x - 6, y + 7), (x + 6, y + 7)): d.point((px, py), fill=hx(P['glass'][0]))
+
+EMBLEMS = {'hazard': emblem_hazard, 'split': emblem_split, 'pop': emblem_pop, 'sun': emblem_sun, 'moon': emblem_moon, 'heart': emblem_heart}
 
 def touch_arcade(parts, P):
     """HIGH SCORE: the sun on his tee, scanlines on his mask, a joystick pin."""
@@ -429,7 +474,18 @@ def touch_twoface(parts, P):
         for y, x in zip(*np.nonzero(a[..., 3] > 0)):
             if tuple(a[y, x, :3]) in red: a[y, x] = hx((0xf4f2ee, 0xe8e6e2, 0xd2d0cc, 0x8a8884, 0x2a2828)[red.index(tuple(a[y, x, :3]))])
 
-TOUCH = {'twoface': touch_twoface, 'pop': touch_pop, 'exec': touch_exec, 'arcade': touch_arcade, 'gravemoon': touch_gravemoon, 'infected': touch_infected}
+def touch_metal(parts, P):
+    """HEAVY METAL: the reactor glowing on his chest, rivets and hazard stripes on his shoulder plates, knee plates."""
+    a = parts['torso']
+    put(a, [(x, y) for x in range(32, 37) for y in range(26, 31)], 0x2a1206)
+    put(a, [(33, 27), (34, 27), (35, 27), (33, 29), (34, 29), (35, 29), (33, 28), (35, 28)], P['neon'][2]); put(a, [(34, 28)], 0xffffff)   # the reactor
+    for (x, y) in [(26, 23), (28, 22), (40, 22), (41, 24)]: put(a, [(x, y)], P['stud'][0])
+    for x in range(26, 31): put(a, [(x, 25 + (x % 2))], P['tape'][1])                                                       # hazard stripes on the shoulder
+    for side in ('b', 'f'):
+        sh = parts[side + 'shin']; ys, xs = np.nonzero(sh[..., 3])
+        if len(ys): y0 = ys.min(); put(sh, [(x, y0 + 1) for x in range(xs.min(), xs.max() + 1)], P['jacket'][0]); put(sh, [(x, y0 + 2) for x in range(xs.min(), xs.max() + 1, 2)], P['tape'][1])
+
+TOUCH = {'metal': touch_metal, 'twoface': touch_twoface, 'pop': touch_pop, 'exec': touch_exec, 'arcade': touch_arcade, 'gravemoon': touch_gravemoon, 'infected': touch_infected}
 
 ORDER = ['bupper', 'bfore', 'bthigh', 'bshin', 'bshoe', 'torso', 'fthigh', 'fshin', 'fshoe', 'head', 'hair', 'fupper', 'ffore', 'mic', 'bfist', 'ffist']
 # (the joints on the big canvas: the 64x64 drawing's + PAD)

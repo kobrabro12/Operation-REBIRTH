@@ -37,6 +37,17 @@ const NL_SLUG = {
   haze: ['ポップフライ！', 'POP FLY!'], sheathe: ['タイム。', 'TIME OUT.'], click: ['プレイボール！', 'PLAY BALL!'], severed: ['フルカウント。', 'FULL COUNT.'],
   erased: ['アウト！', "YOU'RE OUT!"], big: ['クリーンヒット！', 'CLEAN HIT!'], ko: ['ホームラン！', 'HOME RUN!'],
 };
+// REAPER's voice (the hooded harvester): laid over NL_LINES by nlL() like SLUGGER's
+const NL_REAP = {
+  combo: { 3: ['一つ。', 'ONE SOUL.'], 5: ['二つ、三つ…', 'TWO... THREE...'], 8: ['収穫の時。', 'HARVEST TIME.'], 12: ['墓は掘った。', 'YOUR GRAVE IS DUG.'] },
+  moon: ['魂狩り！', 'SOUL HARVEST!'], moon3: ['百鬼夜行！', 'NIGHT PARADE!'], shell: ['影だけだ。', 'ONLY A SHADOW.'], behind: ['後ろに死神。', 'DEATH IS BEHIND YOU.'],
+  haze: ['冥府の風。', 'UNDERWORLD WIND.'], sheathe: ['弔鐘。', 'THE TOLL.'], click: ['ゴーン…', '*BONG*'], severed: ['命の糸。', 'THE THREAD OF LIFE.'],
+  erased: ['刈り取った。', 'REAPED.'], big: ['一薙ぎ。', 'ONE SWEEP.'], ko: ['安らかに。', 'REST IN PEACE.'],
+};
+// REAPER's touches: how many souls a hit pulls out of a foe and how long they drift (frames), the gravestone's show
+// on a KO (frames, how far it rises, its size on screen), the soul colours
+const NL_SOUL = { perHit: 2, big: 4, life: 70, max: 30 };
+const NL_GRAVE = { len: 170, rise: 26, w: 84, h: 110, colors: [0x7affc8, 0xd8fff0, 0x2ad89a] };
 // SLUGGER's HOME RUN (a KO): how long the show runs, how many fireworks, their colours, the rocket's climb (frames)
 const NL_HR = { len: 150, bursts: 7, every: 15, rise: 14, colors: [0xe8323a, 0xffffff, 0x5a7aff, 0xffd23f, 0xff8ad0] };
 // the cut counts, in kanji (the flash on every cut: 斬 and how many)
@@ -197,6 +208,14 @@ export class FighterNull {
       g.lineStyle(1, 0xe8323a, a); g.beginPath(); g.arc(x - b * 0.9, y, b * 0.8, -0.9, 0.9); g.strokePath(); g.beginPath(); g.arc(x + b * 0.9, y, b * 0.8, Math.PI - 0.9, Math.PI + 0.9); g.strokePath(); g.lineStyle(0);
       return;
     }
+    if (this.nlReap()) {                                                                    // REAPER: a soul flame with a skull for a face, its tail streaming back
+      const b = Math.max(4, r * 0.5), fl = Math.sin(this.age * 0.6) * 1.5;
+      g.fillStyle(0x7affc8, 0.16 * a); g.fillCircle(x, y, b * 2.2);
+      for (let i = 0; i < 4; i++) { g.fillStyle([0x0e7a54, 0x2ad89a, 0x7affc8, 0xd8fff0][i], 0.85 * a); g.fillTriangle(x - F * (b * (2.6 - i * 0.45)) , y + fl * (i % 2 ? 1 : -1), x, y - b * (1 - i * 0.18), x, y + b * (1 - i * 0.18)); }
+      g.fillStyle(0xd8fff0, a); g.fillCircle(x, y, b * 0.9);
+      g.fillStyle(0x062a1c, a); g.fillCircle(x - b * 0.32, y - b * 0.1, b * 0.24); g.fillCircle(x + b * 0.32, y - b * 0.1, b * 0.24); g.fillRect(x - b * 0.3, y + b * 0.35, b * 0.6, 1);
+      return;
+    }
     const P = this.pal, acc = P.accent ?? 0xc89aff, a0 = F > 0 ? -Math.PI * 0.5 : Math.PI * 0.5, a1 = F > 0 ? Math.PI * 0.5 : Math.PI * 1.5;
     g.lineStyle(r * 0.7, P.mid, 0.25 * a); g.beginPath(); g.arc(x, y, r, a0, a1); g.strokePath();
     g.lineStyle(r * 0.38, P.mid, 0.9 * a); g.beginPath(); g.arc(x, y, r, a0 + 0.12, a1 - 0.12); g.strokePath();
@@ -209,7 +228,7 @@ export class FighterNull {
    *  hit: `per` x the count (and ERASED at five). Nobody cut: a small burst round him. */
   nullClick(m) {
     const M = this.match, R = this.nlRamps(), S = this.def.show.sever;
-    sfx('clang', 0.7, 2.2); this.nlSay(...this.nlL().click, true);
+    if (this.nlReap()) sfx('toll', 0.7, 1.3); else sfx('clang', 0.7, 2.2); this.nlSay(...this.nlL().click, true);
     const cut = foesOf(this).filter((o) => this.nlCutsOn(o) > 0);
     if (!cut.length) {
       burstHit(this, this.x + this.facing * 14, this.y - 26, m.empty.r, m.empty, 'nlempty' + this.attackId, 'NULL');
@@ -255,6 +274,8 @@ export class FighterNull {
     if (this.state !== 'attack' || this.moveName !== 'upb') this.nlBlade = null;
     this.nlSayStep();
     this.nlHomeRunStep();
+    this.nlGraveStep();
+    this.nlSoulStep();
   }
   /** The slash a normal draws when its hit comes out (the katana: a violet arc the way the move swings). */
   nlNormalSlash(h) {
@@ -273,6 +294,7 @@ export class FighterNull {
     const key = hb.id && String(hb.id).startsWith('nl') ? String(hb.id) : (this.moveName || 'x') + ':' + (this.move && this.move.cutEach ? this.attackId : this.age - this.t);
     this.nlAddCut(t, (this.move && this.move.cuts) || 1, key);
     const c = t.center(); if (!this.match.demo) this.nlImpact(c.x, c.y, this.nlRamps().pale, 0.6);
+    if (this.nlReap() && !this.match.demo) this.nlReapSouls(t, hb.h && hb.h.dmg >= 12 ? NL_SOUL.big : NL_SOUL.perHit);
     const C = t.nlCombo && t.nlCombo.by === this.slot && this.age - t.nlCombo.at <= NL_SAY.combo ? t.nlCombo : (t.nlCombo = { by: this.slot, n: 0, at: 0 });   // his combo on them
     C.n++; C.at = this.age;
     if (this.nlL().combo[C.n]) this.nlSay(...this.nlL().combo[C.n]);
@@ -304,11 +326,85 @@ export class FighterNull {
     if (victim === this) return;
     this.nlSay(...this.nlL().ko);
     if (this.nlSlug() && !this.match.demo) this.nlHomeRun(victim);
+    if (this.nlReap() && !this.match.demo) this.nlGrave(victim);
   }
+  /** Is he wearing REAPER (the hooded harvester)? */
+  nlReap() { return skinInfo(this.def.id, this.skin || 0).name === 'REAPER'; }
   /** Is he wearing SLUGGER (the baseball costume)? */
   nlSlug() { return skinInfo(this.def.id, this.skin || 0).name === 'SLUGGER'; }
   /** His lines: NL_LINES, with SLUGGER's ballgame calls over them when he's wearing it. */
-  nlL() { return this.nlSlug() ? { ...NL_LINES, ...NL_SLUG, combo: NL_SLUG.combo } : NL_LINES; }
+  nlL() { const O = this.nlSlug() ? NL_SLUG : this.nlReap() ? NL_REAP : null; return O ? { ...NL_LINES, ...O, combo: O.combo } : NL_LINES; }
+  /** REAPER: souls pulled out of a foe he hits - little green flames with faces that drift up, then home in on him
+   *  and are drawn into his scythe (nlSoulStep moves them, nlDrawSouls draws them). */
+  nlReapSouls(o, n) {
+    const L = this.nlSouls || (this.nlSouls = []), c = o.center();
+    for (let i = 0; i < n && L.length < NL_SOUL.max; i++) {
+      const a = -Math.PI / 2 + (((this.age * 7 + i * 13) % 20) - 10) / 10;
+      L.push({ x: c.x, y: c.y, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.8, t: 0, ph: (this.age + i * 17) % 60 });
+    }
+    if (n) sfx('soul', 0.35, 0.9 + (this.age % 5) * 0.06);
+  }
+  /** One frame of the harvested souls: up and out, slowing, then pulled to his scythe; gone when they reach it. */
+  nlSoulStep() {
+    const L = this.nlSouls; if (!L || !L.length) return;
+    const hx = this.x + this.facing * 18, hy = this.y - 44;
+    for (const q of L) {
+      q.t++;
+      if (q.t < 22) { q.x += q.vx; q.y += q.vy; q.vx *= 0.94; q.vy *= 0.94; }
+      else { const dx = hx - q.x, dy = hy - q.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(9, 1 + (q.t - 22) * 0.35); q.x += dx / d * sp; q.y += dy / d * sp; if (d < 8) q.dead = true; }
+      if (q.t > NL_SOUL.life) q.dead = true;
+    }
+    this.nlSouls = L.filter((q) => !q.dead);
+  }
+  /** The harvested souls: a soft glow, a teardrop flame with a wavering tail, two hollow eyes. */
+  nlDrawSouls(g) {
+    for (const q of this.nlSouls || []) {
+      const w = Math.sin((q.t + q.ph) * 0.3) * 1.5, a = Math.min(1, (NL_SOUL.life - q.t) / 12);
+      g.fillStyle(0x7affc8, 0.18 * a); g.fillCircle(q.x, q.y, 9);
+      g.fillStyle(0x2ad89a, 0.8 * a); g.fillTriangle(q.x - 4, q.y, q.x + 4, q.y, q.x + w, q.y - 11);
+      g.fillStyle(0x7affc8, a); g.fillCircle(q.x, q.y, 4); g.fillStyle(0xd8fff0, a); g.fillCircle(q.x, q.y - 1, 2.4);
+      g.fillStyle(0x062a1c, a); g.fillRect(q.x - 2, q.y - 1, 1, 2); g.fillRect(q.x + 1, q.y - 1, 1, 2);
+    }
+  }
+  /** REAPER's KO: a gravestone heaves up out of the ground at the bottom of the screen under where they flew out, R.I.P.
+   *  carved in it, a ghost rising off it, green fire guttering on its top, and the bell tolls (nlGraveStep). */
+  nlGrave(victim) {
+    const M = this.match, v = M.worldCam.worldView;
+    const sx = Math.max(60, Math.min(580, (victim.x - v.x) * (640 / v.width)));
+    if (!this.nlGv || !this.nlGv.g.scene) {
+      const g = M.add.graphics().setDepth(43); M.addUI(g);
+      const txt = M.add.text(0, 0, 'R.I.P.', { fontFamily: FONT, fontSize: '14px', color: '#1a1a24' }).setOrigin(0.5).setDepth(44).setVisible(false);
+      const name = M.add.text(0, 0, '', { fontFamily: FONT, fontSize: '7px', color: '#2a2a34' }).setOrigin(0.5).setDepth(44).setVisible(false);
+      M.addUI(txt, name); this.nlGv = { g, txt, name };
+    }
+    const G = this.nlGv; G.t = 0; G.x = sx; G.name.setText((victim.def.name || '').toUpperCase().slice(0, 12));
+    sfx('toll', 0.8, 1); sfx('rumble', 0.4, 1.4); M.shake(6, 10);
+  }
+  /** One frame of the gravestone: it rises with dirt flying, stands, the ghost drifts up waving, then it all sinks. */
+  nlGraveStep() {
+    const G = this.nlGv; if (!G || G.t === undefined || G.t > NL_GRAVE.len) return;
+    const g = G.g, t = ++G.t, { w, h, rise } = NL_GRAVE; g.clear();
+    if (t > NL_GRAVE.len) { G.txt.setVisible(false); G.name.setVisible(false); return; }
+    const up = Math.min(1, t / rise), down = Math.max(0, (t - NL_GRAVE.len + 30) / 30), k = (1 - Math.pow(1 - up, 3)) * (1 - down);
+    const x = G.x, base = 360, top = base - h * k + (t < rise ? Math.sin(t * 2) * 2 : 0);
+    g.fillStyle(0x000000, 0.35 * (1 - down)); g.fillEllipse(x, base - 2, w + 30, 14);                      // the dug earth
+    g.fillStyle(0x3a2a20, 1 - down); g.fillEllipse(x, base, w + 20, 18);
+    if (t < rise + 8) for (let i = 0; i < 8; i++) { const a = -Math.PI * (0.15 + 0.7 * i / 7), d = (t % 18) * 3; g.fillStyle(0x5a4030, 1); g.fillRect(x + Math.cos(a) * d * 1.4, base - 8 + Math.sin(a) * d + d * d * 0.02, 3, 3); }   // clods flying
+    g.fillStyle(0x4a4e5a, 1); g.fillRoundedRect(x - w / 2, top, w, h + 8, { tl: w / 2, tr: w / 2, bl: 0, br: 0 });   // the stone
+    g.fillStyle(0x6a707e, 1); g.fillRoundedRect(x - w / 2 + 3, top + 3, w - 10, h, { tl: w / 2 - 4, tr: w / 2 - 4, bl: 0, br: 0 });
+    g.fillStyle(0x8a90a0, 0.6); g.fillRect(x - w / 2 + 8, top + 12, 3, h - 16);
+    g.lineStyle(1, 0x2a2e38, 1); g.lineBetween(x + 8, top + 10, x + 14, top + 24); g.lineBetween(x + 14, top + 24, x + 10, top + 32); g.lineStyle(0);   // a crack
+    g.fillStyle(0x3a6a3a, 1); for (let i = 0; i < 5; i++) g.fillCircle(x - w / 2 + 4 + i * 4, top + h * 0.75 + (i % 2) * 3, 3);   // moss
+    G.txt.setPosition(x - 1, top + 32).setVisible(true).setAlpha(1 - down); G.name.setPosition(x - 1, top + 50).setVisible(true).setAlpha(1 - down);
+    for (let i = 0; i < 3; i++) { const f = Math.sin(t * 0.5 + i * 2) * 2; g.fillStyle(NL_GRAVE.colors[i % 3], 0.9 * k); g.fillEllipse(x - 12 + i * 12, top - 4 - f, 5, 9 + f); }   // green fire on its top
+    if (t > rise) {                                                                                           // the ghost, rising and waving
+      const q = (t - rise) / (NL_GRAVE.len - rise), gy = top - 20 - q * 140, gx = x + Math.sin(q * 9) * 10, a = Math.max(0, 1 - q * 1.2);
+      g.fillStyle(0xd8fff0, 0.2 * a); g.fillCircle(gx, gy, 18);
+      g.fillStyle(0xd8fff0, 0.85 * a); g.fillCircle(gx, gy, 9); g.fillRect(gx - 9, gy, 18, 10);
+      for (let i = 0; i < 3; i++) g.fillTriangle(gx - 9 + i * 6, gy + 10, gx - 3 + i * 6, gy + 10, gx - 6 + i * 6 + Math.sin(t * 0.4 + i) * 2, gy + 16);
+      g.fillStyle(0x062a1c, a); g.fillCircle(gx - 3, gy - 1, 1.6); g.fillCircle(gx + 3, gy - 1, 1.6); g.fillEllipse(gx, gy + 4, 3, 4);
+    }
+  }
   /** THE HOME RUN: HOME RUN! slams onto the screen and fireworks go up all over the sky (drawn on the HUD layer by
    *  nlHomeRunStep, a burst every NL_HR.every frames). */
   nlHomeRun(victim) {
@@ -437,6 +533,7 @@ export class FighterNull {
       g.lineStyle(3, 0x1a1426, 1); g.lineBetween(K.x, K.y, K.x - ux * 0.45, K.y - uy * 0.45);
       g.lineStyle(1, acc, 0.6); g.strokeCircle(K.x, K.y, 18 + (f % 6)); g.lineStyle(0);
     }
+    if (this.nlReap()) this.nlDrawSouls(g);
     if (this.nlZip && this.age - this.nlZip.at < 14) {                                         // the haze he went through: a violet streak, fading
       const Z = this.nlZip, k = 1 - (this.age - Z.at) / 14;
       g.lineStyle(10, P.mid, 0.25 * k); g.lineBetween(Z.x0, Z.y0 - 30, this.x, this.y - 30);

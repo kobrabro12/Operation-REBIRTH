@@ -40,6 +40,8 @@ export const TRACKS = [
   'records_theme',
   // NULL's five costume themes (tools/audio/null_music.py; skins.js `music`, played by MatchScene.skinMusic)
   'null_dotmatrix', 'null_cartridge', 'null_warrior', 'null_crystal', 'null_ashen', 'null_slugger', 'outro_slugger',
+  // the ENCORE music (tools/audio/encore_music.py): REAPER's theme, the outros of VANTA / NULL / GNASH / MELODIE
+  'null_reaper', 'outro_vanta', 'outro_null', 'outro_gnash', 'outro_melodie',
   // MELODIE's theme (a mystical chase theme) and its THIRD MOVEMENT layer (tools/audio/melodie_music.py; melodie.js `music` / `musicIII`)
   'melodie', 'melodie_iii',
   // costume outro music (tools/audio/outro_music.py)

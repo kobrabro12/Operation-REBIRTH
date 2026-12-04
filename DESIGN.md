@@ -285,6 +285,16 @@ Every fighter is rated 1-5 TO PLAY (execution) and TO LEARN (knowledge) in `src/
   and slam together over the spot, crack and burst; outro HEADS OR TAILS - a coin toss in a red-and-grey room, HEADS: the
   axe comes round, the screen split between laughing red and sorry grey, the coin landing on its edge). Their outros use
   HANZ's own music (THIRTEEN O'CLOCK, the dream track, CLOSING HOUR). ROOM IN A BOWL has neither yet.
+- **ENCORE costumes** (one high-quality costume each, own animations, effects, sounds, a KO effect and an arrival):
+  NULL REAPER (a scythe, souls pulled out of foes on hits, a gravestone with the victim's name on every KO, the bell
+  on his CLICK, its own theme "Last Rites"), VANTA CHROME (liquid mirror, rainbow-shifting effects, mirror shards,
+  KOs crack the screen - SHATTERED), GNASH HEAVY METAL (a mech suit with a chainsaw-axe, sparks and steam, TARGET
+  DESTROYED on KOs) and MELODIE MOONLIGHT (a midnight pianist: piano keys of light under her feet as she moves, every
+  hit in a combo the next note of a piano scale, KOs end in NOCTURNE - a crescent moon and FIN.).
+- **Own win cutscenes** for VANTA (NEON NOIR: a neon rooftop in the rain, one cut across the screen, comic panels, the
+  city's lights going out), NULL (THE NULL SECOND: a clock stopped one tick before midnight, the world frozen grey,
+  CLICK), GNASH (LAST CALL: a basement punk show, a stage dive, the axe through the amp) and MELODIE (ENCORE: a concert
+  hall, the beaten as her orchestra, a bow and the curtain), each with its own short score.
 
 ## 11. CPU
 

@@ -23,8 +23,8 @@ def strip(frames, path):
 def build(draw, follow, own, folder, js, const, idle, sets, ghost=(200, 200, 255), own_for=None):
     """Every costume of one fighter: its own moves on top of NU's, written to folder/<costume>/ and one frame table.
     `own_for(costume)` (optional) gives a costume its own versions of some moves - same lengths, so one table fits all -
-    and may also give `_idle` / `_run` / `_jump` / `_fall` (its own base strips' keys) and `_xform(name, pose, t)`: a
-    change made to every keyframe of every move and strip it doesn't replace (a costume that floats, say)."""
+    and may also give `_idle` / `_run` / `_jump` / `_fall` (its own base strips' keys), `_ghost` (its own smear colour) and
+    `_xform(name, pose, t)`: a change made to every keyframe of every move and strip it doesn't replace (a costume that floats, say)."""
     moves = {n: v for n, v in N.MOVES.items() if n not in SKIP}; moves.update(own)
     table = None
     for s in sets:
@@ -44,7 +44,7 @@ def build(draw, follow, own, folder, js, const, idle, sets, ghost=(200, 200, 255
         for nm, fr in base.items(): strip(fr, os.path.join(out_dir, nm + '_sheet.png'))
         mv = {n: (v if n in ex else (v[0], X(n, v[1])) + tuple(v[2:])) for n, v in moves.items()}
         mv.update({n: v for n, v in ex.items() if not n.startswith('_')})
-        frames = {m: animate(big, kk, t, step=st, smear=sm, smear_tint=ghost, center=c, life=N.life) for m, (t, kk, st, sm, lp, c) in mv.items()}
+        frames = {m: animate(big, kk, t, step=st, smear=sm, smear_tint=ex.get('_ghost', ghost), center=c, life=N.life) for m, (t, kk, st, sm, lp, c) in mv.items()}
         idx = save_atlas(frames, os.path.join(out_dir, 'moves_sheet.png'), cols=36)
         table = {n: idx[n] + [moves[n][2]] + ([1] if moves[n][4] else []) for n in moves}
         if s == 'default': Image.fromarray(base['idle'][0]).crop((16, 0, 52, 19)).resize((72, 38), Image.NEAREST).save(os.path.join(out_dir, 'icon.png'))

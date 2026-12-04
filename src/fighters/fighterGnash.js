@@ -12,7 +12,7 @@ import { skinTexture, skinInfo } from './skins.js';
 import { GnashAxe } from './showEntities.js';
 
 /** His neon colours for the costume he's wearing: [main, second]. */
-const NEONS = { gnashBlood: [0xff3a2a, 0xffb02a], gnashStone: [0x8aff2a, 0xd8ff3a], gnashArcade: [0xff3fd0, 0x3af0ff], gnashMoon: [0x8aa8ff, 0xff3a3a], gnashVirus: [0xff2a8a, 0x3af0ff], gnashPop: [0xe8281e, 0x1e64d8], gnashExec: [0x9a1a10, 0xff6a20] };
+const NEONS = { gnashBlood: [0xff3a2a, 0xffb02a], gnashStone: [0x8aff2a, 0xd8ff3a], gnashArcade: [0xff3fd0, 0x3af0ff], gnashMoon: [0x8aa8ff, 0xff3a3a], gnashVirus: [0xff2a8a, 0x3af0ff], gnashPop: [0xe8281e, 0x1e64d8], gnashExec: [0x9a1a10, 0xff6a20], gnashMetal: [0xff7a1a, 0xffd21e] };
 /** His two neon colours for the costume he's wearing (its `style`). */
 function neonOf(f) { return NEONS[f.style] || [0xff3ad0, 0x3af0ff]; }
 const css = (c) => '#' + c.toString(16).padStart(6, '0');
@@ -34,6 +34,7 @@ export class FighterGnash {
     // the PSYCHO move he's in: over when he leaves it
     if (this.psychoMove && !(this.state === 'attack' && SPECIAL[this.moveName]) && this.state !== 'upb' && this.state !== 'land' && !(this.psychoCutOn())) this.psychoMove = null;
     if (this.psychoMove === 'upb' && this.state === 'upb') this.psychoRise();
+    this.gnashAlarmStep();
     if (this.psychoMeter >= S.psycho.max && this.anim % 3 === 0) {          // PSYCHO READY: neon crackling off him
       const n = neonOf(this), a = Math.random() * Math.PI * 2;
       m.particles.push({ x: this.x + Math.cos(a) * 22, y: this.y - 32 + Math.sin(a) * 30, vx: Math.cos(a) * 0.8, vy: -1.2, life: 16, color: Math.random() < 0.5 ? n[0] : n[1], size: 2, grav: 0 });
@@ -89,7 +90,34 @@ export class FighterGnash {
     else if (st === 'gnashExec') {
       this.gnSkinFx.push({ k: 'cleave', x, y: y - 6, t: 0, s: big ? 1.4 : 1, f: this.facing });
       if (big) sfx('clang', 0.45, 0.42);                                         // the bell tolls
+    } else if (st === 'gnashMetal') {                                             // HEAVY METAL: a burst of sparks off the saw, an iron clank
+      this.gnSkinFx.push({ k: 'sparks', x, y, t: 0, s: big ? 1.5 : 1, f: this.facing });
+      sfx('clank', big ? 0.7 : 0.45, 0.9 + Math.random() * 0.25); if (big) { sfx('servo', 0.4, 0.7); m.shake(6, 8); }
     } else if (st === 'gnashPop') this.gnSkinFx.push({ k: 'pop', x, y, t: 0, s: big ? 1.4 : 1, c: [0xffd21e, 0x2ec850, 0x1e64d8, 0xff7ab0][Math.floor(Math.random() * 4)] });
+  }
+  /** He KO'd someone (MatchScene.onKO through fighterShow): HEAVY METAL's TARGET DESTROYED alarm. */
+  gnashKO(victim) {
+    if (this.match.demo || victim === this || this.style !== 'gnashMetal') return;
+    const M = this.match;
+    if (!this.gnAl || !this.gnAl.g.scene) {
+      const g = M.add.graphics().setDepth(43); M.addUI(g);
+      const txt = M.add.text(320, 180, 'TARGET DESTROYED', { fontFamily: FONT, fontSize: '22px', color: '#ffd21e', stroke: '#1a0a04', strokeThickness: 7 }).setOrigin(0.5).setDepth(44).setVisible(false);
+      M.addUI(txt); this.gnAl = { g, txt };
+    }
+    this.gnAl.t = 0; sfx('warn', 0.6, 0.8); sfx('clank', 0.8, 0.7); sfx('steam', 0.6, 0.8); M.shake(8, 12);
+  }
+  /** One frame of TARGET DESTROYED: hazard-stripe bars slam in top and bottom, the screen flashes red, the words stamp in. */
+  gnashAlarmStep() {
+    const A = this.gnAl; if (!A || A.t === undefined || A.t > 100) return;
+    const g = A.g, t = ++A.t; g.clear();
+    if (t > 100) { A.txt.setVisible(false); return; }
+    const slide = Math.min(1, t / 8), out = Math.max(0, (t - 80) / 20), h = 26 * slide * (1 - out), off = (t * 3) % 24;
+    if (t % 16 < 8 && t < 64) { g.fillStyle(0xff1a1a, 0.18); g.fillRect(0, 0, 640, 360); }
+    for (const y of [0, 360 - h]) {
+      g.fillStyle(0x14100a, 1); g.fillRect(0, y, 640, h);
+      g.fillStyle(0xffd21e, 1); for (let x = -24 + off; x < 664; x += 24) g.fillPoints([{ x, y }, { x: x + 12, y }, { x: x + 12 - h * 0.5, y: y + h }, { x: x - h * 0.5, y: y + h }], true);
+    }
+    A.txt.setVisible(t > 6).setScale(t < 14 ? 1.8 - (t - 6) * 0.1 : 1).setAlpha(1 - out).setPosition(320 + (t < 20 ? (t % 2 ? 2 : -2) : 0), 180);
   }
   /** Nothing makes him flinch during a PSYCHO move. */
   gnashArmour(hb) { return !!(this.psychoMove && hb && hb.h); }
@@ -467,8 +495,31 @@ export class FighterGnash {
       if (a % 300 === 150) FX.push({ k: 'crow', x: x + this.facing * 8, y: y - 60, vx: -this.facing * (1.6 + Math.random()), t: 0 });
       if (this.grounded) for (let i = 0; i < 3; i++) { g.fillStyle(0x2a2428, 0.18); g.fillEllipse(x + Math.sin(a * 0.03 + i * 2) * 16, y - 2, 34, 7); }
     }
+    if (on && st === 'gnashMetal') {                             // HEAVY METAL: the mono-eye and reactor glowing, steam off the stacks, clanking steps
+      const ex = x + f * 5, ey = y - 44, ph = 0.6 + 0.4 * Math.sin(a * 0.2);
+      g.fillStyle(0xff2a2a, 0.14 * ph); g.fillCircle(ex, ey, 9); g.fillStyle(0xff7a1a, 0.12 * ph); g.fillCircle(x + f * 2, y - 30, 7);
+      const seethe = this.state === 'attack' && this.moveName === 'neutralB';
+      if (a % 90 === 0 || (seethe && a % 4 === 0)) { FX.push({ k: 'steam', x: x - f * 12, y: y - 52, vx: -f * 0.5, t: 0, s: seethe ? 1.2 : 1 }); if (!seethe) sfx('steam', 0.22, 1); }
+      if (seethe && a % 6 === 0) { sfx('servo', 0.22, 1.7 + Math.random() * 0.2); FX.push({ k: 'sparks', x: x + f * 40, y: y - 16, t: 4, s: 0.6, f }); }
+      if (this.grounded && this.state === 'run' && a % 14 === 0) { sfx('clank', 0.2, 1.3 + Math.random() * 0.2); FX.push({ k: 'sparks', x: x - f * 4, y: y + 30, t: 10, s: 0.4, f: -f }); this.match.shake(1, 3); }
+    }
     for (let i = FX.length - 1; i >= 0; i--) {
       const P = FX[i]; P.t++;
+      if (P.k === 'steam') {                                    // a puff of steam, swelling and fading as it rises
+        if (P.t > 40) { FX.splice(i, 1); continue; }
+        const k = P.t / 40; g.fillStyle(0xe8eef4, 0.4 * (1 - k)); g.fillCircle(P.x + P.vx * P.t, P.y - P.t * 0.7, (3 + 8 * k) * P.s); g.fillStyle(0xffffff, 0.3 * (1 - k)); g.fillCircle(P.x + P.vx * P.t - 2, P.y - P.t * 0.7 - 2, (1.5 + 4 * k) * P.s);
+        continue;
+      }
+      if (P.k === 'sparks') {                                   // a shower of sparks: bright streaks flying out and falling
+        if (P.t > 24) { FX.splice(i, 1); continue; }
+        const k = P.t / 24, cy = P.y - 30;
+        for (let j = 0; j < 10; j++) {
+          const q = -Math.PI / 2 + (j - 4.5) * 0.32 + P.f * 0.6, v = (3 + (j * 7) % 4) * P.s, px = P.x + Math.cos(q) * v * P.t, py = cy + Math.sin(q) * v * P.t + P.t * P.t * 0.18;
+          g.lineStyle(2, j % 3 ? 0xffd21e : 0xffffff, 1 - k); g.lineBetween(px, py, px - Math.cos(q) * 5, py - Math.sin(q) * 5 - P.t * 0.3);
+        }
+        g.lineStyle(0); if (P.t < 4) { g.fillStyle(0xffffff, 0.8); g.fillCircle(P.x, cy, 8 * P.s); }
+        continue;
+      }
       if (P.k === 'px') {                                        // a neon pixel square, drifting up and blinking out
         P.y += P.vy; if (P.t > 40) { FX.splice(i, 1); continue; }
         if (P.t < 30 || P.t % 4 < 2) { g.fillStyle(P.c, 0.9); g.fillRect(Math.round(P.x / 2) * 2, Math.round(P.y / 2) * 2, 3, 3); }

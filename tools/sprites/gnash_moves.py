@@ -116,7 +116,21 @@ def gnash_idle():
 
 def skin_idle():
     """The idle for the costume being built: the map costumes have their own (same length - one frame table)."""
-    return {'arcade': arcade_idle, 'gravemoon': gravemoon_idle, 'infected': infected_idle, 'pop': pop_idle, 'exec': exec_idle}.get(gnash_draw.VARIANT, gnash_idle)()
+    return {'arcade': arcade_idle, 'gravemoon': gravemoon_idle, 'infected': infected_idle, 'pop': pop_idle, 'exec': exec_idle, 'metal': metal_idle}.get(gnash_draw.VARIANT, gnash_idle)()
+
+def metal_idle():
+    """HEAVY METAL - STANDBY: the mech at rest, the chainsaw axe resting on its shoulder, a slow hydraulic bob (down,
+    hold, up - like pistons settling), the mono-eye scanning left and right; once a loop the saw revs: it shudders on
+    his shoulder for a beat."""
+    keys = []
+    for i in range(0, 193, 6):
+        bob = 1 if (i // 24) % 2 else 0; scan = math.sin(i * math.pi / 64); rev = 1 if 132 <= i <= 156 else 0
+        j = (1 if (i // 6) % 2 else -1) * rev
+        keys.append(k(i, mix(SHOULDER, torso=(-2 + 2 * bob, 0, 0), head=(-4 + 2 * bob, 0, 0), hair=(0, 0, 0), mic=(34 + 4 * j, 0, 0), fupper=(-200 + 2 * j, 0, 0),
+                             root=(j * 0.6, 0, 1.5 * bob, 1 + 0.02 * bob, 1 - 0.02 * bob), **legs(16, -14, -16, 14, 6, -6)), 'snap' if rev else 'inout'))
+        if not rev: keys[-1][1]['head'] = (keys[-1][1]['head'][0] + 0, 0, 0)
+    for kk in keys: kk[1]['head'] = (kk[1]['head'][0] + 10 * math.sin(kk[0] * math.pi / 64), 0, 0)   # the scan: the head turning
+    return keys
 
 def exec_idle():
     """EXECUTIONER: the headsman waiting - the axe held up at his side, a slow heavy breath, his hooded head bowed;
@@ -192,7 +206,7 @@ def thicken(folder):
 
 def skin_moves(costume):
     """The map costumes' own SEETHE (neutral special) - the same 24 ticks, so the frame table is shared."""
-    return {'arcade': {'neutralB': SHRED}, 'gravemoon': {'neutralB': HOWL}, 'infected': {'neutralB': CORRUPT}, 'pop': {'neutralB': POPLOCK}, 'exec': {'neutralB': VERDICT}}.get(costume, {})
+    return {'arcade': {'neutralB': SHRED}, 'gravemoon': {'neutralB': HOWL}, 'infected': {'neutralB': CORRUPT}, 'pop': {'neutralB': POPLOCK}, 'exec': {'neutralB': VERDICT}, 'metal': {'neutralB': REV}}.get(costume, {})
 
 def noaxe_idle():
     """No axe: fists clenched, shoulders heaving, glaring about for it."""
@@ -258,6 +272,9 @@ POPLOCK = (24, [k(i, PL(i), 'linear') for i in range(0, 25, 3)], 1, (), True, No
 # EXECUTIONER - THE VERDICT: the axe raised high and held there, his whole body trembling with the weight, head bowed
 VD = lambda s: mix(HIGH, torso=(4 + s, 0, 0), head=(24, 0, 0), root=(s * 0.4, 0, 0, 1.0, 1.0), **legs(16, -18, -16, 16, 4, -6))
 VERDICT = (24, [k(i, VD(1 if (i // 2) % 2 else -1), 'inout') for i in range(0, 25, 2)], 1, (), True, None)
+# HEAVY METAL - REV: the chainsaw axe thrust out ahead and up, the whole mech shaking with the engine (a jolt every tick)
+RV = lambda s: mix(HIGH, torso=(14 + s, 1, 1), head=(-6, 0, 0), fupper=(-120 + 3 * s, 0, 0), mic=(HIGH['mic'][0] + 30 + 4 * s, 0, 0), root=(s * 0.8, 0, abs(s) * 0.5, 1.0, 1.0), **legs(22, -20, -20, 18, 8, -6))
+REV = (24, [k(i, RV(1 if i % 2 else -1), 'snap') for i in range(0, 25, 1)], 1, (), True, None)
 # AXE THROW (side): winds it back over his shoulder, then hurls it - his hand's empty till it comes back
 gmove('sideB', 46, [k(0, P()), k(8, mix(OVER, torso=(-20, -2, -1), fupper=(-190, -1, -2), ffore=(120, 0, 0), mic=(-40, 0, 0)), 'out'),
                     k(12, P(_hide=NOAXE, torso=(26, 5, 1), head=(-10, 2, 0), fupper=(-70, 0, 0), ffore=(10, 0, 0), bupper=(40, 0, 0), root=(0, 5, 0, 1.06, 0.95), **STANCE), 'snap'),
@@ -326,7 +343,7 @@ if __name__ == '__main__':
         GN[_n] = (_t, _k, 2 if _n in ('sideB', 'upb', 'downB', 'downB2') else _s, (), _l, _c)
     FOLLOW = {**N.FOLLOW, 'hair': (0, 0),   # (no follow-through lag either: the horns are solid, not hair)
               'mic': (0, 0), 'bfore': (0, 0), 'ffore': (0, 0)}
-    SETS = os.environ.get('GN_SETS', 'default,bloodmoon,gravestone,arcade,gravemoon,infected,pop,exec').split(',')   # (GN_SETS=arcade,... builds only those)
+    SETS = os.environ.get('GN_SETS', 'default,bloodmoon,gravestone,arcade,gravemoon,infected,pop,exec,twoface,metal').split(',')   # (GN_SETS=arcade,... builds only those)
     air_poses(True)
     build(gnash_draw, FOLLOW, GN, 'gnash', 'gnMoves.js', 'GN_MOVES', skin_idle, SETS, (255, 120, 60), own_for=skin_moves)
     NOAXE_BUILD = True; air_poses(True)

@@ -93,6 +93,14 @@ LOOKS = {
                    boot=(0x7a7ae0, 0x4a46b0, 0x2a2478, 0x161246, 0x8a7aff), glove=(0x8a8af4, 0x5250c4, 0x2e2888, 0x181450, 0x9a8aff),
                    halo=(0xffffff, 0xfff6d0, 0xffe08a, 0xc8a040, 0x3a2a08), blade=(0xffffff, 0xe8f0ff, 0x9ac8ff, 0x4a5ad8, 0x0a0a30),
                    eye=0xffffff, glow=0x9ad8ff, trim=0xb8d4ff, brooch=(0xffffff, 0x9ad8ff), astral=True),
+    # MOONLIGHT: a midnight pianist - a midnight-blue tailcoat with a keyboard round its hem, silver-blue hair, a crescent
+    # moon for a halo with notes drifting off it, a silver blade like a moonbeam, stars in the coat
+    'moonlight': dict(hair=(0xd4e0fa, 0x9aaedc, 0x6a7ec0, 0x3a4a8a, 0x0e1438), coat=(0x6a7ad0, 0x3c4a9e, 0x24306e, 0x141c46, 0x060818),
+                      lining=(0xffffff, 0xe0e8f8, 0xaab8dc, 0x6a7aa8, 0x1c2240), suit=(0x3a4282, 0x242a5c, 0x161a3e, 0x0c0e24, 0x04040c),
+                      shirt=(0xffffff, 0xeef2fc, 0xc4cce4), tie=0xc8d8ff, skin=(0xffffff, 0xf4f6fc, 0xdee2f0, 0xa4aac8, 0x222640),
+                      boot=(0x2c3260, 0x1c2046, 0x12142e, 0x0a0c1c, 0x020208), glove=(0xffffff, 0xeef2fc, 0xc8d0e8, 0x8a94b8, 0x1c2038),
+                      halo=(0xffffff, 0xfffbe6, 0xf4e8b8, 0xc8b47a, 0x3a3018), blade=(0xffffff, 0xeef6ff, 0xb4d0ff, 0x4a5aa8, 0x0a0c2a),
+                      eye=0xffffff, glow=0xbcd4ff, trim=0xd8e4ff, brooch=(0xffffff, 0x8ab4ff), moon=True),
 }
 VARIANTS = {k: {} for k in LOOKS}
 
@@ -251,6 +259,7 @@ def draw_parts():
     if lk.get('mystic'): mystic(P, lk)
     if lk.get('seraph'): seraph(P, lk)
     if lk.get('astral'): astral(P, lk)
+    if lk.get('moon'): moonlight(P, lk)
     if WEAPON == 'spear': P['mic'] = spear(lk)
     globals()['RIG'] = {**RIG_BASE, **({'halo': ((33, 10), 'head'), 'wingu': ((29, 21), 'torso'), 'wingm': ((28, 24), 'torso'), 'wingl': ((29, 29), 'torso')} if lk.get('seraph') else {}),
                         **({'halo': ((33, 10), 'head'), 'wings': ((33, 30), 'torso')} if lk.get('astral') else {})}
@@ -420,6 +429,42 @@ def mystic(P, lk):
     eye_px(ha, cx, cy - 19, lk['tie'], lash=0xc8b0ff, big=True)                                     # (... an eye opens there)
     for dx in (-4, 4): setb(ha, cx + dx, cy - 19, lk['halo'][2])
     setb(ha, cx, cy - 23, 0xffffff); setb(ha, cx, cy - 15, lk['halo'][2])
+
+def keyboard(a, rows=4):
+    """MOONLIGHT: a piano keyboard round the bottom edge of a layer - white keys with dark seams, a short black key over
+    every other seam in the 2-3 pattern of a real keyboard."""
+    m = a[..., 3] > 0; H, W = m.shape
+    for x in range(W):
+        ys = np.nonzero(m[:, x])[0]
+        if not len(ys) or ys.max() - ys.min() < rows + 2: continue
+        yb = ys.max()
+        for y in range(yb - rows + 1, yb + 1):
+            if m[y, x]: a[y, x, :3] = hx(0x2a2e58 if x % 3 == 2 else (0xf6f8ff if y < yb else 0xc4cce4))[:3]
+        if (x // 3) % 7 in (0, 1, 3, 4, 5) and x % 3 == 2:                                          # the black keys sit on the seams
+            for y in range(yb - rows + 1, yb - 1):
+                for dx in (0, 1):
+                    if 0 <= x + dx < W and m[y, x + dx]: a[y, x + dx, :3] = hx(0x0a0a1a)[:3]
+
+def moonlight(P, lk):
+    """MOONLIGHT: the tailcoat's hem and the coat's fronts end in a keyboard, stars in the midnight blue, a moonflower
+    on her lapel, silver glints in her hair; the halo becomes a crescent moon with a scatter of stars and two notes
+    drifting off it."""
+    co = P['coat']; keyboard(co, 5); stars(co, 14, 11, 20, 46, cols=(0xffffff, 0xbcd4ff))
+    t = P['torso']; keyboard(t, 3); stars(t, 4, 12, 30, 44, cols=(0xffffff, 0xbcd4ff))
+    setb(t, 38, 22, 0xffffff); setb(t, 39, 23, 0xffffff); setb(t, 37, 23, 0xffffff); setb(t, 38, 24, 0xffffff); setb(t, 38, 23, 0x8ab4ff)
+    for (x, y) in [(31, 5), (38, 4), (42, 8), (26, 24), (24, 38)]: putb(P['hair'] if y < 12 else P['mane'], x, y, 0xffffff)
+    ha = P['halo']; ha[...] = 0; H = lk['halo']; cx, cy = 31 + K - 1, -1 + K; R = 7   # (high and behind her head, clear of the hair)
+    for y in range(cy - R - 1, cy + R + 2):                                                          # the crescent: a disc minus a disc
+        for x in range(cx - R - 1, cx + R + 2):
+            d0 = math.hypot(x - cx, y - cy); d1 = math.hypot(x - cx - 5, y - cy + 3)
+            if d0 <= R and d1 > R - 1.5:
+                rim = d0 > R - 1 or d1 < R - 0.5
+                setb(ha, x, y, H[3] if (rim and d0 > R - 1) else (H[0] if d1 < R else H[1] if (x + y) % 5 else H[2]))
+    for (x, y, c) in [(-12, -9, 0xffffff), (13, -12, 0xd8e4ff), (-7, -15, 0xffffff), (9, 8, 0xbcd4ff)]: star4(ha, cx + x, cy + y, c, lk['glow'], 1)
+    for (nx_, ny_) in [(cx + 8, cy - 4), (cx + 13, cy + 1)]:                                         # two eighth notes drifting off the horn
+        setb(ha, nx_, ny_, 0xffffff); setb(ha, nx_ + 1, ny_, 0xffffff); setb(ha, nx_ + 1, ny_ - 1, 0xffffff)
+        for d in range(2, 5): setb(ha, nx_ + 1, ny_ - d, 0xd8e4ff)
+        setb(ha, nx_ + 2, ny_ - 4, 0xd8e4ff); setb(ha, nx_ + 3, ny_ - 3, 0xbcd4ff)
 
 def wing(a, root, d, L, W, hint, ramp, eyes=True, iris=0xffb040, seed=0):
     """One feathered wing on a big layer: a leading edge from `root` along direction `d` (L px), feathers fanning to the

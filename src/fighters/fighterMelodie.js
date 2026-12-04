@@ -40,6 +40,13 @@ const COMBO_GAP = 48;
 // what FERMATA throws a caught projectile back as: one of her eyes
 const FERMATA_EYE = { r: 7, dmg: 7, angle: 42, base: 3.0, growth: 3.4 };
 // the runes in her glyph aura (5x5, a row of bits each)
+// MOONLIGHT: the keyboard of light under her - key width (px), how long a key she passed stays lit (frames), how far
+// either side of her the keys show (px), and how often a passed key sounds (every nth key)
+const MOON_KEYS = { w: 8, life: 44, span: 60, every: 3 };
+// MOONLIGHT: the scale her hits climb on the piano (semitones above C - a major scale up to the octave)
+const MOON_SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
+// MOONLIGHT's KO (NOCTURNE): how long it plays, when the moon is up, and the chord it ends on (semitones)
+const MOON_KO = { len: 150, rise: 30, chord: [12, 7, 4, 0, -12] };
 const GLYPHS = [[4, 14, 21, 4, 4], [17, 10, 4, 10, 17], [14, 17, 21, 17, 14], [4, 10, 31, 10, 4], [31, 4, 14, 4, 31], [8, 12, 14, 12, 8]];
 
 /** MELODIE's own methods (attached to Fighter.prototype). */
@@ -554,8 +561,66 @@ export class FighterMelodie {
     if (this.skewered && this.state !== 'attack') this.mlUnpin();                       // knocked out of IMPALE: they drop
     this.mlRingStep();
     this.mlMirrorStep();
+    if (this.mlMoon()) this.mlKeysStep();
+    this.mlNocturneStep();
     if (this.state !== 'limit' && this.mlSym) this.mlSymphonyEnd();
     this.mlVoice().step();
+  }
+  /** Is she wearing MOONLIGHT (skins.js `vfx.mlAura: 'moon'`)? */
+  mlMoon() { return !!(this.vfx && this.vfx.mlAura === 'moon'); }
+  /** MOONLIGHT: the key of light under her lights as she moves over it (and every few keys one sounds, softly, a
+   *  pentatonic step picked by where the key is). */
+  mlKeysStep() {
+    if (!this.grounded || Math.abs(this.vx) < 0.6 || this.state === 'respawn') return;
+    const key = Math.floor(this.x / MOON_KEYS.w);
+    if (key === this.mlLastKey) return;
+    this.mlLastKey = key; (this.mlLit = this.mlLit || new Map()).set(key, this.age);
+    for (const [k2, at] of this.mlLit) if (this.age - at > MOON_KEYS.life) this.mlLit.delete(k2);
+    if (!this.match.demo && ((key % MOON_KEYS.every) + MOON_KEYS.every) % MOON_KEYS.every === 0) sfx('piano', 0.07, 2 ** ([0, 2, 4, 7, 9, 12, 14][((key % 7) + 7) % 7] / 12));
+  }
+  /** MOONLIGHT's KO, NOCTURNE: the screen sinks into midnight blue, a great crescent moon rises, stars come out, a
+   *  falling piano chord, and FIN. with a good night to whoever fell (drawn on the HUD layer by mlNocturneStep). */
+  mlNocturne(victim) {
+    const M = this.match;
+    if (!this.mlNoc || !this.mlNoc.g.scene) {
+      const g = M.add.graphics().setDepth(43); M.addUI(g);
+      const fin = M.add.text(320, 168, 'FIN.', { fontFamily: FONT, fontSize: '30px', color: '#ffffff', stroke: '#0c1030', strokeThickness: 8 }).setOrigin(0.5).setDepth(44).setVisible(false);
+      const sub = M.add.text(320, 198, '', { fontFamily: FONT, fontSize: '10px', color: '#bcd4ff', stroke: '#0c1030', strokeThickness: 4 }).setOrigin(0.5).setDepth(44).setVisible(false);
+      M.addUI(fin); M.addUI(sub); this.mlNoc = { g, fin, sub };
+    }
+    const N = this.mlNoc; N.t = 0; N.sub.setText('GOOD NIGHT, ' + String((victim.def && victim.def.name) || '').toUpperCase());
+    MOON_KO.chord.forEach((n, i) => this.mlLater(i * 6, () => sfx('piano', 0.5 - i * 0.05, 2 ** (n / 12))));
+    M.shake(5, 8);
+  }
+  /** One frame of NOCTURNE: the blue wash, the moon rising into place with its glow, stars, the text, then it fades. */
+  mlNocturneStep() {
+    const N = this.mlNoc; if (!N || N.t === undefined || N.t > MOON_KO.len) return;
+    const g = N.g, t = ++N.t; g.clear();
+    if (t > MOON_KO.len) { N.fin.setVisible(false); N.sub.setVisible(false); return; }
+    const fade = Math.min(1, t / 10) * Math.max(0, 1 - Math.max(0, t - (MOON_KO.len - 35)) / 35), q = Math.min(1, t / MOON_KO.rise), e = 1 - (1 - q) ** 3;
+    g.fillStyle(0x0c1240, 0.42 * fade); g.fillRect(0, 0, 640, 360);
+    const mx = 470, my = 230 - 140 * e, R = 34;
+    for (let r = 3; r >= 1; r--) { g.fillStyle(0xbcd4ff, 0.06 * r * fade); g.fillCircle(mx, my, R + r * 12); }
+    const cres = (r, ox, oy) => {                                                               // the crescent: the outer arc, back along a smaller offset arc
+      const pts = [];
+      for (let i = 0; i <= 24; i++) { const a = (60 + 240 * i / 24) * RAD; pts.push({ x: mx + Math.cos(a) * r, y: my + Math.sin(a) * r }); }
+      for (let i = 24; i >= 0; i--) { const a = (78 + 204 * i / 24) * RAD; pts.push({ x: mx + ox + Math.cos(a) * r * 0.82, y: my + oy + Math.sin(a) * r * 0.82 }); }
+      return pts;
+    };
+    g.fillStyle(0xfffbe6, 0.95 * fade); g.fillPoints(cres(R, 12, -6), true);
+    g.fillStyle(0xf4e8b8, 0.9 * fade); g.fillPoints(cres(R - 3, 15, -7).map((p) => ({ x: p.x - 4, y: p.y + 2 })), true);
+    g.fillStyle(0xffffff, 0.9 * fade); g.fillPoints(cres(R, 12, -6).slice(4, 16).map((p) => ({ x: p.x + (mx - p.x) * 0.08, y: p.y + (my - p.y) * 0.08 })).concat(cres(R, 12, -6).slice(4, 16).reverse()), true);
+    for (let i = 0; i < 26; i++) {                                                             // stars coming out one by one
+      if (t < 6 + i * 2) continue;
+      const x = (i * 97) % 620 + 10, y = (i * 53) % 170 + 8, tw = 0.5 + 0.5 * Math.sin(t * 0.2 + i), s = i % 4 === 0 ? 2 : 1;
+      g.fillStyle(i % 3 ? 0xffffff : 0xbcd4ff, fade * tw); g.fillRect(x, y - s, 1, 2 * s + 1); g.fillRect(x - s, y, 2 * s + 1, 1);
+    }
+    for (let i = 0; i < 4; i++) {                                                              // notes drifting up off the moon
+      const k = ((t + i * 18) % 70) / 70, x = mx - 40 - i * 22 + Math.sin(k * 6 + i) * 6, y = my + 30 - k * 90;
+      g.fillStyle(0xffffff, fade * Math.sin(k * Math.PI)); g.fillRect(x, y, 3, 2); g.fillRect(x + 2, y - 6, 1, 6); g.fillRect(x + 3, y - 6, 2, 1);
+    }
+    N.fin.setVisible(t > 18).setAlpha(fade).setScale(t < 26 ? 1.5 - (t - 18) * 0.0625 : 1);
+    N.sub.setVisible(t > 30).setAlpha(fade);
   }
   /** Does her run fly (IRON FLIGHT)? Every look but SERAPH's glide and ASTRAL's seated drift, which keep their own. */
   mlFlies() { const a = this.vfx && this.vfx.mlAura; return a !== 'feather' && a !== 'star'; }
@@ -581,7 +646,8 @@ export class FighterMelodie {
     }
     if (this.state === 'limit') return;                                                         // (SYMPHONY says its own lines)
     this.mlVoice().pop(note[0], note[1], c.x + 14, c.y - 18);
-    if (!M.demo) sfx('ding', 0.18, 1 + ((C.n - 1) % 7) * 0.12);                                // (the note, climbing the scale)
+    if (!M.demo && this.mlMoon()) sfx('piano', 0.34, 2 ** (MOON_SCALE[(C.n - 1) % MOON_SCALE.length] / 12));   // (MOONLIGHT: the piano, up the scale)
+    else if (!M.demo) sfx('ding', 0.18, 1 + ((C.n - 1) % 7) * 0.12);                           // (the note, climbing the scale)
     if (res) return;
     if (ML_LINES.combo[C.n]) this.mlSay(ML_LINES.combo[C.n]);
     else if (hb.h && hb.h.dmg >= 12) this.mlSay(ML_LINES.big);
@@ -606,7 +672,7 @@ export class FighterMelodie {
     this.mlSay(ML_LINES.stunned);
   }
   /** She KO'd someone: GOOD NIGHT. */
-  melodieKO(victim) { if (victim !== this) this.mlSay(ML_LINES.ko); }
+  melodieKO(victim) { if (victim !== this) { this.mlSay(ML_LINES.ko); if (this.mlMoon()) this.mlNocturne(victim); } }
 
   // ------------------------------------------------------------------ drawing
   /** A world layer over the fighters (her doors' light, the FINALE's pillars). */
@@ -764,7 +830,8 @@ export class FighterMelodie {
   }
   /** Her aura, by costume (skins.js `vfx.mlAura`): runes of light drifting up round her and a slow circle of runes on the
    *  floor under her (her own look), feathers of light falling round her (SERAPH), stars twinkling on and off round her
-   *  (ASTRAL). More of them while CRESCENDO plays. */
+   *  (ASTRAL), notes of light rising off her and the keyboard of light under her (MOONLIGHT). More of them while
+   *  CRESCENDO plays. */
   mlDrawAura(g) {
     if (this.state === 'respawn' || this.mlHid || !this.alive) return;
     const P = this.pal, acc = P.accent ?? 0xc8b4ff, mv = this.mlCresc() ? 2 : 0, kind = (this.vfx && this.vfx.mlAura) || 'glyph', n = 4 + 2 * mv;
@@ -774,6 +841,11 @@ export class FighterMelodie {
         const x = this.x - this.facing * 6 + Math.sin(i * 2.1) * 20 + Math.sin(k * 9 + i) * 4, y = this.y - 74 + k * 76, tilt = Math.sin(k * 9 + i);
         g.fillStyle(i % 2 ? 0xffffff : acc, a); g.fillRect(Math.round(x), Math.round(y), 1, 4); g.fillRect(Math.round(x + tilt), Math.round(y) + 1, 1, 2);
         g.fillStyle(P.mid, a * 0.6); g.fillRect(Math.round(x - tilt), Math.round(y) + 2, 1, 2);
+        continue;
+      }
+      if (kind === 'moon') {                                                                   // an eighth note of light rising and swaying
+        const x = Math.round(this.x + Math.sin(i * 2.4) * 18 + Math.sin(k * 7 + i) * 3), y = Math.round(this.y - 10 - k * 66);
+        g.fillStyle(i % 2 ? 0xffffff : acc, a); g.fillRect(x, y, 2, 2); g.fillRect(x + 1, y - 5, 1, 5); g.fillRect(x + 2, y - 5, 2, 1); g.fillRect(x + 3, y - 4, 1, 1);
         continue;
       }
       if (kind === 'star') {                                                                   // stars blinking on round her
@@ -787,10 +859,25 @@ export class FighterMelodie {
       g.fillStyle(i % 3 ? acc : 0xffffff, a);
       for (let r = 0; r < 5; r++) for (let c2 = 0; c2 < 5; c2++) if (glyph[r] >> (4 - c2) & 1) g.fillRect(Math.round(x) - 2 + c2, Math.round(y) - 2 + r, 1, 1);
     }
+    if (kind === 'moon' && this.grounded) this.mlDrawKeys(g, this.fxBack || g, acc);
     if (kind === 'glyph' && this.grounded) {                                                    // her circle of runes on the floor
       const B = this.fxBack || g, rx = 22 + 3 * mv, ry = 5, a0 = this.age * 0.015;                     // (behind her)
       B.lineStyle(1, acc, 0.35); B.strokeEllipse(this.x, this.y, rx * 2, ry * 2); B.lineStyle(1, P.mid, 0.25); B.strokeEllipse(this.x, this.y, rx * 1.5, ry * 1.5); B.lineStyle(0);
       for (let i = 0; i < 8; i++) { const t = a0 + i * Math.PI / 4; B.fillStyle(i % 2 ? acc : 0xffffff, 0.5); B.fillRect(Math.round(this.x + Math.cos(t) * rx) - 1, Math.round(this.y + Math.sin(t) * ry), 2, 1); }
+    }
+  }
+  /** MOONLIGHT: a keyboard of light laid along the floor under her, fading out either side; the keys she has just
+   *  passed are lit, a beam rising off each and fading as the key cools. */
+  mlDrawKeys(g, B, acc) {
+    const W = MOON_KEYS.w, S = MOON_KEYS.span, k0 = Math.floor((this.x - S) / W), k1 = Math.floor((this.x + S) / W), y = this.y - 1;
+    for (let key = k0; key <= k1; key++) {
+      const x = key * W, d = Math.abs(x + W / 2 - this.x) / S; if (d >= 1) continue;
+      const a = (1 - d * d) * 0.85, lit = this.mlLit && this.mlLit.get(key), L = lit !== undefined ? Math.max(0, 1 - (this.age - lit) / MOON_KEYS.life) : 0;
+      g.fillStyle(0x0c1030, a * 0.8); g.fillRect(x, y, W, 6);                                     // the case under the keys
+      g.fillStyle(L > 0 ? 0xffffff : 0xe8eefc, a * (0.7 + 0.3 * L)); g.fillRect(x + 1, y, W - 1, 5);   // the white key
+      if (L > 0) { g.fillStyle(acc, 0.7 * L); g.fillRect(x + 1, y + 3, W - 1, 2); }
+      if ([0, 1, 3, 4, 5].includes(((key % 7) + 7) % 7)) { g.fillStyle(0x0a0a1a, a); g.fillRect(x + W - 2, y, 3, 3); }   // a black key on the seam
+      if (L > 0) { B.fillStyle(acc, 0.3 * L); B.fillRect(x + 1, y - 26 * L, W - 1, 26 * L); B.fillStyle(0xffffff, 0.45 * L); B.fillRect(x + 3, y - 16 * L, 2, 16 * L); }
     }
   }
   /** VEIL charging: a dotted line the way she aims, as long as the jump will be, a ghost of the door at its end, and a

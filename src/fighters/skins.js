@@ -979,6 +979,15 @@ SKINS['gnash'] = [
     lore: 'Nobody in the old town remembers hiring a headsman. Nobody remembers the trial either. But every night the bell tolls, and every morning there is one fewer name on the list.',
     pal: { outline: 0x0a0604, deep: 0x5a0a0a, mid: 0x9a1a10, light: 0xff6a20, core: 0xffe0a0, shade: 0x1a0d08, void: 0x050303 },
     vfx: { hit: { shape: 'spark', colors: [0xff6a20, 0x9a1a10, 0x2a1a14], n: 8 }, trail: 0x9a1a10 } },
+  // HEAVY METAL (gnash_draw.py 'metal'): GNASH in a walking mech suit - steel plates edged in hazard orange, a mono-eye
+  // helmet, hydraulic-piston horns, exhaust stacks, a chest reactor and a CHAINSAW AXE. Idle STANDBY (the saw on his
+  // shoulder, a hydraulic bob, a scan, a rev); SEETHE = REV (the saw thrust out, the mech shaking). Steam off the stacks,
+  // clanking sparking footsteps, spark showers + iron clanks on hits, the saw screaming while he SEETHEs, TARGET
+  // DESTROYED on every KO (fighterGnash.js 'gnashMetal', gnashKO); arrival `mech-drop`, outro: GNASH's own LAST CALL (encoreOutros.js)
+  { name: 'HEAVY METAL', sheetSet: 'metal', style: 'gnashMetal', swatch: 0x747c8a, fx: 0xff7a1a,
+    lore: 'The arcade sold for scrap. GNASH bought the scrap. It took him a summer and nine stolen car batteries to bolt it all together, and it still only runs on spite.',
+    pal: { outline: 0x14161c, deep: 0xc84a0a, mid: 0xff7a1a, light: 0xffd21e, core: 0xfff8d8, shade: 0x464c58, void: 0x0a0a0e },
+    vfx: { hit: { shape: 'spark', colors: [0xffd21e, 0xff7a1a, 0xffffff], n: 12, ring: 0xff7a1a }, trail: 0xaab2be, aura: { motes: { colors: [0xff7a1a, 0xffd21e], rate: 10 } } } },
 ];
 
 // ---- LOST (sold by HANZ / $@L in his room, src/scenes/LostScene.js): things people lost in dreams. Drawn by
@@ -1105,6 +1114,15 @@ SKINS['vanta'] = [
     lore: 'The cameras never catch his face. They catch a white streak, a red dot and a clean cut in whatever was standing there.',
     pal: { outline: 0x07060e, deep: 0x6a7088, mid: 0xf0f0ff, light: 0xffffff, core: 0xffffff, shade: 0x6a7088, void: 0x07060e, accent: 0xff2a4a },
     vfx: { hit: { shape: 'poly', colors: [0xffffff, 0xff2a4a, 0xd8d8e8], n: 10, ring: 0xf0f0ff }, trail: 0xffffff, aura: { motes: { colors: [0xffffff, 0xff2a4a], rate: 7 } } } },
+  // CHROME (vanta_draw.py 'chrome'): all of him liquid mirror - every part reflects a sky and a horizon line, an
+  // oil-slick outline, rainbow visor / fins / scarf / blade edges. His own idle (QUICKSILVER), run (SLIPSTREAM) and taunt
+  // (MIRROR CHECK) - trio_moves.py vanta_own_for; his effects run round the spectrum, every cut throws a red and a cyan
+  // prism ghost, hits burst into mirror shards with a ringing ping, every KO cracks the screen - SHATTERED
+  // (fighterVanta.js vtChrome / vtMirrorHit / vtShatter); arrival `liquid-drop`, outro: VANTA's own NEON NOIR (encoreOutros.js)
+  { name: 'CHROME', sheetSet: 'chrome', swatch: 0xc8d8f0, fx: 0xd8e8ff,
+    lore: 'During the eleven-minute blackout every screen in the city went dark at once - and in the black glass of all of them stood the same figure. When the power came back one of the reflections stayed out. He has never seen his own face. Only yours.',
+    pal: { outline: 0x1a1830, deep: 0x6a72a8, mid: 0xd8e8ff, light: 0xffffff, core: 0xffffff, shade: 0x38406a, void: 0x1a1830, accent: 0xff8af0 },
+    vfx: { hit: { shape: 'shard', colors: [0xffffff, 0xff8af0, 0x8af0ff, 0xfff08a], n: 12, ring: 0xd8e8ff }, trail: 0xd8e8ff, aura: { motes: { shape: 'star', colors: [0xff8af0, 0x8af0ff, 0xfff08a, 0x8aff9a, 0xffffff], rate: 6 } } } },
   ms('STREET RUNNER', 1, 0x6aff6a, 'A courier with a borrowed sword and a bad map. He was never late. He was never paid either.', VTG, { neon: { to: 120, sat: 1.0 }, accent: { to: 50, sat: 1.0 } }, 'spark', [0x6aff6a, 0xfff06a, 0xffffff]),
   ms('NIGHT CITY', 2, 0xff8a2a, 'Every billboard in the district flickered his colours one night. Nobody saw who hacked them.', VTG, { neon: { to: 28, sat: 1.0 }, accent: { to: 196, sat: 1.0 } }, 'spark', [0xff8a2a, 0x3af0ff, 0xffffff]),
   ms('GHOST PROTOCOL', 3, 0xe8f0ff, 'He moves so fast now that the cameras only catch the echo. The echo still cuts.', VTG, { black: { sat: 0.05, val: 4.2 }, neon: { to: 210, sat: 0.4, val: 1.4 }, accent: { to: 0, sat: 1.0 } }, 'spark', [0xe8f0ff, 0xff3a5a, 0xffffff], { vfx: { aura: { motes: { colors: [0xe8f0ff, 0xff3a5a], rate: 6 } } } }),
@@ -1252,6 +1270,14 @@ SKINS['null'] = [
     lore: 'Bottom of the ninth, two outs, down by three. The batter walking up wears number 0 - which the league says is not a number. The pitcher throws it anyway. Nobody ever finds the ball.',
     pal: { outline: 0x060a1c, deep: 0x34428a, mid: 0xf2f0ea, light: 0xffffff, core: 0xffffff, shade: 0x1e285e, void: 0x060a1c, accent: 0xe8323a },
     vfx: { hit: { shape: 'star', colors: [0xffffff, 0xe8323a, 0xffd23f], n: 10, ring: 0xe8323a }, trail: 0xffffff, aura: { motes: { colors: [0xffd23f, 0xffffff], rate: 9 } } } },
+  // REAPER (null_draw.py 'reaper'): the hooded harvester - a bone half-mask, a tattered robe with a ghost-green lining, a
+  // SCYTHE for the katana. He floats; his own vigil, glide, reaping swing, soul harvest, sweep, toll and taunt
+  // (trio_moves.py reaper_own); hits pull souls out of foes into his scythe, TSUKIGIRI throws soul flames, every KO raises a
+  // gravestone (fighterNull.js nlReapSouls / nlGrave); the bell tolls on NULL's CLICK; arrival `grave-rise`, outro: NULL's own THE NULL SECOND (encoreOutros.js)
+  { name: 'REAPER', sheetSet: 'reaper', swatch: 0x1a1824, fx: 0x7affc8, music: 'bgm_null_reaper',
+    lore: 'The other half of the NULL SECOND. Every clock stopped at eleven past midnight - and somebody had to walk the souls that slipped through it home. He took the job without being asked. He has never once been late.',
+    pal: { outline: 0x030206, deep: 0x0e7a54, mid: 0x2ad89a, light: 0x7affc8, core: 0xd8fff0, shade: 0x16131e, void: 0x030206, accent: 0x7affc8 },
+    vfx: { hit: { shape: 'skull', colors: [0x7affc8, 0xd8fff0, 0x2ad89a], n: 10, ring: 0x2ad89a }, trail: 0x2ad89a, aura: { motes: { shape: 'wisp', colors: [0x7affc8, 0x2ad89a, 0xd8fff0], rate: 5 } } } },
   ms('UNSHEATHED', 1, 0x8a8a9a, 'The first time he drew the sword in front of anyone, the colour went out of everything near it. Some of it never came back.', NLG, { violet: { sat: 0.1, val: 1.2 } }, 'spark', [0xc8c8d8, 0xffffff, 0xffffff]),
   ms('BLOOD MOON CUT', 2, 0xe83a4a, 'KAGARI taught him to fight under a red moon - the only night devils come out without hiding. He learned to wear its colour.', NLG, { violet: { to: 355, sat: 1.0 } }, 'spark', [0xe83a4a, 0xff9a9a, 0xffffff]),
   ms('ELEVENTH MASK', 3, 0x3af0d8, 'The empty slot on KAGARI\'s belt. Every mask he tried to give him slid off his face - there was nothing for a devil to hold. That is the mask he wears: none.', NLG, { violet: { to: 172, sat: 1.0 }, black: { val: 0.8 } }, 'poly', [0x3af0d8, 0xd8fff8, 0xffffff], { vfx: { aura: { motes: { colors: [0x3af0d8, 0xffffff], rate: 6 } } } }),
@@ -1260,7 +1286,7 @@ SKINS['null'] = [
 
 // MELODIE (melodie.js / melodie_draw.py): three drawn costumes, each an ENDING - TRUE ENDING (white and gold), BAD
 // ENDING (black and blood) and NEW GAME+ (cyan and magenta) - two that float and animate their own way (SERAPH, ASTRAL),
-// then four milestones. Her colour groups: her lilac light
+// MOONLIGHT (a midnight pianist), then four milestones. Her colour groups: her lilac light
 // (hair, halo, lining) and the dark of her suit.
 const MLG = {
   lilac: { h: [235, 300], s: [0.15, 1], v: [0.35, 1], center: 265 },
@@ -1294,6 +1320,15 @@ SKINS['melodie'] = [
     lore: 'Turn the lights off in the last room and this is what is left of her: a girl-shaped hole in the night, stars showing through, the zodiac turning behind her.',
     pal: { outline: 0x0a0a30, deep: 0x4a5ad8, mid: 0x9ad8ff, light: 0xe8f0ff, core: 0xffffff, shade: 0x2e2888, void: 0x04020e, accent: 0xf08aff },
     vfx: { mlAura: 'star', hit: { shape: 'star', colors: [0x9ad8ff, 0xffffff, 0xf08aff], n: 12, ring: 0x4a5ad8 }, trail: 0x9ad8ff, aura: { motes: { colors: [0xffffff, 0x9ad8ff, 0xf08aff], rate: 5 } } } },
+  // MOONLIGHT (melodie_draw.py 'moonlight'): a midnight pianist - a tailcoat with a keyboard round its hem, a crescent moon
+  // for a halo; her own idle (NOCTURNE: swaying in three-four, playing an invisible keyboard) and taunt (CURTAIN CALL)
+  // (trio_moves.py melodie_own_for); a keyboard of light under her that lights as she moves, notes of light rising
+  // off her, every hit in a combo the next note of a piano scale, and her KOs end in NOCTURNE - a moon and FIN.
+  // (fighterMelodie.js mlKeysStep / mlDrawKeys / mlNocturne); arrival `moonrise`, outro: her own ENCORE (encoreOutros.js)
+  { name: 'MOONLIGHT', sheetSet: 'moonlight', swatch: 0x24306e, fx: 0xbcd4ff,
+    lore: 'The concert hall at the end of the game has one piano and no audience. At midnight, when the moon is in the skylight, she plays it - the same piece every night, a little slower each time, as if she is waiting for someone to come in and ask her to stop.',
+    pal: { outline: 0x060818, deep: 0x3c4a9e, mid: 0x8ea6d8, light: 0xd8e4ff, core: 0xffffff, shade: 0x24306e, void: 0x060818, accent: 0xbcd4ff },
+    vfx: { mlAura: 'moon', hit: { shape: 'star', colors: [0xbcd4ff, 0xffffff, 0xfffbe6], n: 11, ring: 0x3c4a9e }, trail: 0xbcd4ff, aura: { motes: { colors: [0xffffff, 0xbcd4ff, 0xfffbe6], rate: 6 } } } },
   ms('PIANISSIMO', 1, 0xd8d4e4, 'Very softly. The colour drains out of her the way a held note fades - you lean in to hear the rest of it, and that is when she cuts.', MLG, { lilac: { sat: 0.12, val: 1.15 } }, 'star', [0xd8d4e4, 0xffffff, 0xffffff]),
   ms('MINOR KEY', 2, 0x3a6ad8, 'The same song, three notes lower. Everything she says sounds like an apology. None of it is one.', MLG, { lilac: { to: 220, sat: 0.9 } }, 'star', [0x3a6ad8, 0x9ac0ff, 0xffffff]),
   ms('DISSONANCE', 3, 0x3af0a0, 'Two notes that should never be played together, played together. Her eyes do not blink in this one. Nothing around her quite lines up.', MLG, { lilac: { to: 150, sat: 1.0 }, dark: { val: 0.7 } }, 'poly', [0x3af0a0, 0xd8fff0, 0xffffff], { vfx: { aura: { motes: { colors: [0x3af0a0, 0xffffff], rate: 6 } } } }),

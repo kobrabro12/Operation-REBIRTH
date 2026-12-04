@@ -28,6 +28,7 @@ import { COSTUME_CUTS } from './costumeOutros.js';
 import { GNASH_CUTS } from './gnashOutros.js';
 import { NULL_CUTS } from './nullOutros.js';
 import { LOST_CUTS } from './lostOutros.js';
+import { ENCORE_CUTS } from './encoreOutros.js';
 import { VIEW_W, VIEW_H } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { SEEN } from '../fighters/lastSeen.js';
@@ -45,6 +46,7 @@ export const SKIN_CUTS = {
   ...GNASH_CUTS,
   ...NULL_CUTS,
   ...LOST_CUTS,
+  ...ENCORE_CUTS,
   "soul-summoner:JACK-O'-LANTERN": { fn: 'ss_pumpkin', len: 420, card: 262, name: 'SOUL SUMMONER', sub: "JACK-O'-LANTERN", line: 'TRICK OR TREAT? YOU GOT TRICKED.',
     color: '#ffa63a', stroke: '#2a0a04', shots: [[0, 'patch'], [128, 'carve'], [214, 'parade']] },
   'mr-wake:NEON': { fn: 'wake_neon', len: 440, card: 300, name: 'MR WAKE', sub: 'NEON - HIGH SCORE', line: 'INSERT COIN TO TRY AGAIN.',

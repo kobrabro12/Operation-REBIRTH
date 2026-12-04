@@ -22,7 +22,7 @@ export const PAL_SONG = { outline: 0x0c0820, deep: 0x5a3aa8, mid: 0xa68ae0, ligh
 
 // her drawn costumes (melodie_draw.py LOOKS): TRUE ENDING, BAD ENDING, NEW GAME+, SERAPH, ASTRAL (the last two float and move
 // their own way - trio_moves.py melodie_own_for)
-export const SETS = ['true', 'bad', 'newgame', 'seraph', 'astral'];
+export const SETS = ['true', 'bad', 'newgame', 'seraph', 'astral', 'moonlight'];
 
 export const MELODIE = {
   id: 'melodie',
