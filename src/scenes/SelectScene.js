@@ -1,7 +1,9 @@
 // Fighter select: a grid of fighters on top, one card per player below, and a cursor for each
 // human. Move your cursor onto a fighter and press attack to pick; press special to change your mind.
 // Point at a CPU card and press attack to change that CPU's level.
-// Colour variations: Q / E (keyboard), X / Y or LB / RB (controller), or click a colour swatch on a card.
+// Costumes: the SHIRT button at the top left of a card opens its WARDROBE (every costume as a swatch down both sides of
+// the card; click one), or Q / E (keyboard), X / Y or LB / RB (controller) step through them (the wardrobe peeks open).
+// Changing costume dissolves the old look into the new one pixel by pixel.
 import { syncAzureCape } from '../fighters/azureCape.js';
 import { playMusic } from '../audio/music.js';
 import { VIEW_W, VIEW_H, FONT, PLAYER_COLORS, PLAYER_CSS, PLAYER_TINTS, DIFFICULTY } from '../config.js';
@@ -20,6 +22,12 @@ import { ArcadeBg, titleBanner, hintBar, slant, ARC, shade } from '../ui/arcade.
 const COLS = 7, TILE_W = 72, TILE_H = 50, GAP = 4;
 const GRID_X = Math.round((VIEW_W - (COLS * TILE_W + (COLS - 1) * GAP)) / 2), GRID_Y = 30;
 const CARD_Y = 148, CARD_H = 196, CARD_GAP = 8;
+// the WARDROBE: swatch size and gap, how far in from the card's edge, the coloured band down each side, room at the top,
+// frames it takes to slide in, how long Q / E keep it peeking open
+const WARDROBE = { sw: 11, gap: 3, edge: 5, band: 34, top: 22, slide: 8, peek: 90 };
+// the costume-change dissolve: its canvas, where the sprite's feet sit on it, cell size (screen px), frames, and how much
+// it sweeps top to bottom (the rest is random)
+const FADE = { w: 240, h: 200, ax: 120, ay: 168, cell: 4, len: 26, sweep: 0.45 };
 
 export class SelectScene extends Phaser.Scene {
   constructor() { super('Select'); }
@@ -119,6 +127,12 @@ export class SelectScene extends Phaser.Scene {
       card.status = this.add.text(x + cardW / 2, CARD_Y + 184, '', { fontFamily: FONT, fontSize: '7px', color: '#c9c4dc' }).setOrigin(0.5);
       card.skinName = this.add.text(x + cardW / 2, CARD_Y + 170, '', { fontFamily: FONT, fontSize: '5px', color: '#c9c4dc' }).setOrigin(0.5, 0).setDepth(2);
       card.swatchG = this.add.graphics().setDepth(2); card.swatches = [];
+      card.wardrobe = false; card.peek = 0;                                                     // the WARDROBE: open (clicked) / peeking (after Q / E)
+      card.shirt = { x: x + 7, y: CARD_Y + 27, w: 18, h: 16 };
+      const fk = 'sel_fade_' + i, tx = this.textures;                                           // the costume change dissolve (fadeStep)
+      card.fadeDT = tx.exists(fk) ? tx.get(fk) : tx.addDynamicTexture(fk, FADE.w, FADE.h);
+      card.fadeImg = this.add.image(0, 0, fk).setOrigin(0).setVisible(false).setDepth(1);
+      card.fade = null;
       card.kos = this.add.text(x + cardW - 10, CARD_Y + 16, '', { fontFamily: FONT, fontSize: '5px', color: '#ffffff' }).setOrigin(1, 0).setDepth(2);
       return card;
     });
@@ -128,7 +142,7 @@ export class SelectScene extends Phaser.Scene {
 
     this.banner = this.add.graphics().setDepth(30);
     this.bannerText = this.add.text(VIEW_W / 2, CARD_Y - 6, 'READY TO FIGHT!   CLICK OR PRESS ENTER / START', { fontFamily: FONT, fontSize: '11px', color: '#ffffff', stroke: '#07060e', strokeThickness: 5 }).setOrigin(0.5).setDepth(31);
-    hintBar(this, 'CLICK / J / A PICK   RIGHT / K / B UNDO   Q E / X Y COLOUR   ENTER START   ESC BACK', ARC.sections.fight, { depth: 40 });
+    hintBar(this, 'CLICK / J / A PICK   RIGHT / K / B UNDO   SHIRT OR Q E / X Y COSTUME   ENTER START   ESC BACK', ARC.sections.fight, { depth: 40 });
 
     const K = Phaser.Input.Keyboard.KeyCodes;
     // mouse drives player 1's cursor: left click picks, right click undoes, click the yellow bar to start
@@ -213,10 +227,13 @@ export class SelectScene extends Phaser.Scene {
         const id = this.shownFighter(p);
         if (id && id !== 'random') { p.skin = stepSkin(id, p.skin, inp.skin); sfx('menu', 0.6, 1.1); }   // locked milestone costumes are skipped
       }
+      if (inp.skin) { const mine = this.cards[p.slot]; if (!mine.wardrobe) mine.peek = WARDROBE.peek; }
       if (inp.ok) {
         const tile = this.tileAt(p.x, p.y), card = this.cardAt(p.x, p.y);
-        const sw = card && card.swatches.find((w) => p.x >= w.x - 1 && p.x < w.x + w.w + 1 && p.y >= w.y - 1 && p.y < w.y + w.h + 1);
-        if (sw && sw.locked) sfx('curse', 0.4, 1.4);
+        const sw = card && (card.wardrobe || card.peek) && card.swatches.find((w) => p.x >= w.x - 1 && p.x < w.x + w.w + 1 && p.y >= w.y - 1 && p.y < w.y + w.h + 1);
+        const shirt = card && this.cardFighter(card) && this.onShirt(card, p.x, p.y);
+        if (shirt) { card.wardrobe = !card.wardrobe; card.peek = 0; card.openT = this.t; sfx(card.wardrobe ? 'whoosh' : 'menu', 0.5, card.wardrobe ? 1.6 : 0.9); }
+        else if (sw && sw.locked) sfx('curse', 0.4, 1.4);
         else if (sw) { card.p.skin = sw.i; sfx('menu', 0.6, 1.1); }
         else if (tile && tile.f.available) { p.pick = tile.f.id; sfx('select', 0.7); if (!voiceLine(this, tile.f.id, 'pick')) announce(this, tile.f.id); }
         else if (tile) sfx('curse', 0.4, 1.4);
@@ -235,6 +252,87 @@ export class SelectScene extends Phaser.Scene {
       return;
     }
     this.draw(ready);
+  }
+
+  /**
+   * The WARDROBE: the card darkens round the fighter and every costume stands as a big swatch in columns down its
+   * left and right sides (regular colours first, then the milestone costumes with a gold frame - padlocked until
+   * earned); the chosen one is lit and pulses. Fills `c.swatches` for clicks.
+   */
+  drawWardrobe(c, g, list, id, cur, p) {
+    const W = WARDROBE, k = Math.min(1, (this.t - (c.openT || 0)) / W.slide + (c.peek > 0 && !c.wardrobe ? 1 : 0));
+    const bg = c.bg;                                                                                   // (the wash goes behind the fighter, on the card)
+    bg.fillStyle(0x07060e, 0.55 * k); bg.fillRect(c.x, c.y + 24, c.w, c.h - 54);
+    for (const side of [0, 1]) { bg.fillStyle(PLAYER_COLORS[p.slot], 0.22 * k); bg.fillRect(side ? c.x + c.w - W.band : c.x, c.y + 24, W.band, c.h - 54); }
+    const rows = Math.floor((c.h - 54 - W.top - 6) / (W.sw + W.gap)), perSide = Math.ceil(list.length / 2);
+    list.forEach((sk, i) => {
+      const side = i < perSide ? 0 : 1, j = side ? i - perSide : i, col = Math.floor(j / rows), row = j % rows;
+      const inX = W.edge + col * (W.sw + W.gap), slide = Math.round((1 - k) * (W.band + 10));
+      const x = side ? c.x + c.w - inX - W.sw + slide : c.x + inX - slide, y = c.y + 24 + W.top + row * (W.sw + W.gap);
+      const on = i === cur, locked = !skinUnlocked(id, i), pulse = on ? 1 + Math.round(Math.sin(this.t * 0.25)) : 0;
+      g.fillStyle(0x000000, 0.6); g.fillRect(x + 1, y + 2, W.sw, W.sw);
+      g.fillStyle(on ? 0xffffff : sk.milestone ? (locked ? 0x3a3360 : 0xf3c358) : 0x0b0a14, 1); g.fillRect(x - 1 - pulse, y - 1 - pulse, W.sw + 2 + pulse * 2, W.sw + 2 + pulse * 2);
+      if (locked) {
+        g.fillStyle(0x221d3a, 1); g.fillRect(x, y, W.sw, W.sw);
+        g.fillStyle(0x8a87a3, 1); g.fillRect(x + 3, y + 5, 5, 4); g.fillRect(x + 4, y + 2, 1, 3); g.fillRect(x + 6, y + 2, 1, 3); g.fillRect(x + 4, y + 2, 3, 1);
+      } else {
+        g.fillStyle(sk.swatch, 1); g.fillRect(x, y, W.sw, W.sw);
+        g.fillStyle(0xffffff, 0.3); g.fillRect(x, y, W.sw, 2);
+        if (sk.sheetSet || sk.shop) { g.fillStyle(0xffffff, 0.9); g.fillRect(x + W.sw - 3, y + 1, 2, 2); }   // (a drawn costume of its own: a little star)
+      }
+      c.swatches.push({ x, y, w: W.sw, h: W.sw, i, locked });
+    });
+    if (c.wardrobe) { g.fillStyle(PLAYER_COLORS[p.slot], 1); g.fillRect(c.x + c.w / 2 - 26, c.y + 26, 52, 1); }
+  }
+
+  /** The fighter id a card is showing right now (null for none / RANDOM). */
+  cardFighter(c) { const id = this.shownFighter(c.p); return id && id !== 'random' ? id : null; }
+  /** Is (x, y) on a card's SHIRT button? */
+  onShirt(c, x, y) { const b = c.shirt; return x >= b.x - 2 && x < b.x + b.w + 2 && y >= b.y - 2 && y < b.y + b.h + 2; }
+
+  /**
+   * Draws the SHIRT button: a pixel tee in the chosen costume's colour, `open` = the wardrobe is open (lit, raised),
+   * `hover` = a pointer is on it.
+   */
+  drawShirt(g, c, colour, open, hover) {
+    const { x, w, h } = c.shirt, y = c.shirt.y - (open || hover ? 1 : 0), col = PLAYER_COLORS[c.p.slot];
+    g.fillStyle(0x000000, 0.6); g.fillRect(x - 1, c.shirt.y + 1, w + 4, h + 3);
+    g.fillStyle(open ? col : 0x07060e, 1); g.fillRect(x - 2, y - 2, w + 4, h + 4);                    // its plate
+    g.fillStyle(hover || open ? 0xffffff : 0x2a2440, 1); g.fillRect(x - 1, y - 1, w + 2, 1); g.fillRect(x - 1, y + h, w + 2, 1); g.fillRect(x - 1, y - 1, 1, h + 2); g.fillRect(x + w, y - 1, 1, h + 2);
+    const T = [[5, 1, 8, 1], [2, 2, 14, 1], [1, 3, 16, 3], [1, 6, 4, 1], [13, 6, 4, 1], [4, 6, 10, 8]];   // the tee: shoulders, sleeves, body
+    g.fillStyle(0x07060e, 1); for (const [a, b, ww, hh] of T) g.fillRect(x + a - 1, y + b - 1, ww + 2, hh + 2);
+    g.fillStyle(colour, 1); for (const [a, b, ww, hh] of T) g.fillRect(x + a, y + b, ww, hh);
+    g.fillStyle(0xffffff, 0.35); g.fillRect(x + 4, y + 6, 1, 7); g.fillRect(x + 2, y + 3, 4, 1);           // light on it
+    g.fillStyle(0x07060e, 1); g.fillRect(x + 7, y + 1, 4, 2);                                             // the neck
+    if (open) { g.fillStyle(0xffffff, 1); g.fillRect(x + w - 4, y + h - 4, 3, 3); }
+  }
+
+  /**
+   * Starts the costume-change dissolve on a card: remembers exactly what the sprite was showing (its texture, frame,
+   * flip, origin, tint) so fadeStep can stamp it over the new look and eat it away cell by cell.
+   */
+  startFade(c) {
+    const sp = c.sprite;
+    if (!sp.visible || !sp.frame) return;
+    const fw = sp.frame.width * sp.scaleX, fh = sp.frame.height * sp.scaleY;
+    const cells = [], cs = FADE.cell, x0 = FADE.ax - sp.originX * fw, y0 = FADE.ay - sp.originY * fh;
+    for (let yy = 0; yy < fh; yy += cs) for (let xx = 0; xx < fw; xx += cs) cells.push({ x: x0 + xx, y: y0 + yy, k: Math.random() * (1 - FADE.sweep) + FADE.sweep * (yy / fh) });
+    c.fade = { t: 0, key: sp.texture.key, frame: sp.frame.name, flip: sp.flipX, ox: sp.originX, oy: sp.originY, sx: sp.scaleX, sy: sp.scaleY, tint: sp.tintTopLeft ?? 0xffffff, alpha: sp.alpha, cells };
+    if (!this.eraseG) this.eraseG = this.make.graphics({}, false);
+  }
+
+  /** One frame of a card's dissolve: the old look stamped over the new one with more of its cells erased each frame. */
+  fadeStep(c) {
+    const F = c.fade, img = c.fadeImg;
+    if (!F) { img.setVisible(false); return; }
+    const u = ++F.t / FADE.len;
+    if (u >= 1) { c.fade = null; img.setVisible(false); return; }
+    const dt = c.fadeDT, eg = this.eraseG; dt.clear();
+    dt.stamp(F.key, F.frame, FADE.ax, FADE.ay, { scaleX: F.sx * (F.flip ? -1 : 1), scaleY: F.sy, originX: F.flip ? 1 - F.ox : F.ox, originY: F.oy, tint: F.tint });
+    eg.clear(); eg.fillStyle(0xffffff, 1);
+    for (const q of F.cells) if (q.k < u) eg.fillRect(q.x, q.y, FADE.cell, FADE.cell);
+    dt.erase(eg); dt.render();
+    img.setPosition(c.sprite.x - FADE.ax, c.sprite.y - FADE.ay).setVisible(true).setAlpha(F.alpha);
   }
 
   // the fighter a player's card is showing: their pick, or the tile they're hovering
@@ -287,37 +385,30 @@ export class SelectScene extends Phaser.Scene {
       if (fdef) showFighter(c.sprite, fdef, Math.floor((this.t + p.slot * 7) / 6) % 32, finalSkins[p.slot]);
       c.azureCape.setVisible(false);
       if(fdef && skinInfo(shown,finalSkins[p.slot]).theme==='azure') syncAzureCape(c.azureCape,c.sprite,this.t);
-      // colour swatches (click one to choose it)
+      // the costume: the SHIRT button, and the WARDROBE down both sides of the card when it's open
       const sg = c.swatchG; sg.clear(); c.swatches = [];
+      if (c.peek > 0) c.peek--;
+      if (!fdef) c.wardrobe = false;
       if (fdef) {
-        // regular colours, then a small gap and the four milestone costumes (locked ones show a padlock)
-        const list = skinsFor(shown), sw = 7, gap = 2, msGap = 5, nMs = list.filter((k) => k.milestone).length;
-        const total = list.length * (sw + gap) - gap + (nMs ? msGap : 0);
-        let x = Math.round(c.x + c.w / 2 - total / 2);
-        const y = c.y + 29;
-        list.forEach((k, i) => {
-          if (k.milestone === 1) x += msGap;
-          const on = i === finalSkins[p.slot], locked = !skinUnlocked(shown, i);
-          if (k.milestone) { sg.fillStyle(locked ? 0x3a3360 : 0xf3c358, 1); sg.fillRect(x - 1, y + sw + 2, sw + 2, 1); }   // gold underline
-          sg.fillStyle(on ? 0xffffff : 0x0b0a14, 1); sg.fillRect(x - 1, y - 1, sw + 2, sw + 2);
-          if (locked) {
-            sg.fillStyle(0x221d3a, 1); sg.fillRect(x, y, sw, sw);
-            sg.fillStyle(0x8a87a3, 1); sg.fillRect(x + 2, y + 3, 3, 3); sg.fillRect(x + 2, y + 1, 1, 2); sg.fillRect(x + 4, y + 1, 1, 2); sg.fillRect(x + 3, y + 1, 1, 1);
-          } else { sg.fillStyle(k.swatch, 1); sg.fillRect(x, y, sw, sw); }
-          c.swatches.push({ x, y, w: sw, h: sw, i, locked });
-          x += sw + gap;
-        });
-        // name of the chosen costume; pointing at a locked one shows what it takes to unlock it
-        let label = skinInfo(shown, finalSkins[p.slot]).name;
-        const pointer = p.kind !== 'cpu' ? p : null;
-        const hov = pointer && c.swatches.find((w) => pointer.x >= w.x - 1 && pointer.x < w.x + w.w + 1 && pointer.y >= w.y - 1 && pointer.y < w.y + w.h + 1);
+        const list = skinsFor(shown), cur = finalSkins[p.slot], pointer = p.kind !== 'cpu' ? p : this.players[0];
+        const open = c.wardrobe || c.peek > 0;
+        if (open) this.drawWardrobe(c, sg, list, shown, cur, p);
+        this.drawShirt(sg, c, skinInfo(shown, cur).swatch ?? list[cur].swatch, open, this.players.some((h) => h.kind !== 'cpu' && this.onShirt(c, h.x, h.y)));
+        let label = skinInfo(shown, cur).name;
+        const hov = open && pointer && c.swatches.find((w) => pointer.x >= w.x - 1 && pointer.x < w.x + w.w + 1 && pointer.y >= w.y - 1 && pointer.y < w.y + w.h + 1);
         if (hov) {
           const k = list[hov.i];
           label = hov.locked ? (k.shop ? 'LOCKED: BUY IT IN THE SHOP' : 'LOCKED: ' + MILESTONE_KOS[k.milestone] + ' KOS') : k.name;
         }
-        c.skinName.setText(label).setColor(hov && hov.locked ? '#f3c358' : '#c9c4dc');
+        c.skinName.setText(label).setColor(hov && hov.locked ? '#f3c358' : open ? '#ffffff' : '#c9c4dc').setY(open ? CARD_Y + 170 : CARD_Y + 170);
         c.kos.setText(getKOs(shown) + ' KOS');
       } else { c.skinName.setText(''); c.kos.setText(''); }
+      // the dissolve when the costume changes (same fighter, a different costume)
+      if (fdef && c.lastShown === shown && c.lastSkin !== finalSkins[p.slot] && c.lastFrameKey) { c.sprite.setTexture(c.lastFrameKey, c.lastFrameName); this.startFade(c); showFighter(c.sprite, fdef, Math.floor((this.t + p.slot * 7) / 6) % 32, finalSkins[p.slot]); }
+      if (!fdef || c.lastShown !== shown) c.fade = null;
+      c.lastShown = shown; c.lastSkin = fdef ? finalSkins[p.slot] : null;
+      c.lastFrameKey = fdef ? c.sprite.texture.key : null; c.lastFrameName = fdef ? c.sprite.frame.name : null;
+      this.fadeStep(c);
       c.unknown.setVisible(!hasFighter).setText(shown === 'random' ? '?' : '?');
       const f = ROSTER.find((r) => r.id === shown);
       c.name.setText(shown === 'random' ? 'RANDOM' : f ? f.name : '');

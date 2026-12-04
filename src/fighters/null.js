@@ -15,7 +15,7 @@ import { NL_MOVES } from './nlMoves.js';
 export const PAL_VOID = { outline: 0x06040c, deep: 0x3e2080, mid: 0xa060ff, light: 0xd8b8ff, core: 0xffffff, shade: 0x1e1832, void: 0x06040c, accent: 0xc89aff };
 
 // his five costumes (null_draw.py LOOKS): DOT MATRIX, NIGHT CARTRIDGE, WORLD WARRIOR, CRYSTAL HERO, ASHEN
-export const SETS = ['dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen'];
+export const SETS = ['dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen', 'slugger'];
 
 export const NULL = {
   id: 'null',

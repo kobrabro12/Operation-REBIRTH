@@ -26,6 +26,7 @@ import { LoreShots } from './devotedLoreOutros.js';
 import { BeachShots } from './beachOutros.js';
 import { CostumeShots } from './costumeOutros.js';
 import { GnashShots } from './gnashOutros.js';
+import { NullShots } from './nullOutros.js';
 import { GenericShots, pickGeneric } from './winGeneric.js';
 import { sfx } from '../audio/sfx.js';
 import { stopMusic, playMusic } from '../audio/music.js';
@@ -930,6 +931,8 @@ for(const n of Object.getOwnPropertyNames(ShowcaseShots.prototype))if(n!=='const
 for (const n of Object.getOwnPropertyNames(BeachShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = BeachShots.prototype[n];
 for (const n of Object.getOwnPropertyNames(GenericShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = GenericShots.prototype[n];
 for (const n of Object.getOwnPropertyNames(GnashShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = GnashShots.prototype[n];
+// NULL's SLUGGER outro (nullOutros.js)
+for (const n of Object.getOwnPropertyNames(NullShots.prototype)) if (n !== 'constructor') { if (WinScene.prototype[n]) throw new Error('NullShots clash: ' + n); WinScene.prototype[n] = NullShots.prototype[n]; }
 for (const n of Object.getOwnPropertyNames(CostumeShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = CostumeShots.prototype[n];
 // THE DEVOTED's drawn costumes' outros (devotedOutros.js)
 for (const n of Object.getOwnPropertyNames(DevotedShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = DevotedShots.prototype[n];

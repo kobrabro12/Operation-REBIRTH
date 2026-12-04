@@ -55,6 +55,13 @@ LOOKS = {
                   vest=(0x9a968e, 0x6e6a62, 0x4a4842, 0x2c2a26, 0x0c0a08), hair=(0x6a6458, 0x4a463e, 0x2e2a24, 0x1c1a16, 0x060504),
                   skin=(0x8a8478, 0x5a564c, 0x3a3830, 0x22201c, 0x0a0908), metal=(0xc8c0b0, 0x8a8478, 0x5a564c), boot=(0x5a564c, 0x3e3a34, 0x2a2622, 0x1a1816, 0x060504),
                   blade=(0xfff0c8, 0xffb05a, 0xff6a1a, 0x4a4238, 0x100c08), eye=0xff8a2a, hilt=0x5a3a24, hood=True),
+    # SLUGGER: a cleanup hitter of our own (no real team): a cream pinstriped jersey with a red 0, a navy cap with a red
+    # brim (his spikes sticking out under it), eye black, white pants, red stirrup socks, black cleats, his warm-up
+    # jacket tied round his waist (the `coat` slot - it swings), white batting gloves and a wooden bat
+    'slugger': dict(cloth=(0x5a6ab8, 0x34428a, 0x1e285e, 0x121a3e, 0x060a1c), lining=(0xff8a8a, 0xe8323a, 0xb01a24, 0x6a0a12, 0x200408),
+                    vest=(0xffffff, 0xf2f0ea, 0xdcd8cc, 0xa8a294, 0x2a2840), hair=(0x4a3e6e, 0x30284c, 0x1e1832, 0x120e20, 0x06040c),
+                    skin=(0xfaf2ff, 0xe8dcf4, 0xcab8de, 0x9a84b4, 0x2a1e3a), metal=(0xffffff, 0xd8dcec, 0x9a9cb8), boot=(0x5a5a6a, 0x34343e, 0x1c1c24, 0x0e0e14, 0x040406),
+                    blade=(0xfff0c8, 0xf0c880, 0xc8904a, 0x8a5a2a, 0x2a1808), eye=0xc89aff, hilt=0x16121e, ball=True),
 }
 VARIANTS = {k: {} for k in LOOKS}
 
@@ -99,6 +106,7 @@ def flat_fix(a, lk):
 
 def draw_parts():
     """NULL, part by part (see the top of the file)."""
+    if L().get('ball'): return slugger_parts(L())
     lk = L(); CL, LI, VE, HA, SK, ME, BO, BL = lk['cloth'], lk['lining'], lk['vest'], lk['hair'], lk['skin'], lk['metal'], lk['boot'], lk['blade']
     P = {}
     # ---------------- the long back of the coat: from his shoulders to his ankles, flaring back, the hem torn into points
@@ -218,6 +226,104 @@ def draw_parts():
     P['ffist'] = flat_fix(a, lk)
     P['can'] = blank_arr()
     return P
+
+def slugger_parts(lk):
+    """SLUGGER, part by part: the same body on the same joints, dressed for the ballpark (see LOOKS['slugger'])."""
+    NV, RD, JE, HA, SK, ME, BK, WD = lk['cloth'], lk['lining'], lk['vest'], lk['hair'], lk['skin'], lk['metal'], lk['boot'], lk['blade']
+    PA = (0xffffff, 0xeceae4, 0xcfcbc1, 0x908c82, 0x2a2830)                                          # the pants
+    P = {}
+    # ---------------- his warm-up jacket, tied round his waist: the sleeves knotted at his front, the body hanging behind
+    a = poly([(36, 37), (28, 37), (24, 40), (21, 46), (20, 52), (24, 50), (27, 53), (30, 49), (33, 52), (36, 47)], NV)
+    line(a, (24, 41), (21, 50), RD[1], only=True); line(a, (36, 38), (24, 38), RD[2], only=True)       # a red stripe down it, the collar
+    for (x, y) in [(26, 45), (29, 47), (32, 44)]: put(a, [(x, y)], NV[3])                             # creases
+    P['coat'] = a
+    # ---------------- legs: white baseball pants to just below the knee (a navy stripe down the side), red stirrup socks
+    # over white, black cleats with a white stripe
+    for side, hip, knee, ank in (('b', (28, 40), (25, 48), (24, 54)), ('f', (37, 40), (40, 48), (40, 54))):
+        im = blank(); d = ImageDraw.Draw(im); limb(d, hip, knee, 6, hx(PA[2])); a = shade5(im, PA)
+        line(a, (hip[0] + 2, hip[1] + 1), (knee[0] + 2, knee[1]), NV[1], only=True)                    # the piping
+        P[side + 'thigh'] = a
+        im = blank(); d = ImageDraw.Draw(im); limb(d, knee, ank, 5, hx(RD[1])); a = shade5(im, RD)
+        mid = (knee[0] + (ank[0] - knee[0]) * 0.35, knee[1] + (ank[1] - knee[1]) * 0.35)
+        for dy in (-1, 0):                                                                            # the pants' bloused cuff over the sock
+            line(a, (knee[0] - 3, knee[1] + dy), (knee[0] + 3, knee[1] + dy), PA[1 if dy < 0 else 2], only=True)
+        put(a, [(int(mid[0]) + dx, int(mid[1]) + 3) for dx in (-1, 0, 1)], 0xffffff)                    # the stirrup's cut-out, white showing
+        P[side + 'shin'] = a
+        im = blank(); d = ImageDraw.Draw(im); x0 = ank[0] - 3
+        d.polygon([(x0 + 1, 52), (x0 + 6, 52), (x0 + 7, 55), (x0 + 10, 56), (x0 + 10, 58), (x0, 58), (x0, 54)], fill=hx(BK[2]))
+        a = shade5(im, BK)
+        line(a, (x0 + 1, 55), (x0 + 7, 55), 0xffffff, only=True)                                       # the stripe
+        for sx in (x0 + 1, x0 + 4, x0 + 8): setp(a, [(sx, 59)], ME[2])                                # spikes
+        P[side + 'shoe'] = a
+    # ---------------- back arm: the jersey's short sleeve, a navy undershirt, a white batting glove
+    a = poly([(25, 22), (29, 23), (28, 29), (23, 29)], JE); line(a, (23, 28), (28, 28), NV[1], only=True); P['bupper'] = a
+    a = poly([(23, 29), (28, 29), (28, 35), (23, 35)], NV)
+    g = blank(); ImageDraw.Draw(g).ellipse([24, 35, 28, 39], fill=hx(PA[1])); over(a, shade5(g, PA)); setp(a, [(24, 36), (25, 36)], RD[1])
+    P['bfore'] = a
+    # ---------------- torso: the cream jersey, navy pinstripes, the placket and buttons, a red 0 on his chest, the belt
+    a = poly([(27, 18), (40, 18), (41, 30), (40, 39), (27, 39), (26, 30)], JE)
+    for x in range(28, 41, 3):                                                                        # pinstripes (thin, soft)
+        for y in range(19, 37): put(a, [(x, y)], 0x8a94c4)
+    for y in range(19, 37): put(a, [(33, y)], JE[3])                                                  # the placket
+    for y in range(21, 37, 4): put(a, [(34, y)], ME[2])
+    zero = [(36, 22), (37, 22), (38, 22), (36, 23), (38, 23), (36, 24), (38, 24), (36, 25), (38, 25), (36, 26), (37, 26), (38, 26)]
+    put(a, [(x + 1, y) for (x, y) in zero], NV[3]); put(a, zero, RD[1])                               # the 0 (a navy shadow under it)
+    line(a, (29, 18), (33, 21), NV[1], only=True); line(a, (38, 18), (34, 21), NV[1], only=True)       # the V collar's piping
+    for x in range(26, 42): setp(a, [(x, 38)], NV[3]); setp(a, [(x, 37)], NV[2])                      # the belt
+    setp(a, [(32, 37), (33, 37), (32, 38), (33, 38)], ME[1])
+    P['torso'] = a
+    # ---------------- head: the pale face, one violet eye, eye black under both, a smirk
+    a = poly([(31, 10), (37, 9), (40, 11), (41, 15), (40, 19), (37, 21), (33, 21), (31, 18), (30, 13)], SK)
+    setp(a, [(38, 14), (39, 14), (39, 15)], lk['eye']); setp(a, [(38, 15)], 0xffffff); setp(a, [(38, 13), (39, 13)], SK[4])
+    setp(a, [(35, 14), (34, 14)], SK[3])
+    setp(a, [(37, 16), (38, 16), (39, 16), (34, 16), (35, 16)], 0x16121e)                             # eye black
+    setp(a, [(37, 19), (38, 19), (39, 18)], SK[3])                                                    # a smirk
+    P['head'] = a
+    # ---------------- the cap (navy, a red brim pulled low, a white star on the front) and his spikes poking out under it
+    a = blank_arr()
+    for (x0, y0, x1, y1) in [(30, 11, 25, 13), (30, 13, 26, 17), (31, 9, 26, 8), (32, 15, 29, 19)]:   # black spikes out the back
+        over(a, poly([(x0, y0 - 1), (x0, y0 + 2), (x1, y1)], HA))
+    over(a, poly([(30, 11), (31, 6), (34, 4), (38, 4), (41, 6), (42, 10), (42, 12), (30, 12)], NV))     # the crown
+    over(a, poly([(40, 10), (46, 11), (47, 13), (41, 13)], RD))                                        # the brim
+    line(a, (31, 12), (42, 12), RD[2], only=True)
+    setp(a, [(36, 3), (37, 3)], RD[1])                                                                 # the button on top
+    for (x, y) in [(39, 7), (38, 8), (39, 8), (40, 8), (39, 9), (38, 10), (40, 10)]: setp(a, [(x, y)], 0xffffff)   # the star
+    for (x0, y0, x1, y1) in [(41, 12, 43, 16), (39, 12, 40, 15)]: over(a, poly([(x0 - 1, y0), (x0 + 1, y0), (x1, y1)], HA))   # bangs under the brim
+    P['hair'] = a
+    # ---------------- front arm: the sleeve, the undershirt, a white batting glove with a red strap round the bat
+    a = poly([(36, 22), (40, 22), (42, 28), (38, 29)], JE); line(a, (38, 28), (42, 27), NV[1], only=True); P['fupper'] = a
+    P['ffore'] = poly([(40, 29), (44, 30), (45, 26), (42, 25)], NV)
+    P['mic'] = bat((44, 26), WD, lk)
+    g = blank(); ImageDraw.Draw(g).ellipse([42, 23, 46, 28], fill=hx(PA[1])); a = shade5(g, PA); setp(a, [(43, 27), (44, 27), (45, 27)], RD[1])
+    P['ffist'] = a
+    P['can'] = blank_arr()
+    return P
+
+def bat(fist, W, lk):
+    """SLUGGER's bat in his front fist, pointing where the katana does (ahead and a little up): the knob behind his
+    fist, a thin handle wrapped in black tape, swelling to a fat wooden barrel with grain and a red brand oval, a round
+    end. Ramp W: highlight, light, wood, shadow, outline. On the same 96x96 layer as the katana."""
+    fx, fy = fist[0] + KPAD, fist[1] + KPAD; S = 64 + 2 * KPAD; k = np.zeros((S, S, 4), np.uint8)
+    ang = math.radians(-28); ux, uy = math.cos(ang), math.sin(ang); nx, ny = -uy, ux
+    Q = lambda x, y: [(int(round(x)), int(round(y)))]
+    for d in (-1, 0, 1): setp(k, Q(fx - ux * 4 + nx * d, fy - uy * 4 + ny * d), W[4] if d else W[3])  # the knob
+    length = 30
+    for i in range(-3, length):
+        u = max(0.0, (i - 6) / (length - 8)); r = 0.6 + 1.9 * min(1.0, u * 1.4)                         # thin handle, swelling to the barrel
+        for sub in (0, 0.5):
+            x, y = fx + ux * (i + sub), fy + uy * (i + sub)
+            rr = int(round(r))
+            for j in range(-rr, rr + 1):
+                col = W[3] if j > rr * 0.4 else W[2] if j > -rr * 0.3 else W[1]
+                if i < 6: col = 0x16121e if (i % 2 == 0 or j == 0) else 0x2a2436                       # the taped handle
+                setp(k, Q(x + nx * j, y + ny * j), col)
+            setp(k, Q(x + nx * (rr + 1), y + ny * (rr + 1)), W[4]); setp(k, Q(x - nx * (rr + 1), y - ny * (rr + 1)), W[4])
+            if i > 8 and i % 5 == 0: setp(k, Q(x - nx * max(0, rr - 1), y - ny * max(0, rr - 1)), W[0])   # grain catching the light
+    bx, by = fx + ux * 20, fy + uy * 20                                                                 # the brand
+    for (a, b) in [(0, 0), (1, 0), (-1, 0), (0, 1)]: setp(k, Q(bx + ux * a + nx * b, by + uy * a + ny * b), 0xd02a2a)
+    ex, ey = fx + ux * length, fy + uy * length                                                         # the rounded end
+    for j in (-2, -1, 0, 1, 2): setp(k, Q(ex + nx * j - ux * (abs(j) == 2), ey + ny * j - uy * (abs(j) == 2)), W[4])
+    return k
 
 # The katana is drawn on a bigger layer than the rest of him (KPAD px of room each way: 96x96), so the long blade is never
 # cut off at the edge of a 64x64 part; trio_moves.py's padded rig pads every other part to match (PADDED).

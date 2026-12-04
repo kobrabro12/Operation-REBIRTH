@@ -1245,6 +1245,13 @@ SKINS['null'] = [
     lore: 'A kingdom of ash where the fire is going out. Everyone there has died a hundred times and come back a little less. He came back a little MORE - which is how they knew he did not belong.',
     pal: { outline: 0x0c0a08, deep: 0xc04a14, mid: 0xff8a2a, light: 0xffd08a, core: 0xfff0c8, shade: 0x2e2a24, void: 0x0c0a08, accent: 0xffd08a },
     vfx: { hit: { shape: 'spark', colors: [0xff8a2a, 0xffd08a, 0xfff0c8], n: 10, ring: 0xc04a14 }, trail: 0xff8a2a, aura: { inferno: true } } },
+  // SLUGGER (null_draw.py 'slugger'): a cleanup hitter of our own - pinstripes, a red 0, a navy cap, a wooden bat. His own
+  // stance, run, swings, slide and called shot (trio_moves.py null_own_for), ballgame call-outs (fighterNull.js NL_SLUG),
+  // a baseball for TSUKIGIRI, THE HOME RUN on every KO (nlHomeRun), a walk-up arrival and the WALK-OFF outro (nullOutros.js)
+  { name: 'SLUGGER', sheetSet: 'slugger', swatch: 0x34428a, fx: 0xe8323a, music: 'bgm_null_slugger',
+    lore: 'Bottom of the ninth, two outs, down by three. The batter walking up wears number 0 - which the league says is not a number. The pitcher throws it anyway. Nobody ever finds the ball.',
+    pal: { outline: 0x060a1c, deep: 0x34428a, mid: 0xf2f0ea, light: 0xffffff, core: 0xffffff, shade: 0x1e285e, void: 0x060a1c, accent: 0xe8323a },
+    vfx: { hit: { shape: 'star', colors: [0xffffff, 0xe8323a, 0xffd23f], n: 10, ring: 0xe8323a }, trail: 0xffffff, aura: { motes: { colors: [0xffd23f, 0xffffff], rate: 9 } } } },
   ms('UNSHEATHED', 1, 0x8a8a9a, 'The first time he drew the sword in front of anyone, the colour went out of everything near it. Some of it never came back.', NLG, { violet: { sat: 0.1, val: 1.2 } }, 'spark', [0xc8c8d8, 0xffffff, 0xffffff]),
   ms('BLOOD MOON CUT', 2, 0xe83a4a, 'KAGARI taught him to fight under a red moon - the only night devils come out without hiding. He learned to wear its colour.', NLG, { violet: { to: 355, sat: 1.0 } }, 'spark', [0xe83a4a, 0xff9a9a, 0xffffff]),
   ms('ELEVENTH MASK', 3, 0x3af0d8, 'The empty slot on KAGARI\'s belt. Every mask he tried to give him slid off his face - there was nothing for a devil to hold. That is the mask he wears: none.', NLG, { violet: { to: 172, sat: 1.0 }, black: { val: 0.8 } }, 'poly', [0x3af0d8, 0xd8fff8, 0xffffff], { vfx: { aura: { motes: { colors: [0x3af0d8, 0xffffff], rate: 6 } } } }),

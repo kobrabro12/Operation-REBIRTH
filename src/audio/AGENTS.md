@@ -10,7 +10,7 @@ Mason's own lines, made in the VOICE STUDIO artifact (source `tools/audio/voice_
 
 ## Music notes
 - `GAIN` in music.js: per-track volume multiplier on top of `playMusic`'s volume (`bgm_boss_kagari` x1.25; its file was also compressed to about -9 LUFS - original kept out of the repo).
-- NULL's five music skins `bgm_null_dotmatrix|cartridge|warrior|crystal|ashen` (`tools/audio/null_music.py`: one leitmotif in five eras of game music, levelled to -12 LUFS by `level()`); played when a human wears the costume (MatchScene.skinMusic).
+- NULL's music skins `bgm_null_dotmatrix|cartridge|warrior|crystal|ashen|slugger` (SLUGGER = the ballpark organ: `organ()` drawbars + spinning speaker, `stomp()` / `clap()`; its outro `bgm_outro_slugger`, 12 s, timed to nullOutros.js) (`tools/audio/null_music.py`: one leitmotif in five eras of game music, levelled to -12 LUFS by `level()`); played when a human wears the costume (MatchScene.skinMusic).
 - THE ARCHIVIST's tapes add `bgm_tape_internet` / `bgm_tape_shop` (Mason's lofi WAVs, `loudnorm` I=-11).
 - MELODIE's theme `bgm_melodie` ("...This Is Not The End") and its third-movement layer `bgm_melodie_iii` ("Crescendo"): `tools/audio/melodie_music.py` - a mystical chase theme in the spirit of horror-game chase music (808, trap hats, a detuned lead, choir, risers, stutters) with a music box, harp and bells; levelled to -11 LUFS. Played by `skinMusic` from her def's `music`; fighterMelodie.js `mlMusic` swaps the two (music.js `nowPlaying()`).
 - THE RECORDS OFFICE's theme `bgm_records_theme` = Mason's pixelated_audio 32 (`loudnorm` I=-11): the first of THE ARCHIVIST's TAPES and what plays with the tapes off.

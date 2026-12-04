@@ -11,6 +11,10 @@ through five eras of game music. All original, all synthesized; each loops seaml
                                             theme, timpani, harp sweeps, a piano answer
   null_ashen      "Unkindled"               D minor, 72 BPM - a dark-souls-like boss hymn: a choir of 'ah's, low strings,
                                             a cello on the theme, a tolling bell, timpani
+  null_slugger    "Ninth Inning"            G minor, 132 BPM - the ballpark organ (SLUGGER): a drawbar organ with a spinning
+                                            speaker on the theme, oom-pah organ bass, stomp-stomp-clap, a crowd of claps
+  outro_slugger   "Walk-Off"                the SLUGGER outro (~12 s, nullOutros.js): an organ build-up, the CRACK, the
+                                            theme in G major for the trot, a held organ chord
 
 Form (each): intro (4 bars) - A (8) - B (8) - A' (8, harmony / variation). ~45-95 s.
 Run:  python3 tools/audio/null_music.py [name ...]   -> public/assets/audio/music/<name>.ogg (bgm_<name>)
@@ -307,6 +311,76 @@ def null_ashen():
     s.render('null_ashen', wet=0.42, room=3.4)
 
 
+# ------------------------------------------------------------------ THE BALLPARK ORGAN (SLUGGER)
+def organ(mi, dur, vel=1.0, bright=1.0):
+    """A drawbar organ through a spinning speaker: sines at the footages (16', 8', 5 1/3', 4', 2', 1'), a quick click
+    on the attack, and a tremolo + slight pitch wobble from the rotor."""
+    n = int(dur * SR); t = np.arange(n) / SR; f = hz(mi)
+    rot = 1 + 0.004 * np.sin(2 * np.pi * 6.4 * t)                            # the rotor's doppler wobble
+    ph = 2 * np.pi * f * np.cumsum(rot) / SR
+    x = np.zeros(n)
+    for mult, g in ((0.5, 0.5), (1, 1.0), (1.5, 0.45), (2, 0.6 * bright), (4, 0.35 * bright), (8, 0.18 * bright)):
+        x += g * np.sin(ph * mult)
+    x *= 1 + 0.22 * np.sin(2 * np.pi * 6.4 * t + 1.0)                        # tremolo
+    env = np.minimum(1, t / 0.006) * np.minimum(1, (dur - t) / 0.02).clip(0, 1)
+    click = np.exp(-t / 0.004) * noise(n) * 0.25
+    return (x / 3.2 * env + click * (t < 0.02)) * vel * 0.32
+
+
+def clap(vel=1.0):
+    """A stadium hand clap: a few bursts of band-passed noise, smeared like a crowd."""
+    n = int(0.25 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+    for d in (0.0, 0.008, 0.017, 0.03):
+        k = int(d * SR); x[k:] += noise(n - k) * np.exp(-(t[:n - k]) / 0.03)
+    return bp(x, 900, 2600) * 0.55 * vel
+
+
+def stomp(vel=1.0):
+    """A bleacher stomp: a low thud with a woody knock."""
+    x = drum_kick(vel * 0.9) * 0.9; n = min(len(x), int(0.08 * SR))
+    x[:n] += lp(noise(n) * np.exp(-np.arange(n) / SR / 0.02), 600) * 0.4 * vel
+    return x
+
+
+def null_slugger():
+    k = 3; s = Song(132, BEATS)
+    for bar, c in enumerate(FORM):
+        b0 = bar * 4; tn = tones(c, k); root = tn[0] - 12
+        for i in range(4):                                                    # oom-pah: organ pedal root, chord on 2 & 4
+            if i % 2 == 0: s.put(organ(root - 12 + (7 if i == 2 else 0), 0.9 * s.beat, 0.9, 0.3), b0 + i, 0)
+            else:
+                for j, m in enumerate(tn): s.put(organ(m, 0.42 * s.beat, 0.45, 0.6), b0 + i, -0.2 + j * 0.2)
+        if bar >= 4:                                                          # the bleachers: stomp, stomp, CLAP
+            s.put(stomp(), b0, 0); s.put(stomp(0.9), b0 + 1, 0); s.put(clap(), b0 + 2, 0)
+            if bar % 2: s.put(clap(0.6), b0 + 3, 0.2); s.put(clap(0.6), b0 + 3.5, -0.2)
+        if bar in (3, 11, 19, 27):                                            # the organ's rising run into each section
+            for j in range(8): s.put(organ(root + 12 + [0, 2, 4, 5, 7, 9, 11, 12][j], 0.22 * s.beat, 0.55), b0 + 2 + j * 0.25, 0.2)
+    lines(s, INTRO_M, k + 12, organ, 0, -0.1, 0.9)
+    lines(s, A, k, organ, 16, -0.15, 1.1, bright=1.2)
+    lines(s, B, k, organ, 48, -0.15, 1.1, bright=1.2)
+    lines(s, A, k + 12, organ, 80, -0.15, 0.85, bright=0.8)
+    s.line(harmony(A, k), 80, organ, 0.25, 0.6)
+    s.render('null_slugger', wet=0.25, room=2.6)
+
+
+def outro_slugger():
+    """WALK-OFF: 12 s for the 720-frame outro - the ninth (0-3.3 s: a creeping organ pedal and claps), the swing (3.3-5.5:
+    a rising organ run, CRACK at 4.3 s), GONE (5.5-7.8: the theme's first phrase over fireworks), the trot (7.8-12: the
+    theme's end in G major and a held chord)."""
+    k = 3; s = Song(120, 24)
+    for b in range(6):                                                        # the ninth: a pedal, claps building
+        s.put(organ(43 + k - 12, 0.95 * s.beat, 0.7, 0.2), b, 0)
+        if b >= 2: s.put(clap(0.4 + b * 0.1), b + 0.5, 0)
+    for j in range(8): s.put(organ(55 + k + [0, 2, 4, 5, 7, 9, 11, 12][j], 0.24 * s.beat, 0.6), 6.6 + j * 0.25, 0.1)   # the run
+    s.put(crash(1.0), 8.6, 0); s.put(stomp(1.2), 8.6, 0)                     # CRACK
+    s.line(drop(A[:9], 0, k), 11, organ, -0.1, 1.1, bright=1.3)              # GONE
+    for b in range(11, 24, 2): s.put(clap(0.8), b, 0.2); s.put(clap(0.6), b + 1, -0.2)
+    maj = [55 + k, 59 + k, 62 + k, 67 + k]
+    for j, m in enumerate(maj): s.put(organ(m, 6.5 * s.beat, 0.55, 1.1), 17, -0.3 + j * 0.2)   # the held major chord
+    s.put(organ(43 + k - 12, 6.5 * s.beat, 0.8, 0.3), 17, 0)
+    s.render('outro_slugger', wet=0.25, room=2.6)
+
+
 def level(name, target=-12):
     """Brings a written track to the same loudness as the rest (`target` LUFS, peaks under -1 dB), so no costume's theme
     is louder than another's: the chip songs come out of the mixer ~5 dB hotter than the hymn."""
@@ -319,7 +393,7 @@ def level(name, target=-12):
 
 
 SONGS = {'null_dotmatrix': null_dotmatrix, 'null_cartridge': null_cartridge, 'null_warrior': null_warrior,
-         'null_crystal': null_crystal, 'null_ashen': null_ashen}
+         'null_crystal': null_crystal, 'null_ashen': null_ashen, 'null_slugger': null_slugger, 'outro_slugger': outro_slugger}
 if __name__ == '__main__':
     for name in (sys.argv[1:] or SONGS):
         SONGS[name]()

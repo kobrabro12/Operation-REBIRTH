@@ -39,7 +39,7 @@ export const TRACKS = [
   // THE RECORDS OFFICE's own theme: Mason's pixelated_audio 32 (the first cassette, and what plays with the tapes off)
   'records_theme',
   // NULL's five costume themes (tools/audio/null_music.py; skins.js `music`, played by MatchScene.skinMusic)
-  'null_dotmatrix', 'null_cartridge', 'null_warrior', 'null_crystal', 'null_ashen',
+  'null_dotmatrix', 'null_cartridge', 'null_warrior', 'null_crystal', 'null_ashen', 'null_slugger', 'outro_slugger',
   // MELODIE's theme (a mystical chase theme) and its THIRD MOVEMENT layer (tools/audio/melodie_music.py; melodie.js `music` / `musicIII`)
   'melodie', 'melodie_iii',
   // costume outro music (tools/audio/outro_music.py)

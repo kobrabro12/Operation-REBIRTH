@@ -15,6 +15,7 @@ import { hex } from '../fx/sfMovement.js';
 import { neonSlash, neonCut, neonImpact, neonRise, neonRamp } from '../fx/sfSlash.js';
 import { sfSpawn } from '../fx/sfRunner.js';
 import { magic } from '../fx/sfMagic.js';
+import { skinInfo } from './skins.js';
 
 const RAD = Math.PI / 180;
 // which way each normal's slash sweeps (degrees, facing right: 0 = ahead, -90 = up, 90 = down)
@@ -29,6 +30,15 @@ const NL_LINES = {
   sheathe: ['納刀。', 'SHEATHE.'], click: ['カチッ。', '*CLICK*'], severed: ['断ち切る。', 'SEVERED.'], erased: ['無に還れ。', 'RETURN TO NOTHING.'],
   big: ['一閃。', 'ONE FLASH.'], ko: ['消えろ。', 'VANISH.'],
 };
+// SLUGGER's voice (his baseball costume): the same moments, called like a ballgame - laid over NL_LINES by nlL()
+const NL_SLUG = {
+  combo: { 3: ['ストライク！', 'STRIKE ONE!'], 5: ['ツーストライク！', 'STRIKE TWO!'], 8: ['三振！', 'STRIKE THREE!'], 12: ['ゲームセット。', 'GAME SET.'] },
+  moon: ['ライナー！', 'LINE DRIVE!'], moon3: ['特大ライナー！', 'SCREAMING LINER!'], shell: ['見送り。', 'TAKING THE PITCH.'], behind: ['盗塁成功。', 'STOLEN BASE.'],
+  haze: ['ポップフライ！', 'POP FLY!'], sheathe: ['タイム。', 'TIME OUT.'], click: ['プレイボール！', 'PLAY BALL!'], severed: ['フルカウント。', 'FULL COUNT.'],
+  erased: ['アウト！', "YOU'RE OUT!"], big: ['クリーンヒット！', 'CLEAN HIT!'], ko: ['ホームラン！', 'HOME RUN!'],
+};
+// SLUGGER's HOME RUN (a KO): how long the show runs, how many fireworks, their colours, the rocket's climb (frames)
+const NL_HR = { len: 150, bursts: 7, every: 15, rise: 14, colors: [0xe8323a, 0xffffff, 0x5a7aff, 0xffd23f, 0xff8ad0] };
 // the cut counts, in kanji (the flash on every cut: 斬 and how many)
 const NL_NUM = ['', '一', '二', '三', '四', '五'];
 // how long a call-out stays (frames), how long two hits can be apart and still be one combo
@@ -71,7 +81,7 @@ export class FighterNull {
     const c = o.nlCuts[this.slot] || (o.nlCuts[this.slot] = { n: 0, at: 0, key: '' });
     if (c.key === key) return;
     const was = c.n; c.key = key; c.at = this.age; c.n = Math.min(S.max, c.n + n);
-    if (c.n >= S.max && was < S.max && !this.match.demo) { this.match.popText(o, 'SEVERED', '#' + (this.pal.accent ?? 0xc89aff).toString(16).padStart(6, '0')); sfx('limitready', 0.4, 1.6); this.nlSay(...NL_LINES.severed); }
+    if (c.n >= S.max && was < S.max && !this.match.demo) { this.match.popText(o, 'SEVERED', '#' + (this.pal.accent ?? 0xc89aff).toString(16).padStart(6, '0')); sfx('limitready', 0.4, 1.6); this.nlSay(...this.nlL().severed); }
     if (c.n > was) this.nlCutPop(o, c.n);
   }
   /** Wipes his cuts off `o` (opened, faded or KO'd). */
@@ -82,13 +92,13 @@ export class FighterNull {
   nullSpecial(c) {
     if (c.up) {
       if (this.usedUpB) return false;
-      this.usedUpB = true; this.nlBlade = null; this.startAttack('upb'); this.nlSay(...NL_LINES.haze); return true;
+      this.usedUpB = true; this.nlBlade = null; this.startAttack('upb'); this.nlSay(...this.nlL().haze); return true;
     }
-    if (c.down) { this.startAttack('downB'); sfx('shing', 0.3, 0.6); this.nlSay(...NL_LINES.sheathe, true); return true; }
+    if (c.down) { this.startAttack('downB'); sfx('shing', 0.3, 0.6); this.nlSay(...this.nlL().sheathe, true); return true; }
     if (Math.abs(c.x) > 0.5) {
       if (!this.grounded && this.nlDashed) return false;
       if (!this.grounded) this.nlDashed = true;
-      this.facing = Math.sign(c.x); this.startAttack('sideB'); this.nlSay(...NL_LINES.shell, true); sfx('shing', 0.35, 1.8); return true;
+      this.facing = Math.sign(c.x); this.startAttack('sideB'); this.nlSay(...this.nlL().shell, true); sfx('shing', 0.35, 1.8); return true;
     }
     this.nlCh = 0; this.nlCpuCh = this.isCpu ? [0, 0, 24, 48][1 + Math.floor(Math.random() * 3)] : 0;
     this.startAttack('neutralB'); sfx('shing', 0.25, 0.8); return true;
@@ -162,7 +172,7 @@ export class FighterNull {
   /** TSUKIGIRI's moons: one, two or three crescents (by how long he charged), one after another; the third is big. */
   nlMoons(m) {
     const lvl = this.nlCh >= m.levels[2] ? 3 : this.nlCh >= m.levels[1] ? 2 : 1, R = this.nlRamps();
-    this.nlSay(...(lvl === 3 ? NL_LINES.moon3 : NL_LINES.moon));
+    this.nlSay(...(lvl === 3 ? this.nlL().moon3 : this.nlL().moon));
     for (let i = 0; i < lvl; i++) {
       const big = lvl === 3 && i === 2, H = big ? { ...m.moon, ...m.big } : m.moon, dy = [0, -12, 6][i];
       this.nlLater(i * m.moon.gap, () => {
@@ -180,6 +190,13 @@ export class FighterNull {
   }
   /** A crescent moon of violet light facing `F`, radius `r`: a thick outer arc, a pale inner edge, a white core. */
   nlDrawMoon(g, x, y, r, F, a = 1) {
+    if (this.nlSlug()) {                                                                    // SLUGGER: a line drive - a baseball, red stitches, speed lines
+      const b = Math.max(3, r * 0.42), sp = (this.age * 0.5) % 6;
+      for (let i = 0; i < 4; i++) { g.fillStyle(0xffffff, 0.35 * a); g.fillRect(x - F * (b + 6 + i * 7 + sp), y - b * 0.7 + i * b * 0.45, 8, 1); }
+      g.fillStyle(0x2a2840, a); g.fillCircle(x, y, b + 1); g.fillStyle(0xffffff, a); g.fillCircle(x, y, b); g.fillStyle(0xdcd8cc, a); g.fillCircle(x + F * b * 0.25, y + b * 0.25, b * 0.6);
+      g.lineStyle(1, 0xe8323a, a); g.beginPath(); g.arc(x - b * 0.9, y, b * 0.8, -0.9, 0.9); g.strokePath(); g.beginPath(); g.arc(x + b * 0.9, y, b * 0.8, Math.PI - 0.9, Math.PI + 0.9); g.strokePath(); g.lineStyle(0);
+      return;
+    }
     const P = this.pal, acc = P.accent ?? 0xc89aff, a0 = F > 0 ? -Math.PI * 0.5 : Math.PI * 0.5, a1 = F > 0 ? Math.PI * 0.5 : Math.PI * 1.5;
     g.lineStyle(r * 0.7, P.mid, 0.25 * a); g.beginPath(); g.arc(x, y, r, a0, a1); g.strokePath();
     g.lineStyle(r * 0.38, P.mid, 0.9 * a); g.beginPath(); g.arc(x, y, r, a0 + 0.12, a1 - 0.12); g.strokePath();
@@ -192,7 +209,7 @@ export class FighterNull {
    *  hit: `per` x the count (and ERASED at five). Nobody cut: a small burst round him. */
   nullClick(m) {
     const M = this.match, R = this.nlRamps(), S = this.def.show.sever;
-    sfx('clang', 0.7, 2.2); this.nlSay(...NL_LINES.click, true);
+    sfx('clang', 0.7, 2.2); this.nlSay(...this.nlL().click, true);
     const cut = foesOf(this).filter((o) => this.nlCutsOn(o) > 0);
     if (!cut.length) {
       burstHit(this, this.x + this.facing * 14, this.y - 26, m.empty.r, m.empty, 'nlempty' + this.attackId, 'NULL');
@@ -214,7 +231,7 @@ export class FighterNull {
         const cc = o.center(); this.nlImpact(cc.x, cc.y, erase ? R.pale : R.blade, erase ? 2 : 1 + n * 0.15);
         if (erase) {
           this.nlCut(cc.x - 70, cc.y + 24, cc.x + 70, cc.y - 24, R.blade); this.nlCut(cc.x - 70, cc.y - 24, cc.x + 70, cc.y + 24, R.pale, 0.04);
-          M.popText(o, 'ERASED', '#ffffff'); this.nlSay(...NL_LINES.erased); sfx('bighit', 0.9, 0.6); M.shake(10, 16); this.nlFlash = 10;
+          M.popText(o, 'ERASED', '#ffffff'); this.nlSay(...this.nlL().erased); sfx('bighit', 0.9, 0.6); M.shake(10, 16); this.nlFlash = 10;
         } else sfx('slash', 0.5, 1.2);
       });
     }
@@ -237,6 +254,7 @@ export class FighterNull {
     if (this.state !== 'limit' && this.nlZero) this.nlZeroEnd();
     if (this.state !== 'attack' || this.moveName !== 'upb') this.nlBlade = null;
     this.nlSayStep();
+    this.nlHomeRunStep();
   }
   /** The slash a normal draws when its hit comes out (the katana: a violet arc the way the move swings). */
   nlNormalSlash(h) {
@@ -257,8 +275,8 @@ export class FighterNull {
     const c = t.center(); if (!this.match.demo) this.nlImpact(c.x, c.y, this.nlRamps().pale, 0.6);
     const C = t.nlCombo && t.nlCombo.by === this.slot && this.age - t.nlCombo.at <= NL_SAY.combo ? t.nlCombo : (t.nlCombo = { by: this.slot, n: 0, at: 0 });   // his combo on them
     C.n++; C.at = this.age;
-    if (NL_LINES.combo[C.n]) this.nlSay(...NL_LINES.combo[C.n]);
-    else if (hb.h && hb.h.dmg >= 12 && !hb.h.noCut) this.nlSay(...NL_LINES.big);
+    if (this.nlL().combo[C.n]) this.nlSay(...this.nlL().combo[C.n]);
+    else if (hb.h && hb.h.dmg >= 12 && !hb.h.noCut) this.nlSay(...this.nlL().big);
   }
 
   /** UTSUSEMI caught a hit (from counterHit): no damage - the hit struck a hollow shell he leaves standing where he
@@ -277,11 +295,60 @@ export class FighterNull {
     this.startAttack('utsusemi'); this.hitstop = 6;
     this.nlFx(neonImpact({ x: this.nlShellAt.x, y: this.nlShellAt.y - 30, colors: R.pale, size: 1, seed: this.age | 0 }), this.nlShellAt.x, this.nlShellAt.y - 30, this.nlShellAt.x, this.nlShellAt.y - 30, 34);
     sfx('glitch', 0.5, 1.6); sfx('shield', 0.6, 2.4); M.shake(5, 4);
-    this.nlSay(...NL_LINES.behind);
+    this.nlSay(...this.nlL().behind);
   }
 
   /** He KO'd someone: VANISH. */
-  nullKO(victim) { if (victim !== this) this.nlSay(...NL_LINES.ko); }
+  /** A KO: his line - and in SLUGGER, THE HOME RUN: the big call and fireworks over the ballpark (nlHomeRun). */
+  nullKO(victim) {
+    if (victim === this) return;
+    this.nlSay(...this.nlL().ko);
+    if (this.nlSlug() && !this.match.demo) this.nlHomeRun(victim);
+  }
+  /** Is he wearing SLUGGER (the baseball costume)? */
+  nlSlug() { return skinInfo(this.def.id, this.skin || 0).name === 'SLUGGER'; }
+  /** His lines: NL_LINES, with SLUGGER's ballgame calls over them when he's wearing it. */
+  nlL() { return this.nlSlug() ? { ...NL_LINES, ...NL_SLUG, combo: NL_SLUG.combo } : NL_LINES; }
+  /** THE HOME RUN: HOME RUN! slams onto the screen and fireworks go up all over the sky (drawn on the HUD layer by
+   *  nlHomeRunStep, a burst every NL_HR.every frames). */
+  nlHomeRun(victim) {
+    const M = this.match, v = M.worldCam.worldView;
+    const sx = Math.max(40, Math.min(600, (victim.x - v.x) * (640 / v.width))), sy = Math.max(40, Math.min(300, (victim.y - 30 - v.y) * (360 / v.height)));
+    if (!this.nlHR || !this.nlHR.g.scene) {
+      const g = M.add.graphics().setDepth(43); M.addUI(g);
+      const txt = M.add.text(320, 120, 'HOME RUN!', { fontFamily: FONT, fontSize: '30px', color: '#ffd23f', stroke: '#8a0a14', strokeThickness: 8 }).setOrigin(0.5).setDepth(44).setVisible(false);
+      M.addUI(txt); this.nlHR = { g, txt };
+    }
+    const H = this.nlHR; H.t = 0; H.from = [sx, sy]; H.bursts = [];
+    for (let i = 0; i < NL_HR.bursts; i++) H.bursts.push({ at: 6 + i * NL_HR.every, x: 80 + ((i * 197 + this.age * 13) % 480), y: 50 + ((i * 89 + this.age * 7) % 120), c: NL_HR.colors[(i + this.age) % NL_HR.colors.length], c2: NL_HR.colors[(i + 2) % NL_HR.colors.length] });
+    sfx('airhorn', 0.7, 1); sfx('bighit', 0.8, 0.6); M.shake(10, 14);
+  }
+  /** One frame of THE HOME RUN: the ball streaking off from where they flew out, the call popping in and shaking,
+   *  rockets climbing and bursting into rings of sparks that fall and fade. */
+  nlHomeRunStep() {
+    const H = this.nlHR; if (!H || H.t === undefined || H.t > NL_HR.len) return;
+    const g = H.g, t = ++H.t; g.clear();
+    if (t > NL_HR.len) { H.txt.setVisible(false); return; }
+    const [fx, fy] = H.from, u = Math.min(1, t / 40);                                                     // the ball, off into the sky
+    const bx = fx + (320 - fx) * u, by = fy + (20 - fy) * u - Math.sin(u * Math.PI) * 60;
+    if (u < 1) { g.fillStyle(0xffffff, 0.4); g.fillCircle(bx, by, 8 * (1 - u) + 3); g.fillStyle(0xffffff, 1); g.fillCircle(bx, by, 4 * (1 - u) + 2); g.fillStyle(0xe8323a, 1); g.fillRect(bx - 1, by - 1, 2, 2); }
+    const pop = t < 8 ? 1.6 - t * 0.075 : 1 + 0.05 * Math.sin(t * 0.5);                                   // the call
+    H.txt.setVisible(true).setScale(pop).setAngle(t < 30 ? Math.sin(t * 1.3) * 4 : 0).setAlpha(Math.min(1, (NL_HR.len - t) / 20));
+    for (const b of H.bursts) {
+      const e = t - b.at; if (e < 0) continue;
+      if (e === 0) sfx('whoosh', 0.25, 1.8);
+      if (e < NL_HR.rise) { const q = e / NL_HR.rise, ry = 360 - (360 - b.y) * q; g.fillStyle(0xfff0c0, 1); g.fillRect(b.x - 1, ry, 2, 6); g.fillStyle(0xffd23f, 0.5); g.fillRect(b.x - 1, ry + 6, 2, 10); continue; }
+      const f = e - NL_HR.rise; if (f === 0) sfx('bighit', 0.35, 1.6 + (b.at % 3) * 0.2);
+      if (f > 50) continue;
+      const r = 6 + 44 * (1 - Math.pow(1 - Math.min(1, f / 26), 2)), a = 1 - f / 50, drop = f * f * 0.012;
+      for (let i = 0; i < 20; i++) {
+        const ang = i / 20 * Math.PI * 2, x = b.x + Math.cos(ang) * r, y = b.y + Math.sin(ang) * r + drop;
+        g.fillStyle(i % 2 ? b.c : b.c2, a); g.fillRect(x - 1, y - 1, 3, 3);
+        g.fillStyle(b.c, a * 0.4); g.fillRect(b.x + Math.cos(ang) * r * 0.7, b.y + Math.sin(ang) * r * 0.7 + drop, 2, 2);
+      }
+      if (f < 4) { g.fillStyle(0xffffff, 0.8 - f * 0.2); g.fillCircle(b.x, b.y, 10 + f * 4); }
+    }
+  }
 
   // ------------------------------------------------------------------ HIS VOICE: Japanese call-outs, English in the corner
   /** Says a line: the Japanese pops up big beside his head, the English small in its bottom corner; it hangs a moment,
