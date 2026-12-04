@@ -478,11 +478,12 @@ export class Fighter {
     const groundMove = this.grounded && (s === 'run' || s === 'axecharge');   // (SEEN can shuffle along, slowly, while it charges)
 
     if (this.grounded) {
+      const grip = (this.platform && this.platform.slick) || 1;           // (an icy platform - YGGDRASIL's winter - cuts your grip: you slide)
       if (groundMove) {
         const target = c.x * (s === 'axecharge' ? d.moves.neutralB.axeCharge.walk : d.walkSpeed) * this.speedMult;
-        this.vx += Math.sign(target - this.vx) * Math.min(Math.abs(target - this.vx), d.runAccel);
+        this.vx += Math.sign(target - this.vx) * Math.min(Math.abs(target - this.vx), d.runAccel * grip);
       } else if (s !== 'roll') {
-        this.vx -= Math.sign(this.vx) * Math.min(Math.abs(this.vx), d.groundFriction);
+        this.vx -= Math.sign(this.vx) * Math.min(Math.abs(this.vx), d.groundFriction * grip);
       }
       this.vy = 0;
     } else {
