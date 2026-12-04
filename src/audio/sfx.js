@@ -97,6 +97,21 @@ export function initSfx(scene) {
   ph = 0; n1 = noiseStep(3);
   build('petal', 0.22, (t) => { ph += 1500 / SR; return (n1() * 0.45 + sq(ph, 0.125) * 0.08) * Math.sin(Math.PI * t / 0.22); });   // soft rustle of petals
   { let c = 0, f = 600; ph = 0; build('glitch', 0.2, (t) => { if (c-- <= 0) { f = 200 + Math.floor(Math.abs(R()) * 8) * 180; c = Math.floor(SR * 0.016); } ph += f / SR; return sq(ph) * 0.5 * (Math.floor(t * 60) % 3 ? 1 : 0); }); }   // 1-bit stutter
+  // ---- the four costume sets' sounds (REAPER, CHROME, HEAVY METAL, MOONLIGHT): sine partials instead of the square waves above
+  {
+    const bell = (name, f0, secs, parts) => { const ph = parts.map(() => 0); build(name, secs, (t) => { let v = 0; parts.forEach(([m, a, d], i) => { ph[i] += f0 * m / SR; v += Math.sin(ph[i] * 2 * Math.PI) * a * Math.exp(-t * d); }); return v * Math.min(1, t * 600); }); };
+    bell('toll', 196, 2.4, [[0.5, 0.35, 1.2], [1, 0.5, 1.6], [1.19, 0.3, 2.2], [1.56, 0.25, 2.6], [2, 0.25, 3], [2.51, 0.15, 4], [3.01, 0.1, 5]]);   // REAPER: a deep church bell
+    bell('chrome', 1480, 0.9, [[1, 0.4, 5], [1.414, 0.3, 6], [2.12, 0.22, 8], [2.9, 0.15, 10], [3.7, 0.1, 14]]);                                  // CHROME: a ringing metal ping
+    bell('piano', 523.25, 1.6, [[1, 0.55, 2.4], [2, 0.22, 3.6], [3, 0.12, 5], [4, 0.06, 6.5], [5.02, 0.03, 8]]);                                  // MOONLIGHT: a piano C (play it at 2^(n/12))
+    let lp = 0, ph3 = 0; n1 = noiseStep(0);
+    build('soul', 0.9, (t) => { lp += (n1() - lp) * 0.08; ph3 += (520 - 260 * t) / SR; return (lp * 1.6 * (0.6 + 0.4 * Math.sin(t * 40)) + Math.sin(ph3 * 2 * Math.PI) * 0.12) * Math.sin(Math.PI * t / 0.9); });   // REAPER: a breathy ghost's sigh
+    let hp = 0, last = 0; n1 = noiseStep(0);
+    build('steam', 0.7, (t) => { const v = n1(); hp = 0.92 * (hp + v - last); last = v; return hp * 0.7 * Math.min(1, t * 30) * Math.exp(-t * 3); });   // HEAVY METAL: a vent of steam
+    let sp = 0;
+    build('servo', 0.35, (t) => { sp += (220 + 380 * t / 0.35 + 30 * Math.sin(t * 160)) / SR; const saw = (sp % 1) * 2 - 1; return saw * 0.32 * Math.sin(Math.PI * t / 0.35); });   // HEAVY METAL: a servo whirring up
+    const cp = [0, 0, 0]; n1 = noiseStep(1);
+    build('clank', 0.5, (t) => { const f = [180, 412, 733]; let v = 0; f.forEach((fq, i) => { cp[i] += fq / SR; v += Math.sin(cp[i] * 2 * Math.PI) * [0.5, 0.3, 0.2][i] * Math.exp(-t * (8 + i * 6)); }); return v + n1() * 0.6 * Math.exp(-t * 70); });   // HEAVY METAL: a heavy iron clank
+  }
   // stage hazards
   n1 = noiseStep(1); build('geyser', 0.9, (t) => n1() * Math.min(1, t * 12) * Math.exp(-t * 2.2) * 0.8);   // water bursting up
   n1 = noiseStep(14); build('rumble', 0.8, (t) => n1() * (0.5 + 0.5 * Math.sin(t * 50)) * Math.min(1, t * 6) * (1 - t / 0.8));   // rolling rock

@@ -110,6 +110,42 @@ VANTA = {
                        [k(60, mix(HOLD, mic=(100, 0, 0)), 'inout'), k(72, REST, 'back')], step=2),
 }
 
+# ---- CHROME (VANTA's liquid-mirror costume, vanta_draw.py LOOKS['chrome']): his own idle, run and taunt
+CX_GUARD = P(torso=(14, 1, 1), head=(-6, 0, 0), hair=(6, 0, 0), fupper=(30, 0, 0), ffore=(-100, 0, 0), mic=(160, 0, 0), bupper=(-30, 0, 0), bfore=(-70, 0, 0), bsword=(80, 0, 0),
+             root=(0, 1, 2, 1.03, 0.97), **legs(16, -14, -16, 18, 10, 4))                  # QUICKSILVER: both blades crossed low in front
+CX_MIRROR = P(torso=(4, 0, 0), head=(14, 0, 0), hair=(-4, 0, 0), fupper=(-60, 0, 0), ffore=(-120, 0, 0), mic=(200, 0, 0), bupper=(10, 0, 0), bfore=(-30, 0, 0), bsword=(40, 0, 0),
+              root=(0, 0, 1, 1, 1), **legs(10, -8, -10, 12, 6, 2))                          # the front blade raised flat before his visor
+
+def chrome_idle():
+    """QUICKSILVER: blades crossed low in front of him, weight rolling, the body breathing like something liquid; once a
+    loop he raises the front blade flat before his visor, tilts his head at his reflection, and drops back to the cross."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 48; q = max(0.0, min(1.0, (i - 104) / 56)); m = math.sin(q * math.pi)
+        base = mix(CX_GUARD, torso=(14 + 3 * math.sin(ph), 1, 1), hair=(6 + 8 * math.sin(ph + 0.5), 0, 0), root=(0, 1, 2 + math.sin(ph), 1.03 + 0.02 * math.sin(ph * 2), 0.97 - 0.02 * math.sin(ph * 2)))
+        num = lambda v: isinstance(v, tuple) and all(isinstance(x, (int, float)) for x in v)
+        pose = {kk: tuple(a + (b - a) * m for a, b in zip(base[kk], CX_MIRROR[kk])) if num(base[kk]) and num(CX_MIRROR.get(kk)) else base[kk] for kk in base}
+        if 0.3 < m: pose['head'] = (pose['head'][0] + 8 * math.sin((i - 104) * 0.2), 0, 0)
+        out.append(k(i, pose, 'linear'))
+    return out
+
+def chrome_run():
+    """SLIPSTREAM: the ordinary run's legs, but leaning hard into it with both arms swept back and the blades laid flat
+    behind him like fins."""
+    up = dict(torso=(34, 3, 3), head=(-30, 2, 0), hair=(24, 0, 0), fupper=(80, 0, 0), ffore=(30, 0, 0), mic=(70, 0, 0), bupper=(70, 0, 0), bfore=(20, 0, 0), bsword=(60, 0, 0))
+    return [(t, mix(pose, **up), e) for (t, pose, e) in N.run_keys()]
+
+def vanta_own_for(s):
+    """VANTA's costumes that move their own way: CHROME."""
+    if s != 'chrome': return {}
+    return {
+        '_idle': chrome_idle(), '_run': chrome_run(), '_ghost': (200, 228, 255),
+        # MIRROR CHECK (taunt): the front blade up flat before his visor, turned slowly so it catches the light (his head
+        # tilting with it), then three quick spins round his fist and back into the cross
+        'taunt': move(72, [k(0, REST), k(8, CX_MIRROR, 'out'), k(20, mix(CX_MIRROR, mic=(180, 0, 0), head=(20, 0, 0)), 'inout'), k(32, mix(CX_MIRROR, mic=(215, 0, 0), head=(8, 0, 0)), 'inout'),
+                           k(38, CX_MIRROR, 'inout')] + [k(38 + 6 * j, mix(CX_MIRROR, mic=(200 - 120 * j, 0, 0)), 'linear') for j in range(1, 4)] + [k(62, CX_GUARD, 'snap'), k(72, REST, 'back')], step=2),
+    }
+
 # ======================================================================= KAMI
 def kami_idle():
     """Light as paper: a springy bounce, the fan fluttering, the crane bobbing."""
@@ -576,9 +612,31 @@ def astral_own():
     taunt = move(70, [k(0, A(REST, 0)), k(12, A(PRAY, 120), 'out'), k(44, A(mix(PRAY, head=(24, 1, 0)), 720)), k(54, A(OPEN, 820), 'snap'), k(64, A(OPEN, 880)), k(70, A(REST, 900), 'back')], step=2)
     return {'taunt': taunt}
 
+def nocturne_idle():
+    """MOONLIGHT's idle, NOCTURNE: she sways in slow three-four time, blade lowered behind her, her free hand playing an
+    invisible keyboard at her waist (the fingers dipping on each beat); once a loop she lifts her face to the moon."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 48; beat = abs(math.sin(i * math.pi / 16))
+        q = max(0.0, min(1.0, (i - 110) / 24)) * max(0.0, min(1.0, (180 - i) / 24)); lift = math.sin(q * math.pi / 2)
+        out.append(k(i, P(torso=(4 * math.sin(ph) - 4 * lift, 0, 1), head=(-4 * math.sin(ph) - 22 * lift, 0, 0), hair=(5 * math.sin(ph + 0.5), 0, 0),
+                          coat=(6 + 8 * math.sin(ph + 0.8), 0, 0), mane=(4 * math.sin(ph + 1.2), 0, 0),
+                          **arm(196, 200, 230 + 4 * math.sin(ph)), **barm(150 + 6 * beat, 96 + 10 * beat),
+                          root=(0, 1.5 * math.sin(ph), 1, 1, 1), **legs(6 + 3 * math.sin(ph), -6, -8, 8, 2, 0)), 'linear'))
+    return out
+
+def nocturne_own():
+    """MOONLIGHT's taunt, CURTAIN CALL: blade swept out wide, a deep bow, then she straightens and lifts the blade to the
+    moon (same length as her taunt)."""
+    BOW = P(torso=(36, 0, 2), head=(20, 0, 0), coat=(18, 0, 0), hair=(20, 0, 0), **arm(250, 250, 250, torso=36), **barm(120, 90, torso=36), **legs(-10, 12, 10, -8, -4, 0))
+    UP = P(torso=(-8, 0, -1), head=(-24, 0, 0), coat=(4, 0, 0), **arm(10, 10, 10, torso=-8), **barm(200, 150, torso=-8))
+    return {'taunt': move(70, [k(0, REST), k(14, mix(REST, **arm(100, 100, 100)), "out"), k(26, BOW, 'inout'), k(44, BOW),
+                                k(56, UP, 'out'), k(66, UP), k(70, REST, 'back')], step=2)}
+
 def melodie_own_for(s):
     """MELODIE's costumes that move their own way (show_moves.build's `own_for`)."""
     if s == 'seraph': return {'_xform': seraph_xf, '_idle': seraph_idle(), '_run': seraph_run(), '_jump': seraph_air(True), '_fall': seraph_air(False), **seraph_own()}
+    if s == 'moonlight': return {'_idle': nocturne_idle(), '_ghost': (188, 212, 255), **nocturne_own()}
     if s == 'astral': return {'_xform': astral_xf, '_idle': astral_idle(), '_run': astral_run(), '_jump': astral_air(True), '_fall': astral_air(False), **astral_own()}
     return {}
 
@@ -622,8 +680,40 @@ def slugger_run():
     D = R(110, 110, lg(160, 200, 200, 230), (0, -2, -1, 1.0, 0.98))
     return [k(0, A), k(12, B, 'out'), k(24, C, 'in'), k(36, D, 'out'), k(48, A, 'in')]
 
+# ---- REAPER (NULL's hooded harvester, null_draw.py LOOKS['reaper']): he FLOATS a hand off the floor, the scythe
+# (drawn in the katana's slot - its blade hooks forward off the top when it's held upright) held planted at his side.
+def RP(tor, up, fore, scy, bup, bfore, leg, root=(0, 0, -3, 1, 1), head=0, coat=0):
+    """A REAPER pose: torso lean, front arm + scythe and back arm by world angle, legs (a dict), root, head, the robe's back."""
+    return P(torso=(tor, 0, 0), head=(head, 0, 0), coat=(coat, 0, 0), **arm(up, fore, scy, tor), **barm(bup, bfore, tor), **leg, root=root)
+RP_LEGS = lg(198, 204, 168, 182)                                                     # legs hanging loose under the robe
+RP_VIGIL = RP(4, 168, 70, 354, 196, 176, RP_LEGS, head=8)                            # the scythe upright at his side, its blade over his head
+RP_HIGH = RP(-12, 330, 300, 290, 300, 290, lg(204, 214, 156, 170), (0, -2, -6, 1.02, 0.97), head=-10, coat=20)   # wound back: the blade up behind him
+RP_REAP = RP(26, 100, 96, 118, 120, 100, lg(214, 206, 140, 162), (0, 4, -2, 1.06, 0.94), head=-16, coat=-24)     # through: the blade sweeping low ahead
+RP_AFTER = RP(30, 196, 214, 226, 150, 120, lg(210, 204, 146, 166), (0, 4, -2, 1.04, 0.96), head=-20, coat=-30)   # swept on under and behind
+RP_OVER = RP(-6, 10, 340, 96, 12, 20, lg(200, 210, 160, 176), (0, 0, -8, 1.02, 0.97), head=-12, coat=10)       # held up level over his head
+RP_PLANT = RP(10, 170, 20, 0, 176, 30, lg(196, 198, 170, 180), (0, 0, 0, 1.04, 0.95), head=14)                  # both hands on the planted snath
+
+def reaper_idle():
+    """THE VIGIL: floating, the scythe planted upright at his side, the robe stirring; his head turning slowly; once a
+    loop he tips the scythe toward you and lets it fall back, the hood bowing."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 48; q = max(0.0, min(1.0, (i - 104) / 48)); tip = math.sin(q * math.pi)
+        pose = RP(4 + 2 * math.sin(ph), 168 - 10 * tip, 70 + 20 * tip, 354 + 30 * tip, 196 + 3 * math.sin(ph), 176 + 4 * math.sin(ph + 1), RP_LEGS,
+                  (0, 0, -3 - 2 * math.sin(ph), 1, 1), head=8 + 4 * math.sin(ph * 0.5) + 10 * tip, coat=6 * math.sin(ph + 0.8))
+        out.append(k(i, pose, 'linear'))
+    return out
+
+def reaper_run():
+    """THE GLIDE: he doesn't run - he drifts forward low, leaning in, legs trailing under the robe, the scythe held
+    back and low behind him, the free hand reaching ahead; a slow bob."""
+    def G(b):
+        return RP(28 + 2 * b, 214 + 4 * b, 236 + 3 * b, 250, 120 - 6 * b, 100 - 6 * b, lg(226 + 4 * b, 236 + 3 * b, 214 - 4 * b, 226 - 3 * b), (0, 0, -8 - 3 * b, 1, 1), head=-24, coat=24 + 8 * b)
+    return [k(0, G(0)), k(12, G(1), 'out'), k(24, G(0), 'in'), k(36, G(-1), 'out'), k(48, G(0), 'in')]
+
 def null_own_for(s):
-    """NULL's costumes that move their own way (show_moves.build's `own_for`): SLUGGER."""
+    """NULL's costumes that move their own way (show_moves.build's `own_for`): SLUGGER, REAPER."""
+    if s == 'reaper': return reaper_own()
     if s != 'slugger': return {}
     L = lambda n: (NULL.get(n) or N.MOVES[n])[0]
     SW = ('ffore', 'mic', 'ffist')
@@ -647,15 +737,41 @@ def null_own_for(s):
                                    k(54, SL_SHOULDER, 'inout'), k(62, mix(SL_SHOULDER, head=(10, 0, 0))), k(L('taunt'), SL_STANCE, 'back')], step=2),
     }
 
+def reaper_own():
+    """REAPER's own strips and moves (same lengths as the ones they replace)."""
+    L = lambda n: (NULL.get(n) or N.MOVES[n])[0]
+    SW = ('ffore', 'mic', 'ffist')
+    fs = L('fsmash')
+    return {
+        '_idle': reaper_idle(), '_run': reaper_run(), '_ghost': (122, 255, 200),
+        # SOUL HARVEST (TSUKIGIRI): the scythe lifted level over his head and held while special is held (frame 10), then a
+        # sweep down and through at 13 - the moons fly as soul flames (fighterNull.js nlDrawMoon)
+        'neutralB': move(L('neutralB'), [k(0, RP_VIGIL), k(10, RP_OVER, 'out'), k(13, RP_REAP, 'snap'), k(20, RP_AFTER, 'out'), k(L('neutralB'), RP_VIGIL, 'back')], smear=SW),
+        # THE REAPING (forward smash): wound far back with the blade over his head, then one huge low sweep through (18)
+        # that carries on under and behind him, the robe whipping
+        'fsmash': move(fs, [k(0, RP_VIGIL), k(9, RP_HIGH, 'out'), k(15, mix(RP_HIGH, root=(0, -3, -8, 1.04, 0.95)), 'in'), k(18, RP_REAP, 'snap'),
+                            k(24, RP_AFTER, 'out'), k(38, mix(RP_AFTER, head=(-10, 0, 0)), 'linear'), k(fs, RP_VIGIL, 'back')], smear=SW),
+        # PASSING THROUGH (dash attack): from the glide, the blade swung out low ahead as he drifts through (4-20)
+        'dashAttack': move(L('dashAttack'), [k(0, reaper_run()[1][1]), k(4, RP(32, 110, 112, 130, 120, 100, lg(232, 240, 216, 228), (0, 6, -6, 1.06, 0.94), head=-22, coat=30), 'snap'),
+                                            k(20, RP(30, 176, 196, 214, 140, 110, lg(228, 236, 212, 224), (0, 4, -6, 1.04, 0.96), head=-20, coat=26), 'linear'), k(L('dashAttack'), RP_VIGIL, 'out')], smear=SW),
+        # THE TOLL (NULL, down): both hands on the snath, held, then he raps it on the floor at 26 (the CLICK)
+        'downB': move(L('downB'), [k(0, RP_VIGIL), k(10, RP_PLANT, 'out'), k(22, mix(RP_PLANT, root=(0, 0, -4, 1, 1))), k(26, mix(RP_PLANT, root=(0, 0, 2, 1.08, 0.9), head=(20, 0, 0)), 'snap'),
+                                   k(L('downB'), RP_VIGIL, 'back')]),
+        # YOUR TIME (taunt): a bony finger pointed straight at you, held, then drawn slowly across his throat
+        'taunt': move(L('taunt'), [k(0, RP_VIGIL), k(10, mix(RP_VIGIL, **barm(96, 92, 4), head=(-6, 0, 0)), 'out'), k(36, mix(RP_VIGIL, **barm(98, 88, 4), head=(-8, 0, 0))),
+                                   k(46, mix(RP_VIGIL, **barm(40, 280, 4), head=(4, 0, 0)), 'inout'), k(56, mix(RP_VIGIL, **barm(60, 300, 4), head=(8, 0, 0)), 'linear'),
+                                   k(L('taunt'), RP_VIGIL, 'back')], step=2),
+    }
+
 FIGHTERS = {
     'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder'], (190, 150, 255)),
-    'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom'], (80, 240, 255)),
+    'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom', 'chrome'], (80, 240, 255)),
     'kami': (kami_draw, KAMI, kami_idle, 'kami', 'kmMoves.js', 'KM_MOVES', ['default', 'newsprint', 'gold', 'sakura', 'blueprint', 'scroll', 'washi', 'inkwash'], (255, 150, 140)),
     'vitrail': (vitrail_draw, VITRAIL, vitrail_idle, 'vitrail', 'vrMoves.js', 'VR_MOVES', ['default', 'nocturne', 'ember', 'verdant', 'abyss', 'cardinal', 'ossuary', 'prism'], (200, 150, 255)),
-    'melodie': (melodie_draw, MELODIE, melodie_idle, 'melodie', 'mlMoves.js', 'ML_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral'], (190, 160, 255)),
+    'melodie': (melodie_draw, MELODIE, melodie_idle, 'melodie', 'mlMoves.js', 'ML_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral', 'moonlight'], (190, 160, 255)),
     # her SPEAR FORM: the same drawing with the spear (WEAPON), its own moveset, into melodie/spear/[<costume>/]
-    'melodie_spear': (melodie_draw, MELODIE_SPEAR, spear_idle, 'melodie/spear', 'mlSpearMoves.js', 'ML_SPEAR_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral'], (190, 160, 255)),
-    'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen', 'slugger'], (180, 130, 255)),
+    'melodie_spear': (melodie_draw, MELODIE_SPEAR, spear_idle, 'melodie/spear', 'mlSpearMoves.js', 'ML_SPEAR_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral', 'moonlight'], (190, 160, 255)),
+    'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen', 'slugger', 'reaper'], (180, 130, 255)),
 }
 
 RUN = N.run_keys
@@ -695,7 +811,7 @@ if __name__ == '__main__':
                   **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0), 'wingu': (0.3, 0.6), 'wingm': (0.3, 0.8), 'wingl': (0.3, 0.6), 'wings': (0.05, 0)} if n.startswith('melodie') else {})}
         N.run_keys = {'null': null_run_keys, 'melodie': melodie_run_keys, 'melodie_spear': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
         only = os.environ.get('SETS')                                         # (SETS=a,b builds just those costumes - the frame table is the same)
-        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n.startswith('melodie') else null_own_for if n == 'null' else None)
+        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n.startswith('melodie') else null_own_for if n == 'null' else vanta_own_for if n == 'vanta' else None)
         if getattr(draw, 'TALL', 0):                                         # (her icon: the head sits TALL rows lower in her strips)
             from PIL import Image as _I
             d0 = os.path.join(os.path.dirname(__file__), '../../public/assets/fighters', folder)

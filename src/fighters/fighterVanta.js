@@ -14,6 +14,11 @@ import movement, { hex } from '../fx/sfMovement.js';
 import { neonSlash, neonCut, neonImpact, glitchGhost, neonRise, neonRamp } from '../fx/sfSlash.js';
 import { sfSpawn, sfActor } from '../fx/sfRunner.js';
 import { NeonPanels, PANELS } from './vantaPanels.js';
+import { skinInfo } from './skins.js';
+/** A colour from hue / saturation / lightness (0..1) as 0xRRGGBB (CHROME's running spectrum). */
+function hsl(h, s, l) { const c = Phaser.Display.Color.HSLToColor(h, s, l); return (c.r << 16) | (c.g << 8) | c.b; }
+// CHROME's prism ghosts of every cut: a red and a cyan copy, offset
+const CHROMA = { red: neonRamp(0xff4a6a, hex), cyan: neonRamp(0x4af0ff, hex) };
 
 const RAD = Math.PI / 180;
 // which way each normal's slash sweeps (degrees, facing right: 0 = ahead, -90 = up, 90 = down)
@@ -27,9 +32,60 @@ export class FighterVanta {
   // ------------------------------------------------------------------ colours and effects
   /** His blade colour and his accent (visor / scarf), as 8-colour effect ramps - matched to his costume. */
   vtRamps() {
+    if (this.vtChrome()) {                                                                 // CHROME: the colours run round the spectrum as he fights
+      const h = Math.floor(this.age / 5) % 24, key = 'chrome:' + h;
+      if (this._vtRK !== key) { this._vtRK = key; this._vtR = { blade: neonRamp(hsl(h / 24, 0.75, 0.68), hex), accent: neonRamp(hsl((h / 24 + 0.5) % 1, 0.8, 0.66), hex) }; }
+      return this._vtR;
+    }
     const P = this.pal, key = P.mid + ':' + (P.accent ?? 0);
     if (!this._vtR || this._vtRK !== key) { this._vtRK = key; this._vtR = { blade: neonRamp(P.mid, hex), accent: neonRamp(P.accent ?? 0xff2ad8, hex) }; }
     return this._vtR;
+  }
+  /** Is he wearing CHROME (the liquid-mirror costume)? */
+  vtChrome() { return skinInfo(this.def.id, this.skin || 0).name === 'CHROME'; }
+  /** CHROME: a hit cracks the air like a mirror - rainbow shards burst off them and it rings like struck steel. */
+  vtMirrorHit(c, big) {
+    const M = this.match; if (M.demo) return;
+    for (let i = 0; i < (big ? 14 : 8); i++) {
+      const a = (i / (big ? 14 : 8)) * Math.PI * 2 + (this.age % 7), sp = 2 + (i % 3) * 1.2;
+      M.particles.push({ shape: 'shard', x: c.x, y: c.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: 26 + (i % 4) * 6, color: hsl(((this.age + i * 3) % 24) / 24, 0.7, 0.75), grav: 0.12, ang: a, spin: 0.3, size: 2 });
+    }
+    sfx('chrome', big ? 0.6 : 0.4, 0.85 + ((this.age * 7) % 5) * 0.08);
+  }
+  /** CHROME's KO: the screen cracks like a mirror where they flew out - a web of cracks, rainbow light in them, shards
+   *  sliding out and falling, SHATTERED. (drawn on the HUD layer by vtShatterStep) */
+  vtShatter(victim) {
+    const M = this.match, v = M.worldCam.worldView;
+    const sx = Math.max(60, Math.min(580, (victim.x - v.x) * (640 / v.width))), sy = Math.max(50, Math.min(300, (victim.y - 30 - v.y) * (360 / v.height)));
+    if (!this.vtSh || !this.vtSh.g.scene) {
+      const g = M.add.graphics().setDepth(43); M.addUI(g);
+      const txt = M.add.text(320, 196, 'SHATTERED', { fontFamily: FONT, fontSize: '26px', color: '#ffffff', stroke: '#1a1830', strokeThickness: 8 }).setOrigin(0.5).setDepth(44).setVisible(false);
+      M.addUI(txt); this.vtSh = { g, txt };
+    }
+    const S = this.vtSh; S.t = 0; S.x = sx; S.y = sy; S.rays = [];
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + ((i * 37) % 10) / 20, L = 90 + ((i * 53) % 120); S.rays.push({ a, L, k: [0.3 + ((i * 7) % 5) / 12, 0.55 + ((i * 11) % 5) / 14] }); }
+    sfx('glass', 0.9, 0.6); sfx('chrome', 0.8, 0.7); sfx('bighit', 0.6, 1.4); M.shake(10, 12);
+  }
+  /** One frame of SHATTERED: the cracks race out, light runs along them, shards drop away, then it all fades. */
+  vtShatterStep() {
+    const S = this.vtSh; if (!S || S.t === undefined || S.t > 110) return;
+    const g = S.g, t = ++S.t; g.clear();
+    if (t > 110) { S.txt.setVisible(false); return; }
+    const grow = Math.min(1, t / 8), fade = Math.max(0, 1 - Math.max(0, t - 70) / 40), hue = (i) => hsl(((t + i * 4) % 48) / 48, 0.7, 0.72);
+    g.fillStyle(0xffffff, 0.35 * Math.max(0, 1 - t / 10)); g.fillRect(0, 0, 640, 360);
+    for (const [i, r] of S.rays.entries()) {                                               // the web: rays, with joints, rainbow light down them
+      const ex = S.x + Math.cos(r.a) * r.L * grow, ey = S.y + Math.sin(r.a) * r.L * grow;
+      g.lineStyle(3, 0x1a1830, 0.7 * fade); g.lineBetween(S.x, S.y, ex, ey);
+      g.lineStyle(1, hue(i), fade); g.lineBetween(S.x, S.y, ex, ey);
+      if (i % 2 === 0) { const n = S.rays[(i + 1) % S.rays.length]; for (const kk of r.k) { const ax = S.x + Math.cos(r.a) * r.L * kk * grow, ay = S.y + Math.sin(r.a) * r.L * kk * grow, bx = S.x + Math.cos(n.a) * n.L * kk * grow, by = S.y + Math.sin(n.a) * n.L * kk * grow; g.lineStyle(1, 0xffffff, 0.7 * fade); g.lineBetween(ax, ay, bx, by); } }
+    }
+    g.lineStyle(0);
+    if (t > 14) for (let i = 0; i < 12; i++) {                                            // shards slide out and fall
+      const r = S.rays[i % S.rays.length], q = t - 14 - (i % 4) * 4; if (q < 0) continue;
+      const d = r.L * (0.35 + (i % 3) * 0.2), x = S.x + Math.cos(r.a + 0.12) * d + Math.cos(r.a) * q * 0.6, y = S.y + Math.sin(r.a + 0.12) * d + q * q * 0.05, s = 6 + (i % 3) * 3;
+      g.fillStyle(hue(i), 0.9 * fade); g.fillTriangle(x - s, y - s * 0.4, x + s * 0.6, y - s, x + s * 0.2, y + s); g.fillStyle(0xffffff, 0.8 * fade); g.fillTriangle(x - s * 0.6, y - s * 0.3, x, y - s * 0.6, x - s * 0.2, y);
+    }
+    S.txt.setVisible(true).setScale(t < 8 ? 1.6 - t * 0.075 : 1).setAlpha(fade).setColor('#' + hue(0).toString(16).padStart(6, '0'));
   }
   /** Puts one of the neon effects in the world round (x, y), `pad` px of room each way. */
   vtFx(fx, x0, y0, x1, y1, pad = 40) {
@@ -65,6 +121,10 @@ export class FighterVanta {
     if (!echoOnly) {
       this.vtSlash(cx - this.facing * 4, cy, r, a0, a1, this.vtRamps().blade, big ? 7 : 5, big ? 0.36 : 0.28);
       (this.vtLater = this.vtLater || []).push({ at: this.age + 2, fn: () => this.vtSlash(cx + this.facing * 3, cy + 3, r * 0.82, a1, a0, this.vtRamps().accent, big ? 5 : 3, 0.24) });   // the second blade, back the other way
+      if (this.vtChrome()) {                                                          // CHROME: the cut splits like light through a prism - a red and a cyan ghost of it
+        this.vtSlash(cx - this.facing * 7, cy - 3, r + 3, a0, a1, CHROMA.red, 2, 0.2);
+        this.vtSlash(cx - this.facing, cy + 3, r - 3, a0, a1, CHROMA.cyan, 2, 0.2);
+      }
     }
     if (this.vtOver > 0) {                                                            // OVERCLOCK: an echo of this cut, a beat later
       const S = this.def.show.sync;
@@ -318,6 +378,7 @@ export class FighterVanta {
     if (this.state === 'attack' && this.move && this.move.hits && ARC_OF[this.moveName]) for (const h of this.move.hits) if (h.from === this.t + 1) this.vtNormalSlash(h);
     if (this.state === 'attack' && this.move && this.move.rise) this.vtRisingMoon(this.move);
     if (this.vtPanels) this.vtPanels.step();
+    this.vtShatterStep();
     if (this.vtFalls !== this.falls) { this.vtFalls = this.falls; this.vtStreak = 0; this.vtCombo = 0; }   // KO'd: the streak is over
     if (this.vtLater && this.vtLater.length) { for (const q of this.vtLater) if (this.age >= q.at) { q.done = true; q.fn(); } this.vtLater = this.vtLater.filter((q) => !q.done); }
     // OVERCLOCK's echo cuts land
@@ -365,6 +426,7 @@ export class FighterVanta {
       if ((h.dmg || 0) >= PANELS.big.dmg || kb >= PANELS.big.kb) P.big(t); else if (counts) P.combo(this.vtCombo, t);
     }
     this.vtImpact(c.x, c.y, this.vtRamps().blade, dmg >= 12 ? 1.4 : 0.8);
+    if (this.vtChrome()) this.vtMirrorHit(c, dmg >= 12);
     if (!(this.vtOver > 0)) this.addSync(dmg * this.def.show.sync.perDealt);
     if (hb.perfect) { t.hitstop = Math.max(t.hitstop, this.def.moves.neutralB.freeze); this.hitstop = Math.max(this.hitstop, 6); }
   }
@@ -377,6 +439,7 @@ export class FighterVanta {
     if (this.match.demo || victim === this) return;
     this.vtStreak = (this.vtStreak || 0) + 1;
     this.vtPanelSet().ko(victim, this.vtStreak);
+    if (this.vtChrome()) this.vtShatter(victim);
   }
 
   // ------------------------------------------------------------------ drawing

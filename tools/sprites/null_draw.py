@@ -62,6 +62,16 @@ LOOKS = {
                     vest=(0xffffff, 0xf2f0ea, 0xdcd8cc, 0xa8a294, 0x2a2840), hair=(0x4a3e6e, 0x30284c, 0x1e1832, 0x120e20, 0x06040c),
                     skin=(0xfaf2ff, 0xe8dcf4, 0xcab8de, 0x9a84b4, 0x2a1e3a), metal=(0xffffff, 0xd8dcec, 0x9a9cb8), boot=(0x5a5a6a, 0x34343e, 0x1c1c24, 0x0e0e14, 0x040406),
                     blade=(0xfff0c8, 0xf0c880, 0xc8904a, 0x8a5a2a, 0x2a1808), eye=0xc89aff, hilt=0x16121e, ball=True),
+    # REAPER: the hooded harvester (an original design): a deep black hood with a ragged edge, a bone half-mask over his
+    # face (skull on the side you see, his own pale skin and violet eye under the other half), a tattered black robe with
+    # a ghost-green lining whose hem hangs in long tatters to the floor, bone gauntlets, a rope belt with a little
+    # brass hourglass of green sand, and a SCYTHE in the katana's place - a gnarled black snath, a long crescent blade
+    # with a ghost-green edge
+    'reaper': dict(cloth=(0x3a3448, 0x24202e, 0x16131e, 0x0c0a12, 0x030206), lining=(0xd8fff0, 0x7affc8, 0x2ad89a, 0x0e7a54, 0x02261a),
+                   vest=(0x2a2632, 0x1c1a24, 0x121018, 0x0a080e, 0x030206), hair=(0x3a3448, 0x24202e, 0x16131e, 0x0c0a12, 0x030206),
+                   skin=(0xfaf2ff, 0xe8dcf4, 0xcab8de, 0x9a84b4, 0x2a1e3a), metal=(0xffe8a8, 0xd8b060, 0x8a6a2a), boot=(0x2a2632, 0x1c1a24, 0x121018, 0x0a080e, 0x030206),
+                   blade=(0xffffff, 0xd8fff0, 0x7affc8, 0x5e6478, 0x10101a), eye=0x7affc8, hilt=0x2a1e14, reap=True,
+                   bone=(0xfffcf0, 0xf0e8d4, 0xd4c8aa, 0x9a8a6a, 0x2a2014)),
 }
 VARIANTS = {k: {} for k in LOOKS}
 
@@ -107,6 +117,7 @@ def flat_fix(a, lk):
 def draw_parts():
     """NULL, part by part (see the top of the file)."""
     if L().get('ball'): return slugger_parts(L())
+    if L().get('reap'): return reaper_parts(L())
     lk = L(); CL, LI, VE, HA, SK, ME, BO, BL = lk['cloth'], lk['lining'], lk['vest'], lk['hair'], lk['skin'], lk['metal'], lk['boot'], lk['blade']
     P = {}
     # ---------------- the long back of the coat: from his shoulders to his ankles, flaring back, the hem torn into points
@@ -298,6 +309,99 @@ def slugger_parts(lk):
     P['ffist'] = a
     P['can'] = blank_arr()
     return P
+
+def reaper_parts(lk):
+    """REAPER, part by part: the same joints, a hooded harvester (see LOOKS['reaper'])."""
+    CL, LI, HA, SK, ME, BO, BL, BN = lk['cloth'], lk['lining'], lk['hair'], lk['skin'], lk['metal'], lk['boot'], lk['blade'], lk['bone']
+    P = {}
+    # ---------------- the back of the robe: from his shoulders to the floor, the hem torn into long tatters, green inside
+    hem = [(37, 58), (34, 54), (32, 60), (29, 53), (26, 59), (24, 51), (20, 57), (19, 48), (14, 53), (16, 42)]
+    a = poly([(37, 20), (29, 20), (23, 26), (19, 34), (16, 42)] + hem[::-1][1:] + [(37, 58), (38, 40)], CL)
+    line(a, (34, 23), (35, 56), LI[3], only=True); line(a, (35, 24), (36, 55), LI[2], only=True)      # the ghost-green lining down the inside
+    for (x, y) in [(22, 38), (19, 46), (25, 47), (29, 50), (32, 44)]: put(a, [(x, y), (x + 1, y + 1)], CL[3])
+    for (x, y) in [(20, 56), (26, 58), (31, 58)]: put(a, [(x, y)], LI[3])                           # green fraying at the tips
+    P['coat'] = a
+    # ---------------- legs: the robe's front panels over thin legs, ragged at the shin; bare bone feet
+    for side, hip, knee, ank in (('b', (28, 40), (25, 48), (24, 54)), ('f', (37, 40), (40, 48), (40, 54))):
+        im = blank(); d = ImageDraw.Draw(im); limb(d, hip, knee, 7, hx(CL[2])); a = shade5(im, CL)
+        line(a, (hip[0] + 1, hip[1] + 2), (knee[0] + 1, knee[1] - 1), CL[3], only=True); P[side + 'thigh'] = a
+        im = blank(); d = ImageDraw.Draw(im); limb(d, knee, ank, 7, hx(CL[2])); a = shade5(im, CL)
+        for j in range(-3, 4, 2): put(a, [(ank[0] + j, ank[1] + 1)], CL[4])                          # the ragged hem at the shin
+        line(a, (knee[0] - 3, knee[1] + 3), (ank[0] - 3, ank[1]), LI[3], only=True)
+        P[side + 'shin'] = a
+        im = blank(); d = ImageDraw.Draw(im); x0 = ank[0] - 3
+        d.polygon([(x0 + 2, 54), (x0 + 5, 54), (x0 + 6, 56), (x0 + 9, 57), (x0 + 9, 58), (x0 + 1, 58)], fill=hx(BO[2]))
+        a = shade5(im, BO)                                                                           # feet bound in black rags,
+        for tx in (x0 + 7, x0 + 9): setp(a, [(tx, 57)], BN[1]); setp(a, [(tx, 58)], BN[3])           # bone toes poking out
+        P[side + 'shoe'] = a
+    # ---------------- back arm: a wide ragged sleeve, a bone gauntlet
+    a = poly([(25, 22), (29, 23), (29, 31), (22, 32)], CL); P['bupper'] = a
+    a = poly([(22, 30), (29, 30), (29, 34), (27, 36), (24, 35), (21, 36)], CL); line(a, (22, 33), (28, 33), LI[3], only=True)
+    g = blank(); ImageDraw.Draw(g).ellipse([24, 34, 28, 39], fill=hx(BN[2])); over(a, shade5(g, BN)); setp(a, [(25, 38), (27, 38)], BN[3])
+    P['bfore'] = a
+    # ---------------- torso: the robe crossed over his chest, a strap of bone beads, a rope belt with the hourglass
+    a = poly([(27, 18), (40, 18), (41, 30), (40, 40), (27, 40), (26, 30)], CL)
+    over(a, poly([(27, 19), (31, 19), (36, 30), (35, 40), (27, 40), (26, 30)], CL))                  # the crossed front
+    line(a, (31, 19), (35, 30), LI[2], only=True); line(a, (32, 19), (36, 30), LI[3], only=True)
+    for i, (x, y) in enumerate([(29, 20), (31, 23), (33, 26), (35, 29), (37, 32), (38, 35)]): setp(a, [(x, y)], BN[1] if i % 2 else BN[2])   # bone beads
+    for x in range(26, 42): setp(a, [(x, 38)], 0x8a7a5a if x % 2 else 0x6a5a3a)                     # the rope belt
+    hg = [(36, 39), (39, 39), (36, 44), (39, 44)]                                                      # the hourglass: brass frame, green sand
+    for (x, y) in hg: setp(a, [(x, y)], ME[1])
+    for y in range(40, 44): setp(a, [(36, y), (39, y)], ME[2])
+    setp(a, [(37, 40), (38, 40), (37, 41), (38, 43), (37, 43)], 0xd8fff0); setp(a, [(38, 41), (37, 42), (38, 42)], LI[1])
+    P['torso'] = a
+    # ---------------- head: under the hood, half his face a skull mask (the side you see), one green eye burning in it
+    a = poly([(31, 10), (37, 9), (40, 11), (41, 15), (40, 19), (37, 21), (33, 21), (31, 18), (30, 13)], SK)
+    over(a, poly([(35, 9), (38, 9), (41, 11), (42, 15), (41, 19), (39, 21), (35, 21)], BN))             # the bone mask
+    setp(a, [(37, 13), (38, 13), (39, 13), (37, 14), (38, 14), (39, 14), (38, 15)], 0x06040a)          # its socket
+    setp(a, [(38, 14)], LI[1]); setp(a, [(38, 13)], LI[0])                                             # the green eye in it
+    setp(a, [(40, 17)], 0x06040a)                                                                      # the nose hole
+    for x in range(36, 41): setp(a, [(x, 19)], 0x06040a if x % 2 else BN[3])                           # the teeth
+    setp(a, [(34, 14), (33, 14)], SK[3])                                                               # his own eye, in shadow
+    P['head'] = a
+    # ---------------- the hood: deep and pointed, falling to his shoulders, a ragged edge round his face, green inside
+    a = blank_arr()
+    over(a, poly([(31, 2), (37, 1), (43, 5), (45, 11), (44, 18), (42, 22), (41, 13), (37, 8), (31, 9), (29, 15), (30, 22), (25, 22), (24, 14), (26, 6)], HA))
+    over(a, poly([(30, 4), (23, 1), (19, 3), (24, 6), (27, 8)], HA))                                    # the point falling back
+    for (x, y) in [(41, 12), (42, 15), (43, 18), (31, 11), (30, 14)]: put(a, [(x, y)], LI[3])          # green light inside the hood's rim
+    for (x, y) in [(44, 19), (43, 21), (26, 21), (28, 22)]: setp(a, [(x, y)], HA[4])                   # the ragged edge
+    P['hair'] = a
+    # ---------------- front arm: the sleeve, a bone gauntlet round the snath
+    a = poly([(36, 22), (40, 22), (43, 30), (38, 31)], CL); P['fupper'] = a
+    a = poly([(40, 30), (44, 31), (46, 26), (42, 24), (39, 26)], CL); line(a, (42, 25), (46, 27), LI[3], only=True); P['ffore'] = a
+    P['mic'] = scythe((44, 26), BL, lk)
+    g = blank(); ImageDraw.Draw(g).ellipse([42, 23, 46, 28], fill=hx(BN[2])); a = shade5(g, BN); setp(a, [(43, 27), (45, 27)], BN[3])
+    P['ffist'] = a
+    P['can'] = blank_arr()
+    return P
+
+def scythe(fist, B, lk):
+    """REAPER's scythe in his front fist, pointing where the katana does: a gnarled black snath (a knob behind the fist,
+    a grip peg, knots along it), and at its far end a long crescent blade hooking out at a right angle and curving back
+    toward him - dark steel with a ghost-green edge on its inside curve and a white glint. On the 96x96 layer."""
+    fx, fy = fist[0] + KPAD, fist[1] + KPAD; S = 64 + 2 * KPAD; k = np.zeros((S, S, 4), np.uint8)
+    ang = math.radians(-28); ux, uy = math.cos(ang), math.sin(ang); nx, ny = -uy, ux
+    Q = lambda x, y: [(int(round(x)), int(round(y)))]
+    W = (0x6a5a48, 0x4a3a2a, 0x2a1e14, 0x1a120a, 0x060402)
+    for i in range(-7, 23):                                                                           # the snath
+        for sub in (0, 0.5):
+            x, y = fx + ux * (i + sub), fy + uy * (i + sub)
+            setp(k, Q(x, y), W[2]); setp(k, Q(x - nx, y - ny), W[1] if i % 6 else W[0]); setp(k, Q(x + nx, y + ny), W[4])
+    for i in (-7, 8, 17): setp(k, Q(fx + ux * i - nx * 2, fy + uy * i - ny * 2), W[3])                  # knots
+    setp(k, Q(fx + ux * 12 + nx * 2, fy + uy * 12 + ny * 2), W[2]); setp(k, Q(fx + ux * 12 + nx * 3, fy + uy * 12 + ny * 3), W[4])   # the grip peg
+    tx, ty = fx + ux * 22, fy + uy * 22                                                               # the blade
+    for (x, y) in [(tx, ty), (tx - nx, ty - ny), (tx + ux, ty + uy)]: setp(k, Q(x, y), lk['metal'][2])  # the brass collar
+    L = 20
+    for s in range(0, 61):
+        q = s / 60; a = q * math.pi * 0.62
+        bx = tx + nx * (L * math.sin(a) * 0.95) - ux * (L * (1 - math.cos(a)) * 1.05)
+        by = ty + ny * (L * math.sin(a) * 0.95) - uy * (L * (1 - math.cos(a)) * 1.05)
+        tnx, tny = ux * math.cos(a) - nx * math.sin(a) * 0.4, uy * math.cos(a) - ny * math.sin(a) * 0.4   # outward, across the blade
+        w = max(0, 4.6 * (1 - q) ** 0.75)
+        for j in range(0, int(w) + 1): setp(k, Q(bx + tnx * j, by + tny * j), B[3] if j < w - 0.8 else B[4])
+        setp(k, Q(bx - tnx, by - tny), B[1]); setp(k, Q(bx - tnx * 2, by - tny * 2), B[2])           # the green edge on the inside curve
+        if s % 12 == 6: setp(k, Q(bx, by), B[0])
+    return k
 
 def bat(fist, W, lk):
     """SLUGGER's bat in his front fist, pointing where the katana does (ahead and a little up): the knob behind his

@@ -46,6 +46,10 @@ LOOKS = {
     'outrun': {'neon': 0xff8a2a, 'visor': 0xff3ab8, 'accent': 0xff3ab8, 'blade': 0xffc83a},      # OUTRUN: sunset orange and hot pink
     'regal': {'neon': 0xffd04a, 'visor': 0xff2a3a, 'accent': 0xff2a3a, 'blade': 0xfff0a0},       # GOLD STANDARD: gold neon, a red visor
     'phantom': {'neon': 0xf0f0ff, 'visor': 0xff2a4a, 'accent': 0xff2a4a, 'blade': 0xffffff, 'chrome': True},   # PHANTOM: white light, chrome, one red eye
+    # CHROME: all of him liquid mirror - every part reflects a sky above its own horizon line and a cool floor below
+    # (`liquid`), a rainbow iridescent outline in place of the neon, a rainbow visor, holographic fins and scarf, and
+    # blades whose edges run through the spectrum from hilt to tip. (The placeholder colours below are replaced.)
+    'chrome': {'neon': 0xff00fe, 'visor': 0xfe00ff, 'accent': 0x00fefe, 'blade': 0xfefe00, 'chrome': True, 'liquid': True},
 }
 VARIANTS = {k: {} for k in LOOKS}
 
@@ -83,7 +87,7 @@ def line(a, p0, p1, c):
 def draw_parts():
     """VANTA, part by part (see the top of the file)."""
     lk = L(); CL = cloth(); NE, VI, AC, BL = lk['neon'], lk['visor'], lk['accent'], lk['blade']
-    BLACK = outlined(NE)
+    BLACK = CL if lk.get('liquid') else outlined(NE)
     P = {}
     # ---------------- legs: strapped cargo trousers, a neon band at the knee, black boots with glowing soles
     for side, hip, knee, ank in (('b', (28, 40), (25, 48), (24, 54)), ('f', (37, 40), (40, 48), (40, 54))):
@@ -145,9 +149,43 @@ def draw_parts():
     P['bsword'] = katana((26, 37), glow(AC), BLACK, NE)                                                                    # its twin, in his back fist
     im = blank(); d = ImageDraw.Draw(im); d.ellipse([42, 23, 46, 28], fill=hx(BLACK[2])); a = shade5(im, BLACK); put(a, [(43, 24), (44, 24)], NE); P['ffist'] = a
     P['can'] = blank_arr()
+    if lk.get('liquid'): P = {n: liquid(n, a) for n, a in P.items()}
     return P
 
 def blank_arr(): return np.zeros((64, 64, 4), np.uint8)
+
+def hue(h, s=0.75, v=1.0):
+    """An RGB triple for hue h (0..1)."""
+    import colorsys
+    return tuple(int(c * 255) for c in colorsys.hsv_to_rgb(h % 1, s, v))
+
+# CHROME's mirror: what the top of every part reflects (sky, top to horizon), the dark horizon line, the cool floor below
+SKY = [(255, 255, 255), (222, 238, 255), (176, 212, 255), (128, 176, 246)]
+FLOOR = [(28, 26, 50), (56, 58, 96), (98, 106, 150), (150, 162, 206)]
+
+def liquid(name, a):
+    """CHROME: turns one part to liquid mirror. Placeholder colours (the look's neon / visor / accent / blade) become
+    rainbow by position; every other pixel is re-lit as chrome: sky above the part's own horizon (40% down its height),
+    a dark line on it, a warm floor reflection below - bright pixels stay bright (the speculars)."""
+    out = a.copy(); ys, xs = np.nonzero(a[..., 3])
+    if not len(ys): return out
+    top, bot = ys.min(), ys.max(); hz = top + (bot - top) * 0.42
+    for y, x in zip(ys, xs):
+        r, g, b = (int(v) for v in a[y, x, :3]); c = (r << 16) | (g << 8) | b
+        h = (x * 0.012 + y * 0.022 + (0.33 if name in ('mic', 'bsword') else 0)) % 1                          # the slow rainbow
+        if c == 0xff00fe: out[y, x, :3] = hue(h, 0.55, 0.42); continue                                         # the outline: a dark oil-slick sheen
+        if max(r, g, b) - min(r, g, b) > 110:                                                                  # the other placeholders: soft rainbow light
+            out[y, x, :3] = hue(h, 0.45, min(1.0, 0.35 + max(r, g, b) / 255 * 0.7)); continue
+        lum = (r * 3 + g * 6 + b) / 2550
+        if lum > 0.86: out[y, x, :3] = (255, 255, 255); continue                                               # a specular stays white
+        if y < hz:
+            q = (y - top) / max(1, hz - top); col = SKY[min(3, int(q * 4))]
+        elif y < hz + 1: col = (26, 24, 40)
+        else:
+            q = (y - hz) / max(1, bot - hz); col = FLOOR[min(3, int(q * 4))]
+        k = 0.65 + 0.5 * lum                                                                                    # keep the drawing's shading
+        out[y, x, :3] = tuple(min(255, int(v * k)) for v in col)
+    return out
 
 def katana(fist, B, BLACK, NE):
     """A reverse-grip katana for the fist at `fist`: hilt + pommel up out of the top, guard under it, the blade (ramp B:

@@ -21,6 +21,7 @@ import { n64Gem, n64Star, shadeCol } from '../fighters/n64Draw.js';
 import { drawPremiumEntrance } from './premiumEntrances.js';
 import { drawCostumeEntrance } from './costumeEntrances.js';
 import { drawLostEntrance } from './lostEntrances.js';
+import { drawEncoreEntrance } from './encoreEntrances.js';
 import { syncAzureCape } from '../fighters/azureCape.js';
 import { sfx } from '../audio/sfx.js';
 import { skinInfo } from '../fighters/skins.js';
@@ -78,6 +79,11 @@ export const SKIN_INTROS = {
   'gnash:GRAVEMOON': { kind: 'gargoyle', dur: 120, pre: ['rumble', 0.35, 0.6], sfx: ['bats', 0.6, 0.9] },
   'gnash:EXECUTIONER': { kind: 'headsman', dur: 130, pre: ['taiko', 0.5, 0.6], sfx: ['bighit', 0.7, 0.6] },
   'gnash:POP LINES': { kind: 'chalk-mural', dur: 120, pre: ['dodge', 0.4, 1.6], sfx: ['ding', 0.5, 1.2] },
+  // the ENCORE costumes (encoreEntrances.js)
+  'null:REAPER': { kind: 'grave-rise', dur: 120, pre: ['soul', 0.4, 0.8], sfx: ['ding', 0.3, 0.6] },
+  'vanta:CHROME': { kind: 'liquid-drop', dur: 110, pre: ['whoosh', 0.4, 1.4], sfx: ['shing', 0.5, 1.2] },
+  'gnash:HEAVY METAL': { kind: 'mech-drop', dur: 120, pre: ['servo', 0.5, 0.8], sfx: ['servo', 0.6, 1.1] },
+  'melodie:MOONLIGHT': { kind: 'moonrise', dur: 120, pre: ['piano', 0.3, 0.5], sfx: ['ding', 0.3, 1.6] },
   // LOST's costumes, out of HANZ's dream (lostEntrances.js)
   'soul-summoner:SLEEPWALKER': { kind: 'sleepwalk', dur: 120, pre: ['clocktick', 0.35, 0.6], sfx: ['ding', 0.3, 0.5] },
   'hero-knight:MELTED HOUR': { kind: 'clockmelt', dur: 120, pre: ['clocktick', 0.4, 1.0], sfx: ['shing', 0.5, 0.8] },
@@ -226,7 +232,7 @@ export class FighterIntros {
       const p = this.prog(e), { f, I } = e, A = TIME.arrive, x = e.x, y = e.y, c = e.col, c2 = e.col2;
       const pre = Math.max(0, Math.min(1, p / A)), post = Math.max(0, (p - A) / (1 - A));   // before / after the arrival, 0..1
       let vis = p < A ? 0 : 1, dy = 0, sc = 1;
-      const premium=drawPremiumEntrance(g,e,p,this.t)||drawCostumeEntrance(g,e,p,this.t)||drawLostEntrance(g,e,p,this.t);
+      const premium=drawPremiumEntrance(g,e,p,this.t)||drawCostumeEntrance(g,e,p,this.t)||drawLostEntrance(g,e,p,this.t)||drawEncoreEntrance(g,e,p,this.t);
       if(premium){vis=premium.vis;dy=premium.dy;sc=premium.sc;}
       else if (p > 0 && p <= 1.05) switch (I.kind) {
         case 'rise': {                                                     // a pillar of colour, they come up out of it
