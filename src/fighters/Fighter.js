@@ -24,6 +24,7 @@ import { FighterDefense } from './fighterDefense.js';
 import { FighterLimit } from './fighterLimit.js';
 import { LimitUndertow } from './limitUndertow.js';
 import { LimitBlade } from './limitBlade.js';
+import { FighterMythic } from './fighterMythic.js';
 import { FighterCostumeFx } from './fighterCostumeFx.js';
 import { FighterLedge } from './fighterLedge.js';
 import { FighterRender } from './fighterRender.js';
@@ -619,7 +620,7 @@ export class Fighter {
 }
 
 // Attach the methods from the topic files to Fighter (they read and write the same `this`).
-for (const M of [FighterSpeech, FighterGrab, FighterSpecials, FighterDefense, FighterLimit, LimitUndertow, LimitBlade, FighterCostumeFx, FighterLedge, FighterRender, FighterTaunt, LimitMosh, FighterBeat, FighterLastSeen, LimitAero, FighterWhatOnceWas, YoungLinkActions, FighterDevoted, FighterShow, FighterGnash, FighterLumen, FighterVanta, FighterKami, FighterVitrail, FighterNull, FighterMelodie]) {
+for (const M of [FighterMythic, FighterSpeech, FighterGrab, FighterSpecials, FighterDefense, FighterLimit, LimitUndertow, LimitBlade, FighterCostumeFx, FighterLedge, FighterRender, FighterTaunt, LimitMosh, FighterBeat, FighterLastSeen, LimitAero, FighterWhatOnceWas, YoungLinkActions, FighterDevoted, FighterShow, FighterGnash, FighterLumen, FighterVanta, FighterKami, FighterVitrail, FighterNull, FighterMelodie]) {
   for (const k of Object.getOwnPropertyNames(M.prototype)) {
     if (k === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(Fighter.prototype, k)) throw new Error('Fighter method defined twice: ' + k);

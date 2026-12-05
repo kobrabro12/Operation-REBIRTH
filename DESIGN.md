@@ -291,6 +291,12 @@ Every fighter is rated 1-5 TO PLAY (execution) and TO LEARN (knowledge) in `src/
   KOs crack the screen - SHATTERED), GNASH HEAVY METAL (a mech suit with a chainsaw-axe, sparks and steam, TARGET
   DESTROYED on KOs) and MELODIE MOONLIGHT (a midnight pianist: piano keys of light under her feet as she moves, every
   hit in a combo the next note of a piano scale, KOs end in NOCTURNE - a crescent moon and FIN.).
+- **CRITICAL ZOOM**: like Smash - a hit that will KO (its launch is run forward to see if it leaves a blast zone) or a
+  huge one (knockback 15+) freezes the match for 0.7 s with the camera slammed in on the victim, the world dark round
+  them, speed lines and an impact star in the attacker's colour, a boom; then a moment of slow motion as they fly.
+- **MYTHIC costumes** (the shop's top rarity, 3000 coins): LUMEN PHOENIX (wings of fire, reborn from her ashes on every
+  respawn), KAMI KITSUNE (nine paper fox tails, foxfires), VITRAIL JADE WYRM (a glass dragon coiled round him), each
+  with its own arrival.
 - **Own win cutscenes** for VANTA (NEON NOIR: a neon rooftop in the rain, one cut across the screen, comic panels, the
   city's lights going out), NULL (THE NULL SECOND: a clock stopped one tick before midnight, the world frozen grey,
   CLICK), GNASH (LAST CALL: a basement punk show, a stage dive, the axe through the amp) and MELODIE (ENCORE: a concert

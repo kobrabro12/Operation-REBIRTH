@@ -26,6 +26,10 @@ export const CURRENCY = { name: 'COINS', color: 0xf3c358 };
 // whole shop takes a few hundred.
 export const SHOP = [
   { name: 'COSTUMES', items: [
+    // MYTHIC: the top tier - a mythical creature each, with its own aura, arrival and hit effects (skins.js, fighterCostumeFx.js)
+    { id: 'cos-phoenix', kind: 'costume', rarity: 'mythic', fighter: 'lumen', skin: 'PHOENIX', name: 'PHOENIX', price: 3000, info: 'LUMEN. MYTHIC. THE FIREBIRD REBORN: A ROBE OF FLAME, A CREST OF BURNING PLUMES, WINGS OF FIRE THAT BEAT BEHIND HER. SHE RISES FROM HER OWN ASHES EVERY TIME SHE COMES BACK.' },
+    { id: 'cos-kitsune', kind: 'costume', rarity: 'mythic', fighter: 'kami', skin: 'KITSUNE', name: 'KITSUNE', price: 3000, info: 'KAMI. MYTHIC. A FOX SPIRIT FOLDED FROM SHRINE PAPER: A FOX MASK AND EARS, NINE PAPER TAILS FANNING BEHIND HIM, THREE FOXFIRES CIRCLING. HITS BURST INTO BLUE FOXFIRE.' },
+    { id: 'cos-wyrm', kind: 'costume', rarity: 'mythic', fighter: 'vitrail', skin: 'JADE WYRM', name: 'JADE WYRM', price: 3000, info: 'VITRAIL. MYTHIC. THE DRAGON FROM THE WINDOW: JADE GLASS SCALES, GOLD HORNS, AND A GLASS DRAGON THAT COILS ROUND HIM GUARDING ITS PEARL. HITS SCATTER JADE.' },
     {id:'cos-judgment',kind:'costume',rarity:'miracle',fighter:'soul-summoner',skin:'JUDGMENT',name:'JUDGMENT',price:2000,info:'SOUL SUMMONER. A SANS-INSPIRED COSTUME: CYAN EYE, PINK SLIPPERS, SKULL CANNONS, BONES AND A RED SOUL. INCLUDES ITS CUSTOM ENTRANCE AND VICTORY SCENE.'},
     { id: 'cos-prism', kind: 'costume', rarity: 'miracle', fighter: 'hero-knight', skin: 'PRISM REGENT', name: 'PRISM REGENT', price: 2000, info: 'LACY. FACETED CRYSTAL ARMOUR, A PRISMATIC BLADE, A GLASS DIADEM AND ORBITING SHARDS. HER GUARD REFRACTS INTO THREE COLOURS.' },
     { id: 'cos-choir', kind: 'costume', rarity: 'miracle', fighter: 'mr-wake', skin: 'ABYSSAL CHOIR', name: 'ABYSSAL CHOIR', price: 2000, info: 'MR WAKE. A DROWNED CATHEDRAL: BRONZE RELIQUARY MASK, LANTERN STAFF, EMBROIDERED ROBES AND DRIFTING BELLS THAT SEND OUT RINGS OF LIGHT.' },

@@ -763,11 +763,18 @@ def reaper_own():
                                    k(L('taunt'), RP_VIGIL, 'back')], step=2),
     }
 
+# the MYTHIC shop costumes' smear tints (show_moves.build's `own_for` -> `_ghost`): PHOENIX fire, KITSUNE foxfire, JADE WYRM jade
+MYTH_GHOST = {'phoenix': (255, 150, 60), 'kitsune': (120, 200, 255), 'wyrm': (90, 240, 170)}
+
+def myth_own_for(s):
+    """LUMEN / KAMI / VITRAIL: only the MYTHIC costumes change anything - their smear colour."""
+    return {'_ghost': MYTH_GHOST[s]} if s in MYTH_GHOST else {}
+
 FIGHTERS = {
-    'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder'], (190, 150, 255)),
+    'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder', 'phoenix'], (190, 150, 255)),
     'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom', 'chrome'], (80, 240, 255)),
-    'kami': (kami_draw, KAMI, kami_idle, 'kami', 'kmMoves.js', 'KM_MOVES', ['default', 'newsprint', 'gold', 'sakura', 'blueprint', 'scroll', 'washi', 'inkwash'], (255, 150, 140)),
-    'vitrail': (vitrail_draw, VITRAIL, vitrail_idle, 'vitrail', 'vrMoves.js', 'VR_MOVES', ['default', 'nocturne', 'ember', 'verdant', 'abyss', 'cardinal', 'ossuary', 'prism'], (200, 150, 255)),
+    'kami': (kami_draw, KAMI, kami_idle, 'kami', 'kmMoves.js', 'KM_MOVES', ['default', 'newsprint', 'gold', 'sakura', 'blueprint', 'scroll', 'washi', 'inkwash', 'kitsune'], (255, 150, 140)),
+    'vitrail': (vitrail_draw, VITRAIL, vitrail_idle, 'vitrail', 'vrMoves.js', 'VR_MOVES', ['default', 'nocturne', 'ember', 'verdant', 'abyss', 'cardinal', 'ossuary', 'prism', 'wyrm'], (200, 150, 255)),
     'melodie': (melodie_draw, MELODIE, melodie_idle, 'melodie', 'mlMoves.js', 'ML_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral', 'moonlight'], (190, 160, 255)),
     # her SPEAR FORM: the same drawing with the spear (WEAPON), its own moveset, into melodie/spear/[<costume>/]
     'melodie_spear': (melodie_draw, MELODIE_SPEAR, spear_idle, 'melodie/spear', 'mlSpearMoves.js', 'ML_SPEAR_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral', 'moonlight'], (190, 160, 255)),
@@ -811,7 +818,7 @@ if __name__ == '__main__':
                   **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0), 'wingu': (0.3, 0.6), 'wingm': (0.3, 0.8), 'wingl': (0.3, 0.6), 'wings': (0.05, 0)} if n.startswith('melodie') else {})}
         N.run_keys = {'null': null_run_keys, 'melodie': melodie_run_keys, 'melodie_spear': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
         only = os.environ.get('SETS')                                         # (SETS=a,b builds just those costumes - the frame table is the same)
-        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n.startswith('melodie') else null_own_for if n == 'null' else vanta_own_for if n == 'vanta' else None)
+        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n.startswith('melodie') else null_own_for if n == 'null' else vanta_own_for if n == 'vanta' else myth_own_for)
         if getattr(draw, 'TALL', 0):                                         # (her icon: the head sits TALL rows lower in her strips)
             from PIL import Image as _I
             d0 = os.path.join(os.path.dirname(__file__), '../../public/assets/fighters', folder)

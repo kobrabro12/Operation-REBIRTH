@@ -16,6 +16,7 @@ import { SHOP } from '../data/shop.js';
 const BOSS_SUPER = 0.1;
 const SHOP_MUSIC = SHOP.find((t) => t.name === 'MUSIC').items;
 import { MatchExtras } from './matchExtras.js';
+import { CritZoom } from './critZoom.js';
 import { plainSlant as slant, ARC } from '../ui/arcade.js';   // (the match keeps the BOLD ARCADE shape whatever the menu style)
 import { FighterIntros } from './fighterIntros.js';
 import { recordChallenge, CHALLENGE_REWARD } from '../challenges.js';
@@ -156,6 +157,7 @@ export class MatchScene extends Phaser.Scene {
     this.stageIntro = !this.bossFight && !!this.stage.startIntro && !this.demo && !this.recorder && !this.shopPreview && S.mode !== 'training';
     this.fxG = this.add.graphics().setDepth(5); this.addWorld(this.fxG);
     this.extras = new MatchExtras(this);              // stage effects and extras bought in the shop (matchExtras.js)
+    this.crit = new CritZoom(this);                   // the CRITICAL ZOOM on huge / KO hits (critZoom.js)
 
     // ---- players: P1 keyboard (+ optional pad), joined pads, then CPUs fill the rest
     this.fighters = [];
@@ -305,7 +307,7 @@ export class MatchScene extends Phaser.Scene {
       if (this.demoTime > 25000 || this.over === 1) { demoRequest.next = true; this.scene.restart(); return; }
     } else if (this.handlePause()) return;
     if (this.training) this.training.input();
-    this.acc += Math.min(delta, 100) * (this.training ? this.training.speed : 1) * this.extras.timeScale();
+    this.acc += Math.min(delta, 100) * (this.training ? this.training.speed : 1) * this.extras.timeScale() * this.crit.timeScale();
     let steps = 0;
     while (this.acc >= STEP_MS && steps < 5) { this.tick(); this.acc -= STEP_MS; steps++; }
     this.draw();
@@ -375,6 +377,8 @@ export class MatchScene extends Phaser.Scene {
     }
 
     for (const f of this.fighters) { f.ctrl.beginFrame(); f.ctrl.poll(); }
+
+    if (this.crit.step()) { this.stepEffects(); return; }   // CRITICAL ZOOM: everything holds while the camera's in on the hit
 
     if (this.frozen > 0) {
       // Limit cinematic: only the fighter using the Limit moves
@@ -547,6 +551,7 @@ export class MatchScene extends Phaser.Scene {
     this.puff(c.x, c.y, 0xf3c358, 4);
     if (owner) this.skinHitFx(owner, c.x, c.y, kb, dir, dmg);
     this.extras.onHit(t, dmg, kb, owner);
+    this.crit.check(t, kb, owner);                    // a KO or a huge hit: the CRITICAL ZOOM
     if (owner && owner.def.hitSfx && !hb.projectile && !hb.pillar) sfx(owner.def.hitSfx, 0.32, 0.9 + Math.random() * 0.2);   // steel ringing on steel
     if (kb > 8) { sfx('bighit', 0.9); this.shake(Math.min(12, kb), 3); } else sfx('hit', 0.7, 1 + Math.random() * 0.2);
     if (h.homerun && h.full) {                      // a fully charged Grand Slam: crack of the bat
@@ -1217,6 +1222,7 @@ export class MatchScene extends Phaser.Scene {
     for (const p of this.pools) p.render();
     for (const s of this.souls) s.render();
     if (this.items) this.items.render();
+    this.crit.draw();
 
     const g = this.fxG;
     g.clear();
@@ -1341,6 +1347,8 @@ export class MatchScene extends Phaser.Scene {
     if (limiter) { zoom = 1.5; cx = limiter.x; cy = limiter.y - 40; }
     if (this.psychoCut) { zoom = 1.6; cx = this.psychoCut.f.x; cy = this.psychoCut.f.y - 40; }   // (GNASH's PSYCHO cut-in)
     if (this.cutscene && this.cutscene.ult && this.cutscene.ult.victims[0]) { const v = this.cutscene.ult.victims[0]; zoom = 1.7; cx = v.x; cy = v.y - 26; }
+    const cc = this.crit && this.crit.cam();            // CRITICAL ZOOM: snapped in on the hit, no easing
+    if (cc) { cam.setZoom(cc.zoom); cam.centerOn(cc.x, cc.y); this.bgCam.scrollX = cc.x; this.bgCam.scrollY = cc.y + 80; return; }
     cx = Phaser.Math.Clamp(cx, -320, 320); cy = Phaser.Math.Clamp(cy, -260, 120);
     cam.setZoom(cam.zoom + (zoom - cam.zoom) * 0.08);
     const cur = cam.midPoint;
@@ -1356,7 +1364,7 @@ export class MatchScene extends Phaser.Scene {
   cleanup() {
     sfClear(this);
     for (const f of this.fighters || []) f.stopChargeSound();
-    if (this.extras) this.extras.cleanup(); if (this.intros) this.intros.cleanup();              // (MOON GRAVITY puts gravity back)
+    if (this.extras) this.extras.cleanup(); if (this.crit) this.crit.cleanup(); if (this.intros) this.intros.cleanup();              // (MOON GRAVITY puts gravity back)
     if (this.stage && this.stage.dispose) this.stage.dispose(this);                              // (a stage letting go of its big pictures: HIS DESK)
     if (this.demo) { setSfxMuted(false); return; }    // the title screen keeps its music playing
     this.sound.stopAll(); stopMusic();

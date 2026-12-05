@@ -111,6 +111,9 @@ export function initSfx(scene) {
     build('servo', 0.35, (t) => { sp += (220 + 380 * t / 0.35 + 30 * Math.sin(t * 160)) / SR; const saw = (sp % 1) * 2 - 1; return saw * 0.32 * Math.sin(Math.PI * t / 0.35); });   // HEAVY METAL: a servo whirring up
     const cp = [0, 0, 0]; n1 = noiseStep(1);
     build('clank', 0.5, (t) => { const f = [180, 412, 733]; let v = 0; f.forEach((fq, i) => { cp[i] += fq / SR; v += Math.sin(cp[i] * 2 * Math.PI) * [0.5, 0.3, 0.2][i] * Math.exp(-t * (8 + i * 6)); }); return v + n1() * 0.6 * Math.exp(-t * 70); });   // HEAVY METAL: a heavy iron clank
+    let cr = 0, cb = 0; n1 = noiseStep(0);
+    build('crit', 1.1, (t) => { cr += (1400 * Math.exp(-t * 40) + 46) / SR; cb += 31 / SR; const crack = n1() * Math.exp(-t * 26), boom = (0.7 * Math.sin(cr * 2 * Math.PI) + 0.5 * Math.sin(cb * 2 * Math.PI)) * Math.exp(-t * 3.2); return crack * 0.9 + boom; });   // CRITICAL ZOOM: a crack, then a deep boom that rolls on
+    build('critwhoosh', 0.55, (t) => { lp += (n1() - lp) * (0.05 + 0.4 * t); return lp * 2.2 * Math.sin(Math.PI * Math.min(1, t / 0.55)) ** 2; });   // CRITICAL ZOOM: the air rushing back in as time restarts
   }
   // stage hazards
   n1 = noiseStep(1); build('geyser', 0.9, (t) => n1() * Math.min(1, t * 12) * Math.exp(-t * 2.2) * 0.8);   // water bursting up
