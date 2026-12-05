@@ -1,4 +1,4 @@
-// The MYTHIC costumes' arrivals - PHOENIX (LUMEN), KITSUNE (KAMI), JADE WYRM (VITRAIL). Drawn by FighterIntros like
+// The mythical MIRACLE costumes' arrivals - PHOENIX (LUMEN), KITSUNE (KAMI), JADE WYRM (VITRAIL). Drawn by FighterIntros like
 // encoreEntrances.js: SKIN_INTROS names the kind, drawMythicEntrance(g, e, p, t) draws one frame (p = 0..1 through the
 // arrival) and returns { vis, dy, sc } for the fighter's sprite, or null when the kind isn't one of these.
 //   phoenix-rise  a heap of grey ash on the spot glows from inside, cracks, a pillar of fire bursts up, a firebird spreads
@@ -12,7 +12,7 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
 const KINDS = ['phoenix-rise', 'foxfire', 'wyrm-coil'];
 
-/** One frame of a MYTHIC costume's arrival (see the top of the file). */
+/** One frame of a mythical costume's arrival (see the top of the file). */
 export function drawMythicEntrance(g, e, p, t) {
   const { x, y, I } = e;
   if (!KINDS.includes(I.kind)) return null;

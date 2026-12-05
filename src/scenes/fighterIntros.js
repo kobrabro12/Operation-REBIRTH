@@ -80,7 +80,7 @@ export const SKIN_INTROS = {
   'gnash:GRAVEMOON': { kind: 'gargoyle', dur: 120, pre: ['rumble', 0.35, 0.6], sfx: ['bats', 0.6, 0.9] },
   'gnash:EXECUTIONER': { kind: 'headsman', dur: 130, pre: ['taiko', 0.5, 0.6], sfx: ['bighit', 0.7, 0.6] },
   'gnash:POP LINES': { kind: 'chalk-mural', dur: 120, pre: ['dodge', 0.4, 1.6], sfx: ['ding', 0.5, 1.2] },
-  // the MYTHIC shop costumes (mythicEntrances.js)
+  // the mythical MIRACLE shop costumes (mythicEntrances.js)
   'lumen:PHOENIX': { kind: 'phoenix-rise', dur: 120, pre: ['flame', 0.3, 0.5], sfx: ['ding', 0.3, 1.4] },
   'kami:KITSUNE': { kind: 'foxfire', dur: 115, pre: ['whoosh', 0.4, 0.8], sfx: ['ding', 0.3, 1.7] },
   'vitrail:JADE WYRM': { kind: 'wyrm-coil', dur: 120, pre: ['whoosh', 0.4, 0.6], sfx: ['shing', 0.4, 1.1] },

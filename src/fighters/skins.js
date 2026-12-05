@@ -1065,8 +1065,9 @@ SKINS['lumen'] = [
     lore: 'Not every star goes out in a flash. Some burn down to a red coal and glow for a billion years. She is patient like that.',
     pal: { outline: 0x160204, deep: 0x6a1414, mid: 0xc84a3a, light: 0xffa040, core: 0xffffff, shade: 0x400a0c, void: 0x160204 },
     vfx: { hit: { shape: 'spark', colors: [0xffa040, 0xffe0b0, 0xffffff], n: 10, ring: 0xc84a3a }, trail: 0xffa040, aura: { inferno: true } } },
-  // PHOENIX (MYTHIC, shop: cos-phoenix; lumen_draw.py `phoenix`): the firebird reborn - a robe of flame, a crest of burning
-  // plumes, a flame for a staff; WINGS OF FIRE beat behind her, she sheds burning feathers, and every time she comes back
+  // PHOENIX (MIRACLE, shop: cos-phoenix; lumen_draw.py `phoenix`, animations trio_moves.py `phoenix_own`): the firebird
+  // reborn - an ivory firebird mask with a gold beak, a crest of burning plumes, a tail fan, talons, a sun-ring staff; her
+  // own idle EMBER HOVER, run THE GLIDE, up special and taunt REBIRTH; WINGS OF FIRE beat behind her, she sheds burning feathers, and every time she comes back
   // from a KO she rises out of her own ashes (aura `phoenix` in fighterCostumeFx.js); arrival `phoenix-rise`
   { name: 'PHOENIX', sheetSet: 'phoenix', shop: 'cos-phoenix', swatch: 0xff6a1a, fx: 0xffb03a,
     lore: 'The first star that ever fell did not go out. It burned down to ash, and out of the ash came a bird made of the same fire. Every time she falls, she remembers that.',
@@ -1178,7 +1179,9 @@ SKINS['kami'] = [
     lore: 'Somebody spilled the whole ink pot over him. He decided he liked it. The seal is the only part that stayed red.',
     pal: { outline: 0x08080a, deep: 0xa81020, mid: 0xe02a3a, light: 0x7a7a84, core: 0xffffff, shade: 0x22222a, void: 0x08080a },
     vfx: { hit: { shape: 'paper', colors: [0x38383f, 0xe02a3a, 0x7a7a84], n: 10, ring: 0xe02a3a }, trail: 0xe02a3a } },
-  // KITSUNE (MYTHIC, shop: cos-kitsune; kami_draw.py `kitsune`): a fox spirit folded from shrine paper - fox mask and ears;
+  // KITSUNE (MIRACLE, shop: cos-kitsune; kami_draw.py `kitsune`, animations trio_moves.py `kitsune_own`): a fox spirit folded
+  // from shrine paper - a snouted fox mask and ears, haori, shimenawa rope with shide, vermilion hakama, geta, a kagura suzu
+  // bell tree; his own idle THE FOX, run THE FOX DASH, PAPER CUT pounce and taunt FOX LEAP;
   // NINE PAPER TAILS fan out behind him and sway, three foxfires circle him, his hits burst into blue foxfire (aura
   // `kitsune`); arrival `foxfire`
   { name: 'KITSUNE', sheetSet: 'kitsune', shop: 'cos-kitsune', swatch: 0xff4a2a, fx: 0x8ad8ff,
@@ -1237,8 +1240,9 @@ SKINS['vitrail'] = [
     lore: 'If you shine one light through him it comes out the other side as every colour at once. He considers this his best trick.',
     pal: { outline: 0x3a3a50, deep: 0x8a3aff, mid: 0x3ad8ff, light: 0xffffff, core: 0xffffff, shade: 0xa8a8c0, void: 0x0c0c12, accent: 0xffe83a },
     vfx: { hit: { shape: 'poly', colors: [0xff3a6a, 0x3ad8ff, 0xffe83a, 0x8a3aff], n: 10, ring: 0xffffff }, trail: 0x3ad8ff, aura: { motes: { colors: [0xff3a6a, 0x3ad8ff], rate: 7 } } } },
-  // JADE WYRM (MYTHIC, shop: cos-wyrm; vitrail_draw.py `wyrm`): the dragon from the window's lowest pane - jade robe scaled
-  // in leaded glass, gold horns, a coiled dragon for a rose; a GLASS DRAGON of jade panes coils round him, passing behind
+  // JADE WYRM (MIRACLE, shop: cos-wyrm; vitrail_draw.py `wyrm`, animations trio_moves.py `wyrm_own`): the dragon from the
+  // window's lowest pane - a jade dragon helm with antlers and whiskers, a pale mane, scale armour, gold talons, the PEARL in
+  // his hand; his own idle THE DRAGON STANCE, run THE SERPENT GLIDE, UMBRA strike and taunt THE PEARL; a GLASS DRAGON of jade panes coils round him, passing behind
   // and in front, its pearl glowing; hits scatter jade shards (aura `wyrm`); arrival `wyrm-coil`
   { name: 'JADE WYRM', sheetSet: 'wyrm', shop: 'cos-wyrm', swatch: 0x1a9a64, fx: 0x6affd8,
     lore: 'The bottom pane of the rose window showed a dragon guarding a pearl. When the star broke the glass, the dragon was the only thing that did not fall. It just uncoiled.',

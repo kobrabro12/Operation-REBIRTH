@@ -1315,15 +1315,6 @@ export class ShopScene extends Phaser.Scene {
       this.icon(g, x + GRID.w / 2, y + 36, 16, it, t + i * 9);
       const rarity=rarityFor(it);this.cardRarity[i].setText(rarity?.label||'').setColor(rarity?.css||'#ffffff');
       if(rarity){const rw=rarity.label.length*5+8;g.fillStyle(0x070e1b,.9);g.fillRect(x+(GRID.w-rw)/2,y+78,rw,8);g.fillStyle(rarity.color,.9);g.fillRect(x+3,y+3,GRID.w-6,2);}
-      if (rarity && rarity.mythic) {                                                                                    // MYTHIC: a frame that shimmers through the rainbow, sparkles running round it
-        const per = 2 * (GRID.w + GRID.h);
-        for (let k = 0; k < 28; k++) { const d = (k / 28) * per, hue = ((t * 3 + k * 13) % 360) / 360, c = Phaser.Display.Color.HSVToRGB(hue, 0.6, 1).color;
-          const [px, py] = d < GRID.w ? [x + d, y] : d < GRID.w + GRID.h ? [x + GRID.w, y + d - GRID.w] : d < 2 * GRID.w + GRID.h ? [x + GRID.w - (d - GRID.w - GRID.h), y + GRID.h] : [x, y + GRID.h - (d - 2 * GRID.w - GRID.h)];
-          g.fillStyle(c, 1); g.fillRect(px - 1, py - 1, 3, 3); }
-        const sp = ((t * 1.6) % per), [qx, qy] = sp < GRID.w ? [x + sp, y] : sp < GRID.w + GRID.h ? [x + GRID.w, y + sp - GRID.w] : sp < 2 * GRID.w + GRID.h ? [x + GRID.w - (sp - GRID.w - GRID.h), y + GRID.h] : [x, y + GRID.h - (sp - 2 * GRID.w - GRID.h)];
-        g.fillStyle(0xffffff, 1); g.fillRect(qx - 1, qy - 4, 2, 9); g.fillRect(qx - 4, qy - 1, 9, 2);
-        this.cardRarity[i].setColor('#' + Phaser.Display.Color.HSVToRGB(((t * 3) % 360) / 360, 0.45, 1).color.toString(16).padStart(6, '0'));
-      }
       this.cardName[i].setText(it ? it.name : 'COMING SOON').setColor(it ? '#e8e4f4' : '#5a4a70');
       const mine = it && !it.gacha && owns(it.id), lit = mine && isEquipped(it.kind, it.id);
       this.cardPrice[i].setText(!it ? '' : lit ? 'ON' : mine ? 'OWNED' : it.price + ' ' + this.cur()).setColor(lit ? '#7aff8a' : mine ? '#c9c4dc' : '#f3c358');

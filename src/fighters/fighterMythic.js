@@ -1,4 +1,4 @@
-// Fighter methods: the MYTHIC shop costumes' auras (skins.js `vfx.aura.phoenix | kitsune | wyrm`), called from
+// Fighter methods: the MIRACLE mythical shop costumes' auras (skins.js `vfx.aura.phoenix | kitsune | wyrm`), called from
 // drawSkinAura in fighterCostumeFx.js. Mixed into the Fighter class (Fighter.js) - `this` is the fighter.
 //   PHOENIX (LUMEN)    wings of fire beating behind her, a heat shimmer, burning feathers shed as she moves, and every
 //                      respawn she REBIRTHS: a pillar of fire and a firebird rising out of the ash (`phxRebirth`)
@@ -14,9 +14,9 @@ const KIT = { n: 9, len: 32, spread: 120, sway: 0.06, fires: 3, fireR: 22, cols:
 // JADE WYRM: body segments, their spacing (radians round the coil), the coil's radius, how fast it turns
 const WYRM = { segs: 26, step: 0.26, r: 21, turn: 0.035, jade: [0x0c5a3a, 0x1a9a64, 0x3ad890, 0x8affc0], gold: 0xf2c84a };
 
-/** The MYTHIC auras, mixed into Fighter (see the top of the file). */
+/** The mythical costumes' auras, mixed into Fighter (see the top of the file). */
 export class FighterMythic {
-  /** The MYTHIC auras: whichever of the three this costume has. */
+  /** The mythical costumes' auras: whichever of the three this costume has. */
   drawMythicAura(g, back, a) {
     if (a.phoenix) this.phoenixAura(g, back);
     if (a.kitsune) this.kitsuneAura(g, back);

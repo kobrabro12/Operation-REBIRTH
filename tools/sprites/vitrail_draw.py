@@ -60,8 +60,7 @@ LOOKS = {
     'prism': {'robe': (0xffffff, 0xf0f0f8, 0xd8d8e8, 0xa8a8c0, 0x3a3a50), 'trim': (0xffffff, 0xd8e8ff, 0x8aa8d8),
               'mask': (0xffffff, 0xeef6ff, 0xd0e4fa, 0x98b4d8, 0x2a3a5a), 'crack': 0xffffff, 'boot': (0x8a8aa0, 0x5a5a70, 0x3a3a4a, 0x22222e, 0x0c0c12),
               'el': {'F': 0xff3a6a, 'I': 0x3ad8ff, 'L': 0xffe83a, 'V': 0x8a3aff}},
-    # JADE WYRM (MYTHIC, shop): the window's dragon - a jade robe scaled with leaded glass, gold lead, a dragon mask with
-    # horns and a gold eye, the rose a dragon coiled round a pearl (`wyrm()`); the game adds the glass dragon round him
+    # JADE WYRM (MIRACLE, shop): the window's dragon - every part redrawn by `wyrm()`; the game adds the glass dragon round him
     'wyrm': {'robe': (0x8affc0, 0x3ad890, 0x1a9a64, 0x0c5a3a, 0x021a10), 'trim': (0xfff4b0, 0xf2c84a, 0xa8781a),
              'mask': (0xeafff4, 0xc8f4dc, 0x98d8b8, 0x5a9a7a, 0x1a3a2a), 'crack': 0xffd040, 'boot': (0x2a4a3a, 0x1a3428, 0x0e2018, 0x08140e, 0x020604),
              'el': {'F': 0xffb03a, 'I': 0x6affd8, 'L': 0xfff07a, 'V': 0x1a7a5a}, 'wyrm': True},
@@ -103,36 +102,115 @@ def composite(P, hide=('can',)):
         out[m] = a[m]
     return out
 
+WY_GOLD = (0xfffad0, 0xffe27a, 0xf2c84a, 0xa8781a, 0x3a2404)       # JADE WYRM's gold: horns, claws, trim
+WY_MANE = (0xffffff, 0xd8fff0, 0xa0f0d0, 0x4ab890, 0x0c3a28)        # the pale mane
+WY_PEARL = (0xffffff, 0xf0fff8, 0xc8f8ff, 0x8ad8f0, 0x1a4a5a)      # the pearl's glow
+
+def wy_scales(a, x0, x1, y0, y1, J, step=3):
+    """Rows of little scale arcs over a part (only where the part is): a dark lead line under each, lit on top."""
+    for y in range(y0, y1, step):
+        for x in range(x0 + (y // step) % 2 * 2, x1, 4):
+            if 0 <= y + 1 < 64 and a[y, x, 3] and a[y + 1, x, 3]:
+                put(a, [(x - 1, y), (x + 1, y), (x - 2, y + 1), (x + 2, y + 1)], J[3]); put(a, [(x, y + 1)], J[1]); put(a, [(x, y)], J[0])
+
 def wyrm(P, lk):
-    """JADE WYRM: leaded-glass scales over the robe (dark lead arcs, every scale lit at its top), two swept gold horns out
-    of the hood, the crack a gold slit-pupil eye, whiskers; the rose becomes a coiled dragon round a white pearl."""
-    RB, TR = lk['robe'], lk['trim']
-    t = P['torso']
-    for y in range(20, 48, 3):                                                        # scales: rows of little arcs, offset each row
-        for x in range(23 + (y // 3) % 2 * 2, 44, 4):
-            if t[y, x, 3] and t[y + 1, x, 3]:
-                put(t, [(x - 1, y), (x + 1, y), (x - 2, y + 1), (x + 2, y + 1)], 0x062a1a); put(t, [(x, y + 1)], RB[0])
-    a = P['head']
-    for i in range(9):                                                                # two swept-back gold horns, thick at the root
-        u = i / 8
-        for (rx, ry, tx, ty) in ((30, 6, 21, 1), (36, 5, 40, 0)):
-            x, y = round(rx + (tx - rx) * u), round(ry + (ty - ry) * u - 1.5 * math.sin(u * math.pi))
-            setp(a, [(x, y), (x, y + 1)] + ([(x + 1, y + 1)] if u < 0.5 else []), TR[1]); setp(a, [(x, y)], TR[0])
-            setp(a, [(x, y + 2)] if u < 0.6 else [], TR[2])
-    for (x, y) in [(38, 12), (38, 13), (38, 14)]: setp(a, [(x, y)], 0x1a0a04)                                                   # the slit pupil in the gold
-    for (x, y) in [(41, 16), (42, 17), (43, 17), (44, 18)]: setp(a, [(x, y)], TR[1])                                            # whiskers
-    h = P['hair']; cx, cy = 33, 12
-    h[..., 3] = np.where(h[..., 3] > 0, h[..., 3], 0)
-    for i in range(46):                                                               # the coiled dragon: a jade body spiralling in to the pearl
-        u = i / 45; ang = u * 5.6 + 0.6; r = 10.5 - u * 7
-        x, y = cx + math.cos(ang) * r, cy + math.sin(ang) * r
-        c = RB[1] if i % 3 else RB[0]
-        setp(h, [(round(x), round(y)), (round(x + 0.6), round(y))], c)
-        if i % 5 == 0: setp(h, [(round(x), round(y) - 1)], TR[1])                     # gold spines
-    hx0, hy0 = cx + math.cos(0.6) * 10.5, cy + math.sin(0.6) * 10.5                   # its head at the outer end, a gold eye
-    setp(h, [(round(hx0) + dx, round(hy0) + dy) for dx in (-1, 0, 1) for dy in (-1, 0)], RB[1]); setp(h, [(round(hx0) + 1, round(hy0) - 1)], TR[0])
-    for (x, y) in [(cx, cy), (cx + 1, cy), (cx, cy + 1), (cx + 1, cy + 1)]: setp(h, [(x, y)], 0xffffff)   # the pearl
-    setp(h, [(cx - 1, cy), (cx + 2, cy + 1)], 0xd8fff0)
+    """JADE WYRM - a whole new VITRAIL: the monk become the window's dragon. A dragon helm of jade glass - a long snout
+    with flared nostrils, open jaws with white fangs, a gold slit eye under a heavy brow - with branching gold antlers and
+    gold whiskers trailing back; a jade mane streaming behind; lamellar armour of jade scales with gold edging, a
+    dragon-disc buckle and a row of gold spines down his back; scaled pauldrons; jade bracers with gold talons for
+    fingers; a split tasset skirt; scaled greaves and clawed feet. His rose becomes a dragon chasing its own tail in a
+    ring of jade fire, and he holds the dragon's PEARL, glowing, in his hand."""
+    J = lk['robe']; JD = tuple(tone(c, -0.25) for c in J); JB = tuple(tone(c, -0.4) for c in J); G = WY_GOLD; GD = tuple(tone(c, -0.2) for c in G)
+    # ---------------- head: the dragon helm
+    def helm(d):
+        d.polygon([(28, 9), (31, 5), (37, 4), (41, 7), (42, 11), (47, 12), (49, 14), (49, 16), (43, 17), (47, 19), (46, 21),
+                   (40, 21), (31, 21), (28, 17), (27, 12)], fill=hx(J[2]))
+    a = shape(helm, J)
+    wy_scales(a, 29, 36, 7, 20, J)
+    for (x, y) in [(43, 17), (44, 17), (45, 17), (44, 18), (45, 18), (46, 18), (42, 18), (43, 18)]: setp(a, [(x, y)], 0x062a1a)   # the open mouth
+    for (x, y) in [(44, 17), (46, 17), (45, 19), (43, 19)]: setp(a, [(x, y)], 0xffffff)                                          # fangs
+    setp(a, [(47, 13), (48, 13)], 0x062a1a); setp(a, [(46, 12)], J[0])                                                           # a flared nostril
+    for (x, y) in [(36, 9), (37, 9), (38, 9), (39, 9), (40, 10)]: setp(a, [(x, y)], J[4])                                       # the heavy brow
+    for (x, y) in [(37, 10), (38, 10), (39, 10), (37, 11), (38, 11), (39, 11)]: setp(a, [(x, y)], G[1])                         # the gold eye...
+    setp(a, [(38, 10), (38, 11)], 0x1a0a04); setp(a, [(37, 10)], 0xffffff)                                                         # ...with its slit
+    for (x, y) in [(41, 13), (42, 13), (43, 13), (44, 13), (45, 13)]: setp(a, [(x, y)], J[1])                                    # the snout's ridge
+    for (x, y) in [(48, 17), (47, 18)]: setp(a, [(x, y)], G[2])
+    for (pts, c) in [([(48, 17), (49, 19), (49, 21), (48, 23), (46, 24), (44, 24)], G[2]),                                      # whiskers trailing down and back
+                     ([(48, 13), (51, 11), (54, 11), (56, 12)], G[1])]:
+        setp(a, pts, c)
+    for i in range(12):                                                                                                          # branching gold antlers
+        u = i / 11
+        for (rx, ry, tx, ty, C) in ((32, 6, 18, 2, GD), (35, 5, 23, 0, G)):
+            x, y = round(rx + (tx - rx) * u), round(ry + (ty - ry) * u - 2 * math.sin(u * math.pi))
+            setp(a, [(x, y), (x, y + 1)], C[2]); setp(a, [(x, y)], C[0] if u > 0.3 else C[1]); setp(a, [(x, y + 2)], C[4])
+            if u < 0.4: setp(a, [(x, y + 2)], C[3]); setp(a, [(x, y + 3)], C[4])
+    for (pts, C) in [([(26, 3), (26, 2), (27, 1), (27, 0)], G), ([(22, 3), (21, 2), (21, 1)], GD), ([(29, 2), (30, 1)], G)]:      # tines
+        setp(a, pts, C[1])
+    P['head'] = a
+    # ---------------- hair (behind him): the mane, and the dragon ring in jade fire
+    h = blank_arr(); cx, cy = 33.0, 12.0
+    mane = blank(); dm = ImageDraw.Draw(mane)
+    for (tip, w) in [((16, 12), 3), ((15, 18), 3), ((18, 24), 2), ((19, 7), 2), ((21, 28), 2)]:                                   # the mane streaming back
+        dm.polygon([(31, 8 + (tip[1] - 8) // 3), (tip[0], tip[1]), (31, 13 + (tip[1] - 8) // 3)], fill=hx(WY_MANE[2]))
+    over(h, shade5(mane, WY_MANE))
+    for (x, y) in [(17, 12), (16, 18), (19, 24), (20, 7)]: setp(h, [(x, y)], 0xffffff)
+    P['hair'] = h
+    # ---------------- torso: lamellar armour, gold edging, the dragon-disc buckle, spines down his back, the tasset skirt
+    t = shape(lambda d: d.polygon([(28, 16), (39, 16), (40, 24), (41, 34), (43, 46), (44, 50), (22, 50), (24, 44), (26, 34), (27, 24)], fill=hx(JB[2])), JB)
+    over(t, shape(lambda d: d.polygon([(29, 19), (38, 19), (39, 25), (37, 31), (30, 31), (28, 25)], fill=hx(J[2])), J))           # the breastplate
+    wy_scales(t, 29, 39, 21, 31, J, 3)
+    for (x, y) in [(29, 19), (30, 19), (31, 19), (36, 19), (37, 19), (38, 19), (28, 24), (28, 25), (39, 24), (39, 25), (30, 31), (37, 31)]: setp(t, [(x, y)], G[2])
+    for y in range(35, 50): put(t, [(29, y), (37, y)], G[3])                                                                     # the tassets split...
+    for x in range(22, 45): put(t, [(x, 49)], G[2])                                                                              # ...gold hem
+    for y in range(38, 48, 3):
+        for x in range(24, 44, 3): put(t, [(x, y)], JB[3]); put(t, [(x, y - 1)], JB[1])
+    for x in range(26, 42): setp(t, [(x, 33)], G[1]); setp(t, [(x, 34)], G[3])                                                   # the gold belt
+    for (dx, dy) in [(0, -2), (-1, -1), (0, -1), (1, -1), (-2, 0), (-1, 0), (1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (0, 2)]: setp(t, [(33 + dx, 34 + dy)], G[2])
+    setp(t, [(33, 34), (33, 33)], J[1]); setp(t, [(32, 33)], 0xffffff)                                                         # the dragon-disc buckle
+    for (x, y) in [(33, 17), (33, 18), (32, 18), (34, 18)]: setp(t, [(x, y)], G[1])                                            # the gorget
+    for y in (20, 25, 30, 36, 42):                                                                                               # gold spines down his back
+        x = 27 if y < 34 else 24
+        setp(t, [(x - 1, y), (x - 2, y + 1), (x - 1, y + 1), (x - 3, y + 2), (x - 2, y + 2), (x - 1, y + 2)], G[2]); setp(t, [(x - 1, y)], G[0])
+    P['torso'] = t
+    # ---------------- arms: scaled pauldrons, jade bracers banded in gold, hands with gold talons
+    a = shape(lambda d: limb(d, (27, 24), (25, 31), 5, hx(JD[2])), JD)
+    over(a, shape(lambda d: d.ellipse([23, 21, 30, 28], fill=hx(JD[2])), JD)); wy_scales(a, 23, 30, 22, 28, JD, 2)
+    P['bupper'] = a
+    a = shape(lambda d: limb(d, (25, 31), (26, 36), 4, hx(JD[2])), JD)
+    put(a, [(x, 34) for x in range(23, 29)], G[3])
+    over(a, shape(lambda d: d.ellipse([24, 36, 28, 40], fill=hx(JD[2])), JD))
+    setp(a, [(25, 41), (27, 41), (28, 40), (26, 42)], G[1]); P['bfore'] = a
+    a = shape(lambda d: limb(d, (38, 24), (42, 31), 5, hx(J[2])), J)
+    over(a, shape(lambda d: d.ellipse([35, 20, 43, 27], fill=hx(J[2])), J)); wy_scales(a, 35, 43, 21, 27, J, 2)
+    setp(a, [(x, 27) for x in range(36, 43)], G[2]); P['fupper'] = a
+    a = shape(lambda d: limb(d, (42, 31), (44, 28), 4, hx(J[2])), J)
+    put(a, [(41, 29), (42, 29), (43, 29), (44, 29), (45, 29)], G[2]); P['ffore'] = a
+    a = shape(lambda d: d.ellipse([42, 23, 46, 28], fill=hx(J[2])), J)
+    setp(a, [(47, 23), (47, 25), (47, 27), (46, 22)], G[1]); setp(a, [(48, 24), (48, 26)], G[0]); P['ffist'] = a                 # talons
+    # ---------------- the PEARL, held up in his hand, glowing, a wisp of jade fire curling round it
+    m = blank_arr(); px, py = 45, 20
+    for y in range(64):
+        for x in range(64):
+            d = math.hypot(x - px, y - py)
+            if d < 3.2: setp(m, [(x, y)], WY_PEARL[0] if d < 1.2 else WY_PEARL[1] if (x - px) + (y - py) < 0 else WY_PEARL[2] if d < 2.4 else WY_PEARL[3])
+            elif d < 4.2 and (x + y) % 2 == 0: setp(m, [(x, y)], J[0])
+    for i in range(14):
+        t = i / 13 * 4.2; r = 5 + i * 0.15
+        setp(m, [(round(px + math.cos(t) * r), round(py + math.sin(t) * r - i * 0.3))], J[1] if i % 3 else J[0])
+    setp(m, [(px - 1, py - 1)], 0xffffff)
+    P['mic'] = m
+    # ---------------- legs: scaled tasset panels, scaled greaves, clawed feet
+    for side, hip, knee, ank in (('b', (29, 42), (27, 49), (26, 54)), ('f', (36, 42), (38, 49), (38, 54))):
+        R = J if side == 'f' else JD
+        a = shape(lambda d: d.polygon([(hip[0] - 3, hip[1] - 2), (hip[0] + 3, hip[1] - 2), (knee[0] + 3, knee[1] + 1), (knee[0] - 3, knee[1] + 1)], fill=hx(R[2])), R)
+        wy_scales(a, hip[0] - 3, hip[0] + 4, hip[1] - 1, knee[1], R); setp(a, [(x, knee[1] + 1) for x in range(knee[0] - 3, knee[0] + 4)], G[2])
+        P[side + 'thigh'] = a
+        a = shape(lambda d: limb(d, knee, ank, 4, hx(R[2])), R)
+        put(a, [(knee[0] - 1, knee[1] + 2), (knee[0], knee[1] + 2), (knee[0] + 1, knee[1] + 2)], G[2]); P[side + 'shin'] = a
+        x0 = ank[0] - 3
+        a = shape(lambda d: d.polygon([(x0, 52), (x0 + 5, 52), (x0 + 7, 55), (x0 + 8, 57), (x0 + 8, 58), (x0 + 1, 58)], fill=hx(R[2])), R)
+        setp(a, [(x0 + 9, 58), (x0 + 10, 58), (x0 + 9, 56), (x0 + 10, 57), (x0 + 8, 55), (x0 - 1, 58)], G[1]); setp(a, [(x0 + 11, 58), (x0 + 11, 57)], G[0])
+        P[side + 'shoe'] = a
 
 def draw_parts():
     """VITRAIL, part by part (see the top of the file)."""
