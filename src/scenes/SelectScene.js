@@ -4,6 +4,10 @@
 // Costumes: the SHIRT button at the top left of a card opens its WARDROBE (every costume as a swatch down both sides of
 // the card; click one), or Q / E (keyboard), X / Y or LB / RB (controller) step through them (the wardrobe peeks open).
 // Changing costume dissolves the old look into the new one pixel by pixel.
+// Keyboard and pad cursors SNAP: a tap of a direction jumps to the next thing in that direction (a fighter tile, your
+// card's SHIRT, a wardrobe swatch, a CPU card - `snapPoints` / `snapStep`), holding repeats (`NAV`), and the arrow glides
+// there; the mouse still moves freely. Picking a fighter peeks the wardrobe open; J / A on your own picked fighter again
+// (or Enter / Start) starts the match once everyone is ready. Each card shows the fighter's HOW HARD? rank.
 import { syncAzureCape } from '../fighters/azureCape.js';
 import { playMusic } from '../audio/music.js';
 import { VIEW_W, VIEW_H, FONT, PLAYER_COLORS, PLAYER_CSS, PLAYER_TINTS, DIFFICULTY } from '../config.js';
@@ -18,6 +22,7 @@ import { announce } from '../audio/announcer.js';
 import { skinsFor, skinInfo, resolveSkins, skinTier, skinUnlocked, stepSkin } from '../fighters/skins.js';
 import { getKOs, MILESTONE_KOS } from '../progress.js';
 import { ArcadeBg, titleBanner, hintBar, slant, ARC, shade } from '../ui/arcade.js';
+import { hardRank, RANKS, RANK_COLORS } from '../data/fighterDifficulty.js';
 
 const COLS = 7, TILE_W = 72, TILE_H = 50, GAP = 4;
 const GRID_X = Math.round((VIEW_W - (COLS * TILE_W + (COLS - 1) * GAP)) / 2), GRID_Y = 30;
@@ -28,6 +33,8 @@ const WARDROBE = { sw: 11, gap: 3, edge: 5, band: 34, top: 22, slide: 8, peek: 9
 // the costume-change dissolve: its canvas, where the sprite's feet sit on it, cell size (screen px), frames, and how much
 // it sweeps top to bottom (the rest is random)
 const FADE = { w: 240, h: 200, ax: 120, ay: 168, cell: 4, len: 26, sweep: 0.45 };
+// snapping cursors: frames a direction is held before it repeats, frames between repeats, how fast the arrow glides
+const NAV = { delay: 14, every: 6, glide: 0.42 };
 
 export class SelectScene extends Phaser.Scene {
   constructor() { super('Select'); }
@@ -79,7 +86,7 @@ export class SelectScene extends Phaser.Scene {
       p.pick = p.kind === 'cpu' ? 'random' : null;
       p.skin = s.skins[i] || 0;
       if (p.kind === 'cpu') s.cpuLevels[i] = s.cpuLevels[i] ?? s.difficulty;
-      p.x = GRID_X + 30 + i * 40; p.y = GRID_Y + TILE_H + 20; p.prev = {};
+      p.x = GRID_X + 30 + i * 40; p.y = GRID_Y + TILE_H + 20; p.prev = {}; p.hold = 0; p.dx = p.x; p.dy = p.y;
     });
 
     // ---- static layout
@@ -134,6 +141,7 @@ export class SelectScene extends Phaser.Scene {
       card.fadeImg = this.add.image(0, 0, fk).setOrigin(0).setVisible(false).setDepth(1);
       card.fade = null;
       card.kos = this.add.text(x + cardW - 10, CARD_Y + 16, '', { fontFamily: FONT, fontSize: '5px', color: '#ffffff' }).setOrigin(1, 0).setDepth(2);
+      card.rank = this.add.text(x + cardW - 10, CARD_Y + 28, '', { fontFamily: FONT, fontSize: '5px', color: '#ffffff', stroke: '#07060e', strokeThickness: 2 }).setOrigin(1, 0).setDepth(2);
       return card;
     });
 
@@ -142,7 +150,7 @@ export class SelectScene extends Phaser.Scene {
 
     this.banner = this.add.graphics().setDepth(30);
     this.bannerText = this.add.text(VIEW_W / 2, CARD_Y - 6, 'READY TO FIGHT!   CLICK OR PRESS ENTER / START', { fontFamily: FONT, fontSize: '11px', color: '#ffffff', stroke: '#07060e', strokeThickness: 5 }).setOrigin(0.5).setDepth(31);
-    hintBar(this, 'CLICK / J / A PICK   RIGHT / K / B UNDO   SHIRT OR Q E / X Y COSTUME   ENTER START   ESC BACK', ARC.sections.fight, { depth: 40 });
+    hintBar(this, 'ARROWS / WASD JUMP   CLICK / J / A PICK   RIGHT / K / B UNDO   SHIRT OR Q E / X Y COSTUME   ENTER START   ESC BACK', ARC.sections.fight, { depth: 40 });
 
     const K = Phaser.Input.Keyboard.KeyCodes;
     // mouse drives player 1's cursor: left click picks, right click undoes, click the yellow bar to start
@@ -203,6 +211,42 @@ export class SelectScene extends Phaser.Scene {
     return { x, y, ok, back, start, skin };
   }
 
+  /**
+   * Everything a snapping cursor can land on: the fighter tiles' centres, then for each card its SHIRT (when it shows a
+   * fighter), its wardrobe swatches (when open) and, for a CPU's card, its middle (to change the CPU's level).
+   */
+  snapPoints(p) {
+    const pts = this.tiles.map((t) => ({ x: t.x + TILE_W / 2, y: t.y + TILE_H / 2 - 4 }));
+    for (const c of this.cards) {
+      if (this.cardFighter(c) && (c.p === p || c.p.kind === 'cpu')) pts.push({ x: c.shirt.x + c.shirt.w / 2, y: c.shirt.y + c.shirt.h / 2 });
+      for (const w of c.swatches) if (c.p === p || c.p.kind === 'cpu') pts.push({ x: w.x + w.w / 2, y: w.y + w.h / 2 });
+      if (c.p.kind === 'cpu') pts.push({ x: c.x + c.w / 2, y: c.y + c.h / 2 + 20 });
+    }
+    return pts;
+  }
+
+  /**
+   * The point a snapping cursor jumps to for a step of (dx, dy): the nearest point that way (closer to the line of the
+   * step counts more), wrapping round the row when left / right runs out. Null if there's nothing that way.
+   */
+  snapStep(p, dx, dy) {
+    const own = this.cards[p.slot];
+    if (dy > 0 && !dx && this.tileAt(p.x, p.y) && p.y > GRID_Y + TILE_H + GAP && own && p.pick && p.pick !== 'random') return { x: own.shirt.x + own.shirt.w / 2, y: own.shirt.y + own.shirt.h / 2 };   // (down off the grid: your own card's SHIRT first)
+    const pts = this.snapPoints(p);
+    let best = null, score = 1e9;
+    for (const q of pts) {
+      const ax = q.x - p.x, ay = q.y - p.y, along = ax * dx + ay * dy, side = Math.abs(ax * dy - ay * dx);
+      if (along < 4 || side > along * 2.2 + 6) continue;
+      const sc = along + side * 2.5;
+      if (sc < score) { score = sc; best = q; }
+    }
+    if (!best && dx && !dy) {                                                 // wrap round the row
+      const row = pts.filter((q) => Math.abs(q.y - p.y) < 8);
+      if (row.length > 1) best = row.reduce((a, b) => (dx > 0 ? (b.x < a.x ? b : a) : (b.x > a.x ? b : a)));
+    }
+    return best;
+  }
+
   tileAt(x, y) { return this.tiles.find((t) => x >= t.x && x < t.x + TILE_W && y >= t.y && y < t.y + TILE_H); }
   cardAt(x, y) { return this.cards.find((c) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h); }
 
@@ -213,11 +257,17 @@ export class SelectScene extends Phaser.Scene {
     for (const p of this.players) {
       if (p.kind === 'cpu') continue;
       const inp = this.readPlayer(p);
-      p.x = Phaser.Math.Clamp(p.x + inp.x * 3.2, 4, VIEW_W - 4);
-      p.y = Phaser.Math.Clamp(p.y + inp.y * 3.2, 26, VIEW_H - 8);
+      const dx = Math.abs(inp.x) > 0.5 ? Math.sign(inp.x) : 0, dy = Math.abs(inp.y) > 0.5 ? Math.sign(inp.y) : 0;
+      if (dx || dy) {                                     // SNAP: a tap jumps to the next thing that way; holding repeats
+        p.hold++;
+        if (p.hold === 1 || (p.hold > NAV.delay && (p.hold - NAV.delay) % NAV.every === 0)) {
+          const to = this.snapStep(p, dx, dy);
+          if (to) { p.x = to.x; p.y = to.y; sfx('menu', 0.3, 1.25); }
+        }
+      } else p.hold = 0;
       if (p.slot === 0) {
         const mo = this.mouse;
-        if (mo.moved) { p.x = mo.x; p.y = mo.y; mo.moved = false; }
+        if (mo.moved) { p.x = mo.x; p.y = mo.y; p.dx = p.x; p.dy = p.y; mo.moved = false; }
         if (mo.left) { inp.ok = true; mo.left = false; }
         if (mo.right) { inp.back = true; mo.right = false; }
         if (mo.start) { inp.start = true; mo.start = false; }
@@ -235,7 +285,8 @@ export class SelectScene extends Phaser.Scene {
         if (shirt) { card.wardrobe = !card.wardrobe; card.peek = 0; card.openT = this.t; sfx(card.wardrobe ? 'whoosh' : 'menu', 0.5, card.wardrobe ? 1.6 : 0.9); }
         else if (sw && sw.locked) sfx('curse', 0.4, 1.4);
         else if (sw) { card.p.skin = sw.i; sfx('menu', 0.6, 1.1); }
-        else if (tile && tile.f.available) { p.pick = tile.f.id; sfx('select', 0.7); if (!voiceLine(this, tile.f.id, 'pick')) announce(this, tile.f.id); }
+        else if (tile && tile.f.available && p.pick === tile.f.id && this.players.every((pl) => pl.pick)) startPressed = true;   // (J again on your own pick: FIGHT)
+        else if (tile && tile.f.available) { p.pick = tile.f.id; sfx('select', 0.7); if (!voiceLine(this, tile.f.id, 'pick')) announce(this, tile.f.id); if (tile.f.id !== 'random') { const mine = this.cards[p.slot]; if (!mine.wardrobe) mine.peek = WARDROBE.peek; } }
         else if (tile) sfx('curse', 0.4, 1.4);
         else if (card && card.p.kind === 'cpu') { s.cpuLevels[card.p.slot] = (s.cpuLevels[card.p.slot] + 1) % 3; sfx('menu', 0.6, 1.2); }
       }
@@ -402,7 +453,8 @@ export class SelectScene extends Phaser.Scene {
         }
         c.skinName.setText(label).setColor(hov && hov.locked ? '#f3c358' : open ? '#ffffff' : '#c9c4dc').setY(open ? CARD_Y + 170 : CARD_Y + 170);
         c.kos.setText(getKOs(shown) + ' KOS');
-      } else { c.skinName.setText(''); c.kos.setText(''); }
+        const rk = hardRank(shown); c.rank.setText(rk ? RANKS[rk] : '').setColor(RANK_COLORS[rk] || '#ffffff');   // HOW HARD? (fighterDifficulty.js)
+      } else { c.skinName.setText(''); c.kos.setText(''); c.rank.setText(''); }
       // the dissolve when the costume changes (same fighter, a different costume)
       if (fdef && c.lastShown === shown && c.lastSkin !== finalSkins[p.slot] && c.lastFrameKey) { c.sprite.setTexture(c.lastFrameKey, c.lastFrameName); this.startFade(c); showFighter(c.sprite, fdef, Math.floor((this.t + p.slot * 7) / 6) % 32, finalSkins[p.slot]); }
       if (!fdef || c.lastShown !== shown) c.fade = null;
@@ -421,7 +473,8 @@ export class SelectScene extends Phaser.Scene {
     const cg = this.cursorG; cg.clear();
     for (const p of this.players) {
       if (p.kind === 'cpu') continue;
-      const x = Math.round(p.x), y = Math.round(p.y), col = PLAYER_COLORS[p.slot];
+      p.dx += (p.x - p.dx) * NAV.glide; p.dy += (p.y - p.dy) * NAV.glide;              // (the arrow glides to where it snapped)
+      const x = Math.round(p.dx), y = Math.round(p.dy), col = PLAYER_COLORS[p.slot];
       cg.fillStyle(0x0b0a14, 1);
       for (let r = 0; r < 12; r++) cg.fillRect(x - 1, y - 1 + r, Math.min(r, 8) + 3, 1);
       cg.fillStyle(col, 1);

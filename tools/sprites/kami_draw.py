@@ -21,6 +21,9 @@ INK = 0x1a1418
 
 VARIANTS = {
     'default': {},
+    # KITSUNE (MYTHIC, shop): a fox spirit folded from shrine paper - white with vermilion, a fox mask with ears and
+    # red markings, the crane folded into a fox's ears, the fan's pleats edged in gold (`kitsune()`); the game adds nine tails
+    'kitsune': {'PAPER': (0xffffff, 0xfffaf2, 0xf4ecdc, 0xd8c8b0, 0x3a2a20), 'RED': (0xff8a6a, 0xff4a2a, 0xd8261a, 0x8a1210, 0x2a0604)},
     'newsprint': {'PAPER': (0xf4f0e0, 0xe6e0cc, 0xd4ccb4, 0xa49c84, 0x2a2620), 'RED': (0x8a8a8a, 0x5a5a5a, 0x3a3a3a, 0x1e1e1e, 0x080808)},
     'gold': {'PAPER': (0xfff8d0, 0xfce8a0, 0xf0cc60, 0xc09430, 0x3a2808), 'RED': (0xff8ac8, 0xe04a9a, 0xb02870, 0x6a1040, 0x200414)},
     # SAKURA FOLD: blossom-pink paper, a leaf-green sash
@@ -58,6 +61,24 @@ def folded(pts, pal, creases=()):
     im = blank(); d = ImageDraw.Draw(im); d.polygon(pts, fill=hx(pal[2])); a = shade5(im, pal)
     for p0, p1 in creases: crease(a, p0, p1, pal[3])
     return a
+
+def kitsune(P, PA, RD):
+    """KITSUNE: the crane is folded away for two tall fox ears (red inside, black tips), the face gets the fox mask's red
+    markings - brows, cheek flicks, a red nose - and narrow slanted eyes; a gold bell on the sash."""
+    ears = folded([(31, 9), (31, 1), (35, 7)], PA, [((31, 2), (33, 8))])
+    over(ears, folded([(36, 7), (40, 0), (41, 9)], PA, [((40, 1), (39, 8))]))
+    for (x, y) in [(32, 4), (32, 5), (33, 6), (39, 3), (39, 4), (40, 5), (40, 6)]: setp(ears, [(x, y)], RD[2])
+    for (x, y) in [(31, 1), (31, 2), (40, 0), (40, 1)]: setp(ears, [(x, y)], INK)
+    P['hair'] = ears
+    a = P['head']
+    put(a, [(36, 13), (37, 13), (36, 14), (37, 14), (39, 13), (39, 14)], PA[1])           # (the round ink eyes go)
+    put(a, [(35, 13), (36, 13), (37, 14)], INK); put(a, [(39, 13), (40, 14)], INK)          # narrow fox eyes
+    put(a, [(35, 11), (36, 11), (37, 12)], RD[2]); put(a, [(39, 11), (40, 12)], RD[2])      # brows
+    put(a, [(34, 16), (33, 17), (40, 16), (41, 15)], RD[2])                                  # cheek flicks
+    put(a, [(41, 15), (40, 15)], RD[3]); put(a, [(37, 17), (38, 17), (39, 16)], RD[3])
+    t = P['torso']; put(t, [(31, 39), (32, 39), (31, 40), (32, 40)], 0xffd040); put(t, [(31, 39)], 0xfff4b0)   # the bell
+    m = P['mic']; ring = (m[..., 3] > 0) & (m[..., 0] < 0x90) & (m[..., 1] < 0x40)          # (the fan's dark edge goes gold)
+    m[ring] = hx(0xc88a1a)
 
 def draw_parts():
     """KAMI, part by part (see the top of the file)."""
@@ -117,6 +138,7 @@ def draw_parts():
     P['mic'] = fa
     a = folded([(42, 24), (47, 25), (45, 29), (42, 28)], PA); P['ffist'] = a
     P['can'] = np.zeros((64, 64, 4), np.uint8)
+    if VARIANT == 'kitsune': kitsune(P, PA, RD)
     return P
 
 if __name__ == '__main__':

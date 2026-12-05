@@ -120,7 +120,11 @@ function glitchLine(s) {
   }
   return Math.random() < 0.2 ? o + '...' : o;
 }
-const PAGE = { x: 362, y: 46 };                                           // PAGE 1/2 and its arrows, over the cards' top right
+const PAGE = { x: 362, y: 46 };
+// under the cards: the page dots (one per page, the current one lit; click one to jump) with a < > either side
+const DOTS = { cx: 198, y: 320, gap: 12 };
+// the HIDE OWNED chip (H), left of the page arrows
+const OWN = { x: 236, y: 39, w: 74, h: 13 };                                           // PAGE 1/2 and its arrows, over the cards' top right
 const BTN = { y: SIDE.y + SIDE.h - 34, h: 28, prevW: 56 };                 // the panel's buttons (PREVIEW sits left of BUY on a costume)
 // the moves a costume preview plays, in this order (whichever the fighter has)
 const SHOW = [['jab', 'JAB'], ['ftilt', 'FORWARD TILT'], ['fsmash', 'FORWARD SMASH'], ['usmash', 'UP SMASH'], ['nair', 'NEUTRAL AIR'], ['fair', 'FORWARD AIR'],
@@ -138,7 +142,7 @@ export class ShopScene extends Phaser.Scene {
     this.call = 0; this.callKind = null;
     this.acc = ACC; this.pal = PAL; this.banner2 = null;
     this.t = 0; this.tab = SHOP[data.tab] && !SHOP[data.tab].lost ? data.tab : 0; this.sel = 0; this.page = 0; this.menu = new MenuInput(this); this.clicked = null;
-    this.qKey = this.input.keyboard.addKey('Q'); this.eKey = this.input.keyboard.addKey('E'); this.pKey = this.input.keyboard.addKey('P'); this.introKey=this.input.keyboard.addKey('I'); this.outroKey=this.input.keyboard.addKey('O');
+    this.qKey = this.input.keyboard.addKey('Q'); this.eKey = this.input.keyboard.addKey('E'); this.pKey = this.input.keyboard.addKey('P'); this.introKey=this.input.keyboard.addKey('I'); this.outroKey=this.input.keyboard.addKey('O'); this.hKey = this.input.keyboard.addKey('H'); this.hideOwned = !!ShopScene.hideOwned;
     playMusic(this, 'bgm_title');
     this.bgFx = new ArcadeBg(this, ACC, { second: ARC.sections.trinkets });
     this.bg = this.add.graphics();
@@ -149,6 +153,8 @@ export class ShopScene extends Phaser.Scene {
     this.coinT = txt(W - 14, 34, '', 8, '#f3c358', { stroke: '#0b0a14', strokeThickness: 3 }).setOrigin(1, 0.5);
     this.cardName = []; this.cardPrice = []; this.cardSpr = []; this.cardRarity=[];
     this.pageT = this.add.text(PAGE.x, PAGE.y, '', { fontFamily: FONT, fontSize: '6px', color: '#f3c358' }).setOrigin(0.5).setVisible(false);
+    this.ownT = txt(OWN.x + OWN.w / 2, OWN.y + OWN.h / 2, '', 5, '#ffffff').setOrigin(0.5);             // the HIDE OWNED chip
+    this.countT = txt(GRID.x, DOTS.y, '', 5, '#c9c4dc').setOrigin(0, 0.5);                             // OWNED n / m on this shelf
     for (let i = 0; i < PER; i++) {
       const [x, y] = this.cardAt(i);
       this.cardName.push(txt(x + GRID.w / 2, y + 70, '', 6, '#e8e4f4', { align: 'center' }).setOrigin(0.5, 0));
@@ -169,7 +175,7 @@ export class ShopScene extends Phaser.Scene {
     this.face = 'calm'; this.faceT = 0; this.jolt = 0; this.faceStart = 0; this.static = 12; this.saying = ''; this.sayT = 0; this.lastSel = -1;
     this.react('happy', 'hello', 200);
     this.msgT = txt(W / 2, H - 22, '', 7, '#ff8a8a').setOrigin(0.5, 1);
-    hintBar(this, 'ARROWS PICK   Q/E TAB   J / ENTER / A BUY / SWITCH ON / SPIN   P PREVIEW   K / ESC / B  BACK', ACC);
+    hintBar(this, 'ARROWS PICK   Q/E TAB   J / ENTER / A BUY / SWITCH ON / SPIN   P PREVIEW   H HIDE OWNED   K / ESC / B  BACK', ACC);
     makeButton(this, 8, 6, '< BACK', () => this.back());
     addFullscreenButton(this, W - 8, 6);
     this.msg = 0;
@@ -209,9 +215,16 @@ export class ShopScene extends Phaser.Scene {
       for (let i = 0; i < SHOP.length; i++) { const x = TAB.x + i * (TAB.w + TAB.gap); if (p.x >= x && p.x <= x + TAB.w && p.y >= TAB.y && p.y <= TAB.y + TAB.h) { this.setTab(i); return; } }
       for (let i = 0; i < PER; i++) { const [x, y] = this.cardAt(i); if (p.x >= x && p.x <= x + GRID.w && p.y >= y && p.y <= y + GRID.h) { if (this.sel === i) this.clicked = 'buy'; else { this.sel = i; sfx('menu', 0.4); } return; } }
       if (this.pages() > 1 && p.y >= PAGE.y - 8 && p.y <= PAGE.y + 8) { if (Math.abs(p.x - PAGE.x + 44) < 10) return this.flip(-1); if (Math.abs(p.x - PAGE.x - 44) < 10) return this.flip(1); }   // the page arrows
+      if (p.x >= OWN.x && p.x <= OWN.x + OWN.w && p.y >= OWN.y && p.y <= OWN.y + OWN.h) return this.toggleOwned();
+      if (this.pages() > 1 && Math.abs(p.y - DOTS.y) < 9) {                                                                    // the page dots and their arrows
+        const n = this.pages(), x0 = DOTS.cx - (n - 1) * DOTS.gap / 2;
+        if (p.x < x0 - 8) return this.flip(-1); if (p.x > x0 + (n - 1) * DOTS.gap + 8) return this.flip(1);
+        const k = Math.round((p.x - x0) / DOTS.gap); if (k >= 0 && k < n && k !== this.page) { this.page = k; if (!this.item()) this.sel = 0; this.lastSel = -2; sfx('menu', 0.5, 1.1); return; }
+      }
       if (p.x >= SIDE.x + 20 && p.x <= SIDE.x + SIDE.w - 20 && p.y >= BTN.y && p.y <= BTN.y + BTN.h) this.clicked = this.item() && this.item().kind === 'costume' && p.x < SIDE.x + 20 + BTN.prevW ? 'preview' : 'buy';
       if (Math.hypot(p.x - KP.x, p.y - KP.y) < 50) { this.pokeScreen(); }   // poke the shopkeeper (or switch his secret off)
     });
+    this.input.on('wheel', (p, o, dx, dy) => { if (!this.secret && !this.pv && !this.spin && dy) this.flip(Math.sign(dy)); });   // the wheel turns pages
   }
 
   // the panel behind the cards (redrawn when the shop changes colour)
@@ -231,9 +244,13 @@ export class ShopScene extends Phaser.Scene {
     this.cameras.main.fadeOut(420, 0, 0, 0);
     this.time.delayedCall(440, () => this.scene.start('Lost', { tab: this.tab }));
   }
-  item() { return shelfItems(SHOP[this.tab])[this.page * PER + this.sel] || null; }
+  /** What's on the shelf right now: the tab's items, minus the ones you own when HIDE OWNED is on (gacha stays). */
+  shelf() { const all = shelfItems(SHOP[this.tab]); return this.hideOwned ? all.filter((it) => it.gacha || !owns(it.id)) : all; }
+  item() { return this.shelf()[this.page * PER + this.sel] || null; }
   // a shelf with more than 8 things has pages: left/right off the end of a page turns it
-  pages() { return Math.max(1, Math.ceil(shelfItems(SHOP[this.tab]).length / PER)); }
+  pages() { return Math.max(1, Math.ceil(this.shelf().length / PER)); }
+  /** HIDE OWNED on / off (H or its chip): only what you can still buy. Keeps the page in range. */
+  toggleOwned() { this.hideOwned = ShopScene.hideOwned = !this.hideOwned; this.page = Math.min(this.page, this.pages() - 1); if (!this.item()) this.sel = 0; this.lastSel = -2; sfx('menu', 0.5, this.hideOwned ? 1.3 : 0.9); }
   flip(d) { const n = this.pages(); if (n < 2) return; this.page = (this.page + d + n) % n; if (!this.item()) this.sel = 0; this.lastSel = -2; sfx('menu', 0.5, 1.1); }
   back() { this.closeSecret(true); this.stopPlaying(true); sfx('menu', 0.6); playMusic(this, 'bgm_title'); this.scene.start('Trinkets'); }
   // a music card picked: play that track; anything else: the shop goes back to the title music
@@ -1244,8 +1261,12 @@ export class ShopScene extends Phaser.Scene {
     if (tabPrev) this.setTab((this.tab - 1 + SHOP.length) % SHOP.length);
     if (tabNext) this.setTab((this.tab + 1) % SHOP.length);
     const all = this.pages() * PER, at = this.page * PER + this.sel;   // left/right run through every page
-    if (m.left || m.right) { const g = (at + (m.left ? -1 : 1) + all) % all; this.page = Math.floor(g / PER); this.sel = g % PER; sfx('menu', 0.4); }
-    if (m.up || m.down) { this.sel = (this.sel + GRID.cols) % PER; sfx('menu', 0.4); }
+    if (m.left || m.right) { const n = Math.max(1, this.shelf().length), g = ((Math.min(at, n - 1) + (m.left ? -1 : 1)) % n + n) % n; this.page = Math.floor(g / PER); this.sel = g % PER; sfx('menu', 0.4); }   // (skips the empty slots)
+    if (m.up || m.down) {                                                     // up / down run through the rows of every page
+      const g = (at + (m.down ? GRID.cols : -GRID.cols) + all) % all; this.page = Math.floor(g / PER); this.sel = g % PER; sfx('menu', 0.4);
+      if (!this.item()) { const last = this.shelf().length - 1; if (last >= 0) { this.page = Math.floor(last / PER); this.sel = last % PER; } }
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.hKey)) this.toggleOwned();
     if (m.ok || this.clicked === 'buy' || m.pads.some((p) => p.button === 'a')) this.buy();
     this.clicked = null;
     if (m.back || m.pads.some((p) => p.button === 'b')) return this.back();
@@ -1274,8 +1295,15 @@ export class ShopScene extends Phaser.Scene {
     // the money
     this.coinT.setText(getCoins() + ' ' + this.cur());
     // the cards
-    const shelf = shelfItems(SHOP[this.tab]).slice(this.page * PER, this.page * PER + PER);
+    const shelf = this.shelf().slice(this.page * PER, this.page * PER + PER);
     if (this.pages() > 1) { this.pageT.setText('PAGE ' + (this.page + 1) + '/' + this.pages()).setVisible(true); for (const s of [-1, 1]) { const ax = PAGE.x + s * 44, n = Math.sin(t * 0.15) * s; g.fillStyle(C.gold, 1); g.fillTriangle(ax + n - s * 4, PAGE.y - 5, ax + n - s * 4, PAGE.y + 5, ax + n + s * 4, PAGE.y); } } else this.pageT.setVisible(false);
+    { const n = this.pages(), x0 = DOTS.cx - (n - 1) * DOTS.gap / 2;                                // the page dots
+      if (n > 1) { for (let k = 0; k < n; k++) { const on = k === this.page; g.fillStyle(0x000000, 0.6); g.fillCircle(x0 + k * DOTS.gap + 1, DOTS.y + 1, on ? 4 : 3); g.fillStyle(on ? this.acc : 0x4a4560, 1); g.fillCircle(x0 + k * DOTS.gap, DOTS.y, on ? 4 : 3); if (on) { g.fillStyle(0xffffff, 0.7); g.fillCircle(x0 + k * DOTS.gap - 1, DOTS.y - 1, 1.5); } }
+        for (const sd of [-1, 1]) { const ax = sd < 0 ? x0 - 16 : x0 + (n - 1) * DOTS.gap + 16, b = Math.sin(t * 0.15) * sd; g.fillStyle(C.gold, 1); g.fillTriangle(ax + b - sd * 4, DOTS.y - 5, ax + b - sd * 4, DOTS.y + 5, ax + b + sd * 4, DOTS.y); } }
+      const all = shelfItems(SHOP[this.tab]).filter((x) => !x.gacha), own = all.filter((x) => owns(x.id)).length;
+      this.countT.setText(all.length ? `OWNED ${own} / ${all.length}` : '').setColor(all.length && own === all.length ? '#7aff8a' : '#c9c4dc');
+      slant(g, OWN.x + 2, OWN.y + 2, OWN.w, OWN.h, 0x000000, 0.5, 5); slant(g, OWN.x, OWN.y, OWN.w, OWN.h, this.hideOwned ? this.acc : this.pal.tabOff, 1, 5);
+      this.ownT.setText((this.hideOwned ? '[X] ' : '[ ] ') + 'HIDE OWNED').setColor(this.hideOwned ? '#07060e' : '#c9c4dc'); }
     for (let i = 0; i < PER; i++) {
       const [x, y] = this.cardAt(i), it = shelf[i], on = i === this.sel;
       g.fillStyle(0x000000, 0.5); g.fillRect(x + 3, y + 3, GRID.w, GRID.h);
@@ -1287,10 +1315,20 @@ export class ShopScene extends Phaser.Scene {
       this.icon(g, x + GRID.w / 2, y + 36, 16, it, t + i * 9);
       const rarity=rarityFor(it);this.cardRarity[i].setText(rarity?.label||'').setColor(rarity?.css||'#ffffff');
       if(rarity){const rw=rarity.label.length*5+8;g.fillStyle(0x070e1b,.9);g.fillRect(x+(GRID.w-rw)/2,y+78,rw,8);g.fillStyle(rarity.color,.9);g.fillRect(x+3,y+3,GRID.w-6,2);}
+      if (rarity && rarity.mythic) {                                                                                    // MYTHIC: a frame that shimmers through the rainbow, sparkles running round it
+        const per = 2 * (GRID.w + GRID.h);
+        for (let k = 0; k < 28; k++) { const d = (k / 28) * per, hue = ((t * 3 + k * 13) % 360) / 360, c = Phaser.Display.Color.HSVToRGB(hue, 0.6, 1).color;
+          const [px, py] = d < GRID.w ? [x + d, y] : d < GRID.w + GRID.h ? [x + GRID.w, y + d - GRID.w] : d < 2 * GRID.w + GRID.h ? [x + GRID.w - (d - GRID.w - GRID.h), y + GRID.h] : [x, y + GRID.h - (d - 2 * GRID.w - GRID.h)];
+          g.fillStyle(c, 1); g.fillRect(px - 1, py - 1, 3, 3); }
+        const sp = ((t * 1.6) % per), [qx, qy] = sp < GRID.w ? [x + sp, y] : sp < GRID.w + GRID.h ? [x + GRID.w, y + sp - GRID.w] : sp < 2 * GRID.w + GRID.h ? [x + GRID.w - (sp - GRID.w - GRID.h), y + GRID.h] : [x, y + GRID.h - (sp - 2 * GRID.w - GRID.h)];
+        g.fillStyle(0xffffff, 1); g.fillRect(qx - 1, qy - 4, 2, 9); g.fillRect(qx - 4, qy - 1, 9, 2);
+        this.cardRarity[i].setColor('#' + Phaser.Display.Color.HSVToRGB(((t * 3) % 360) / 360, 0.45, 1).color.toString(16).padStart(6, '0'));
+      }
       this.cardName[i].setText(it ? it.name : 'COMING SOON').setColor(it ? '#e8e4f4' : '#5a4a70');
       const mine = it && !it.gacha && owns(it.id), lit = mine && isEquipped(it.kind, it.id);
       this.cardPrice[i].setText(!it ? '' : lit ? 'ON' : mine ? 'OWNED' : it.price + ' ' + this.cur()).setColor(lit ? '#7aff8a' : mine ? '#c9c4dc' : '#f3c358');
       if (lit) { g.fillStyle(0x7aff8a, 1); g.fillCircle(x + GRID.w - 12, y + 13, 3); }                                   // a green light: switched on
+      else if (mine) { g.fillStyle(0x07060e, 0.9); g.fillRect(x + GRID.w - 17, y + 8, 10, 9); g.lineStyle(2, 0x7aff8a, 1); g.lineBetween(x + GRID.w - 15, y + 12, x + GRID.w - 13, y + 15); g.lineBetween(x + GRID.w - 13, y + 15, x + GRID.w - 9, y + 9); g.lineStyle(0); }   // a tick: yours
       // a costume: its fighter wearing it, idling (scaled to fit the window)
       const spr = this.cardSpr[i], fd = it && it.kind === 'costume' ? fighterById(it.fighter) : null;
       if (fd && fd.def) {
@@ -1307,7 +1345,12 @@ export class ShopScene extends Phaser.Scene {
     const rarity=rarityFor(it);
     this.nameT.setText(it ? it.name : 'COMING SOON').setColor(rarity?.css||'#ffffff');
     this.rarityT.setText(rarity?.label||'').setColor(rarity?.css||'#ffffff');
-    this.infoT.setText(it ? it.info || '' : 'THIS SHELF IS EMPTY FOR NOW.');
+    if (this.infoFor !== it) {                                                // the description: smaller type when it's long, cut so it never runs under the buttons
+      this.infoFor = it; const room = BTN.y - (SIDE.y + 24) - 3; let txt = it ? it.info || '' : (this.hideOwned ? 'YOU OWN EVERYTHING ON THIS SHELF. (H SHOWS IT AGAIN)' : 'THIS SHELF IS EMPTY FOR NOW.');
+      this.infoT.setFontSize('6px').setLineSpacing(4).setText(txt);
+      if (this.infoT.height > room) this.infoT.setFontSize('5px').setLineSpacing(3).setText(txt);
+      while (this.infoT.height > room && txt.length > 10) { txt = txt.slice(0, txt.lastIndexOf(' ', txt.length - 2)) + '...'; this.infoT.setText(txt); }
+    }
     const lab = this.label(it), mine = it && !it.gacha && owns(it.id);
     this.buyT.setText(lab === 'BUY' || lab === 'SPIN' ? lab + '  ' + it.price : lab);
     const can = it && (mine ? it.kind !== 'costume' && it.kind !== 'unlock' : getCoins() >= it.price);

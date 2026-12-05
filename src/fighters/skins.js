@@ -1065,6 +1065,13 @@ SKINS['lumen'] = [
     lore: 'Not every star goes out in a flash. Some burn down to a red coal and glow for a billion years. She is patient like that.',
     pal: { outline: 0x160204, deep: 0x6a1414, mid: 0xc84a3a, light: 0xffa040, core: 0xffffff, shade: 0x400a0c, void: 0x160204 },
     vfx: { hit: { shape: 'spark', colors: [0xffa040, 0xffe0b0, 0xffffff], n: 10, ring: 0xc84a3a }, trail: 0xffa040, aura: { inferno: true } } },
+  // PHOENIX (MYTHIC, shop: cos-phoenix; lumen_draw.py `phoenix`): the firebird reborn - a robe of flame, a crest of burning
+  // plumes, a flame for a staff; WINGS OF FIRE beat behind her, she sheds burning feathers, and every time she comes back
+  // from a KO she rises out of her own ashes (aura `phoenix` in fighterCostumeFx.js); arrival `phoenix-rise`
+  { name: 'PHOENIX', sheetSet: 'phoenix', shop: 'cos-phoenix', swatch: 0xff6a1a, fx: 0xffb03a,
+    lore: 'The first star that ever fell did not go out. It burned down to ash, and out of the ash came a bird made of the same fire. Every time she falls, she remembers that.',
+    pal: { outline: 0x2a0604, deep: 0xd8301a, mid: 0xff8a2a, light: 0xffd060, core: 0xffffff, shade: 0x9a1a12, void: 0x2a0604, accent: 0xffe08a },
+    vfx: { hit: { shape: 'flame', colors: [0xffd060, 0xff7a1a, 0xffffff], n: 12, ring: 0xffb03a, glint: true }, trail: 0xff8a2a, aura: { phoenix: true } } },
   ms('NIGHT WATCH', 1, 0x4a7ae0, 'One night on the bell tower with nothing but the sky. She counted every star that came back.', LMG, { night: { to: 222, sat: 1.0 }, crystal: { to: 200, sat: 0.9 } }, 'star', [0x6aa8ff, 0xd8ecff, 0xffffff]),
   ms('CONSTELLATION', 2, 0x5ae0c0, 'She drew her own star map on the inside of her hood. The lines connect to something that is not there yet.', LMG, { night: { to: 180, sat: 0.9, val: 0.9 }, crystal: { to: 160, sat: 0.9 }, gold: { to: 52, sat: 0.6, val: 1.2 } }, 'star', [0x5ae0c0, 0xd0fff0, 0xffffff]),
   ms('SUPERNOVA', 3, 0xff8a3a, 'For one second she shone brighter than every world at once. The Star-Eater looked away.', LMG, { night: { to: 14, sat: 1.1, val: 1.1 }, crystal: { to: 36, sat: 1.0, val: 1.2 } }, 'star', [0xff8a3a, 0xffe0a0, 0xffffff], { vfx: { aura: { inferno: true } } }),
@@ -1171,6 +1178,13 @@ SKINS['kami'] = [
     lore: 'Somebody spilled the whole ink pot over him. He decided he liked it. The seal is the only part that stayed red.',
     pal: { outline: 0x08080a, deep: 0xa81020, mid: 0xe02a3a, light: 0x7a7a84, core: 0xffffff, shade: 0x22222a, void: 0x08080a },
     vfx: { hit: { shape: 'paper', colors: [0x38383f, 0xe02a3a, 0x7a7a84], n: 10, ring: 0xe02a3a }, trail: 0xe02a3a } },
+  // KITSUNE (MYTHIC, shop: cos-kitsune; kami_draw.py `kitsune`): a fox spirit folded from shrine paper - fox mask and ears;
+  // NINE PAPER TAILS fan out behind him and sway, three foxfires circle him, his hits burst into blue foxfire (aura
+  // `kitsune`); arrival `foxfire`
+  { name: 'KITSUNE', sheetSet: 'kitsune', shop: 'cos-kitsune', swatch: 0xff4a2a, fx: 0x8ad8ff,
+    lore: 'A fox lived in the shrine at the edge of the Archive for nine hundred years, and every hundred years it folded itself one more tail out of the prayers people left there.',
+    pal: { outline: 0x2a0604, deep: 0xd8261a, mid: 0xff4a2a, light: 0xffffff, core: 0xffffff, shade: 0xd8c8b0, void: 0x0a1a2a, accent: 0x8ad8ff },
+    vfx: { hit: { shape: 'wisp', colors: [0x8ad8ff, 0xffffff, 0x3a8aff], n: 10, ring: 0x8ad8ff }, trail: 0x8ad8ff, aura: { kitsune: true } } },
   ms('ORIGAMI', 1, 0x6ab0ff, 'His first fold was a crane. It took him four hundred tries. The other three hundred and ninety-nine are in the bin.', KMG, { paper: { to: 210, sat: 0.35 }, red: { to: 220, sat: 1.0 } }, 'paper', [0x6ab0ff, 0xd8ecff, 0xffffff]),
   ms('SENBAZURU', 2, 0xff9ac8, 'A thousand cranes, folded one a day. On the last one, he made a wish. He will not say what it was.', KMG, { paper: { to: 330, sat: 0.3 }, red: { to: 330, sat: 0.9, val: 1.1 } }, 'paper', [0xff9ac8, 0xffe0f0, 0xffffff]),
   ms('BLACK INK', 3, 0x2a2a36, 'He fell in the ink pot. He liked it. Every cut he makes now leaves a mark that does not wash out.', KMG, { paper: { to: 240, sat: 0.2, val: 0.28 }, red: { to: 0, sat: 1.1, val: 1.2 } }, 'splat', [0x2a2a36, 0xf0503c, 0xffffff]),
@@ -1223,6 +1237,13 @@ SKINS['vitrail'] = [
     lore: 'If you shine one light through him it comes out the other side as every colour at once. He considers this his best trick.',
     pal: { outline: 0x3a3a50, deep: 0x8a3aff, mid: 0x3ad8ff, light: 0xffffff, core: 0xffffff, shade: 0xa8a8c0, void: 0x0c0c12, accent: 0xffe83a },
     vfx: { hit: { shape: 'poly', colors: [0xff3a6a, 0x3ad8ff, 0xffe83a, 0x8a3aff], n: 10, ring: 0xffffff }, trail: 0x3ad8ff, aura: { motes: { colors: [0xff3a6a, 0x3ad8ff], rate: 7 } } } },
+  // JADE WYRM (MYTHIC, shop: cos-wyrm; vitrail_draw.py `wyrm`): the dragon from the window's lowest pane - jade robe scaled
+  // in leaded glass, gold horns, a coiled dragon for a rose; a GLASS DRAGON of jade panes coils round him, passing behind
+  // and in front, its pearl glowing; hits scatter jade shards (aura `wyrm`); arrival `wyrm-coil`
+  { name: 'JADE WYRM', sheetSet: 'wyrm', shop: 'cos-wyrm', swatch: 0x1a9a64, fx: 0x6affd8,
+    lore: 'The bottom pane of the rose window showed a dragon guarding a pearl. When the star broke the glass, the dragon was the only thing that did not fall. It just uncoiled.',
+    pal: { outline: 0x021a10, deep: 0x1a9a64, mid: 0x3ad890, light: 0xfff07a, core: 0xffffff, shade: 0x0c5a3a, void: 0x021a10, accent: 0xf2c84a },
+    vfx: { hit: { shape: 'shard', colors: [0x3ad890, 0xf2c84a, 0xeafff4], n: 11, ring: 0x6affd8, glint: true }, trail: 0x3ad890, aura: { wyrm: true } } },
   ms('CHAPEL DUST', 1, 0xd8c8a8, 'A century of candle smoke had dulled every pane before the star came through. Some of it never washed off.', VRG, { ruby: { sat: 0.35 }, sapphire: { sat: 0.35 }, emerald: { sat: 0.35 }, violet: { sat: 0.5 }, gilt: { sat: 0.5 } }, 'poly', [0xd8c8a8, 0xf0e8d8, 0xffffff]),
   ms('VESPERS', 2, 0xff7aa8, 'The evening prayer, when the low sun came through the window sideways and turned the whole nave pink. He keeps that hour in his glass.', VRG, { ruby: { to: 330 }, sapphire: { to: 290 }, emerald: { to: 20 }, violet: { to: 320, sat: 1.0 } }, 'poly', [0xff7aa8, 0xffd0a0, 0xffffff]),
   ms('THE SEVENTH HOUR', 3, 0x6affd8, 'The window was named for seven hours. Nobody alive remembers what the seventh one was for. He does. He will not tell.', VRG, { ruby: { to: 170 }, sapphire: { to: 190 }, emerald: { to: 150 }, violet: { to: 165, sat: 1.0 }, lead: { val: 0.6 } }, 'poly', [0x6affd8, 0xd8fff4, 0xffffff], { vfx: { aura: { motes: { colors: [0x6affd8, 0xffffff], rate: 6 } } } }),

@@ -10,6 +10,7 @@ silver staff topped with a gold crescent cradling a star (in NU's `mic` slot).
 Every part is a 64x64 layer facing right, feet on row 58, shaded with nu_draw.shade5 (5-tone ramps: highlight, light,
 base, shadow, outline). draw_parts() returns {name: RGBA array}.
 """
+import math
 import numpy as np
 from PIL import Image, ImageDraw
 from nu_draw import blank, shade5, put, limb, hx, ORDER, RIG, composite   # noqa: F401  (ORDER / RIG / composite: the rig uses them)
@@ -26,6 +27,11 @@ STAR_W, STAR_V, SHARD = 0xffffff, 0xd6a0ff, 0xa862ff
 
 # costumes: palette swaps of the five ramps (name -> ramps); the game's skins.js lists the same names
 VARIANTS = {
+    # PHOENIX (MYTHIC, shop): the firebird reborn - a robe of flame from crimson to gold, a white-gold flame mask, hands of
+    # fire, a crest of burning plumes where the hood's comet tail was (`phoenix()`); the game adds the wings of fire
+    'phoenix': {'NIGHT': (0xffd060, 0xff8a2a, 0xe0401a, 0x9a1a12, 0x2a0604), 'CRYST': (0xffffff, 0xfff6c8, 0xffd86a, 0xf0a030, 0x5a2408),
+                'LIGHT': (0xffffff, 0xfff8d8, 0xffe08a, 0xffa040, 0x5a2008), 'TIGHT': (0x6a2a1a, 0x4a1a12, 0x30100c, 0x1e0808, 0x0c0202),
+                'GOLD': (0xffffff, 0xfff0a0, 0xffc83a, 0xd8801a, 0x4a1a04), 'SILVER': (0xfff0c0, 0xffd070, 0xe09030, 0xa0501a, 0x3a1404)},
     'default': {},
     'dawn': {'NIGHT': (0xffd0a0, 0xf8a070, 0xe0704a, 0xa8443a, 0x401418), 'CRYST': (0xffffff, 0xfff0c8, 0xffd070, 0xe09030, 0x5a2808),
              'TIGHT': (0x8a4a5a, 0x6a3448, 0x4a2434, 0x2e1420, 0x140810)},
@@ -65,6 +71,32 @@ def star(a, x, y, c=STAR_W, arm=1):
     """A little four-point star of pixels."""
     setp(a, [(x, y)], c)
     for d in range(1, arm + 1): setp(a, [(x + d, y), (x - d, y), (x, y + d), (x, y - d)], c)
+
+def phoenix(P):
+    """PHOENIX: the hood's comet tail becomes a crest of burning plumes swept up and back, flames lick up the robe's hem,
+    the heart shard burns white, the star eye is gold, and the staff's crescent becomes a flame."""
+    FL = (0xffffff, 0xfff0a0, 0xffc83a, 0xff7a1a, 0xd8301a, 0x6a0a06)
+    a = P['hair']
+    a[:, :24] = 0                                                                     # (the comet tail goes)
+    for (root, tip, w) in [((30, 9), (14, 0), 3), ((30, 11), (12, 6), 3), ((30, 13), (16, 12), 2), ((32, 7), (24, -1), 2)]:
+        for i in range(16):                                                           # a plume: a tapering curve of flame, hot at the root
+            u = i / 15; x = root[0] + (tip[0] - root[0]) * u; y = root[1] + (tip[1] - root[1]) * u - 3 * math.sin(u * math.pi)
+            ww = max(1, round(w * (1 - u * 0.7)))
+            for dy in range(-ww + 1, ww):
+                c = FL[min(5, int(u * 4) + (1 if abs(dy) == ww - 1 else 0))]
+                setp(a, [(round(x), round(y + dy))], c)
+    setp(a, [(14, 0), (12, 6), (16, 12)], 0xffffff)
+    t = P['torso']
+    for x in range(25, 42, 2):                                                        # flames licking up from the hem
+        h = 2 + (x * 7) % 4
+        for k in range(h): put(t, [(x, 46 - k)], FL[2 if k < h - 1 else 1])
+    for (x, y) in [(33, 26), (32, 27), (34, 27), (33, 27)]: put(t, [(x, y)], 0xffffff)
+    hd = P['head']; star(hd, 37, 14, 0xfff0a0, 1); put(hd, [(37, 14)], 0xffffff)
+    m = P['mic']                                                                      # the crescent becomes a flame
+    m[0:12, 40:56] = 0
+    for i, (cx, cy) in enumerate([(47, 9), (47, 7), (46, 5), (47, 3), (48, 1)]):
+        for dx in range(-(3 - i // 2), 4 - i // 2): setp(m, [(cx + dx, cy), (cx + dx, cy + 1)], FL[min(5, i + abs(dx))])
+    setp(m, [(47, 8), (47, 6)], 0xffffff)
 
 def draw_parts():
     """LUMEN, part by part (see the top of the file)."""
@@ -136,6 +168,7 @@ def draw_parts():
     P['mic'] = a
     im = blank(); d = ImageDraw.Draw(im); d.ellipse([42, 23, 46, 28], fill=hx(LI[2])); a = shade5(im, LI); put(a, [(43, 24)], LI[0]); P['ffist'] = a
     P['can'] = blank_arr()
+    if VARIANT == 'phoenix': phoenix(P)
     return P
 
 def blank_arr(): return np.zeros((64, 64, 4), np.uint8)

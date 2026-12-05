@@ -20,7 +20,7 @@ base, shadow, outline). draw_parts() returns {name: RGBA array}.
 import math
 import numpy as np
 from PIL import Image, ImageDraw
-from nu_draw import blank, shade5, limb, hx, ORDER as NU_ORDER, RIG   # noqa: F401  (RIG: the rig uses it)
+from nu_draw import blank, shade5, limb, hx, put, ORDER as NU_ORDER, RIG   # noqa: F401  (RIG: the rig uses it)
 
 VARIANT = 'default'
 # his own draw order: the halo (`hair`) behind everything
@@ -60,6 +60,11 @@ LOOKS = {
     'prism': {'robe': (0xffffff, 0xf0f0f8, 0xd8d8e8, 0xa8a8c0, 0x3a3a50), 'trim': (0xffffff, 0xd8e8ff, 0x8aa8d8),
               'mask': (0xffffff, 0xeef6ff, 0xd0e4fa, 0x98b4d8, 0x2a3a5a), 'crack': 0xffffff, 'boot': (0x8a8aa0, 0x5a5a70, 0x3a3a4a, 0x22222e, 0x0c0c12),
               'el': {'F': 0xff3a6a, 'I': 0x3ad8ff, 'L': 0xffe83a, 'V': 0x8a3aff}},
+    # JADE WYRM (MYTHIC, shop): the window's dragon - a jade robe scaled with leaded glass, gold lead, a dragon mask with
+    # horns and a gold eye, the rose a dragon coiled round a pearl (`wyrm()`); the game adds the glass dragon round him
+    'wyrm': {'robe': (0x8affc0, 0x3ad890, 0x1a9a64, 0x0c5a3a, 0x021a10), 'trim': (0xfff4b0, 0xf2c84a, 0xa8781a),
+             'mask': (0xeafff4, 0xc8f4dc, 0x98d8b8, 0x5a9a7a, 0x1a3a2a), 'crack': 0xffd040, 'boot': (0x2a4a3a, 0x1a3428, 0x0e2018, 0x08140e, 0x020604),
+             'el': {'F': 0xffb03a, 'I': 0x6affd8, 'L': 0xfff07a, 'V': 0x1a7a5a}, 'wyrm': True},
 }
 VARIANTS = {k: {} for k in LOOKS}
 
@@ -97,6 +102,37 @@ def composite(P, hide=('can',)):
         a = P[n]; m = a[..., 3] > 0
         out[m] = a[m]
     return out
+
+def wyrm(P, lk):
+    """JADE WYRM: leaded-glass scales over the robe (dark lead arcs, every scale lit at its top), two swept gold horns out
+    of the hood, the crack a gold slit-pupil eye, whiskers; the rose becomes a coiled dragon round a white pearl."""
+    RB, TR = lk['robe'], lk['trim']
+    t = P['torso']
+    for y in range(20, 48, 3):                                                        # scales: rows of little arcs, offset each row
+        for x in range(23 + (y // 3) % 2 * 2, 44, 4):
+            if t[y, x, 3] and t[y + 1, x, 3]:
+                put(t, [(x - 1, y), (x + 1, y), (x - 2, y + 1), (x + 2, y + 1)], 0x062a1a); put(t, [(x, y + 1)], RB[0])
+    a = P['head']
+    for i in range(9):                                                                # two swept-back gold horns, thick at the root
+        u = i / 8
+        for (rx, ry, tx, ty) in ((30, 6, 21, 1), (36, 5, 40, 0)):
+            x, y = round(rx + (tx - rx) * u), round(ry + (ty - ry) * u - 1.5 * math.sin(u * math.pi))
+            setp(a, [(x, y), (x, y + 1)] + ([(x + 1, y + 1)] if u < 0.5 else []), TR[1]); setp(a, [(x, y)], TR[0])
+            setp(a, [(x, y + 2)] if u < 0.6 else [], TR[2])
+    for (x, y) in [(38, 12), (38, 13), (38, 14)]: setp(a, [(x, y)], 0x1a0a04)                                                   # the slit pupil in the gold
+    for (x, y) in [(41, 16), (42, 17), (43, 17), (44, 18)]: setp(a, [(x, y)], TR[1])                                            # whiskers
+    h = P['hair']; cx, cy = 33, 12
+    h[..., 3] = np.where(h[..., 3] > 0, h[..., 3], 0)
+    for i in range(46):                                                               # the coiled dragon: a jade body spiralling in to the pearl
+        u = i / 45; ang = u * 5.6 + 0.6; r = 10.5 - u * 7
+        x, y = cx + math.cos(ang) * r, cy + math.sin(ang) * r
+        c = RB[1] if i % 3 else RB[0]
+        setp(h, [(round(x), round(y)), (round(x + 0.6), round(y))], c)
+        if i % 5 == 0: setp(h, [(round(x), round(y) - 1)], TR[1])                     # gold spines
+    hx0, hy0 = cx + math.cos(0.6) * 10.5, cy + math.sin(0.6) * 10.5                   # its head at the outer end, a gold eye
+    setp(h, [(round(hx0) + dx, round(hy0) + dy) for dx in (-1, 0, 1) for dy in (-1, 0)], RB[1]); setp(h, [(round(hx0) + 1, round(hy0) - 1)], TR[0])
+    for (x, y) in [(cx, cy), (cx + 1, cy), (cx, cy + 1), (cx + 1, cy + 1)]: setp(h, [(x, y)], 0xffffff)   # the pearl
+    setp(h, [(cx - 1, cy), (cx + 2, cy + 1)], 0xd8fff0)
 
 def draw_parts():
     """VITRAIL, part by part (see the top of the file)."""
@@ -159,6 +195,7 @@ def draw_parts():
     setp(a, [(43, 27), (44, 28), (45, 29), (46, 30)], TR[1]); P['ffore'] = a
     P['mic'] = blank_arr()
     P['ffist'] = shape(lambda d: d.ellipse([42, 23, 46, 28], fill=hx(MK[2])), MK)
+    if lk.get('wyrm'): wyrm(P, lk)
     return P
 
 if __name__ == '__main__':
