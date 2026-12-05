@@ -29,6 +29,7 @@ import { GnashShots } from './gnashOutros.js';
 import { NullShots } from './nullOutros.js';
 import { LostShots } from './lostOutros.js';
 import { EncoreShots } from './encoreOutros.js';
+import { SanctumShots } from './sanctumOutros.js';
 import { GenericShots, pickGeneric } from './winGeneric.js';
 import { sfx } from '../audio/sfx.js';
 import { stopMusic, playMusic } from '../audio/music.js';
@@ -57,7 +58,8 @@ const CUTS = {
 // (by idle sheet, so a fighter's other forms - FULL AERO, SEEN - have their own)
 const HEAD = { ss_idle: [34, 11, 32, 59], wake_idle: [32, 10, 36, 62], hk_idle: [67, 47, 66, 86], nu_idle: [35, 14, 32, 59], aero_idle: [33, 12, 32, 59],
   aero_king_idle: [32, 12, 32, 59], ls_idle: [34, 11, 32, 59], ls_wrong_idle: [47, 17, 32, 59], wow_idle: [36, 9, 32, 59], dv_idle: [37, 12, 32, 59],
-  vt_idle: [35, 14, 32, 59], nl_idle: [36, 14, 32, 59], gn_idle: [86, 44, 80, 90], ml_idle: [36, 28, 32, 75] };
+  vt_idle: [35, 14, 32, 59], nl_idle: [36, 14, 32, 59], gn_idle: [86, 44, 80, 90], ml_idle: [36, 28, 32, 75],
+  lm_idle: [35, 14, 32, 59], vr_idle: [35, 14, 32, 59] };
 const ALL = () => [...ROSTER, ...TEST_ROSTER];
 
 /** Whether a win by fighter `id` plays a cutscene: always - its own, its costume's, or (for everyone else) one of the
@@ -937,6 +939,7 @@ for (const n of Object.getOwnPropertyNames(GnashShots.prototype)) if (n !== 'con
 // LOST's costumes' outros (lostOutros.js)
 for (const n of Object.getOwnPropertyNames(LostShots.prototype)) if (n !== 'constructor') { if (WinScene.prototype[n]) throw new Error('LostShots clash: ' + n); WinScene.prototype[n] = LostShots.prototype[n]; }
 for (const n of Object.getOwnPropertyNames(EncoreShots.prototype)) if (n !== 'constructor') { if (WinScene.prototype[n]) throw new Error('EncoreShots clash: ' + n); WinScene.prototype[n] = EncoreShots.prototype[n]; }
+for (const n of Object.getOwnPropertyNames(SanctumShots.prototype)) if (n !== 'constructor') { if (WinScene.prototype[n]) throw new Error('SanctumShots clash: ' + n); WinScene.prototype[n] = SanctumShots.prototype[n]; }
 // NULL's SLUGGER outro (nullOutros.js)
 for (const n of Object.getOwnPropertyNames(NullShots.prototype)) if (n !== 'constructor') { if (WinScene.prototype[n]) throw new Error('NullShots clash: ' + n); WinScene.prototype[n] = NullShots.prototype[n]; }
 for (const n of Object.getOwnPropertyNames(CostumeShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = CostumeShots.prototype[n];
