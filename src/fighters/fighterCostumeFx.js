@@ -216,7 +216,7 @@ export class FighterCostumeFx {
         }
       }
     }
-    if (a.phoenix || a.kitsune || a.wyrm) this.drawMythicAura(g, back, a);   // the MYTHIC costumes (fighterMythic.js)
+    if (a.phoenix || a.kitsune || a.wyrm) this.drawMythicAura(g, back, a);   // the mythical MIRACLE costumes (fighterMythic.js)
     if (a.storm) this.stormAura(g, back, cx, top);
     if (a.pharaoh) this.pharaohAura(g, back, cx, top, mid);
     if (a.starfarer) this.starfarerAura(g, back, cx, top, mid);

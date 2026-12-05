@@ -763,12 +763,164 @@ def reaper_own():
                                    k(L('taunt'), RP_VIGIL, 'back')], step=2),
     }
 
-# the MYTHIC shop costumes' smear tints (show_moves.build's `own_for` -> `_ghost`): PHOENIX fire, KITSUNE foxfire, JADE WYRM jade
-MYTH_GHOST = {'phoenix': (255, 150, 60), 'kitsune': (120, 200, 255), 'wyrm': (90, 240, 170)}
+# ======================================================================= the MIRACLE mythical costumes
+# PHOENIX (LUMEN), KITSUNE (KAMI) and JADE WYRM (VITRAIL) each move their own way (show_moves.build's `own_for`): an idle,
+# a run, a taunt and one signature special of their own, same lengths as the moves they replace. Arms and legs by WORLD
+# angle (arm / barm / lg, defined with MELODIE above - the same rig); the thing in the front hand by its own angle:
+# `staff(d)` = LUMEN's staff pointing d (0 up, clockwise), `suzu(d)` = KAMI's bell tree's handle, `pearl(d)` = which side
+# of his hand JADE WYRM's pearl sits.
+staff = lambda d: d + 59
+suzu = lambda d: d + 35
+pearl = lambda d: d + 54
+
+def blend(a, b, q):
+    """Pose a moved q (0..1) of the way to pose b, part by part (parts only one of them has stay as they are)."""
+    num = lambda v: isinstance(v, tuple) and all(isinstance(x, (int, float)) for x in v)
+    out = dict(a)
+    for kk, v in b.items():
+        if kk in a and num(a[kk]) and num(v): out[kk] = tuple(x + (y - x) * q for x, y in zip(_f(a[kk]), _f(v)))
+    return out
+
+MYTH_GHOST = {'phoenix': (255, 150, 60), 'kitsune': (120, 200, 255), 'wyrm': (90, 240, 170)}   # their smear tints
+
+# ---- PHOENIX: she hovers on her wings - her back arm IS a wing, beating; her front hand holds the staff out at her side
+def PX(b=0.0, tor=-4, head=-10, lift=4, st=0, fu=118, ff=58, legs_=None):
+    """A PHOENIX pose: b = the wing beat (-1 down .. 1 up), the staff held out at angle st."""
+    return P(torso=(tor, 0, 0), head=(head - 3 * b, 0, 0), hair=(8 * b, 0, 0), **arm(fu - 6 * b, ff - 10 * b, staff(st), tor),
+             **barm(255 + 32 * b, 282 + 40 * b, tor), **(legs_ or lg(204, 188, 170, 180)), root=(0, 0, -lift - 1.5 * b, 1, 1))
+PX_FLARE = P(torso=(-12, 0, -1), head=(-34, 0, 0), hair=(20, 0, 0), **arm(40, 10, staff(-8), -12), **barm(320, 340, -12), **lg(200, 196, 166, 186), root=(0, 0, -7, 0.94, 1.08))
+PX_CURL = P(torso=(34, 2, 3), head=(40, 1, 2), hair=(-20, 0, 0), **arm(200, 330, staff(10), 34), **barm(140, 330, 34), **lg(130, 230, 110, 220), root=(0, 0, 6, 1.12, 0.78))
+PX_BURST = P(torso=(-16, -1, -2), head=(-40, 0, 0), hair=(26, 0, 0), **arm(60, 30, staff(-20), -16), **barm(300, 320, -16), **lg(196, 200, 168, 188), root=(0, 0, -9, 0.9, 1.14))
+
+def phoenix_idle():
+    """EMBER HOVER: floating a little higher than LUMEN, her back arm spread like a wing and beating slowly (four beats a
+    loop), the staff held out at her side, talons drawn up; once a loop she flares - both arms flung up, head thrown back -
+    and settles."""
+    out = []
+    for i in range(0, 193, 8):
+        b = math.sin(i * math.pi / 24); q = max(0.0, min(1.0, (i - 128) / 20)) * max(0.0, min(1.0, (184 - i) / 20))
+        out.append(k(i, blend(PX(b), PX_FLARE, math.sin(q * math.pi / 2)), 'linear'))
+    return out
+
+def phoenix_run():
+    """THE GLIDE: she doesn't run - laid out flat and fast a hand off the floor, the staff trailing flat behind her, her
+    wing beating once a stride, talons swept back."""
+    G = lambda b: PX(b, tor=46, head=-38, lift=7, st=284, fu=262, ff=276, legs_=lg(236, 252, 226, 244))
+    return [k(0, G(0)), k(12, G(1), 'out'), k(24, G(0), 'in'), k(36, G(-1), 'out'), k(48, G(0), 'in')]
+
+def phoenix_own():
+    """PHOENIX's own strips and moves."""
+    L = lambda n: (LUMEN.get(n) or N.MOVES[n])[0]
+    WINGS_UP = P(torso=(-8, 0, -1), head=(-20, 0, 0), hair=(16, 0, 0), **arm(14, 4, staff(-4), -8), **barm(330, 350, -8), **lg(204, 200, 170, 186), root=(0, 0, -2, 0.96, 1.05))
+    WINGS_DOWN = P(torso=(6, 0, 0), head=(-26, 0, 0), hair=(-10, 0, 0), **arm(196, 200, staff(200), 6), **barm(200, 196, 6), **lg(190, 186, 176, 184), root=(0, 0, -6, 0.9, 1.12))
+    return {
+        '_idle': phoenix_idle(), '_run': phoenix_run(), '_ghost': MYTH_GHOST['phoenix'],
+        # STARBLINK (up): both wings raised high - then one great beat down as she bursts up into light
+        'upb': move(L('upb'), [k(0, REST), k(6, WINGS_UP, 'out'), k(12, WINGS_DOWN, 'snap'), k(24, mix(WINGS_DOWN, root=(0, 0, -8, 0.88, 1.14))), k(L('upb'), FALL)]),
+        # REBIRTH (taunt): she curls up small round her staff and trembles like a coal... then bursts open, wings and
+        # staff flung wide, head thrown back, and floats down again
+        'taunt': move(L('taunt'), [k(0, PX()), k(10, PX_CURL, 'out')] + [k(10 + 4 * j, mix(PX_CURL, root=(0, (-1) ** j, 6, 1.12, 0.78)), 'linear') for j in range(1, 7)] +
+                      [k(38, PX_BURST, 'snap'), k(56, mix(PX_BURST, root=(0, 0, -8, 0.92, 1.1))), k(L('taunt'), PX(), 'back')], step=2),
+    }
+
+# ---- KITSUNE: a fox - low on the balls of his feet, the bell tree up, his free hand in the fox sign
+def KT(tor=20, head=-16, fu=148, ff=34, st=8, bu=150, bf=32, legs_=None, root=(0, 0, 2, 1.06, 0.9), hair=0):
+    """A KITSUNE pose: the bell tree held at angle st, the back hand (bu / bf) in the fox sign."""
+    return P(torso=(tor, 0, 0), head=(head, 0, 0), hair=(hair, 0, 0), **arm(fu, ff, suzu(st), tor), **barm(bu, bf, tor),
+             **(legs_ or lg(150, 214, 116, 200)), root=root)
+KT_SIGN = KT(tor=4, head=-6, fu=160, ff=40, st=20, bu=70, bf=10)                   # the fox sign raised before his mask
+
+def kitsune_idle():
+    """THE FOX: crouched low on the balls of his feet, leaning in, head up; the bells shiver now and then, his free hand
+    held in the fox sign; twice a loop he cocks his head one way, then the other, like a fox listening."""
+    out = []
+    for i in range(0, 193, 6):
+        ph = i * math.pi / 24; shiver = 10 * math.sin(i * 1.3) if (i // 24) % 4 == 1 else 0
+        tilt = 16 * math.sin((i - 96) * math.pi / 48) if 96 <= i <= 192 else 0
+        out.append(k(i, KT(tor=20 + 2 * math.sin(ph), head=-16 + tilt, st=8 + shiver, bf=32 + 4 * math.sin(ph + 1), hair=-10 * math.sin(ph + 0.5),
+                           root=(0, 0, 2 + math.sin(ph), 1.06, 0.9)), 'linear'))
+    return out
+
+def kitsune_run():
+    """THE FOX DASH: almost on all fours - bent low and flat, head up, both arms streaming back (the bells trailing their
+    ribbons), long low bounds."""
+    def R(a, bt, bs, ft, fs, dy):
+        return KT(tor=52, head=-44, fu=250 + a, ff=262 + a, st=270, bu=244 - a, bf=258 - a, legs_=lg(bt, bs, ft, fs), root=(0, 0, dy, 1.04, 0.94), hair=24)
+    A = R(8, 250, 270, 120, 170, 4); B = R(0, 200, 250, 150, 220, 1); C = R(-8, 120, 170, 250, 270, 4); D = R(0, 150, 220, 200, 250, 1)
+    return [k(0, A), k(12, B, 'out'), k(24, C, 'in'), k(36, D, 'out'), k(48, A, 'in')]
+
+def flip(a, lift, sx=1, sy=1, mid=22):
+    """A root turned `a` degrees round the middle of his body (not his feet, which would swing him through the floor),
+    lifted `lift` px."""
+    r = math.radians(a)
+    return (a, -mid * math.sin(r), -mid + mid * math.cos(r) - lift, sx, sy)
+
+def kitsune_own():
+    """KITSUNE's own strips and moves."""
+    L = lambda n: (KAMI.get(n) or N.MOVES[n])[0]
+    LUNGE = KT(tor=62, head=-50, fu=96, ff=92, st=100, bu=110, bf=100, legs_=lg(250, 262, 110, 150), root=(0, 8, 6, 1.16, 0.84), hair=30)
+    BOW = KT(tor=44, head=34, fu=170, ff=70, st=40, bu=120, bf=40, legs_=lg(186, 190, 170, 180), root=(0, 0, 0, 1, 1), hair=-16)
+    taunt_t = L('taunt')
+    return {
+        '_idle': kitsune_idle(), '_run': kitsune_run(), '_ghost': MYTH_GHOST['kitsune'],
+        # PAPER CUT (side): the fox's pounce - coiled low, then a flat lunge with the bells thrust out ahead like claws
+        'sideB': move(L('sideB'), [k(0, KT(tor=30, legs_=lg(140, 236, 100, 214), root=(0, -2, 5, 1.1, 0.84))), k(4, LUNGE, 'snap'),
+                                   k(24, mix(LUNGE, root=(0, 7, 5, 1.12, 0.87)), 'linear'), k(L('sideB'), KT(), 'back')]),
+        # FOX LEAP (taunt): the fox sign raised before his mask, a hop and a full somersault, landing in a deep bow with
+        # the bells shaken three times
+        'taunt': move(taunt_t, [k(0, KT()), k(10, KT_SIGN, 'out'), k(20, KT_SIGN), k(24, mix(KT_SIGN, **CROUCH), 'in'),
+                                k(30, mix(N.JUMP, **arm(10, 10, suzu(0)), root=flip(-120, 14)), 'out'), k(34, mix(N.JUMP, **arm(10, 10, suzu(0)), root=flip(-210, 16)), 'linear'),
+                                k(38, mix(N.JUMP, **arm(10, 10, suzu(0)), root=flip(-300, 10)), 'linear'), k(42, mix(KT(), root=flip(-360, 0, 1.1, 0.84)), 'in'), k(50, BOW, 'out')] +
+                               [k(50 + 4 * j, mix(BOW, **arm(170, 70, suzu(40 + (18 if j % 2 else -18)), 44)), 'linear') for j in range(1, 4)] + [k(taunt_t, KT(), 'back')], step=2),
+    }
+
+# ---- JADE WYRM: a dragon stance - wide and low, the pearl held up ahead in his front hand, his back hand a claw
+def WY(tor=8, head=-6, fu=110, ff=40, pd=0, bu=210, bf=320, legs_=None, root=(0, 0, 1, 1.06, 0.92), hair=0):
+    """A JADE WYRM pose: the pearl on side pd of his front hand, the back claw (bu / bf)."""
+    return P(torso=(tor, 0, 0), head=(head, 0, 0), hair=(hair, 0, 0), **arm(fu, ff, pearl(pd), tor), **barm(bu, bf, tor),
+             **(legs_ or lg(220, 196, 124, 176)), root=root)
+
+def wyrm_idle():
+    """THE DRAGON STANCE: a wide low horse stance; the pearl held up ahead in his front hand, slowly rolled in a circle
+    as if he were weighing it; the back hand a claw raised behind his head; his body swaying like a coiling snake (head and
+    torso a beat apart); once a loop he lifts the pearl and peers into it."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 48; q = max(0.0, min(1.0, (i - 120) / 20)) * max(0.0, min(1.0, (184 - i) / 20)); m = math.sin(q * math.pi / 2)
+        base = WY(tor=8 + 4 * math.sin(ph), head=-6 + 6 * math.sin(ph - 1.2), fu=110 + 10 * math.sin(ph), ff=40 + 14 * math.cos(ph), pd=10 * math.sin(ph * 2),
+                  bf=320 + 8 * math.sin(ph + 1), root=(0, 1.2 * math.sin(ph), 1, 1.06, 0.92), hair=4 * math.sin(ph + 0.6))
+        peer = WY(tor=-2, head=-24, fu=70, ff=10, pd=0, bu=200, bf=300)
+        out.append(k(i, blend(base, peer, m), 'linear'))
+    return out
+
+def wyrm_run():
+    """THE SERPENT GLIDE: he glides low over the floor instead of running, leaning in, a wave running through him (torso,
+    then head, then the mane), the pearl held out ahead, legs trailing."""
+    def G(w):
+        return WY(tor=30 + 8 * w, head=-24 - 10 * w, fu=96, ff=70, pd=0, bu=250 + 10 * w, bf=270, legs_=lg(222 + 6 * w, 236, 206 - 6 * w, 222),
+                  root=(0, 0, -4 - 2 * w, 1, 1), hair=14 - 10 * w)
+    return [k(0, G(0)), k(12, G(1), 'inout'), k(24, G(0), 'inout'), k(36, G(-1), 'inout'), k(48, G(0), 'inout')]
+
+def wyrm_own():
+    """JADE WYRM's own strips and moves."""
+    L = lambda n: (VITRAIL.get(n) or N.MOVES[n])[0]
+    COIL = WY(tor=-6, head=4, fu=230, ff=300, pd=0, bu=230, bf=330, legs_=lg(214, 190, 136, 186), root=(0, -2, 2, 1.06, 0.94))
+    STRIKE = WY(tor=24, head=-12, fu=92, ff=90, pd=90, bu=100, bf=94, legs_=lg(236, 210, 106, 160), root=(0, 6, 1, 1.1, 0.9), hair=-12)
+    OFFER = WY(tor=-12, head=-32, fu=20, ff=6, pd=0, bu=24, bf=10, legs_=lg(200, 196, 166, 182), root=(0, 0, -2, 0.96, 1.06), hair=16)
+    BOW = WY(tor=30, head=30, fu=140, ff=40, pd=0, bu=150, bf=40, legs_=lg(196, 194, 170, 180), root=(0, 0, 0, 1, 1), hair=-10)
+    return {
+        '_idle': wyrm_idle(), '_run': wyrm_run(), '_ghost': MYTH_GHOST['wyrm'],
+        # UMBRA (neutral): the dragon's strike - coiled back with the pearl drawn in, then both hands driven out together,
+        # the pearl first, and held there while the hole opens
+        'neutralB': move(L('neutralB'), [k(0, WY()), k(6, COIL, 'out'), k(10, STRIKE, 'snap'), k(22, mix(STRIKE, root=(0, 7, 1, 1.12, 0.89)), 'linear'), k(L('neutralB'), WY(), 'back')]),
+        # THE PEARL (taunt): he raises the pearl to the sky in both hands, holds it there, then brings it down to his chest
+        # and bows over it
+        'taunt': move(L('taunt'), [k(0, WY()), k(12, OFFER, 'out'), k(34, mix(OFFER, root=(0, 0, -4, 0.95, 1.07))), k(46, BOW, 'inout'), k(62, BOW), k(L('taunt'), WY(), 'back')], step=2),
+    }
 
 def myth_own_for(s):
-    """LUMEN / KAMI / VITRAIL: only the MYTHIC costumes change anything - their smear colour."""
-    return {'_ghost': MYTH_GHOST[s]} if s in MYTH_GHOST else {}
+    """LUMEN / KAMI / VITRAIL: the MIRACLE mythical costumes move their own way; the rest don't change anything."""
+    return {'phoenix': phoenix_own, 'kitsune': kitsune_own, 'wyrm': wyrm_own}.get(s, dict)()
 
 FIGHTERS = {
     'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder', 'phoenix'], (190, 150, 255)),

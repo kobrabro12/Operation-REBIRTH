@@ -294,9 +294,11 @@ Every fighter is rated 1-5 TO PLAY (execution) and TO LEARN (knowledge) in `src/
 - **CRITICAL ZOOM**: like Smash - a hit that will KO (its launch is run forward to see if it leaves a blast zone) or a
   huge one (knockback 15+) freezes the match for 0.7 s with the camera slammed in on the victim, the world dark round
   them, speed lines and an impact star in the attacker's colour, a boom; then a moment of slow motion as they fly.
-- **MYTHIC costumes** (the shop's top rarity, 3000 coins): LUMEN PHOENIX (wings of fire, reborn from her ashes on every
-  respawn), KAMI KITSUNE (nine paper fox tails, foxfires), VITRAIL JADE WYRM (a glass dragon coiled round him), each
-  with its own arrival.
+- **Mythical MIRACLE costumes** (shop, 2000 coins): LUMEN PHOENIX (a firebird: beaked mask, burning crest, tail fan,
+  talons; hovers and glides, wings of fire, reborn from her ashes on every respawn), KAMI KITSUNE (a paper fox spirit:
+  snouted fox mask, hakama, a bell tree; crouches, dashes and pounces like a fox; nine paper tails, foxfires), VITRAIL
+  JADE WYRM (a jade dragon: dragon helm with antlers, scale armour, the pearl in his hand; a dragon stance and a serpent
+  glide; a glass dragon coiled round him) - each its own drawing, idle, run, taunt, one special's animation and arrival.
 - **Own win cutscenes** for VANTA (NEON NOIR: a neon rooftop in the rain, one cut across the screen, comic panels, the
   city's lights going out), NULL (THE NULL SECOND: a clock stopped one tick before midnight, the world frozen grey,
   CLICK), GNASH (LAST CALL: a basement punk show, a stage dive, the axe through the amp) and MELODIE (ENCORE: a concert
