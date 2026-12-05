@@ -302,7 +302,10 @@ Every fighter is rated 1-5 TO PLAY (execution) and TO LEARN (knowledge) in `src/
 - **Own win cutscenes** for VANTA (NEON NOIR: a neon rooftop in the rain, one cut across the screen, comic panels, the
   city's lights going out), NULL (THE NULL SECOND: a clock stopped one tick before midnight, the world frozen grey,
   CLICK), GNASH (LAST CALL: a basement punk show, a stage dive, the axe through the amp) and MELODIE (ENCORE: a concert
-  hall, the beaten as her orchestra, a bow and the curtain), each with its own short score.
+  hall, the beaten as her orchestra, a bow and the curtain), each with its own short score. Then LUMEN (THE LAST STAR:
+  the stars come down into a constellation round each of the beaten, then fall on them; a new purple star opens over her)
+  and VITRAIL (THE ROSE WINDOW: in the Sanctum's chapel the empty window fills with glass a quarter at a time, then blazes
+  and turns the beaten to stained glass that shatters).
 
 ## 11. CPU
 
