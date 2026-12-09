@@ -753,6 +753,168 @@ def first_star(p):
 ART += [whole_star, thirteenth_hour, other_moon, game_over, last_page, first_fire, world_seed, kill_screen, empty_throne, first_star]
 
 
+# ------------------------------------------------------------------ the wardens' lands: HAPPY HILLS, THE BLANK CANVAS,
+# THE BRASS FOUNDRY (five each, the road up to HOPPLE / SMUDGE / THE COLOSSUS)
+def hh_welcome(p):
+    """WELCOME TO HAPPY HILLS: the park's gate sign on two posts, a cartoon rabbit waving, its smile run in the rain."""
+    p.rect((16, 40, 22, 92), '#6a4a2a'); p.rect((74, 40, 80, 92), '#6a4a2a')
+    p.rrect((8, 14, 88, 52), 6, '#f0e0a8'); p.rrect((12, 18, 84, 48), 4, '#ff9ad8', lit=1.2)
+    p.ellipse((36, 20, 60, 46), '#f8f0f0'); p.ellipse((38, 6, 46, 28), '#f8f0f0'); p.ellipse((50, 6, 58, 28), '#f8f0f0')
+    p.ellipse((40, 10, 44, 24), '#ffb0c8', shade=False); p.ellipse((52, 10, 56, 24), '#ffb0c8', shade=False)
+    p.circle(43, 31, 2, '#0b0818', shade=False); p.circle(53, 31, 2, '#0b0818', shade=False)
+    p.arc((36, 28, 60, 44), 10, 170, 2, '#c83a4a', shade=False)                                    # the smile, run all the way round
+    for x in (37, 59): p.line([(x, 38), (x + (1 if x < 48 else -1), 50)], 1, '#c83a4a', shade=False)
+    p.line([(60, 34), (72, 24)], 3, '#f8f0f0'); p.circle(73, 23, 3, '#f8f0f0')
+    for x in range(10, 90, 9): p.px(x, 54 + (x % 3), '#8ab8e8'); p.px(x + 3, 60 + (x % 4), '#8ab8e8')        # rain
+
+
+def hh_balloon(p):
+    """THE LAST BALLOON: one red balloon on a long string tied to nothing, a little shine on it."""
+    p.glow(48, 34, 30, '#ff6a6a', 60)
+    p.line([(48, 60), (44, 72), (50, 82), (46, 94)], 1, '#e8e0f0', shade=False)
+    p.ellipse((28, 6, 68, 56), '#e83a4a', lit=1.3); p.poly([(44, 56), (52, 56), (48, 62)], '#b82a3a')
+    p.ellipse((36, 14, 44, 26), '#ffb0b0', shade=False)
+
+
+def hh_tape(p):
+    """THE TAPE MARKED DO NOT WATCH: a black video cassette with a hand-written label, its window full of snow."""
+    p.rrect((8, 22, 88, 74), 4, '#1a1a22'); p.rect((18, 28, 78, 44), '#f0e8d0')
+    for x in (22, 28, 34, 46, 52, 64, 70): p.line([(x, 34), (x + 3, 38)], 1, '#3a2a8a', shade=False)          # scrawled writing
+    p.line([(22, 40), (74, 40)], 1, '#c83a4a', shade=False)
+    p.rect((26, 50, 70, 66), '#05040a', shade=False)
+    rng = np.random.default_rng(13)
+    for _ in range(120):
+        x, y = int(rng.integers(27, 70)), int(rng.integers(51, 66)); v = int(rng.integers(90, 250)); p.px(x, y, '#%02x%02x%02x' % (v, v, v))
+    p.circle(36, 58, 5, '#3a3a44'); p.circle(60, 58, 5, '#3a3a44')
+    p.px(48, 57, '#ffffff'); p.px(47, 58, '#ffffff'); p.px(49, 58, '#ffffff')                               # something waving in the snow
+
+
+def hh_poster(p):
+    """THE MISSING POSTER: a faded poster taped to a lamp post, a blank face in the photo, its tabs torn off."""
+    p.rect((70, 0, 78, 96), '#3a3a44')
+    p.poly([(14, 10), (66, 8), (68, 80), (12, 82)], '#e8e4d8')
+    p.rect((20, 14, 60, 20), '#1a1a22', shade=False)
+    p.rect((24, 26, 56, 56), '#a8a4a0', shade=False); p.ellipse((32, 30, 48, 48), '#d8d4d0', shade=False); p.rect((30, 46, 50, 56), '#d8d4d0', shade=False)
+    for y in (60, 64): p.line([(22, y), (58, y)], 1, '#5a5a62', shade=False)
+    for x in range(16, 66, 8): p.line([(x, 70), (x + 1, 80)], 1, '#8a8a92', shade=False)
+    p.poly([(14, 70), (66, 70), (60, 76), (54, 72), (46, 77), (38, 72), (30, 76), (22, 72)], '#d8d4c8')          # the torn tabs
+    p.rect((10, 8, 18, 12), '#c8c0a0'); p.rect((62, 6, 70, 10), '#c8c0a0')
+
+
+def hh_mascot(p):
+    """THE EMPTY MASCOT: the spare rabbit suit standing on its own, its eye holes black, its zip hanging open."""
+    p.ellipse((30, 2, 42, 34), '#d8d0d8'); p.ellipse((54, 2, 66, 34), '#d8d0d8'); p.ellipse((33, 6, 39, 30), '#ffb0c8', shade=False)
+    p.ellipse((26, 18, 70, 58), '#e8e0e8')
+    p.ellipse((34, 32, 44, 42), '#05040a', shade=False); p.ellipse((52, 32, 62, 42), '#05040a', shade=False)
+    p.circle(48, 46, 3, '#ff8aa8'); p.rect((44, 50, 52, 54), '#f8f8f8', shade=False)
+    p.rrect((22, 54, 74, 94), 10, '#d8d0d8'); p.ellipse((34, 62, 62, 88), '#f8f0f8', shade=False)
+    p.line([(48, 56), (48, 90)], 1, '#3a3a44', shade=False); p.rect((46, 90, 50, 94), '#a8a8b8', shade=False)
+    p.line([(22, 62), (10, 82)], 6, '#d8d0d8'); p.line([(74, 62), (86, 82)], 6, '#d8d0d8')
+
+
+def bc_sketch(p):
+    """THE FIRST SKETCH: a few loose pencil lines of a figure on cream paper, the pencil still on it."""
+    p.rect((10, 8, 86, 88), '#f0ead8'); p.rect((10, 84, 86, 88), '#d8d0b8', shade=False)
+    for pts in (((42, 22), (48, 18), (54, 22), (52, 30), (44, 30), (42, 22)), ((48, 30), (48, 58)), ((48, 38), (34, 48)), ((48, 38), (62, 44)), ((48, 58), (38, 76)), ((48, 58), (58, 76))):
+        p.line(list(pts), 1, '#5a5a62', shade=False)
+    for k in range(5): p.line([(20 + k * 3, 70 - k * 2), (28 + k * 3, 66 - k * 2)], 1, '#a8a8b0', shade=False)
+    p.line([(60, 70), (84, 40)], 4, '#ffd060'); p.poly([(58, 72), (60, 66), (64, 70)], '#e8c8a0'); p.rect((82, 38, 86, 42), '#ff8a8a')
+
+
+def bc_palette(p):
+    """THE LIVING PALETTE: a wooden palette with three blobs of paint getting up and running off it."""
+    p.ellipse((6, 40, 90, 88), '#c8904a'); p.circle(24, 68, 6, '#0b0818', shade=False)
+    for (x, y, c) in ((52, 56, '#5ad86a'), (70, 66, '#ff8ad8'), (50, 76, '#ff9a3a')):
+        p.ellipse((x - 9, y - 7, x + 9, y + 7), c)
+    for (x, y, c, dx) in ((30, 22, '#5ad86a', -1), (58, 16, '#ff8ad8', 0), (80, 28, '#ff9a3a', 1)):
+        p.ellipse((x - 8, y - 9, x + 8, y + 9), c); p.px(x - 3, y - 2, '#0b0818'); p.px(x + 2, y - 2, '#0b0818')
+        p.line([(x - 3, y + 8), (x - 6 + dx * 2, y + 14)], 2, c); p.line([(x + 3, y + 8), (x + 6 + dx * 2, y + 14)], 2, c)
+
+
+def bc_spill(p):
+    """THE SPILLED WATER JAR: a tipped glass jar of murky brush water pouring out, a brush in it."""
+    p.ellipse((4, 70, 92, 92), '#6a6a78'); p.ellipse((10, 74, 70, 88), '#8a8898', shade=False)
+    p.poly([(44, 40), (86, 54), (80, 76), (38, 62)], '#c8e0e8'); p.poly([(50, 50), (82, 60), (78, 74), (44, 62)], '#7a7a8a', shade=False)
+    p.ellipse((34, 36, 48, 66), '#a8c0c8')
+    p.line([(62, 50), (90, 10)], 3, '#8a5a2a'); p.poly([(88, 8), (94, 2), (92, 12)], '#3a2a1e')
+    for (x, y, c) in ((20, 80, '#ff6a8a'), (30, 84, '#5ab8ff'), (14, 84, '#ffd060')): p.circle(x, y, 2, c, shade=False)
+
+
+def bc_frame(p):
+    """THE EMPTY FRAME: a heavy carved gilt frame round nothing, a few smears of paint where something climbed out."""
+    p.rect((6, 6, 90, 90), '#c8901e'); p.rect((14, 14, 82, 82), '#8a6018')
+    for (x, y) in ((6, 6), (82, 6), (6, 82), (82, 82)): p.circle(x + 4, y + 4, 6, '#e8b030')
+    p.rect((20, 20, 76, 76), '#0b0a14', shade=False)
+    p.line([(76, 40), (86, 44), (92, 52)], 3, '#ff6a8a'); p.line([(76, 60), (88, 64)], 2, '#5ab8ff'); p.circle(92, 54, 3, '#ff6a8a')
+    for (x, y) in ((40, 40), (52, 56)): p.spark(x, y, '#ffe08a', 2)
+
+
+def bc_masterpiece(p):
+    """THE UNFINISHED MASTERPIECE: a portrait on an easel, the gentleman's face half painted, half bare pencil."""
+    p.line([(20, 94), (36, 10)], 3, '#8a5a2a'); p.line([(76, 94), (60, 10)], 3, '#8a5a2a'); p.line([(48, 94), (48, 70)], 3, '#8a5a2a')
+    p.rect((18, 14, 78, 72), '#f0ead8'); p.rect((14, 70, 82, 74), '#6a4a2a')
+    p.rect((26, 18, 48, 30), '#2a2a3a'); p.rect((22, 28, 52, 32), '#2a2a3a'); p.ellipse((28, 30, 48, 54), '#e8c0a0'); p.circle(36, 40, 2, '#2a3a8a', shade=False)
+    p.rect((26, 52, 48, 70), '#6a2a3a')
+    for pts in (((48, 30), (66, 30), (64, 54), (48, 54)), ((52, 40), (56, 40)), ((48, 22), (66, 22))): p.line(list(pts), 1, '#8a8a92', shade=False)
+    p.line([(48, 18), (48, 70)], 1, '#c8c0b0', shade=False)
+    p.line([(70, 60), (88, 40)], 3, '#ffd060'); p.circle(88, 40, 2, '#c83a4a')
+
+
+def bf_cog(p):
+    """THE LOOSE COG: a small brass cog rolling away on its own, a spark flying off a tooth."""
+    p.glow(48, 50, 34, '#ffb03a', 60)
+    for k in range(10):
+        a = k * math.pi / 5; p.poly([(48 + math.cos(a - 0.18) * 28, 50 + math.sin(a - 0.18) * 28), (48 + math.cos(a - 0.12) * 38, 50 + math.sin(a - 0.12) * 38), (48 + math.cos(a + 0.12) * 38, 50 + math.sin(a + 0.12) * 38), (48 + math.cos(a + 0.18) * 28, 50 + math.sin(a + 0.18) * 28)], '#c8922c')
+    p.circle(48, 50, 30, '#d8a23c'); p.circle(48, 50, 18, '#a8761e'); p.circle(48, 50, 8, '#3a2a14', shade=False)
+    for k in range(4): a = k * math.pi / 2 + 0.4; p.circle(48 + math.cos(a) * 13, 50 + math.sin(a) * 13, 3, '#3a2a14', shade=False)
+    for i in range(4): p.line([(6 + i * 3, 50 + i * 6), (16, 50 + i * 6)], 1, '#ffd060', shade=False)
+    p.spark(84, 16, '#ffd060', 3)
+
+
+def bf_whistle(p):
+    """THE SHIFT WHISTLE: a brass steam whistle on a pipe, shrieking out a great plume of steam."""
+    p.rect((42, 60, 54, 94), '#6a6a72'); p.rect((36, 56, 60, 62), '#8a8a92')
+    p.rrect((36, 24, 60, 58), 4, '#d8a23c'); p.rect((36, 34, 60, 38), '#a8761e', shade=False); p.ellipse((34, 16, 62, 28), '#e8b24c')
+    p.line([(60, 46), (76, 40)], 3, '#6a4a2a'); p.circle(77, 40, 3, '#c83a3a')
+    for (x, y, r) in ((40, 14, 10), (52, 9, 8), (28, 9, 8), (64, 14, 7), (18, 18, 6)): p.circle(x, y, r, '#f0f0f8', lit=1.1)
+    for k in range(3): p.arc((24 - k * 6, 18 - k * 6, 72 + k * 6, 66 + k * 6), 200, 240, 1, '#ffffff', shade=False)
+
+
+def bf_furnace(p):
+    """THE FURNACE HEART: an iron furnace with its door thrown open on a white-hot fire."""
+    p.rrect((10, 14, 86, 92), 6, '#3a3a42'); p.rect((10, 14, 86, 22), '#4a4a52')
+    for (x, y) in ((16, 18), (80, 18), (16, 86), (80, 86)): p.circle(x, y, 2, '#6a6a72')
+    p.ellipse((24, 34, 72, 82), '#1a1a20'); p.ellipse((28, 40, 68, 80), '#c83a1a', shade=False)
+    p.poly([(32, 80), (36, 58), (44, 66), (48, 46), (54, 64), (60, 54), (64, 80)], '#ff8a1a', shade=False); p.poly([(40, 80), (46, 64), (52, 72), (56, 80)], '#fff0a0', shade=False)
+    p.poly([(72, 40), (92, 30), (92, 74), (72, 70)], '#2a2a32')
+    for (x, y) in ((30, 30), (60, 28), (76, 8)): p.px(x, y, '#ffb03a'); p.px(x + 1, y - 2, '#ff6a1a')
+
+
+def bf_workers(p):
+    """THE NIGHT SHIFT: three hard hats with lamps lit, hanging on pegs over a time clock still waiting for cards."""
+    p.rect((4, 22, 92, 26), '#5a3a22')
+    for i, x in enumerate((20, 48, 76)):
+        p.line([(x, 26), (x, 30)], 2, '#3a3a42'); p.ellipse((x - 14, 28, x + 14, 52), '#ffc030'); p.rect((x - 18, 46, x + 18, 50), '#e8a020')
+        p.circle(x, 36, 4, '#fff8c0'); p.glow(x, 36, 10, '#fff8c0', 90)
+    p.rrect((30, 60, 66, 94), 3, '#6a6a72'); p.circle(48, 74, 9, '#f0f0e8'); p.line([(48, 74), (48, 67)], 1, '#1a1a22', shade=False); p.line([(48, 74), (53, 76)], 1, '#1a1a22', shade=False)
+    p.rect((40, 86, 56, 90), '#1a1a22', shade=False)
+
+
+def bf_foreman(p):
+    """THE IRON FOREMAN: a gold-plated foreman's head, moustache and all, a whistle on a chain, a clipboard."""
+    p.glow(48, 44, 40, '#ffd060', 60)
+    p.ellipse((26, 6, 70, 34), '#ffc030'); p.rect((20, 26, 76, 32), '#e8a020')
+    p.ellipse((28, 24, 68, 70), '#e8b030'); p.rect((28, 34, 44, 40), '#3a2a14', shade=False); p.rect((52, 34, 68, 40), '#3a2a14', shade=False)
+    p.circle(36, 46, 3, '#1a1a22', shade=False); p.circle(60, 46, 3, '#1a1a22', shade=False)
+    p.poly([(32, 56), (48, 52), (64, 56), (58, 60), (48, 57), (38, 60)], '#8a5a14')
+    p.line([(32, 70), (48, 82), (64, 70)], 1, '#c8c8d0', shade=False); p.rect((44, 80, 52, 86), '#c8c8d0')
+    p.rect((70, 60, 90, 90), '#8a6a3a'); p.rect((72, 64, 88, 88), '#f0ead8', shade=False); p.rect((76, 58, 84, 62), '#a8a8b0')
+    for y in (70, 76, 82): p.line([(74, y), (86, y)], 1, '#5a5a62', shade=False)
+
+
+ART += [hh_welcome, hh_balloon, hh_tape, hh_poster, hh_mascot, bc_sketch, bc_palette, bc_spill, bc_frame, bc_masterpiece, bf_cog, bf_whistle, bf_furnace, bf_workers, bf_foreman]
+
+
 def main():
     """Draws every picture onto the sheet (and a 3x preview with a dark backdrop to look at)."""
     rows = (len(ART) + COLS - 1) // COLS

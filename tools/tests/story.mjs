@@ -120,6 +120,11 @@ try {
   const walked = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('c-archive'); const len = s.route.length; await new Promise((r) => setTimeout(r, 6000)); const S = await import('/src/data/story.js'); return { len, at: s.sel, opened: S.nodeState('c-archive') }; });
   if (!walked.len || walked.at !== 'c-archive' || walked.opened !== 'cleared') { console.log('FAIL walking a route to a cache', JSON.stringify(walked)); fail++; }
   await shot('map-cache');
+  await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); for (const k of ['r_hills', 'r_canvas', 'r_foundry']) s.seen[k] = true; s.at = 'hh-tape'; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
+  await active('Story'); await wait(2500); await shot('map-hills');
+  await page.evaluate(async () => { const S = await import('/src/data/story.js'); S.storySave().at = 'bf-whistle'; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
+  await active('Story'); await wait(2500); await shot('map-foundry');
+  await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['r_hills'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-hills');
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['ending'] }); }); await active('StoryCut'); await wait(800);
   await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await wait(1500); await shot('cut-ending');
   await page.evaluate(() => localStorage.removeItem('rebirth.story'));

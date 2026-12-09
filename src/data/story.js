@@ -23,9 +23,13 @@ export const REGIONS = {
   wilds: { name: 'THE BURNING WILDS', x: 1000, y: 1004, ground: 0x18301a, glow: 0xff8a3a, cut: 'r_wilds' },
   machines: { name: 'THE OLD MACHINES', x: 1275, y: 528, ground: 0x2a2a22, glow: 0x7aff9a, cut: 'r_machines' },
   edge: { name: 'THE EDGE OF NIGHT', x: 1335, y: 28, ground: 0x0a0a20, glow: 0xffffff, cut: 'r_edge' },
+  // the wardens' own lands, each a short road of spirits up to its warden
+  hills: { name: 'HAPPY HILLS (LOST BUILD)', x: 300, y: 1290, ground: 0x3a5a3a, glow: 0xff8ad8, cut: 'r_hills' },
+  canvas: { name: 'THE BLANK CANVAS', x: 1420, y: 1290, ground: 0x6a6458, glow: 0xffffff, cut: 'r_canvas' },
+  foundry: { name: 'THE BRASS FOUNDRY', x: 1810, y: 860, ground: 0x3a2a18, glow: 0xffb03a, cut: 'r_foundry' },
 };
 // how big the map is (px), and the spirits' tiers (as World of Light's: NOVICE .. LEGEND)
-export const MAP = { w: 1640, h: 1020 };
+export const MAP = { w: 2000, h: 1310 };
 export const TIERS = [
   { name: 'NOVICE', color: 0x7ad88a, cpu: 0, stocks: 1, coins: 60 },
   { name: 'ADVANCED', color: 0x5ab8ff, cpu: 1, stocks: 1, coins: 120 },
@@ -170,6 +174,39 @@ export const SPIRITS = [
     lore: 'Behind the Star-Eater\'s observatory there is a throne nobody has ever sat on. Something sits on it now - a single cut through the dark, waiting for a hand to hold it.' },
   { id: 'first-star', name: 'THE FIRST STAR', tier: 5, power: 18800, region: 'edge', secret: true, foes: [['melodie', 'TRUE ENDING'], ['lumen', 'FIRST LIGHT']], stage: 'olympus', rules: { gravity: 0.6, limitFull: true, atk: 1.35, start: 50, foeStocks: 2 }, perk: 'limit',
     lore: 'Before the purple star there was another, the first one anyone ever wished on. It went out long ago. Its light is only now arriving, and it is not happy about where it has landed.' },
+  // ---------------------------------------------------------------- HAPPY HILLS (LOST BUILD): the road to HOPPLE
+  { id: 'hh-welcome', name: 'WELCOME TO HAPPY HILLS', tier: 2, power: 4400, region: 'hills', foes: [['kami', 'EXTRA! EXTRA!']], stage: 'aero-meadow', rules: { speed: 1.2, items: true }, perk: 'speed',
+    lore: 'The sign at the gate of the park, still smiling, still waving. The paint has run in the rain so that the smile goes all the way round its head.' },
+  { id: 'hh-balloon', name: 'THE LAST BALLOON', tier: 2, power: 4100, region: 'hills', foes: [['aero', 'BLOSSOM']], stage: 'aero-meadow', rules: { tiny: true, gravity: 0.5, jump: 1.3 }, perk: 'float',
+    lore: 'A red balloon tied to nothing, bobbing at the end of the path. Every child who visited was given one. This is the one nobody came back for.' },
+  { id: 'hh-tape', name: 'THE TAPE MARKED DO NOT WATCH', tier: 3, power: 7300, region: 'hills', foes: [['null', 'DOT MATRIX']], stage: 'infected', rules: { invisible: true, pulse: true, atk: 1.2 }, perk: 'def',
+    lore: 'A video cassette in a plain sleeve, labelled in a father\'s handwriting. The picture is all snow. Somewhere in the snow, something is waving.' },
+  { id: 'hh-poster', name: 'THE MISSING POSTER', tier: 3, power: 7900, region: 'hills', foes: [['melodie', 'BAD ENDING']], stage: 'willow-lane', rules: { fog: true, heal: true, atk: 1.2 }, perk: 'regen',
+    lore: 'Taped to every lamp post in the park, faded almost white. HAVE YOU SEEN HER. The tabs at the bottom have all been torn off. No one ever called.' },
+  { id: 'hh-mascot', name: 'THE EMPTY MASCOT', tier: 4, power: 11200, region: 'hills', foes: [['mr-wake', 'GHOST']], stage: 'backrooms', rules: { giant: true, metal: true, rage: true, foeStocks: 2 }, perk: 'heavy',
+    lore: 'The spare rabbit suit from the staff room, standing on its own in the dark. Its zip is undone at the back. There is nobody inside it. It walks anyway.' },
+  // ---------------------------------------------------------------- THE BLANK CANVAS: the road to SMUDGE
+  { id: 'bc-sketch', name: 'THE FIRST SKETCH', tier: 2, power: 4300, region: 'canvas', foes: [['kami', 'INKWASH']], stage: 'starlight-fountain', rules: { speed: 1.15, jump: 1.2 }, perk: 'jump',
+    lore: 'A few quick pencil lines in the corner of the canvas - the start of something. It has been waiting to be finished so long it has decided to finish itself.' },
+  { id: 'bc-palette', name: 'THE LIVING PALETTE', tier: 2, power: 4700, region: 'canvas', foes: [['aero', 'MEADOW'], ['aero', 'BLOSSOM'], ['aero', 'KOI']], stage: 'starlight-fountain', rules: { tiny: true, speed: 1.2 }, perk: 'speed',
+    lore: 'Three blobs of paint that got up off the palette and ran. Green, pink and orange, and every one of them wants to be the colour of the sky.' },
+  { id: 'bc-spill', name: 'THE SPILLED WATER JAR', tier: 3, power: 7100, region: 'canvas', foes: [['mr-wake', 'TIDE']], stage: 'jungle-falls', rules: { heal: true, wind: true, atk: 1.15 }, perk: 'regen',
+    lore: 'The jar the brushes were washed in, knocked over at the worst moment. Every colour SMUDGE ever used is in it, all run together into a murky grey.' },
+  { id: 'bc-frame', name: 'THE EMPTY FRAME', tier: 3, power: 7600, region: 'canvas', foes: [['vitrail', 'PRISM']], stage: 'castle-court', rules: { invisible: true, atk: 1.25 }, perk: 'armor',
+    lore: 'A great gilt frame hanging on nothing, around nothing. Whatever was painted in it has climbed out. You can only see it when it moves.' },
+  { id: 'bc-masterpiece', name: 'THE UNFINISHED MASTERPIECE', tier: 4, power: 11900, region: 'canvas', foes: [['mr-wake', 'THE ARTIST']], stage: 'the-construct', rules: { giant: true, limitFull: true, atk: 1.25, foeStocks: 2 }, perk: 'limit',
+    lore: 'The painting SMUDGE never finished: a portrait of a gentleman, half done, brush still wet. It has stepped down off the easel to find someone to finish it on.' },
+  // ---------------------------------------------------------------- THE BRASS FOUNDRY: the road to THE COLOSSUS
+  { id: 'bf-cog', name: 'THE LOOSE COG', tier: 2, power: 4500, region: 'foundry', foes: [['aero', 'SCORCHED EARTH']], stage: 'dust-runner', rules: { tiny: true, metal: true, speed: 1.25 }, perk: 'heavy',
+    lore: 'One small cog that shook itself out of the great machine and rolled away. The whole foundry has been running a tooth short ever since, and it knows it.' },
+  { id: 'bf-whistle', name: 'THE SHIFT WHISTLE', tier: 2, power: 4900, region: 'foundry', foes: [['nu', 'HEADLINER']], stage: 'dust-runner', rules: { wind: true, atk: 1.15 }, perk: 'atk',
+    lore: 'The steam whistle that blew for the end of every shift. The last shift never ended, so it never stopped blowing. It is very, very loud.' },
+  { id: 'bf-furnace', name: 'THE FURNACE HEART', tier: 3, power: 7700, region: 'foundry', foes: [['gnash', 'BLOOD MOON']], stage: 'stalingrad', rules: { poison: true, rage: true, atk: 1.2 }, perk: 'atk',
+    lore: 'The fire at the bottom of the biggest furnace, fed for a hundred years and never let go out. The floor round it is too hot to stand on. It likes it that way.' },
+  { id: 'bf-workers', name: 'THE NIGHT SHIFT', tier: 3, power: 8200, region: 'foundry', foes: [['hero-knight', 'BATTLE-WORN'], ['hero-knight', 'BATTLE-WORN'], ['gnash', 'HEAVY METAL']], stage: 'baseplate', rules: { metal: true, def: 0.9 }, perk: 'armor',
+    lore: 'The workers who clocked on the night the sky went dark and never clocked off. They are still at their stations. They will not let you through without a pass.' },
+  { id: 'bf-foreman', name: 'THE IRON FOREMAN', tier: 4, power: 12400, region: 'foundry', foes: [['hero-knight', 'SOLID GOLD']], stage: 'stalingrad', rules: { giant: true, metal: true, atk: 1.3, foeStocks: 2 }, perk: 'heavy',
+    lore: 'He ran the floor for the COLOSSUS, and he has never once given anyone a day off. He is gold all the way through now. He took his own wages that way.' },
 ];
 
 // the fighters you free (each one fights you as a HOLLOW first): stage, CPU level, and the line when they join
@@ -218,17 +255,15 @@ export const NODES = [
   { id: 'popup-swarm', kind: 'spirit', ref: 'popup-swarm', region: 'neon', x: 600, y: 815, links: ['f-gnash'] },
   { id: 'f-gnash', kind: 'fighter', ref: 'gnash', region: 'neon', x: 600, y: 905, links: ['static-hound', 'b-kagari'] },
   { id: 'static-hound', kind: 'spirit', ref: 'static-hound', region: 'neon', x: 500, y: 935, links: ['bass-drop', 'f-vanta'] },
-  { id: 'level-zero', kind: 'spirit', ref: 'level-zero', region: 'neon', x: 245, y: 790, links: ['b-hopple'], side: true },
-  { id: 'b-hopple', kind: 'boss', ref: 'hopple', region: 'neon', x: 140, y: 760, links: [], side: true },
+  { id: 'level-zero', kind: 'spirit', ref: 'level-zero', region: 'neon', x: 245, y: 790, links: [], side: true },
   { id: 'f-vanta', kind: 'fighter', ref: 'vanta', region: 'neon', x: 395, y: 865, links: ['rooftop-runner'] },
   { id: 'rooftop-runner', kind: 'spirit', ref: 'rooftop-runner', region: 'neon', x: 300, y: 930, links: ['vapor-angel'] },
-  { id: 'vapor-angel', kind: 'spirit', ref: 'vapor-angel', region: 'neon', x: 185, y: 905, links: [], side: true },
+  { id: 'vapor-angel', kind: 'spirit', ref: 'vapor-angel', region: 'neon', x: 185, y: 905, links: ['hh-welcome'], side: true },
   { id: 'bass-drop', kind: 'spirit', ref: 'bass-drop', region: 'neon', x: 520, y: 985, links: [], side: true },
   { id: 'b-kagari', kind: 'boss', ref: 'kagari', region: 'neon', x: 700, y: 950, links: ['meadow-bees'], need: ['f-nu', 'f-gnash', 'f-vanta'] },
   // THE PAPER ARCHIVE
   { id: 'first-page', kind: 'spirit', ref: 'first-page', region: 'archive', x: 615, y: 150, links: ['archive-cat', 'f-kami'] },
-  { id: 'archive-cat', kind: 'spirit', ref: 'archive-cat', region: 'archive', x: 680, y: 70, links: ['b-smudge'], side: true },
-  { id: 'b-smudge', kind: 'boss', ref: 'smudge', region: 'archive', x: 790, y: 55, links: [], side: true },
+  { id: 'archive-cat', kind: 'spirit', ref: 'archive-cat', region: 'archive', x: 680, y: 70, links: [], side: true },
   { id: 'f-kami', kind: 'fighter', ref: 'kami', region: 'archive', x: 700, y: 215, links: ['gerald', 'ink-blot'] },
   { id: 'gerald', kind: 'spirit', ref: 'gerald', region: 'archive', x: 765, y: 300, links: ['torn-sonnet'] },
   { id: 'ink-blot', kind: 'spirit', ref: 'ink-blot', region: 'archive', x: 800, y: 155, links: ['f-null'] },
@@ -249,11 +284,10 @@ export const NODES = [
   { id: 'f-lacy', kind: 'fighter', ref: 'hero-knight', region: 'wilds', x: 985, y: 880, links: ['falls-hermit'] },
   { id: 'falls-hermit', kind: 'spirit', ref: 'falls-hermit', region: 'wilds', x: 1070, y: 925, links: ['ember-stag'] },
   { id: 'ember-stag', kind: 'spirit', ref: 'ember-stag', region: 'wilds', x: 1150, y: 860, links: ['world-root', 'b-karnax'] },
-  { id: 'world-root', kind: 'spirit', ref: 'world-root', region: 'wilds', x: 1170, y: 960, links: [], side: true },
+  { id: 'world-root', kind: 'spirit', ref: 'world-root', region: 'wilds', x: 1170, y: 960, links: ['bc-sketch'], side: true },
   { id: 'b-karnax', kind: 'boss', ref: 'demon', region: 'wilds', x: 1225, y: 780, links: ['brass-sparrow'], need: ['f-aero', 'f-lacy'] },
   // THE OLD MACHINES
-  { id: 'first-polygon', kind: 'spirit', ref: 'first-polygon', region: 'machines', x: 1190, y: 395, links: ['brick-builder', 'b-colossus'] },
-  { id: 'b-colossus', kind: 'boss', ref: 'colossus', region: 'machines', x: 1125, y: 505, links: [], side: true },
+  { id: 'first-polygon', kind: 'spirit', ref: 'first-polygon', region: 'machines', x: 1190, y: 395, links: ['brick-builder'] },
   { id: 'brass-sparrow', kind: 'spirit', ref: 'brass-sparrow', region: 'machines', x: 1200, y: 640, links: ['dial-tone'] },
   { id: 'brick-builder', kind: 'spirit', ref: 'brick-builder', region: 'machines', x: 1280, y: 450, links: ['save-file', 'screensaver'] },
   { id: 'dial-tone', kind: 'spirit', ref: 'dial-tone', region: 'machines', x: 1285, y: 605, links: ['cursor', 'screensaver'] },
@@ -261,7 +295,7 @@ export const NODES = [
   { id: 'save-file', kind: 'spirit', ref: 'save-file', region: 'machines', x: 1370, y: 405, links: ['b-polygon'] },
   { id: 'cursor', kind: 'spirit', ref: 'cursor', region: 'machines', x: 1375, y: 640, links: ['b-beige'] },
   { id: 'b-polygon', kind: 'boss', ref: 'polygon', region: 'machines', x: 1465, y: 360, links: ['orrery'] },
-  { id: 'b-beige', kind: 'boss', ref: 'machine', region: 'machines', x: 1470, y: 650, links: ['orrery'] },
+  { id: 'b-beige', kind: 'boss', ref: 'machine', region: 'machines', x: 1470, y: 650, links: ['orrery', 'bf-cog'] },
   // THE EDGE OF NIGHT
   { id: 'orrery', kind: 'spirit', ref: 'orrery', region: 'edge', x: 1515, y: 265, links: ['fallen-crown', 'olympian'], need: ['b-polygon', 'b-beige', 'b-maestro', 'b-karnax'] },
   { id: 'fallen-crown', kind: 'spirit', ref: 'fallen-crown', region: 'edge', x: 1410, y: 205, links: ['twin-moons', 'eclipse-choir'] },
@@ -270,6 +304,27 @@ export const NODES = [
   { id: 'shooting-star', kind: 'spirit', ref: 'shooting-star', region: 'edge', x: 1235, y: 70, links: [], side: true },
   { id: 'hollow-self', kind: 'spirit', ref: 'hollow-self', region: 'edge', x: 1595, y: 95, links: [], side: true },
   { id: 'eclipse-choir', kind: 'spirit', ref: 'eclipse-choir', region: 'edge', x: 1495, y: 125, links: ['final'] },
+  // HAPPY HILLS (LOST BUILD): HOPPLE's land, below the Neon District
+  { id: 'hh-welcome', kind: 'spirit', ref: 'hh-welcome', region: 'hills', x: 210, y: 1085, links: ['hh-balloon', 'hh-tape'] },
+  { id: 'hh-balloon', kind: 'spirit', ref: 'hh-balloon', region: 'hills', x: 110, y: 1150, links: ['hh-mascot'] },
+  { id: 'hh-tape', kind: 'spirit', ref: 'hh-tape', region: 'hills', x: 300, y: 1150, links: ['hh-poster'] },
+  { id: 'hh-mascot', kind: 'spirit', ref: 'hh-mascot', region: 'hills', x: 140, y: 1250, links: ['b-hopple'] },
+  { id: 'hh-poster', kind: 'spirit', ref: 'hh-poster', region: 'hills', x: 330, y: 1245, links: ['b-hopple'] },
+  { id: 'b-hopple', kind: 'boss', ref: 'hopple', region: 'hills', x: 480, y: 1195, links: [], need: ['hh-mascot', 'hh-poster'] },
+  // THE BLANK CANVAS: SMUDGE's land, below the Burning Wilds
+  { id: 'bc-sketch', kind: 'spirit', ref: 'bc-sketch', region: 'canvas', x: 1250, y: 1090, links: ['bc-palette', 'bc-spill'] },
+  { id: 'bc-palette', kind: 'spirit', ref: 'bc-palette', region: 'canvas', x: 1350, y: 1150, links: ['bc-frame'] },
+  { id: 'bc-spill', kind: 'spirit', ref: 'bc-spill', region: 'canvas', x: 1235, y: 1205, links: ['bc-masterpiece'] },
+  { id: 'bc-frame', kind: 'spirit', ref: 'bc-frame', region: 'canvas', x: 1475, y: 1105, links: ['b-smudge'] },
+  { id: 'bc-masterpiece', kind: 'spirit', ref: 'bc-masterpiece', region: 'canvas', x: 1400, y: 1245, links: ['b-smudge'] },
+  { id: 'b-smudge', kind: 'boss', ref: 'smudge', region: 'canvas', x: 1590, y: 1185, links: [], need: ['bc-masterpiece', 'bc-frame'] },
+  // THE BRASS FOUNDRY: THE COLOSSUS's land, past BEIGE.EXE
+  { id: 'bf-cog', kind: 'spirit', ref: 'bf-cog', region: 'foundry', x: 1690, y: 680, links: ['bf-whistle', 'bf-furnace'] },
+  { id: 'bf-whistle', kind: 'spirit', ref: 'bf-whistle', region: 'foundry', x: 1765, y: 590, links: ['bf-workers'] },
+  { id: 'bf-furnace', kind: 'spirit', ref: 'bf-furnace', region: 'foundry', x: 1800, y: 745, links: ['bf-foreman'] },
+  { id: 'bf-workers', kind: 'spirit', ref: 'bf-workers', region: 'foundry', x: 1880, y: 615, links: ['b-colossus'] },
+  { id: 'bf-foreman', kind: 'spirit', ref: 'bf-foreman', region: 'foundry', x: 1905, y: 760, links: ['b-colossus'] },
+  { id: 'b-colossus', kind: 'boss', ref: 'colossus', region: 'foundry', x: 1890, y: 470, links: [], need: ['bf-workers', 'bf-foreman'] },
   { id: 'final', kind: 'final', ref: 'stareater', region: 'edge', x: 1440, y: 50, links: [], need: ['eclipse-choir'], before: 'finale', after: 'ending' },
 ];
 // STAR CACHES: chests on the map's side paths. Walk onto one and it opens (no fight): coins. [id, the node it hangs

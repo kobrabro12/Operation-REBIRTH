@@ -17,6 +17,8 @@ const LIFE = {
   neon: { c: [0xff4ad8, 0x3ae0ff], n: 12, vy: 0, size: 2, blink: true }, archive: { c: [0xf0e6c8], n: 10, vy: 0.3, size: 3, page: true },
   wilds: { c: [0xff8a3a, 0xffd060], n: 18, vy: -0.5, size: 1 }, machines: { c: [0x7aff9a], n: 12, vy: 0, size: 1, blink: true },
   edge: { c: [0xffffff, 0xd8b4ff], n: 10, vy: 0, size: 1, star: true },
+  hills: { c: [0xc8c8c8, 0xff8ad8], n: 14, vy: 0.2, size: 1, blink: true }, canvas: { c: [0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a], n: 14, vy: 0.35, size: 2 },
+  foundry: { c: [0xffb03a, 0xff6a1a, 0xd8d8e0], n: 18, vy: -0.6, size: 1 },
 };
 
 /** The map's drawing (see the top of the file). */
@@ -70,6 +72,17 @@ export class StoryMap {
       } else if (k === 'machines') {
         if (v < 0.5) { g.fillStyle(0x6a6a5a, 1); g.fillCircle(x, y, 6); for (let t = 0; t < 8; t++) g.fillRect(x + Math.cos(t * 0.785) * 7 - 1, y + Math.sin(t * 0.785) * 7 - 1, 3, 3); g.fillStyle(G.ground, 1); g.fillCircle(x, y, 2); }   // gears
         else { g.fillStyle(0x3a3a2e, 1); g.fillRect(x - 5, y - 5, 10, 10); g.fillStyle(0x7aff9a, 0.7); g.fillRect(x - 3, y - 3, 6, 1); }                  // blocks
+      } else if (k === 'hills') {
+        if (v < 0.4) { g.fillStyle(0x4a7a4a, 1); g.fillEllipse(x, y, 22, 9); g.fillStyle(0x5a8a5a, 1); g.fillEllipse(x - 2, y - 2, 16, 6); }           // little green humps
+        else if (v < 0.7) { g.fillStyle([0xff8ad8, 0xffd060, 0x8ad8ff][i % 3], 1); g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle(0x2a5a2a, 1); g.fillRect(x, y + 2, 1, 3); }   // flowers
+        else { g.fillStyle(0x6a4a2a, 1); g.fillRect(x - 1, y - 10, 2, 10); g.fillStyle(0xf0e0a8, 1); g.fillRect(x - 6, y - 14, 12, 6); g.fillStyle(0xc83a4a, 1); g.fillRect(x - 3, y - 12, 6, 1); }   // crooked signs
+      } else if (k === 'canvas') {
+        if (v < 0.6) { g.fillStyle([0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a, 0x9a5af0][i % 5], 0.9); g.fillCircle(x, y, 3 + v * 6); g.fillCircle(x + 5, y + 2, 2); }   // paint splats
+        else { g.fillStyle(0x8a5a2a, 1); g.fillRect(x - 1, y - 12, 2, 12); g.fillStyle(0xf0ead8, 1); g.fillRect(x - 6, y - 14, 12, 9); }                // little easels
+      } else if (k === 'foundry') {
+        if (v < 0.4) { g.fillStyle(0x2a2018, 1); g.fillRect(x - 3, y - 22, 6, 22); g.fillStyle(0xffb03a, 0.8); g.fillRect(x - 3, y - 24, 6, 2); }       // chimneys
+        else if (v < 0.75) { g.fillStyle(0x8a6a3a, 1); g.fillCircle(x, y, 5); for (let t = 0; t < 6; t++) g.fillRect(x + Math.cos(t * 1.05) * 6 - 1, y + Math.sin(t * 1.05) * 6 - 1, 3, 3); g.fillStyle(G.ground, 1); g.fillCircle(x, y, 2); }   // brass gears
+        else { g.fillStyle(0x5a5a62, 1); g.fillRect(x - 10, y - 2, 20, 4); g.fillStyle(0x7a7a82, 1); g.fillRect(x - 10, y - 2, 20, 1); }                // pipes
       } else if (k === 'edge') {
         g.fillStyle(0xffffff, 0.3 + v * 0.6); g.fillRect(x - 1, y - 4, 2, 8); g.fillRect(x - 4, y - 1, 8, 2);                                             // fallen stars
       }
