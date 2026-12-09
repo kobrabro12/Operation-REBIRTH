@@ -29,6 +29,10 @@ const ROWS = 3, W = (VIEW_W - PAD * 2 - GAP) / 2, H = (VIEW_H - TOP - 30 - GAP *
 // the centre tile (STORY): its width; the tiles beside it share what's left
 const MID_W = 232, SIDE_W = (VIEW_W - PAD * 2 - MID_W - GAP * 2) / 2;
 // each sector's row and place in it (the middle row is TRINKETS | STORY | OTHER)
+// THE STORY OPENING (choosing STORY): the menu sinks into the night, the STORY tile's book flies to the middle and
+// opens, the purple star rises out of it and THE LONG NIGHT writes itself, then the star bursts into the map.
+// Frames: when the dark has fallen, the book is open, the star is up, the words start, the burst starts, the end
+const STORY_IN = { dark: 22, book: 55, star: 95, words: 70, burst: 128, end: 158, skipTo: 120 };
 const LAYOUT = { fight: [0, 0], classic: [0, 1], trinkets: [1, 0], story: [1, 1], other: [1, 2], options: [2, 0] };
 /** Where a tile goes (see LAYOUT): two on top, three in the middle with STORY in the centre, OPTIONS the full width. */
 const tileBox = (i) => {
@@ -52,7 +56,7 @@ export class MenuScene extends Phaser.Scene {
   constructor() { super('Menu'); }
 
   create() {
-    this.t = 0; this.menu = new MenuInput(this);
+    this.t = 0; this.menu = new MenuInput(this); this.intro = null;
     this.sel = this.registry.get('menuSel') ?? SECTORS.findIndex((q) => q.id === 'story');
     playMusic(this, 'bgm_title');
     this.bgFx = new ArcadeBg(this, SECTORS[this.sel].color);
@@ -88,12 +92,64 @@ export class MenuScene extends Phaser.Scene {
     }
     this.registry.set('menuSel', this.sel);
     sfx('go', 0.8);
+    if (t.s.id === 'story') { this.startStoryIntro(t); return; }
     this.scene.start(t.s.scene);
+  }
+
+  /** Starts THE STORY OPENING (see STORY_IN): the overlay and its words; the map's theme starts under it. */
+  startStoryIntro(tile) {
+    const box = { x: tile.x + 50, y: tile.y + tile.th / 2 };
+    this.intro = { t: 0, from: box, g: this.add.graphics().setDepth(30), word: this.add.text(VIEW_W / 2, 286, '', { fontFamily: FONT, fontSize: '18px', color: '#ffe08a', stroke: '#07060e', strokeThickness: 6 }).setOrigin(0.5).setDepth(31),
+      sub: this.add.text(VIEW_W / 2, 310, '', { fontFamily: FONT, fontSize: '7px', color: '#c9b4ff' }).setOrigin(0.5).setDepth(31) };
+    playMusic(this, 'bgm_story_map');
+  }
+
+  /** Every frame of THE STORY OPENING: a press skips ahead to the burst; at the end STORY starts. */
+  stepStoryIntro(m) {
+    const I = this.intro, T = STORY_IN; I.t++;
+    if (I.t > 15 && I.t < T.skipTo && (m.ok || m.back || this.clicked || m.pads.some((p) => p.button === 'a' || p.button === 'b' || p.button === 'start'))) { I.t = T.skipTo; this.clicked = false; }
+    if (I.t === T.book - 20) sfx('menu', 0.7, 0.6);
+    if (I.t === T.star - 30) sfx('toll', 0.6);
+    if (I.t === T.burst) sfx('go', 0.9, 0.7);
+    if (I.t >= T.end) { this.scene.start('Story'); return; }
+    this.draw(); this.drawStoryIntro();
+  }
+
+  /** Draws THE STORY OPENING over the menu (see STORY_IN). */
+  drawStoryIntro() {
+    const I = this.intro, T = STORY_IN, t = I.t, g = I.g, cx = VIEW_W / 2, cy = 168; g.clear();
+    const ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+    const dk = ease(t / T.dark);
+    g.fillStyle(0x05040e, 0.92 * dk); g.fillRect(0, 0, VIEW_W, VIEW_H);                       // the night falls over the menu
+    for (let i = 0; i < 90; i++) { const tw = (Math.sin(t * 0.08 + i * 1.7) + 1) / 2; g.fillStyle(i % 9 ? 0xffffff : 0xb48aff, dk * (0.2 + 0.6 * tw)); g.fillRect((i * 151) % VIEW_W, (i * 67) % VIEW_H, 1, 1); }
+    const fly = ease((t - 6) / (T.book - 26)), open = ease((t - T.book + 24) / 24);        // the book flies to the middle, then opens
+    const bx = I.from.x + (cx - I.from.x) * fly, by = I.from.y + (cy + 40 - I.from.y) * fly, s = 1 + fly * 1.6, pw = 52 * s * (0.12 + 0.88 * open), ph = 38 * s;
+    g.fillStyle(0x9a5af0, 0.12 * open); g.fillEllipse(bx, by, pw * 3, ph * 1.6);
+    g.fillStyle(0x2a1648, 1); g.fillRect(bx - pw - 4, by - ph / 2 + 4, pw * 2 + 8, ph + 6);  // the cover
+    for (const d of [-1, 1]) {                                                              // the pages, with lines of writing
+      g.fillStyle(0xf0ead8, 1); g.fillRect(d < 0 ? bx - pw : bx, by - ph / 2, pw, ph);
+      g.fillStyle(0xd8d0b8, 1); g.fillRect(d < 0 ? bx - 4 : bx, by - ph / 2, 4, ph);
+      if (open > 0.6) for (let l = 0; l < 6; l++) { g.fillStyle(0x8a87a3, (open - 0.6) * 2); g.fillRect((d < 0 ? bx - pw : bx) + 8, by - ph / 2 + 8 + l * (ph - 14) / 6, pw - 16 - (l % 3) * 6, 2); }
+    }
+    g.fillStyle(0x9a5af0, 1); g.fillRect(bx - 2, by - ph / 2 - 2, 4, ph + 6);
+    const rise = ease((t - T.book) / (T.star - T.book)), burst = ease((t - T.burst) / (T.end - T.burst - 6));
+    if (t > T.book) {                                                                       // the purple star rises out of it
+      const sx = cx, sy = by - 10 - rise * 92, r = 6 + rise * 20 + Math.sin(t * 0.1) * 1.5;
+      for (let q = 0; q < 12; q++) { const a = q * Math.PI / 6 + t * 0.01; g.fillStyle(q % 2 ? 0xb48aff : 0xffe08a, 0.16 * rise); g.fillTriangle(sx, sy, sx + Math.cos(a - 0.05) * 180, sy + Math.sin(a - 0.05) * 180, sx + Math.cos(a + 0.05) * 180, sy + Math.sin(a + 0.05) * 180); }
+      for (let k = 4; k > 0; k--) { g.fillStyle(0xb48aff, 0.08 * k); g.fillCircle(sx, sy, r * (1 + k * 0.45)); }
+      g.fillStyle(0xd8b4ff, 1); g.fillPoints(Array.from({ length: 10 }, (_, k) => ({ x: sx + Math.cos(-Math.PI / 2 + k * Math.PI / 5 + t * 0.01) * (k % 2 ? r * 0.42 : r), y: sy + Math.sin(-Math.PI / 2 + k * Math.PI / 5 + t * 0.01) * (k % 2 ? r * 0.42 : r) })), true);
+      g.fillStyle(0xffffff, 1); g.fillCircle(sx, sy, r * 0.28);
+      for (let q = 0; q < 14; q++) { const a = q * 2.4 + t * 0.03, d = 20 + ((t * 1.2 + q * 23) % 90); g.fillStyle(q % 3 ? 0xffe08a : 0xffffff, Math.max(0, 1 - d / 110) * rise); g.fillRect(sx + Math.cos(a) * d, by - 8 - ((t * 0.9 + q * 17) % 120), 2, 2); }
+      if (burst > 0) { g.fillStyle(0xe8d8ff, burst); g.fillCircle(sx, sy, burst * 520); g.fillStyle(0xffffff, burst * burst); g.fillRect(0, 0, VIEW_W, VIEW_H); }
+    }
+    const n = Math.max(0, Math.floor((t - T.words) / 3)), W = 'THE LONG NIGHT';             // the words write themselves
+    I.word.setText(W.slice(0, n)).setAlpha(1 - burst); I.sub.setText(n > W.length + 4 ? 'STORY MODE' : '').setAlpha(1 - burst);
   }
 
   update() {
     this.t++;
     const m = this.menu.poll();
+    if (this.intro) { this.stepStoryIntro(m); return; }
     for (const [k, dx, dy] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) if (m[k]) { const j = neighbour(this.sel, dx, dy); if (j >= 0) { this.sel = j; sfx('menu', 0.5); } }
     if (m.ok || this.clicked || m.pads.some((p) => p.button === 'a' || p.button === 'start')) { this.clicked = false; this.choose(); return; }
     if (m.back || m.pads.some((p) => p.button === 'b')) { this.back(); return; }

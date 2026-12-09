@@ -121,10 +121,6 @@ export class StoryScene extends Phaser.Scene {
     T('bHead', VIEW_W / 2, 122, 16, '#ffffff', { align: 'center', strokeThickness: 6 }).setOrigin(0.5); T('bName', VIEW_W / 2, 150, 9, '#ffe08a', { align: 'center', strokeThickness: 5 }).setOrigin(0.5);
     T('bSub', VIEW_W / 2, 170, 6, '#ffffff', { align: 'center' }).setOrigin(0.5);
     T('note', VIEW_W / 2 - 100, 292, 6, '#ffe08a', { align: 'center' }).setOrigin(0.5);
-    T('spHead', 18, 62, 6, '#ffffff'); T('spRole', 526, 176, 5, '#ffffff', { align: 'center' }).setOrigin(0.5, 0);
-    T('spName', 526, 188, 8, '#ffffff', { align: 'center', wordWrap: { width: 190 } }).setOrigin(0.5, 0);
-    T('spInfo', 432, 212, 5, '#c9c4dc', { wordWrap: { width: 190 }, lineSpacing: 4 }); T('spAct', 526, 302, 6, '#ffffff', { align: 'center' }).setOrigin(0.5, 0);
-    T('spTeam', 20, 306, 5, '#7ddfff');
     this.tabTexts = ['STORY SPIRITS (Q)', 'SOUL BOARD (E)'].map((s) => this.add.text(0, 0, s, { fontFamily: FONT, fontSize: '5px', color: '#ffffff' }).setOrigin(0.5, 0).setDepth(22).setVisible(false));
     this.cardImg = this.add.image(CX, PANEL.y + 64, ART.key, 0).setDepth(22).setVisible(false);
     this.cardSpr = this.add.sprite(CX, PANEL.y + 100, 'ss_idle', 0).setDepth(22).setVisible(false);
@@ -219,7 +215,7 @@ export class StoryScene extends Phaser.Scene {
   click(x, y) {
     if (this.banner && this.banner.t > 0) { this.banner.t = Math.min(this.banner.t, 12); return; }
     if (this.step === 'spirits') {
-      if (y >= 42 && y < 60 && x >= 18 && x < 258) { const want = x < 138 ? 'story' : 'souls'; if (want !== this.tab) this.switchTab(1); return; }
+      if (y >= 42 && y < 60 && x >= 14 && x < 256) { const want = x < 135 ? 'story' : 'souls'; if (want !== this.tab) this.switchTab(1); return; }
       const i = this.cardAt(x, y); if (i >= 0) { if (i === this.sp) this.say(this.chooseSpirit()); this.sp = i; sfx('menu', 0.4); this.refresh(); } return;
     }
     if (x > PANEL.x - 4 && y < PANEL.y + PANEL.h + 20) return;

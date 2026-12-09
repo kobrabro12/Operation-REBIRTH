@@ -28,6 +28,7 @@ import { SmudgeBossStage, drawBlankCanvasPreview } from './smudgeBossStage.js';
 import { MaestroBossStage, drawGrandOperaPreview } from './maestroBossStage.js';
 import { HoppleBossStage, drawHappyHillsPreview } from './hoppleBossStage.js';
 import { KagariBossStage, drawNeonRooftopPreview } from './kagariBossStage.js';
+import { TakeStage, drawTakePreview } from './takeStage.js';
 import { StarBossStage, drawObservatoryPreview } from './starBossStage.js';
 import { UndergroundStage, drawUndergroundPreview } from './undergroundStage.js';
 import { KingdomStage, drawKingdomPreview } from './kingdomStage.js';
@@ -221,6 +222,14 @@ export const STAGES = [
     blurb: ['His counter in his polygon world - you, shrunk', 'to the size of his things. He watches.'], hazard: 'NO HAZARDS.\nHE JUST WATCHES.', preview: drawHanzPreview },
 ];
 
+// STORY MODE's own stages: only its battles use them (never the stage select, RANDOM, VS or the track list).
+// THE TAKE = where the possessed fighters are freed (every rescue in src/data/story.js `RESCUES`).
+export const STORY_STAGES = [
+  { id: 'the-take', music: 'bgm_the_take', name: 'THE TAKE', available: true, story: true, make: (scene) => new TakeStage(scene),
+    blurb: ['The hollow under the long night where the', 'Star-Eater keeps the fighters he took.'],
+    hazard: 'THE GRASP: HANDS CLAW UP OUT OF THE FLOOR ON THE MARK.\nTHE PULL: THE DARK DRAGS EVERYONE TO THE MIDDLE.', preview: drawTakePreview },
+];
+
 // a stage you have to buy something in the shop to play (stage.shop) and haven't yet
 // which secret codes have been found - achievements.js hands its check over on load (it imports this file, so this file
 // can't import it back)
@@ -247,7 +256,7 @@ export const STAGE_SLOTS = Math.max(16, Math.ceil((STAGES.length + 1) / 2) * 2);
 export function stageById(id) {
   const avail = STAGES.filter((s) => s.available);
   if (id === 'random' || !id) { const open = avail.filter((s) => !stageLocked(s)); return open[Math.floor(Math.random() * open.length)]; }   // (random never picks a locked one)
-  return STAGES.find((s) => s.id === id && s.available) || avail[0];
+  return STAGES.find((s) => s.id === id && s.available) || STORY_STAGES.find((s) => s.id === id) || avail[0];
 }
 
 // Miniature of Sky Sanctum drawn into a box (x, y, w, h).

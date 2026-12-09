@@ -239,19 +239,20 @@ export const SPIRITS = [
     lore: 'Two great pistons that have driven the COLOSSUS\'s heart in turn for a century: one up, one down, never at the same time. Until now.' },
 ];
 
-// the fighters you free (each one fights you as a HOLLOW first): stage, CPU level, and the line when they join
+// the fighters you free (each one fights you as a HOLLOW first - always in THE TAKE, the story's own stage where the
+// possessed are kept): stage, CPU level, and the line when they join
 export const RESCUES = {
-  vitrail: { stage: 'sky-sanctum', cpu: 0, line: 'THE WINDOW REMEMBERS ITSELF.' },
-  'mr-wake': { stage: 'gravemoon-bridge', cpu: 1, line: 'A GENTLEMAN ALWAYS RETURNS.' },
-  'soul-summoner': { stage: 'elderwood-hollow', cpu: 1, line: 'THE GATE HOLDS AGAIN.' },
-  nu: { stage: 'neon-arcade', cpu: 1, line: 'THE CITY CAN HEAR AGAIN.' },
-  gnash: { stage: 'infected', cpu: 1, line: 'THE AXE COMES HOME.' },
-  vanta: { stage: 'the-construct', cpu: 2, line: 'SAVE STATE RESTORED.' },
-  kami: { stage: 'castle-court', cpu: 1, line: 'THE PAGE UNFOLDS.' },
-  null: { stage: 'masked-throne', cpu: 2, line: 'THE SECOND THAT NEVER HAPPENED... HAPPENS.' },
-  melodie: { stage: 'endless-castle', cpu: 2, line: 'THE SONG GOES ON.' },
-  aero: { stage: 'aero-meadow', cpu: 1, line: 'THE GOLDFISH IS FINE. THANKS FOR ASKING.' },
-  'hero-knight': { stage: 'jungle-falls', cpu: 2, line: 'THE ORDER HAS TWO KNIGHTS AGAIN.' },
+  vitrail: { stage: 'the-take', cpu: 0, line: 'THE WINDOW REMEMBERS ITSELF.' },
+  'mr-wake': { stage: 'the-take', cpu: 1, line: 'A GENTLEMAN ALWAYS RETURNS.' },
+  'soul-summoner': { stage: 'the-take', cpu: 1, line: 'THE GATE HOLDS AGAIN.' },
+  nu: { stage: 'the-take', cpu: 1, line: 'THE CITY CAN HEAR AGAIN.' },
+  gnash: { stage: 'the-take', cpu: 1, line: 'THE AXE COMES HOME.' },
+  vanta: { stage: 'the-take', cpu: 2, line: 'SAVE STATE RESTORED.' },
+  kami: { stage: 'the-take', cpu: 1, line: 'THE PAGE UNFOLDS.' },
+  null: { stage: 'the-take', cpu: 2, line: 'THE SECOND THAT NEVER HAPPENED... HAPPENS.' },
+  melodie: { stage: 'the-take', cpu: 2, line: 'THE SONG GOES ON.' },
+  aero: { stage: 'the-take', cpu: 1, line: 'THE GOLDFISH IS FINE. THANKS FOR ASKING.' },
+  'hero-knight': { stage: 'the-take', cpu: 2, line: 'THE ORDER HAS TWO KNIGHTS AGAIN.' },
 };
 
 // THE MAP. Every node: id, kind (start / spirit / fighter / boss / final), where it is, what it holds (`ref` = a spirit
