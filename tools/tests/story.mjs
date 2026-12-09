@@ -1,0 +1,100 @@
+// STORY MODE: the opening plays on the first visit, the map builds, every one of the 50 spirit battles, the 11
+// rescues and the wardens start a match without errors (with their rules on the fighters), a won battle frees its
+// spirit and comes back to the map, a lost one doesn't, and the menu's centre tile opens it.
+// Run: node tools/tests/story.mjs   (SHOTS=dir also saves screenshots there)
+import { createServer } from 'vite';
+import { chromium } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'silent' }); await server.listen(); const url = server.resolvedUrls.local[0];
+const browser = await chromium.launch({ executablePath: process.env.SIM_CHROME || '/usr/bin/chromium', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', '--mute-audio', '--no-sandbox'] });
+const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+let fail = 0;
+try {
+  var errors = []; const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.on('pageerror', (e) => errors.push(String(e.stack || e)));
+  await page.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()));
+  await page.goto(url + '?sw=0'); await page.waitForFunction(() => window.game?.scene?.isActive('Title'), null, { timeout: 120000 });
+  await page.evaluate(() => localStorage.removeItem('rebirth.story'));
+  const shot = async (name) => { if (SHOTS) await page.screenshot({ path: SHOTS + '/' + name + '.png' }); };
+  const wait = (ms) => page.waitForTimeout(ms);
+  const active = (k) => { console.log('waiting for', k); return page.waitForFunction((k) => window.game.scene.isActive(k), k, { timeout: 60000 }); };
+  // the menu's STORY tile, in the centre
+  await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Menu'); }); await active('Menu'); await wait(600);
+  const sel = await page.evaluate(() => { const m = window.game.scene.getScene('Menu'); return m.tiles[m.sel].s.id; });
+  if (sel !== 'story') { console.log('FAIL menu does not start on STORY:', sel); fail++; }
+  await shot('menu');
+  await page.evaluate(() => window.game.scene.getScene('Menu').choose()); await active('StoryCut');
+  await wait(2500); await shot('cut-opening-1');
+  for (let i = 0; i < 9; i++) await page.evaluate(() => window.game.scene.getScene('StoryCut').next());
+  await wait(1200); await shot('cut-opening-2');
+  await page.evaluate(() => window.game.scene.getScene('StoryCut').finish()); await active('Story'); await wait(1200);
+  await shot('map-start');
+  // every node's match
+  const res = await page.evaluate(async () => {
+    const S = await import('/src/data/story.js'); const { settings } = await import('/src/settings.js'); const { MatchScene } = await import('/src/scenes/MatchScene.js');
+    const out = [], upd = MatchScene.prototype.update;
+    const created = (key, action) => new Promise((resolve, reject) => { const sc = window.game.scene.getScene(key), on = () => { clearTimeout(tm); resolve(sc); }, tm = setTimeout(() => { sc.events.off('create', on); reject(Error('no create ' + key)); }, 20000); sc.events.once('create', on); action(); });
+    MatchScene.prototype.update = function () {};
+    for (const n of S.NODES) {
+      if (n.kind === 'start' || n.kind === 'final' || n.ref === 'hanz') continue;
+      const M = S.nodeMatch(n, { fighter: 'lumen', skin: 0 }, settings);
+      try {
+        for (const s of window.game.scene.getScenes(true)) window.game.scene.stop(s.scene.key);
+        const m = await created('Match', () => window.game.scene.start('Match', M));
+        for (let i = 0; i < 5; i++) { m.tick ? m.tick() : 0; }
+        if (n.kind === 'spirit') {
+          const sp = S.spiritById(n.ref), foes = m.fighters.slice(1).filter((f) => !f.storyAlly);
+          if (foes.length !== sp.foes.length) out.push(n.id + ': ' + foes.length + ' foes, wanted ' + sp.foes.length);
+          if (m.stageId !== sp.stage) out.push(n.id + ': stage ' + m.stageId);
+          if (sp.rules.giant && !(foes[0].sizeK > 1)) out.push(n.id + ': not giant');
+          if (foes.some((f) => f.team !== 1) || m.fighters[0].team !== 0) out.push(n.id + ': teams');
+        }
+        if (n.kind === 'boss' && !m.bossFight) out.push(n.id + ': not a boss fight');
+      } catch (e) { out.push(n.id + ': ' + (e.stack || e)); }
+    }
+    MatchScene.prototype.update = upd;
+    return out;
+  });
+  for (const r of res) { console.log('FAIL', r); fail++; }
+  // a giant metal battle, running for a moment, for the picture
+  await page.evaluate(async () => {
+    const S = await import('/src/data/story.js'); const { settings } = await import('/src/settings.js');
+    for (const s of window.game.scene.getScenes(true)) window.game.scene.stop(s.scene.key);
+    window.game.scene.start('Match', S.nodeMatch(S.nodeById('gentleman-below'), { fighter: 'lumen', skin: 0 }, settings));
+  });
+  await active('Match'); await wait(5000); await shot('battle-giant');
+  const big = await page.evaluate(() => { const m = window.game.scene.getScene('Match'), f = m.fighters[1]; return { k: f.sizeK, sx: f.sprite.scaleX, sy: f.sprite.scaleY }; });
+  if (!(big.k > 1 && Math.abs(big.sy) > 1.2)) { console.log('FAIL the giant is not drawn big', JSON.stringify(big)); fail++; }
+  // win the first battle -> back to the map, spirit freed, the first-echo cutscene first
+  const after = await page.evaluate(async () => {
+    const S = await import('/src/data/story.js'); const { settings } = await import('/src/settings.js');
+    for (const s of window.game.scene.getScenes(true)) window.game.scene.stop(s.scene.key);
+    window.game.scene.start('Match', S.nodeMatch(S.nodeById('sanctum-bell'), { fighter: 'lumen', skin: 0 }, settings));
+    await new Promise((r) => setTimeout(r, 3000));
+    const m = window.game.scene.getScene('Match');
+    const lose = m.storyRules.result();
+    m.fighters[1].eliminated = true; m.fighters[1].stocks = 0; m.storyRules.afterKO();
+    const won = m.storyRules.result();
+    m.toResults();
+    await new Promise((r) => setTimeout(r, 800));
+    return { lose, won, cut: window.game.scene.isActive('StoryCut'), owned: !!S.storySave().spirits['sanctum-bell'], state: S.nodeState('pew-mouse') };
+  });
+  if (after.lose || !after.won || !after.cut || !after.owned || after.state !== 'open') { console.log('FAIL win flow', JSON.stringify(after)); fail++; }
+  await wait(2000); await shot('cut-first-echo');
+  await page.evaluate(() => window.game.scene.getScene('StoryCut').finish()); await active('Story'); await wait(1500); await shot('map-banner');
+  await wait(3500); await shot('map-after');
+  await page.evaluate(() => window.game.scene.getScene('Story').go('spirits')); await wait(800); await shot('spirits');
+  // a rescue's cutscene and a region's, for the pictures
+  await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['join:vitrail'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-join');
+  await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['finale'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-finale');
+  await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['warden:kagari'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-warden');
+  // the whole map, every node open (for the picture), then reset
+  await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); for (const n of S.NODES) if (!['final'].includes(n.id) && n.kind !== 'boss') s.cleared[n.id] = true; for (const sp of S.SPIRITS.slice(0, 30)) s.spirits[sp.id] = true; for (const f of Object.keys(S.RESCUES)) s.freed[f] = true; s.at = 'f-kami'; for (const k of ['r_gravemoon', 'r_neon', 'r_archive', 'r_wilds', 'r_machines', 'r_edge']) s.seen[k] = true; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
+  await active('Story'); await wait(2500); await shot('map-late');
+  await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['ending'] }); }); await active('StoryCut'); await wait(800);
+  await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await wait(1500); await shot('cut-ending');
+  await page.evaluate(() => localStorage.removeItem('rebirth.story'));
+  for (const e of errors) { console.log('PAGE ERROR', e.slice(0, 600)); fail++; }
+} catch (e) { console.log('FAIL', e.message); for (const x of errors) console.log('PAGE ERROR', x.slice(0, 800)); fail++; } finally { await browser.close(); await server.close(); }
+console.log(fail ? 'story: ' + fail + ' failure(s)' : 'story - ok');
+process.exit(fail ? 1 : 0);

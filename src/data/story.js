@@ -1,0 +1,392 @@
+// STORY MODE: THE LONG NIGHT (main menu > STORY; StoryScene = the map, StoryCutScene = the cutscenes,
+// src/scenes/storyRules.js = a battle's rules inside the match).
+// The night the star was to be made whole, VESPERION the Star-Eater swallowed the sky - every shard, every fighter,
+// every little thing the star had ever touched. Only LUMEN, the star's heart, got away. What the Star-Eater could not
+// keep fell back down as ECHOES, and the echoes crawled into HOLLOWS - shadow copies of the fighters. LUMEN crosses
+// the broken worlds freeing them: 50 SPIRIT BATTLES (each echo wears a hollow and fights its own way), 11 fighters to
+// rescue (they join you), the wardens who took over while the sky was dark, and at the end VESPERION.
+// Freed spirits can be taken into a battle as your SUPPORT: their POWER and a perk (storyRules.js PERK).
+// Saved as `rebirth.story`.
+import { skinsFor } from '../fighters/skins.js';
+import { addCoins } from '../progress.js';
+import { bossById } from './bosses.js';
+
+// the seven regions: name, where their name is written on the map, colours (ground, glow), the cutscene that plays the
+// first time you step into them, and the stage music... the map plays its own theme
+export const REGIONS = {
+  sanctum: { name: 'THE FALLEN SANCTUM', x: 330, y: 410, ground: 0x2a1f4a, glow: 0xb48aff, cut: null },
+  gravemoon: { name: 'GRAVEMOON SHORE', x: 300, y: 32, ground: 0x12303a, glow: 0x7ad8e0, cut: 'r_gravemoon' },
+  neon: { name: 'THE NEON DISTRICT', x: 420, y: 1004, ground: 0x2a0f34, glow: 0xff4ad8, cut: 'r_neon' },
+  archive: { name: 'THE PAPER ARCHIVE', x: 900, y: 22, ground: 0x3a3020, glow: 0xffe0a0, cut: 'r_archive' },
+  wilds: { name: 'THE BURNING WILDS', x: 1000, y: 1004, ground: 0x18301a, glow: 0xff8a3a, cut: 'r_wilds' },
+  machines: { name: 'THE OLD MACHINES', x: 1275, y: 528, ground: 0x2a2a22, glow: 0x7aff9a, cut: 'r_machines' },
+  edge: { name: 'THE EDGE OF NIGHT', x: 1335, y: 28, ground: 0x0a0a20, glow: 0xffffff, cut: 'r_edge' },
+};
+// how big the map is (px), and the spirits' tiers (as World of Light's: NOVICE .. LEGEND)
+export const MAP = { w: 1640, h: 1020 };
+export const TIERS = [
+  { name: 'NOVICE', color: 0x7ad88a, cpu: 0, stocks: 1, coins: 60 },
+  { name: 'ADVANCED', color: 0x5ab8ff, cpu: 1, stocks: 1, coins: 120 },
+  { name: 'ACE', color: 0xffb03a, cpu: 2, stocks: 2, coins: 200 },
+  { name: 'LEGEND', color: 0xff4a8a, cpu: 2, stocks: 2, coins: 320 },
+];
+// the fighter you start with, and coins for a rescue / a boss / the end
+export const STORY = { start: 'lumen', rescueCoins: 150, bossCoins: 300, endCoins: 2000, yourStocks: 2, basePower: 1200 };
+
+// THE 50 SPIRITS. id, name, tier (1-4), power, region, the hollow(s) it wears ([fighter, costume name], one per foe),
+// a tint over them, the stage, its rules (storyRules.js), the perk it gives as your SUPPORT, and its story.
+// rules: giant tiny metal atk def speed jump gravity invisible heal poison fog wind rage limitFull foeStart start
+// survive (s) stamina (hp) foeStocks items hazards ally (a fighter on your side; four fighters at most in all)
+export const SPIRITS = [
+  // ---------------------------------------------------------------- THE FALLEN SANCTUM
+  { id: 'sanctum-bell', name: 'THE BELL THAT RANG TWICE', tier: 1, power: 1300, region: 'sanctum', foes: [['nu', 'PLATINUM']], stage: 'sky-sanctum', rules: {}, perk: 'atk',
+    lore: 'The Sanctum\'s bell rang once at midnight, the way it always had. Then it rang again, for no one, as the sky went out.' },
+  { id: 'pew-mouse', name: 'THE MOUSE IN THE PEWS', tier: 1, power: 1100, region: 'sanctum', foes: [['kami', 'ORIGAMI']], stage: 'sky-sanctum', rules: { tiny: true, speed: 1.25 }, perk: 'speed',
+    lore: 'It lived under the third pew for nine hundred years and ate the crumbs of every prayer. It is very fast and very offended.' },
+  { id: 'lantern-acolyte', name: 'THE LAST ACOLYTE', tier: 1, power: 1600, region: 'sanctum', foes: [['soul-summoner', 'WRAITHBINDER']], stage: 'verdant-spires', rules: { heal: true }, perk: 'regen',
+    lore: 'The youngest of the Sanctum\'s keepers, who stayed to light the candles after the others left. She still lights them, in the dark.' },
+  { id: 'broken-pane', name: 'A PANE OF BROKEN GLASS', tier: 2, power: 3100, region: 'sanctum', foes: [['vitrail', 'PRISM']], stage: 'sky-sanctum', rules: { atk: 1.25 }, perk: 'armor',
+    lore: 'One pane of the rose window that never went back in. It remembers being part of something, and cuts whoever comes near.' },
+  { id: 'fountain-wish', name: 'THE FOUNTAIN\'S LAST WISH', tier: 2, power: 2800, region: 'sanctum', foes: [['aero', 'BLOSSOM']], stage: 'starlight-fountain', rules: { items: true, heal: true }, perk: 'limit',
+    lore: 'Somebody threw a coin into the Starlight Fountain and wished the night would never end. The fountain is very sorry.' },
+  // ---------------------------------------------------------------- GRAVEMOON SHORE
+  { id: 'bridge-lantern', name: 'THE BRIDGE LANTERN', tier: 1, power: 1800, region: 'gravemoon', foes: [['mr-wake', 'GHOST']], stage: 'gravemoon-bridge', rules: { fog: true }, perk: 'def',
+    lore: 'It hung on Gravemoon Bridge and kept the travellers off the black water. Now it is the only light for miles, and it does not want company.' },
+  { id: 'moth-choir', name: 'THE MOTH CHOIR', tier: 2, power: 3400, region: 'gravemoon', foes: [['aero', 'NIGHT GLASS'], ['aero', 'NIGHT GLASS'], ['aero', 'NIGHT GLASS']], stage: 'elderwood-hollow', rules: { tiny: true, jump: 1.2 }, perk: 'float',
+    lore: 'A hundred moths who used to sing round the bridge lantern. Without the moon they have only each other, and you.' },
+  { id: 'drowned-ferryman', name: 'THE DROWNED FERRYMAN', tier: 2, power: 4200, region: 'gravemoon', foes: [['soul-summoner', 'LICH']], stage: 'gravemoon-bridge', rules: { stamina: 120 }, perk: 'heavy',
+    lore: 'He rowed the dead across before there was a bridge. He would like to be paid, and you look like you have something worth taking.' },
+  { id: 'gentleman-below', name: 'THE GENTLEMAN BELOW', tier: 3, power: 7400, region: 'gravemoon', foes: [['mr-wake', 'DEEPWATER']], stage: 'gravemoon-bridge', rules: { giant: true, def: 0.9 }, perk: 'heavy',
+    lore: 'Something very large and very polite lives under Gravemoon Bridge. It has always tipped its hat to the fishermen. Tonight it is hungry.' },
+  { id: 'willow-whisper', name: 'THE WHISPERING WILLOW', tier: 2, power: 3800, region: 'gravemoon', foes: [['kami', 'INKWASH']], stage: 'elderwood-hollow', rules: { invisible: true }, perk: 'jump',
+    lore: 'A willow at the edge of the hollow that tells secrets to anyone who stands under it. Most of them are about you.' },
+  { id: 'grave-gardener', name: 'THE GRAVE GARDENER', tier: 1, power: 2000, region: 'gravemoon', foes: [['hero-knight', 'VERDANT']], stage: 'elderwood-hollow', rules: { poison: true }, perk: 'regen',
+    lore: 'She grew flowers on the graves of people nobody else remembered. The flowers grew back wrong when the sky went out.' },
+  { id: 'crow-court', name: 'THE COURT OF CROWS', tier: 3, power: 6800, region: 'gravemoon', foes: [['null', 'REAPER'], ['gnash', 'GRAVEMOON']], stage: 'endless-castle', rules: { start: 40 }, perk: 'atk',
+    lore: 'The crows of Gravemoon hold court in the empty castle and judge whoever walks in. They have never once found anyone innocent.' },
+  // ---------------------------------------------------------------- THE NEON DISTRICT
+  { id: 'arcade-ghost', name: 'THE HIGH-SCORE GHOST', tier: 1, power: 2100, region: 'neon', foes: [['gnash', 'HIGH SCORE']], stage: 'neon-arcade', rules: { speed: 1.3 }, perk: 'speed',
+    lore: 'Three letters at the top of every cabinet in the arcade. Nobody ever saw who put them there. Now you have.' },
+  { id: 'last-coin', name: 'THE LAST QUARTER', tier: 1, power: 1900, region: 'neon', foes: [['nu', 'OPENING ACT']], stage: 'neon-arcade', rules: { items: true }, perk: 'limit',
+    lore: 'The coin a kid saved for the last game before closing. The arcade closed for good that night. The coin is still waiting to be spent.' },
+  { id: 'popup-swarm', name: 'THE POP-UP SWARM', tier: 2, power: 3900, region: 'neon', foes: [['vanta', 'GLITCHWAVE'], ['vanta', 'GLITCHWAVE'], ['vanta', 'GLITCHWAVE']], stage: 'infected', rules: { tiny: true }, perk: 'def',
+    lore: 'CONGRATULATIONS! YOU ARE THE 1,000,000TH VISITOR! CLICK HERE! CLICK HERE! CLICK HERE!' },
+  { id: 'static-hound', name: 'THE STATIC HOUND', tier: 2, power: 4600, region: 'neon', foes: [['gnash', 'INFECTED.EXE']], stage: 'infected', rules: { rage: true, speed: 1.15 }, perk: 'atk',
+    lore: 'It lives in the noise between channels and bites whatever tunes in. The angrier it gets, the louder it gets.' },
+  { id: 'level-zero', name: 'THE HUM OF LEVEL 0', tier: 3, power: 6900, region: 'neon', foes: [['melodie', 'DISSONANCE']], stage: 'backrooms', rules: { fog: true, atk: 1.2 }, perk: 'def',
+    lore: 'The buzz of the lights in the yellow rooms. It has been humming the same note since before anyone found the rooms. Tonight it found a voice.' },
+  { id: 'rooftop-runner', name: 'THE ROOFTOP COURIER', tier: 2, power: 4300, region: 'neon', foes: [['vanta', 'STREET RUNNER']], stage: 'the-construct', rules: { speed: 1.35, jump: 1.2 }, perk: 'speed',
+    lore: 'She delivered across the whole district without once touching the street. She never missed a delivery. She has one for you.' },
+  { id: 'bass-drop', name: 'THE BASS DROP', tier: 3, power: 7200, region: 'neon', foes: [['nu', 'HEADLINER']], stage: 'neon-arcade', rules: { giant: true, wind: true, survive: 45 }, perk: 'heavy',
+    lore: 'The loudest moment of the last show before the night fell. It never stopped dropping. Stand back.' },
+  { id: 'vapor-angel', name: 'THE VAPORWAVE ANGEL', tier: 3, power: 6400, region: 'neon', foes: [['melodie', 'NEW GAME+']], stage: 'the-construct', rules: { gravity: 0.6, jump: 1.1 }, perk: 'float',
+    lore: 'A statue of an angel from a shopping mall that was never built, painted pink and teal and floating forever in a sunset that never ends.' },
+  // ---------------------------------------------------------------- THE PAPER ARCHIVE
+  { id: 'first-page', name: 'THE ARCHIVE\'S FIRST PAGE', tier: 2, power: 4800, region: 'archive', foes: [['kami', 'THE FIRST SCROLL']], stage: 'castle-court', rules: { stamina: 100 }, perk: 'armor',
+    lore: 'Page one of the Archive. It says: EVERYTHING THAT HAPPENS SHOULD BE WRITTEN DOWN. It has been trying to write itself back ever since the night tore it out.' },
+  { id: 'archive-cat', name: 'THE CAT IN THE STACKS', tier: 1, power: 2400, region: 'archive', foes: [['aero', 'KOI']], stage: 'endless-castle', rules: { tiny: true, speed: 1.3, jump: 1.25 }, perk: 'jump',
+    lore: 'Nobody owns the cat in the stacks. It knocks books off the shelves whenever the Archivist is not looking. She swears it is on purpose.' },
+  { id: 'gerald', name: 'GERALD', tier: 1, power: 1500, region: 'archive', foes: [['hero-knight', 'VERDANT']], stage: 'castle-court', rules: { giant: true, speed: 0.75, heal: true }, perk: 'regen',
+    lore: 'The Archivist\'s potted plant. He sits on the counter and listens to everything. Nobody knew he could grow this big. Nobody knew he was angry.' },
+  { id: 'ink-blot', name: 'THE INK THAT WON\'T DRY', tier: 2, power: 4100, region: 'archive', foes: [['kami', 'BLACK INK'], ['kami', 'BLACK INK']], stage: 'endless-castle', rules: { poison: true }, perk: 'def',
+    lore: 'A spill on the reading desk that the Archivist never managed to blot. It has been spreading across the pages, one word at a time.' },
+  { id: 'masked-courtier', name: 'THE MASKED COURTIER', tier: 3, power: 7800, region: 'archive', foes: [['null', 'ELEVENTH MASK']], stage: 'masked-throne', rules: { atk: 1.3, def: 0.9 }, perk: 'atk',
+    lore: 'The Masked King\'s favourite. When the throne went dark he took the crown\'s last mask for himself. It does not fit. He does not care.' },
+  { id: 'paper-tiger', name: 'THE PAPER TIGER', tier: 3, power: 8100, region: 'archive', foes: [['kami', 'GOLD LEAF']], stage: 'castle-court', rules: { giant: true, limitFull: true }, perk: 'limit',
+    lore: 'Folded out of the gold leaf on the Archive\'s doors, as a warning to thieves. It was only ever meant to look frightening. It has learned to bite.' },
+  { id: 'encore-ghost', name: 'THE GHOST WHO WANTED AN ENCORE', tier: 2, power: 4500, region: 'archive', foes: [['melodie', 'MOONLIGHT']], stage: 'endless-castle', rules: { invisible: true, heal: true }, perk: 'regen',
+    lore: 'A pianist who played the castle\'s last ball and was never applauded. She will play for you. You will clap. You will clap.' },
+  { id: 'torn-sonnet', name: 'THE TORN SONNET', tier: 2, power: 5000, region: 'archive', foes: [['melodie', 'MINOR KEY'], ['melodie', 'PIANISSIMO']], stage: 'castle-court', rules: {}, perk: 'jump',
+    lore: 'Fourteen lines, torn down the middle. Each half thinks it is the poem. They have been arguing about it for two hundred years.' },
+  // ---------------------------------------------------------------- THE BURNING WILDS
+  { id: 'meadow-bees', name: 'THE MEADOW SWARM', tier: 1, power: 2600, region: 'wilds', foes: [['aero', 'MEADOW'], ['aero', 'MEADOW'], ['aero', 'MEADOW']], stage: 'aero-meadow', rules: { tiny: true }, perk: 'speed',
+    lore: 'The bees of Aero Meadow kept the flowers going all through the night. They are exhausted, and very, very cross.' },
+  { id: 'cinder-wren', name: 'THE CINDER WREN', tier: 2, power: 4400, region: 'wilds', foes: [['lumen', 'LAST EMBER']], stage: 'aero-meadow', rules: { speed: 1.2, jump: 1.25 }, perk: 'float',
+    lore: 'A little bird that caught a spark from the burning keep and carried it all the way here in its beak. It will not drop it. Not for anyone.' },
+  { id: 'koi-king', name: 'THE KOI KING', tier: 2, power: 5200, region: 'wilds', foes: [['aero', 'KOI']], stage: 'atlantis', rules: { giant: true }, perk: 'heavy',
+    lore: 'The oldest fish in the drowned city, crowned by every fish who ever lost an argument to him. There have been a lot of arguments.' },
+  { id: 'tide-mother', name: 'THE TIDE MOTHER', tier: 3, power: 8400, region: 'wilds', foes: [['mr-wake', 'TIDEFATHER']], stage: 'atlantis', rules: { stamina: 160, gravity: 0.7 }, perk: 'def',
+    lore: 'She pulls the sea in and lets it go, twice a day, and has done since the first morning. Without the moon she has forgotten which way is which.' },
+  { id: 'sunken-bell', name: 'THE SUNKEN BELL', tier: 3, power: 7600, region: 'wilds', foes: [['vitrail', 'THE DROWNED WINDOW']], stage: 'atlantis', rules: { fog: true, heal: true }, perk: 'armor',
+    lore: 'Atlantis\'s chapel bell, still ringing at the bottom of the sea. Divers swear they can hear it. They can. It is ringing for them.' },
+  { id: 'falls-hermit', name: 'THE HERMIT BEHIND THE FALLS', tier: 2, power: 5600, region: 'wilds', foes: [['hero-knight', 'SAMURAI']], stage: 'jungle-falls', rules: { wind: true, atk: 1.15 }, perk: 'atk',
+    lore: 'He has meditated behind Jungle Falls for forty years and has reached perfect stillness. You are being very loud.' },
+  { id: 'ember-stag', name: 'THE EMBER STAG', tier: 3, power: 8000, region: 'wilds', foes: [['gnash', 'BLOOD MOON']], stage: 'yggdrasil', rules: { atk: 1.2, poison: true }, perk: 'atk',
+    lore: 'The king of the forest, set alight by the Mad Blade\'s fires. He runs through the trees with his antlers burning and spreads it everywhere he goes.' },
+  { id: 'world-root', name: 'THE ROOT AT THE WORLD\'S BOTTOM', tier: 4, power: 11500, region: 'wilds', foes: [['soul-summoner', 'THE HOLLOW KING']], stage: 'yggdrasil', rules: { giant: true, metal: true, foeStocks: 2 }, perk: 'heavy',
+    lore: 'The deepest root of the great tree. It has never seen the sky and has never wanted to. It has decided that you are the sky.' },
+  // ---------------------------------------------------------------- THE OLD MACHINES
+  { id: 'first-polygon', name: 'THE FIRST POLYGON', tier: 1, power: 2900, region: 'machines', foes: [['aero', 'AERO64']], stage: 'cartridge-kingdom', rules: { metal: true }, perk: 'armor',
+    lore: 'One triangle. The first shape the old machine ever drew. Everything in the Cartridge Kingdom is made of its children.' },
+  { id: 'brass-sparrow', name: 'THE BRASS SPARROW', tier: 2, power: 4700, region: 'machines', foes: [['aero', 'SCORCHED EARTH']], stage: 'cartridge-kingdom', rules: { tiny: true, metal: true, speed: 1.2 }, perk: 'heavy',
+    lore: 'A wind-up bird from the Colossus\'s foundry. It was built to sing on the hour. The hours stopped, so now it just attacks them.' },
+  { id: 'brick-builder', name: 'THE BRICK BUILDER', tier: 2, power: 5300, region: 'machines', foes: [['nu', '1-BIT']], stage: 'baseplate', rules: { giant: true, jump: 0.85 }, perk: 'armor',
+    lore: 'The kid who built the whole of Baseplate one brick at a time, back when the servers were busy. Now it is just him, and he is very proud of it.' },
+  { id: 'dial-tone', name: 'THE DIAL TONE', tier: 2, power: 4900, region: 'machines', foes: [['soul-summoner', '1-BIT']], stage: 'baseplate', rules: { speed: 1.3, items: true }, perk: 'speed',
+    lore: 'The scream an old modem made while it was connecting. It got through, once, in 1999, and has been trying to get through again ever since.' },
+  { id: 'save-file', name: 'THE CORRUPTED SAVE', tier: 3, power: 8700, region: 'machines', foes: [['null', 'NIGHT CARTRIDGE']], stage: 'cartridge-kingdom', rules: { invisible: true, rage: true }, perk: 'limit',
+    lore: 'Somebody\'s ninety-nine hours of progress, corrupted the night the sky went out. It still remembers being a hero. It does not remember which side.' },
+  { id: 'cursor', name: 'THE BLINKING CURSOR', tier: 3, power: 7900, region: 'machines', foes: [['vanta', 'GHOST PROTOCOL'], ['vanta', 'GHOST PROTOCOL'], ['vanta', 'GHOST PROTOCOL']], stage: 'the-construct', rules: { tiny: true, speed: 1.2 }, perk: 'speed',
+    lore: '_  _  _  It is waiting for you to type something. It has been waiting a very long time.' },
+  { id: 'screensaver', name: 'THE LAST SCREENSAVER', tier: 4, power: 12100, region: 'machines', foes: [['aero', 'NIGHT GLASS']], stage: 'the-construct', rules: { gravity: 0.55, invisible: true, atk: 1.3, foeStocks: 2 }, perk: 'float',
+    lore: 'The flying toasters and the starfield and the pipes and the bouncing logo, all at once, on a monitor nobody has touched in thirty years. It refuses to turn off.' },
+  // ---------------------------------------------------------------- THE EDGE OF NIGHT
+  { id: 'orrery', name: 'THE BROKEN ORRERY', tier: 3, power: 9200, region: 'edge', foes: [['soul-summoner', 'ROYAL']], stage: 'olympus', rules: { gravity: 0.6, wind: true }, perk: 'float',
+    lore: 'The great brass model of the sky in the Last Observatory. When the stars went out, its planets kept turning. They are looking for something to orbit.' },
+  { id: 'fallen-crown', name: 'THE STAR-EATER\'S CROWN', tier: 4, power: 13200, region: 'edge', foes: [['lumen', 'TOTAL ECLIPSE']], stage: 'fractured', rules: { giant: true, metal: true, atk: 1.2, foeStocks: 2 }, perk: 'armor',
+    lore: 'A gem from VESPERION\'s crown, knocked loose in the fight at the Sanctum. It still thinks it is part of him. It still wants what he wants.' },
+  { id: 'olympian', name: 'THE LAST OLYMPIAN', tier: 4, power: 12600, region: 'edge', foes: [['hero-knight', 'SERAPH']], stage: 'olympus', rules: { limitFull: true, atk: 1.2, def: 0.85, foeStocks: 2 }, perk: 'atk',
+    lore: 'The last god left on the mountain. The others went up to fight the Star-Eater and did not come back. She has been holding the gate alone.' },
+  { id: 'twin-moons', name: 'THE TWIN MOONS', tier: 4, power: 12900, region: 'edge', foes: [['null', 'BLOOD MOON CUT'], ['gnash', 'BLOOD MOON']], stage: 'fractured', rules: { atk: 1.2, fog: true, ally: 'mr-wake' }, perk: 'atk',
+    lore: 'Gravemoon\'s moon and its reflection in the black water. The Star-Eater swallowed one and the other went mad looking for it.' },
+  { id: 'eclipse-choir', name: 'THE ECLIPSE CHOIR', tier: 4, power: 13600, region: 'edge', foes: [['melodie', 'SERAPH'], ['melodie', 'ASTRAL'], ['melodie', 'TRUE ENDING']], stage: 'fractured', rules: { start: 30, atk: 1.1 }, perk: 'limit',
+    lore: 'They sang the star to sleep every night for a thousand years. When VESPERION came they sang for him instead. They want you to know they are sorry.' },
+  { id: 'shooting-star', name: 'THE STAR THAT FELL FIRST', tier: 4, power: 13900, region: 'edge', foes: [['lumen', 'SUPERNOVA']], stage: 'starlight-fountain', rules: { speed: 1.25, atk: 1.15, rage: true, foeStocks: 2 }, perk: 'speed',
+    lore: 'Before the purple star broke over the Sanctum, one spark fell ahead of it. It has been falling ever since, and it is very tired of falling.' },
+  { id: 'hollow-self', name: 'YOUR OWN HOLLOW', tier: 4, power: 14800, region: 'edge', foes: [['$you', '']], stage: 'fractured', rules: { metal: true, limitFull: true, atk: 1.15, foeStocks: 2 }, perk: 'armor',
+    lore: 'At the edge of the night there is a hollow waiting with your face. It is everything you were before the star found you. It would like to be that again.' },
+];
+
+// the fighters you free (each one fights you as a HOLLOW first): stage, CPU level, and the line when they join
+export const RESCUES = {
+  vitrail: { stage: 'sky-sanctum', cpu: 0, line: 'THE WINDOW REMEMBERS ITSELF.' },
+  'mr-wake': { stage: 'gravemoon-bridge', cpu: 1, line: 'A GENTLEMAN ALWAYS RETURNS.' },
+  'soul-summoner': { stage: 'elderwood-hollow', cpu: 1, line: 'THE GATE HOLDS AGAIN.' },
+  nu: { stage: 'neon-arcade', cpu: 1, line: 'THE CITY CAN HEAR AGAIN.' },
+  gnash: { stage: 'infected', cpu: 1, line: 'THE AXE COMES HOME.' },
+  vanta: { stage: 'the-construct', cpu: 2, line: 'SAVE STATE RESTORED.' },
+  kami: { stage: 'castle-court', cpu: 1, line: 'THE PAGE UNFOLDS.' },
+  null: { stage: 'masked-throne', cpu: 2, line: 'THE SECOND THAT NEVER HAPPENED... HAPPENS.' },
+  melodie: { stage: 'endless-castle', cpu: 2, line: 'THE SONG GOES ON.' },
+  aero: { stage: 'aero-meadow', cpu: 1, line: 'THE GOLDFISH IS FINE. THANKS FOR ASKING.' },
+  'hero-knight': { stage: 'jungle-falls', cpu: 2, line: 'THE ORDER HAS TWO KNIGHTS AGAIN.' },
+};
+
+// THE MAP. Every node: id, kind (start / spirit / fighter / boss / final), where it is, what it holds (`ref` = a spirit
+// id, a fighter id or a boss id), the nodes it's linked to (a node shows once a node linked to it is cleared), what
+// else must be cleared before it opens (`need`), whether it's a side path (`side`), and cutscenes (`before` plays
+// before the fight, `after` once it's won).
+export const NODES = [
+  // THE FALLEN SANCTUM
+  { id: 'start', kind: 'start', region: 'sanctum', x: 210, y: 560, links: ['sanctum-bell', 'lantern-acolyte'] },
+  { id: 'sanctum-bell', kind: 'spirit', ref: 'sanctum-bell', region: 'sanctum', x: 300, y: 610, links: ['pew-mouse', 'fountain-wish'], after: 'first_echo' },
+  { id: 'pew-mouse', kind: 'spirit', ref: 'pew-mouse', region: 'sanctum', x: 395, y: 575, links: ['f-vitrail'] },
+  { id: 'fountain-wish', kind: 'spirit', ref: 'fountain-wish', region: 'sanctum', x: 190, y: 680, links: [], side: true },
+  { id: 'lantern-acolyte', kind: 'spirit', ref: 'lantern-acolyte', region: 'sanctum', x: 235, y: 460, links: ['f-vitrail'] },
+  { id: 'f-vitrail', kind: 'fighter', ref: 'vitrail', region: 'sanctum', x: 335, y: 480, links: ['broken-pane', 'bridge-lantern'] },
+  { id: 'broken-pane', kind: 'spirit', ref: 'broken-pane', region: 'sanctum', x: 440, y: 480, links: ['arcade-ghost'] },
+  // GRAVEMOON SHORE
+  { id: 'bridge-lantern', kind: 'spirit', ref: 'bridge-lantern', region: 'gravemoon', x: 300, y: 345, links: ['f-wake', 'moth-choir'], need: ['f-vitrail'] },
+  { id: 'f-wake', kind: 'fighter', ref: 'mr-wake', region: 'gravemoon', x: 395, y: 290, links: ['drowned-ferryman'] },
+  { id: 'drowned-ferryman', kind: 'spirit', ref: 'drowned-ferryman', region: 'gravemoon', x: 470, y: 225, links: ['gentleman-below', 'crow-court'] },
+  { id: 'gentleman-below', kind: 'spirit', ref: 'gentleman-below', region: 'gravemoon', x: 540, y: 300, links: [], side: true },
+  { id: 'moth-choir', kind: 'spirit', ref: 'moth-choir', region: 'gravemoon', x: 225, y: 270, links: ['f-summoner', 'grave-gardener'] },
+  { id: 'grave-gardener', kind: 'spirit', ref: 'grave-gardener', region: 'gravemoon', x: 120, y: 300, links: [], side: true },
+  { id: 'f-summoner', kind: 'fighter', ref: 'soul-summoner', region: 'gravemoon', x: 215, y: 165, links: ['willow-whisper'] },
+  { id: 'willow-whisper', kind: 'spirit', ref: 'willow-whisper', region: 'gravemoon', x: 305, y: 120, links: ['crow-court'] },
+  { id: 'crow-court', kind: 'spirit', ref: 'crow-court', region: 'gravemoon', x: 400, y: 105, links: ['b-thornward'] },
+  { id: 'b-thornward', kind: 'boss', ref: 'knight', region: 'gravemoon', x: 505, y: 120, links: ['first-page'], need: ['f-wake', 'f-summoner'] },
+  // THE NEON DISTRICT
+  { id: 'arcade-ghost', kind: 'spirit', ref: 'arcade-ghost', region: 'neon', x: 445, y: 680, links: ['last-coin', 'f-nu'], need: ['f-vitrail'] },
+  { id: 'last-coin', kind: 'spirit', ref: 'last-coin', region: 'neon', x: 355, y: 735, links: ['level-zero', 'f-vanta'] },
+  { id: 'f-nu', kind: 'fighter', ref: 'nu', region: 'neon', x: 520, y: 760, links: ['popup-swarm'] },
+  { id: 'popup-swarm', kind: 'spirit', ref: 'popup-swarm', region: 'neon', x: 600, y: 815, links: ['f-gnash'] },
+  { id: 'f-gnash', kind: 'fighter', ref: 'gnash', region: 'neon', x: 600, y: 905, links: ['static-hound', 'b-kagari'] },
+  { id: 'static-hound', kind: 'spirit', ref: 'static-hound', region: 'neon', x: 500, y: 935, links: ['bass-drop', 'f-vanta'] },
+  { id: 'level-zero', kind: 'spirit', ref: 'level-zero', region: 'neon', x: 245, y: 790, links: ['b-hopple'], side: true },
+  { id: 'b-hopple', kind: 'boss', ref: 'hopple', region: 'neon', x: 140, y: 760, links: [], side: true },
+  { id: 'f-vanta', kind: 'fighter', ref: 'vanta', region: 'neon', x: 395, y: 865, links: ['rooftop-runner'] },
+  { id: 'rooftop-runner', kind: 'spirit', ref: 'rooftop-runner', region: 'neon', x: 300, y: 930, links: ['vapor-angel'] },
+  { id: 'vapor-angel', kind: 'spirit', ref: 'vapor-angel', region: 'neon', x: 185, y: 905, links: [], side: true },
+  { id: 'bass-drop', kind: 'spirit', ref: 'bass-drop', region: 'neon', x: 520, y: 985, links: [], side: true },
+  { id: 'b-kagari', kind: 'boss', ref: 'kagari', region: 'neon', x: 700, y: 950, links: ['meadow-bees'], need: ['f-nu', 'f-gnash', 'f-vanta'] },
+  // THE PAPER ARCHIVE
+  { id: 'first-page', kind: 'spirit', ref: 'first-page', region: 'archive', x: 615, y: 150, links: ['archive-cat', 'f-kami'] },
+  { id: 'archive-cat', kind: 'spirit', ref: 'archive-cat', region: 'archive', x: 680, y: 70, links: ['b-smudge'], side: true },
+  { id: 'b-smudge', kind: 'boss', ref: 'smudge', region: 'archive', x: 790, y: 55, links: [], side: true },
+  { id: 'f-kami', kind: 'fighter', ref: 'kami', region: 'archive', x: 700, y: 215, links: ['gerald', 'ink-blot'] },
+  { id: 'gerald', kind: 'spirit', ref: 'gerald', region: 'archive', x: 765, y: 300, links: ['torn-sonnet'] },
+  { id: 'ink-blot', kind: 'spirit', ref: 'ink-blot', region: 'archive', x: 800, y: 155, links: ['f-null'] },
+  { id: 'f-null', kind: 'fighter', ref: 'null', region: 'archive', x: 890, y: 110, links: ['masked-courtier'] },
+  { id: 'masked-courtier', kind: 'spirit', ref: 'masked-courtier', region: 'archive', x: 975, y: 165, links: ['paper-tiger'] },
+  { id: 'torn-sonnet', kind: 'spirit', ref: 'torn-sonnet', region: 'archive', x: 865, y: 310, links: ['f-melodie'] },
+  { id: 'f-melodie', kind: 'fighter', ref: 'melodie', region: 'archive', x: 960, y: 285, links: ['encore-ghost', 'paper-tiger'] },
+  { id: 'encore-ghost', kind: 'spirit', ref: 'encore-ghost', region: 'archive', x: 1035, y: 345, links: [], side: true },
+  { id: 'paper-tiger', kind: 'spirit', ref: 'paper-tiger', region: 'archive', x: 1050, y: 235, links: ['b-maestro'] },
+  { id: 'b-maestro', kind: 'boss', ref: 'maestro', region: 'archive', x: 1140, y: 290, links: ['first-polygon'], need: ['f-kami', 'f-null', 'f-melodie'] },
+  // THE BURNING WILDS
+  { id: 'meadow-bees', kind: 'spirit', ref: 'meadow-bees', region: 'wilds', x: 770, y: 925, links: ['f-aero'] },
+  { id: 'f-aero', kind: 'fighter', ref: 'aero', region: 'wilds', x: 845, y: 855, links: ['cinder-wren', 'koi-king'] },
+  { id: 'cinder-wren', kind: 'spirit', ref: 'cinder-wren', region: 'wilds', x: 900, y: 950, links: ['f-lacy'] },
+  { id: 'koi-king', kind: 'spirit', ref: 'koi-king', region: 'wilds', x: 905, y: 770, links: ['tide-mother', 'f-lacy'] },
+  { id: 'tide-mother', kind: 'spirit', ref: 'tide-mother', region: 'wilds', x: 990, y: 705, links: ['sunken-bell'] },
+  { id: 'sunken-bell', kind: 'spirit', ref: 'sunken-bell', region: 'wilds', x: 1075, y: 735, links: [], side: true },
+  { id: 'f-lacy', kind: 'fighter', ref: 'hero-knight', region: 'wilds', x: 985, y: 880, links: ['falls-hermit'] },
+  { id: 'falls-hermit', kind: 'spirit', ref: 'falls-hermit', region: 'wilds', x: 1070, y: 925, links: ['ember-stag'] },
+  { id: 'ember-stag', kind: 'spirit', ref: 'ember-stag', region: 'wilds', x: 1150, y: 860, links: ['world-root', 'b-karnax'] },
+  { id: 'world-root', kind: 'spirit', ref: 'world-root', region: 'wilds', x: 1170, y: 960, links: [], side: true },
+  { id: 'b-karnax', kind: 'boss', ref: 'demon', region: 'wilds', x: 1225, y: 780, links: ['brass-sparrow'], need: ['f-aero', 'f-lacy'] },
+  // THE OLD MACHINES
+  { id: 'first-polygon', kind: 'spirit', ref: 'first-polygon', region: 'machines', x: 1190, y: 395, links: ['brick-builder', 'b-colossus'] },
+  { id: 'b-colossus', kind: 'boss', ref: 'colossus', region: 'machines', x: 1125, y: 505, links: [], side: true },
+  { id: 'brass-sparrow', kind: 'spirit', ref: 'brass-sparrow', region: 'machines', x: 1200, y: 640, links: ['dial-tone'] },
+  { id: 'brick-builder', kind: 'spirit', ref: 'brick-builder', region: 'machines', x: 1280, y: 450, links: ['save-file', 'screensaver'] },
+  { id: 'dial-tone', kind: 'spirit', ref: 'dial-tone', region: 'machines', x: 1285, y: 605, links: ['cursor', 'screensaver'] },
+  { id: 'screensaver', kind: 'spirit', ref: 'screensaver', region: 'machines', x: 1370, y: 525, links: [], side: true },
+  { id: 'save-file', kind: 'spirit', ref: 'save-file', region: 'machines', x: 1370, y: 405, links: ['b-polygon'] },
+  { id: 'cursor', kind: 'spirit', ref: 'cursor', region: 'machines', x: 1375, y: 640, links: ['b-beige'] },
+  { id: 'b-polygon', kind: 'boss', ref: 'polygon', region: 'machines', x: 1465, y: 360, links: ['orrery'] },
+  { id: 'b-beige', kind: 'boss', ref: 'machine', region: 'machines', x: 1470, y: 650, links: ['orrery'] },
+  // THE EDGE OF NIGHT
+  { id: 'orrery', kind: 'spirit', ref: 'orrery', region: 'edge', x: 1515, y: 265, links: ['fallen-crown', 'olympian'], need: ['b-polygon', 'b-beige', 'b-maestro', 'b-karnax'] },
+  { id: 'fallen-crown', kind: 'spirit', ref: 'fallen-crown', region: 'edge', x: 1410, y: 205, links: ['twin-moons', 'eclipse-choir'] },
+  { id: 'olympian', kind: 'spirit', ref: 'olympian', region: 'edge', x: 1585, y: 190, links: ['eclipse-choir', 'hollow-self'] },
+  { id: 'twin-moons', kind: 'spirit', ref: 'twin-moons', region: 'edge', x: 1320, y: 135, links: ['shooting-star'] },
+  { id: 'shooting-star', kind: 'spirit', ref: 'shooting-star', region: 'edge', x: 1235, y: 70, links: [], side: true },
+  { id: 'hollow-self', kind: 'spirit', ref: 'hollow-self', region: 'edge', x: 1595, y: 95, links: [], side: true },
+  { id: 'eclipse-choir', kind: 'spirit', ref: 'eclipse-choir', region: 'edge', x: 1495, y: 125, links: ['final'] },
+  { id: 'final', kind: 'final', ref: 'stareater', region: 'edge', x: 1440, y: 50, links: [], need: ['eclipse-choir'], before: 'finale', after: 'ending' },
+];
+const BY_ID = Object.fromEntries(NODES.map((n) => [n.id, n]));
+const SP_BY_ID = Object.fromEntries(SPIRITS.map((s) => [s.id, s]));
+/** A map node by id. */
+export const nodeById = (id) => BY_ID[id];
+/** A spirit by id. */
+export const spiritById = (id) => SP_BY_ID[id];
+
+// ------------------------------------------------------------------ the save: { started, at, cleared, spirits, freed, support, seen, done }
+const KEY = 'rebirth.story';
+let save = null;
+/** The story save (made fresh the first time). */
+export function storySave() {
+  if (save) return save;
+  try { save = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { save = null; }
+  if (!save || typeof save !== 'object') save = fresh();
+  for (const k of ['cleared', 'spirits', 'freed', 'seen']) save[k] = save[k] || {};
+  save.freed[STORY.start] = true;
+  return save;
+}
+/** A new story: nothing cleared, only LUMEN. */
+function fresh() { return { started: false, at: 'start', cleared: {}, spirits: {}, freed: { [STORY.start]: true }, support: null, seen: {}, done: false }; }
+/** Writes the save. */
+export function storeStory() { try { localStorage.setItem(KEY, JSON.stringify(storySave())); } catch (e) { /* storage unavailable */ } }
+/** Starts the story over from the beginning. */
+export function resetStory() { save = fresh(); storeStory(); return save; }
+
+/** Whether a node is cleared. */
+export const cleared = (id) => id === 'start' || !!storySave().cleared[id];
+/** Whether every node in `need` is cleared. */
+export const needsMet = (n) => (n.need || []).every(cleared);
+/**
+ * Where a node stands: 'cleared', 'open' (you can fight it), 'locked' (in sight, but something else must be cleared
+ * first) or 'hidden' (no cleared node links to it yet).
+ */
+export function nodeState(id) {
+  const n = BY_ID[id]; if (!n) return 'hidden';
+  if (cleared(id)) return 'cleared';
+  const seen = NODES.some((m) => cleared(m.id) && m.links.includes(id));
+  if (!seen) return 'hidden';
+  return needsMet(n) ? 'open' : 'locked';
+}
+/** Who's still holding a node shut, in words (for a locked node). */
+export function lockReason(n) {
+  const left = (n.need || []).filter((id) => !cleared(id)).map((id) => BY_ID[id]);
+  const fighters = left.filter((m) => m.kind === 'fighter'), bosses = left.filter((m) => m.kind === 'boss'), other = left.filter((m) => m.kind === 'spirit');
+  const parts = [];
+  if (fighters.length) parts.push('FREE ' + fighters.length + ' MORE FIGHTER' + (fighters.length > 1 ? 'S' : '') + ' NEARBY');
+  if (bosses.length) parts.push('DEFEAT ' + bosses.length + ' MORE WARDEN' + (bosses.length > 1 ? 'S' : ''));
+  if (other.length) parts.push('FREE ' + other.map((m) => spiritById(m.ref).name).join(', '));
+  return parts.join('  /  ') || 'NOT YET';
+}
+
+/** The fighters you've freed (you can fight as them), LUMEN first. */
+export function freedFighters() { const s = storySave(); return Object.keys(s.freed).filter((k) => s.freed[k]); }
+/** The spirits you've freed. */
+export function ownedSpirits() { const s = storySave(); return SPIRITS.filter((p) => s.spirits[p.id]); }
+/** The spirit you take into battles as your SUPPORT, or null. */
+export function supportSpirit() { const s = storySave(); return s.support && s.spirits[s.support] ? spiritById(s.support) : null; }
+/** Sets your SUPPORT spirit (null for none). */
+export function setSupport(id) { storySave().support = id; storeStory(); }
+/** Your power in a battle: your SUPPORT spirit's, or the base. */
+export function yourPower() { const sp = supportSpirit(); return sp ? sp.power : STORY.basePower; }
+/** Whether a cutscene has been seen; marks it seen. */
+export function seeCut(id) { const s = storySave(); const was = !!s.seen[id]; s.seen[id] = true; storeStory(); return was; }
+/** How far through you are: spirits, fighters, bosses, and the whole as a percent. */
+export function storyProgress() {
+  const s = storySave(), spirits = Object.keys(s.spirits).length, fighters = freedFighters().length - 1;
+  const bosses = NODES.filter((n) => (n.kind === 'boss' || n.kind === 'final') && s.cleared[n.id]).length, all = NODES.filter((n) => n.kind !== 'start').length;
+  return { spirits, fighters, bosses, pct: Math.round(100 * NODES.filter((n) => n.kind !== 'start' && s.cleared[n.id]).length / all) };
+}
+
+/**
+ * A node was won: clears it, frees what it held (a spirit joins your collection, a fighter joins you, the end is the
+ * end), pays its coins. Returns what happened, for the map's banner: { kind, spirit?, fighter?, coins, first }.
+ */
+export function winNode(id) {
+  const s = storySave(), n = BY_ID[id], first = !s.cleared[id];
+  s.cleared[id] = true; s.at = id;
+  let coins = 0;
+  const out = { kind: n.kind, first };
+  if (n.kind === 'spirit') { const sp = spiritById(n.ref); s.spirits[sp.id] = true; coins = first ? TIERS[sp.tier - 1].coins : 0; out.spirit = sp; }
+  if (n.kind === 'fighter') { s.freed[n.ref] = true; coins = first ? STORY.rescueCoins : 0; out.fighter = n.ref; }
+  if (n.kind === 'boss') coins = first ? STORY.bossCoins : 0;
+  if (n.kind === 'final') { coins = first ? STORY.endCoins : 0; s.done = true; }
+  if (coins) addCoins(coins);
+  out.coins = coins; storeStory();
+  return out;
+}
+
+/** A costume of a fighter, by its name (the first costume if there's none by that name). */
+export function skinIndex(id, name) { const i = skinsFor(id).findIndex((k) => k.name === name); return i < 0 ? 0 : i; }
+
+// how the rules read on the battle panel and the match's banner
+const RULE_TEXT = {
+  giant: 'THE ENEMY IS GIANT', tiny: 'THE ENEMY IS TINY', metal: 'THE ENEMY IS METAL', invisible: 'THE ENEMY IS INVISIBLE',
+  heal: 'THE ENEMY HEALS OVER TIME', poison: 'THE FLOOR IS POISON', fog: 'A THICK DARKNESS', wind: 'A GALE BLOWS ACROSS THE STAGE',
+  rage: 'THE ENEMY GROWS STRONGER AS IT IS HURT', limitFull: 'THE ENEMY\'S LIMIT IS CHARGED', items: 'ITEMS FALL FROM THE SKY',
+};
+/** A battle's rules as lines of text (for the panel and the banner). */
+export function ruleLines(R, foes = 1) {
+  const out = [];
+  if (foes > 1) out.push(foes + ' ENEMIES AT ONCE');
+  for (const [k, t] of Object.entries(RULE_TEXT)) if (R[k]) out.push(t);
+  if (R.atk && R.atk > 1) out.push('THE ENEMY HITS HARDER');
+  if (R.def && R.def < 1) out.push('THE ENEMY IS TOUGHER');
+  if (R.speed && R.speed > 1) out.push('THE ENEMY IS FAST');
+  if (R.speed && R.speed < 1) out.push('THE ENEMY IS SLOW');
+  if (R.jump && R.jump > 1) out.push('THE ENEMY JUMPS HIGH');
+  if (R.gravity && R.gravity < 1) out.push('LOW GRAVITY');
+  if (R.gravity && R.gravity > 1) out.push('HEAVY GRAVITY');
+  if (R.start) out.push('YOU START AT ' + R.start + '%');
+  if (R.stamina) out.push('STAMINA BATTLE - ' + R.stamina + ' HP');
+  if (R.survive) out.push('SURVIVE FOR ' + R.survive + ' SECONDS');
+  if (R.foeStocks > 1) out.push('THE ENEMY HAS ' + R.foeStocks + ' LIVES');
+  if (R.ally) out.push('AN ALLY FIGHTS BESIDE YOU');
+  return out.length ? out : ['NO TRICKS. JUST A FIGHT.'];
+}
+
+/**
+ * The match MatchScene plays for a node (`data.story`, or `data.boss` for a warden / the end): fighters, costumes,
+ * CPU levels, stage, mode and the rules. `pick` = { fighter, skin } you fight as; `base` = the player's settings (pad,
+ * CRT).
+ */
+export function nodeMatch(n, pick, base) {
+  const common = { minutes: 0, crt: base.crt, track: 'auto', p1Pad: base.p1Pad, extraPads: [], from: 'Story' };
+  if (n.kind === 'boss' || n.kind === 'final') {
+    return { boss: { id: n.ref, tier: 0, story: n.id, from: 'Story', setup: { ...common, mode: 'stock', stocks: n.kind === 'final' ? 3 : 2, hp: 150, items: false, hazards: true, stage: bossById(n.ref).stage, picks: [pick.fighter], skins: [pick.skin], cpuCount: 0, difficulty: 1, cpuLevels: [] } } };
+  }
+  const sp = n.kind === 'spirit' ? spiritById(n.ref) : null, R = sp ? sp.rules : { hollow: true, foeStocks: 2 };
+  const foes = sp ? sp.foes.map(([id, costume]) => (id === '$you' ? [pick.fighter, null] : [id, costume])) : [[n.ref, null]];
+  const lvl = sp ? TIERS[sp.tier - 1].cpu : RESCUES[n.ref].cpu;
+  const ally = R.ally ? [R.ally] : [];
+  const picks = [pick.fighter, ...foes.map((f) => f[0]), ...ally];
+  const skins = [pick.skin, ...foes.map(([id, costume]) => (costume ? skinIndex(id, costume) : id === pick.fighter ? (pick.skin ? 0 : 1) : 0)), ...ally.map(() => 0)];
+  const setup = { ...common, mode: R.stamina ? 'stamina' : 'stock', stocks: STORY.yourStocks, hp: R.stamina || 150, items: !!R.items, hazards: R.hazards !== false,
+    stage: sp ? sp.stage : RESCUES[n.ref].stage, picks, skins, cpuCount: picks.length - 1, difficulty: lvl, cpuLevels: [lvl, ...picks.slice(1).map(() => lvl)], allies: ally.length };
+  const sup = supportSpirit(), tier = sp ? sp.tier : 2;
+  const foeStocks = R.foeStocks || (sp ? TIERS[sp.tier - 1].stocks : 2);
+  return { story: { node: n.id, setup, rules: { ...R, foeStocks, hollow: !sp || R.hollow, ...(sp && sp.foes[0][0] === '$you' ? { hollow: true } : {}) },
+    title: sp ? sp.name : 'HOLLOW ' + n.ref.toUpperCase().replace('-', ' '), label: sp ? sp.name.replace(/^THE /, '').split(' ').slice(0, 2).join(' ') : 'HOLLOW',
+    ruleText: sp ? ruleLines(R, sp.foes.length) : ['FREE THEM FROM THE HOLLOW'], color: sp ? TIERS[tier - 1].color : 0xb48aff, rescue: !sp,
+    tint: sp && sp.tint, power: sp ? sp.power : 2500 + lvl * 1500, yourPower: yourPower(), perk: sup ? sup.perk : null, perkTier: sup ? sup.tier : 1 } };
+}

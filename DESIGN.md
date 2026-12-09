@@ -331,6 +331,8 @@ ends (Mason's songs), makes herself hot cocoa, and five more secret names (inter
 CONFIDENTIAL files she fetches through a door that appears in the wall and vanishes when she snaps.
 Left alone for 30 seconds she snaps herself into one of ten old video game worlds (our own homages: falling blocks, a neon maze, a marching sky, brick hills, a green field, a court, duck season, a sunset circuit, a rock field, a text cave) through a portal styled like it, grabs its iconic thing and snaps home; it goes on her TRINKET SHELF, each with a card of real history and her lore.
 
+STORY MODE (main menu, the centre tile) is THE LONG NIGHT, in the spirit of Smash's World of Light: VESPERION has swallowed the sky and every fighter with it; you start as LUMEN and cross a world map of seven regions, freeing 50 SPIRITS (echoes wearing hollow copies of the fighters, each battle with its own rules - giant, metal, invisible, fog, poison floor, wind, low gravity, stamina, several foes at once...), rescuing the eleven other fighters (who then become playable in it) and beating the wardens who took the land, up to VESPERION himself. A freed spirit can go with you as your SUPPORT: its power and a perk. Cutscenes tell the story (the opening, each region, every rescue and warden, the finale and the ending).
+
 ---
 
 ## Design pillars (decided)
