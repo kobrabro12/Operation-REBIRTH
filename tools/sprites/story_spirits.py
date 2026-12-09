@@ -587,7 +587,7 @@ ART = [sanctum_bell, pew_mouse, lantern_acolyte, broken_pane, fountain_wish, bri
 FONT3 = {   # a 3x5 pixel font for the few words the pictures spell
     'G': ['111', '100', '101', '101', '111'], 'A': ['010', '101', '111', '101', '101'], 'M': ['101', '111', '111', '101', '101'],
     'E': ['111', '100', '110', '100', '111'], 'O': ['111', '101', '101', '101', '111'], 'V': ['101', '101', '101', '101', '010'],
-    'R': ['110', '101', '110', '101', '101'], '1': ['010', '110', '010', '010', '111'], '3': ['111', '001', '011', '001', '111'],
+    'R': ['110', '101', '110', '101', '101'], 'X': ['101', '101', '010', '101', '101'], 'I': ['111', '010', '010', '010', '111'], 'T': ['111', '010', '010', '010', '010'], '1': ['010', '110', '010', '010', '111'], '3': ['111', '001', '011', '001', '111'],
 }
 
 
@@ -1135,6 +1135,113 @@ ART += [np_lantern, np_umbrella, np_fox, np_oni, np_noface, np_tengu, np_chain, 
         bc_sketch, bc_palette, bc_spill, bc_frame, bc_masterpiece, bc_stilllife, bc_portrait, bc_statue, bc_ink, bc_selfportrait,
         bf_cog, bf_whistle, bf_furnace, bf_workers, bf_foreman, bf_canary, bf_golem, bf_airship, bf_engine, bf_twins]
 
+
+# ------------------------------------------------------------------ NO MAN'S LAND (the BONUS land): the things in the yellow rooms
+def yellow_room(p, light=True):
+    """The backdrop for NO MAN'S LAND's pictures: a scrap of yellow wallpaper behind, a strip light above."""
+    p.rect((4, 4, 92, 92), '#c8b860', shade=False)
+    for x in range(8, 92, 7): p.rect((x, 4, x + 1, 92), '#a89848', shade=False)
+    if light: p.rect((24, 6, 72, 10), '#fff8d8', shade=False)
+
+
+def nm_hum(p):
+    """THE HUM: a strip light grown a mouth of buzzing teeth, its tube bent into a grin, sparks spitting off it."""
+    yellow_room(p, False)
+    p.glow(48, 46, 40, '#fff4b0', 120)
+    p.rrect((10, 34, 86, 58), 6, '#fff8d8', lit=1.05)
+    p.rect((10, 30, 86, 34), '#8a8a92'); p.rect((10, 58, 86, 62), '#8a8a92')
+    p.rect((18, 42, 78, 52), '#1a1408', shade=False)
+    for x in range(20, 78, 6): p.poly([(x, 42), (x + 5, 42), (x + 2.5, 48)], '#fffef0', shade=False); p.poly([(x + 3, 52), (x + 8, 52), (x + 5.5, 46)], '#fffef0', shade=False)
+    p.circle(28, 38, 2, '#ff2a2a', shade=False); p.circle(68, 38, 2, '#ff2a2a', shade=False)
+    for (x, y) in ((8, 26), (88, 70), (14, 72), (84, 22)): p.spark(x, y, '#fff4b0', 2)
+
+
+def nm_carpet(p):
+    """THE WET CARPET THING: a hump of soaked yellow carpet rising like something breathing under it, black water seeping out."""
+    yellow_room(p)
+    p.ellipse((4, 66, 92, 94), '#8a7a30'); p.ellipse((12, 36, 84, 86), '#9a8a3a')
+    for y in range(44, 82, 6): p.arc((14, y - 20, 82, y + 20), 200, 340, 1, '#6a5a20', shade=False)
+    p.ellipse((32, 52, 44, 60), '#07060e', shade=False); p.ellipse((54, 52, 66, 60), '#07060e', shade=False)
+    p.circle(38, 56, 1, '#fff4b0', shade=False); p.circle(60, 56, 1, '#fff4b0', shade=False)
+    for x in (20, 46, 72): p.line([(x, 80), (x - 2, 92)], 3, '#1a1408')
+    p.ellipse((10, 86, 86, 94), '#14100a', shade=False)
+
+
+def nm_crawler(p):
+    """THE CEILING CRAWLER: a long pale thing clinging upside down to the ceiling tiles, too many joints, one light gone out."""
+    p.rect((4, 4, 92, 92), '#8a7a40', shade=False)
+    for x in range(4, 92, 22): p.rect((x, 4, x + 1, 40), '#6a5a26', shade=False)
+    p.rect((4, 22, 92, 23), '#6a5a26', shade=False); p.rect((4, 40, 92, 41), '#6a5a26', shade=False)
+    p.rect((30, 8, 64, 14), '#3a3420', shade=False)
+    p.ellipse((30, 20, 66, 40), '#e8e0d0')
+    for (a, b, c) in (((34, 30), (16, 44), (6, 26)), ((40, 34), (26, 58), (12, 56)), ((62, 30), (80, 44), (90, 26)), ((56, 34), (70, 60), (86, 58))):
+        p.line([a, b, c], 3, '#d8d0c0')
+    p.ellipse((40, 36, 58, 58), '#e8e0d0')
+    p.ellipse((43, 44, 48, 49), '#07060e', shade=False); p.ellipse((51, 44, 56, 49), '#07060e', shade=False)
+    p.rect((44, 52, 55, 54), '#3a0a10', shade=False)
+
+
+def nm_grin(p):
+    """THE GRIN IN THE DARK: pitch black but for a huge white grin and two slit eyes far too high up, a dead strip light."""
+    p.rect((4, 4, 92, 92), '#05040a', shade=False)
+    p.rect((26, 6, 70, 10), '#3a3420', shade=False)
+    p.glow(48, 62, 34, '#fffef0', 40)
+    p.poly([(14, 56), (82, 56), (70, 72), (48, 78), (26, 72)], '#fffef0')
+    for x in range(18, 80, 6): p.line([(x, 57), (x + (1 if x < 48 else -1), 70 if 26 < x < 72 else 63)], 1, '#1a1a22', shade=False)
+    p.line([(16, 63), (80, 63)], 1, '#1a1a22', shade=False)
+    p.poly([(26, 30), (40, 34), (28, 36)], '#fffef0', shade=False); p.poly([(70, 30), (56, 34), (68, 36)], '#fffef0', shade=False)
+
+
+def nm_static(p):
+    """THE MAN MADE OF STATIC: a figure of TV snow at the end of a yellow corridor, a second one just behind him."""
+    p.rect((4, 4, 92, 92), '#c8b860', shade=False)
+    p.poly([(4, 4), (36, 30), (36, 76), (4, 92)], '#b8a850', shade=False); p.poly([(92, 4), (60, 30), (60, 76), (92, 92)], '#b8a850', shade=False)
+    p.rect((36, 30, 60, 76), '#8a7a40', shade=False)
+    rng = np.random.default_rng(31)
+    for (cx, top, w) in ((48, 22, 18), (60, 34, 10)):
+        m = Pic.mask(lambda d: (d.ellipse((cx - w * 0.35, top, cx + w * 0.35, top + w * 0.7), fill=255), d.rounded_rectangle((cx - w / 2, top + w * 0.6, cx + w / 2, top + w * 3.2), 4, fill=255)))
+        ys, xs = np.nonzero(m); p.solid |= m
+        for y, x in zip(ys, xs):
+            v = int(rng.integers(40, 255)); p.c[y, x] = (v, v, v, 255)
+    for y in (40, 58, 70): p.rect((4, y, 92, y + 1), '#ff2a6a', shade=False)
+
+
+def nm_wearer(p):
+    """THE ONE WHO WEARS YOU: a tall grey shape holding up a face like a mask - and a spare face hanging from its other hand."""
+    yellow_room(p)
+    p.poly([(30, 92), (36, 30), (60, 30), (66, 92)], '#4a4652')
+    p.ellipse((36, 14, 60, 40), '#4a4652')
+    p.line([(36, 40), (22, 52), (26, 30)], 4, '#4a4652'); p.line([(60, 40), (76, 60), (74, 76)], 4, '#4a4652')
+    p.ellipse((16, 18, 36, 42), '#e8c8a0'); p.ellipse((20, 26, 24, 30), '#07060e', shade=False); p.ellipse((28, 26, 32, 30), '#07060e', shade=False); p.arc((20, 30, 32, 38), 20, 160, 1, '#8a3a3a', shade=False)
+    p.ellipse((64, 70, 84, 92), '#d8b890'); p.ellipse((68, 76, 72, 80), '#07060e', shade=False); p.ellipse((76, 76, 80, 80), '#07060e', shade=False)
+    p.circle(44, 26, 2, '#fffef0', shade=False); p.circle(52, 26, 2, '#fffef0', shade=False)
+
+
+def nm_choir(p):
+    """THE CHOIR UNDER THE FLOOR: the carpet torn open on a pit of pale open-mouthed faces singing up out of the dark."""
+    yellow_room(p)
+    p.ellipse((6, 46, 90, 94), '#8a7a30'); p.ellipse((14, 54, 82, 90), '#07060e', shade=False)
+    for (x, y, r) in ((30, 66, 8), (48, 62, 9), (66, 66, 8), (38, 78, 7), (58, 79, 7)):
+        p.ellipse((x - r, y - r * 1.2, x + r, y + r * 1.2), '#d8d4e0')
+        p.circle(x - r * 0.4, y - r * 0.3, 1.5, '#07060e', shade=False); p.circle(x + r * 0.4, y - r * 0.3, 1.5, '#07060e', shade=False)
+        p.ellipse((x - r * 0.3, y + r * 0.1, x + r * 0.3, y + r * 0.8), '#07060e', shade=False)
+    for (x, y) in ((28, 40), (48, 34), (68, 40)):
+        for k in range(2): p.arc((x - 6 - k * 4, y - 6 - k * 4, x + 6 + k * 4, y + 6 + k * 4), 200, 340, 1, '#fff4b0', shade=False)
+
+
+def nm_exit(p):
+    """THE LAST EXIT SIGN: a green EXIT sign burning over a door that opens on more yellow rooms; a hand on the frame."""
+    mythic(p, 48, 48, 46, '#3aff6a')
+    p.rect((14, 8, 82, 92), '#c8b860', shade=False)
+    for x in range(16, 82, 7): p.rect((x, 8, x + 1, 92), '#a89848', shade=False)
+    p.rect((24, 34, 72, 92), '#3a3014'); p.rect((28, 38, 68, 92), '#e8d870', shade=False)
+    p.rect((36, 46, 60, 92), '#c8b860', shade=False); p.rect((42, 54, 54, 92), '#b8a850', shade=False); p.rect((46, 62, 50, 92), '#07060e', shade=False)   # rooms inside rooms
+    p.rrect((24, 12, 72, 28), 2, '#1a3a1a'); p.glow(48, 20, 22, '#3aff6a', 110)
+    word(p, 30, 17, 'EXIT', '#7aff9a', 2)
+    p.line([(70, 40), (76, 44), (74, 52)], 2, '#e8e0d0')
+
+
+ART += [nm_hum, nm_carpet, nm_crawler, nm_grin, nm_static, nm_wearer, nm_choir, nm_exit]
 
 def main():
     """Draws every picture onto the sheet (and a 3x preview with a dark backdrop to look at)."""

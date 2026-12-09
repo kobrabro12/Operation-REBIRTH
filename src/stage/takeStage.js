@@ -148,7 +148,7 @@ export class TakeStage {
       g.lineStyle(2, r % 2 ? PAL.crack : PAL.fog, 0.5 * k); g.beginPath(); g.arc(0, -60, rad, a, a + 1.4); g.strokePath();
     }
     g.lineStyle(0); g.fillStyle(0x000000, 0.8 * k); g.fillCircle(0, -60, 14 * k); g.fillStyle(PAL.crack, 0.4 * k); g.fillCircle(0, -60, 6 * k);
-    if (u < 0) { if (h.t === W - 1) sfx('portal', 0.7, 0.6); return false; }
+    if (u < 0) { if (h.t === W - 1) sfx('summon', 0.7, 0.6); return false; }
     if (u >= PULL.len) return true;
     for (const f of match.fighters) {                                       // the drag
       if (!f.alive || ['grabbed', 'seized', 'ledge', 'ledgeclimb', 'respawn'].includes(f.state)) continue;

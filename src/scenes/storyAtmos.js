@@ -1,11 +1,12 @@
 // STORY MODE's atmosphere (StoryAtmos's methods are copied onto StoryScene at the bottom of StoryScene.js; a name clash
 // throws): stepping into one of the wardens' lands changes the whole screen - a colour wash over the map, a vignette,
 // its own weather drifting across the screen, its own music and its name across the middle the first moment you
-// arrive. THE NIGHT PARADE: a blood-red night, cherry petals and embers, taiko. THE BLANK CANVAS: warm paper, paint
+// arrive. NO MAN'S LAND (the BONUS land): a sickly yellow, and the screen glitches and now and then CRACKS. THE NIGHT PARADE: a blood-red night, cherry petals and embers, taiko. THE BLANK CANVAS: warm paper, paint
 // flecks dripping, a waltz. THE BRASS FOUNDRY: amber smoke, steam rising and sparks, clockwork. Everywhere else the
 // map's own theme plays and the wash fades away. Drawn on the screen camera under the card and the dock (depth 15).
 import { REGIONS, nodeById } from '../data/story.js';
 import { playMusic } from '../audio/music.js';
+import { sfx } from '../audio/sfx.js';
 import { VIEW_W, VIEW_H } from '../config.js';
 
 // each land's look: the wash (colour, strength), the vignette's colour, its music, and what drifts across the screen
@@ -13,10 +14,14 @@ import { VIEW_W, VIEW_H } from '../config.js';
 export const ATMOS = {
   parade: { wash: 0x5a0014, a: 0.2, edge: 0x1a0008, music: 'bgm_story_demon', bits: [{ c: [0xffb0c8, 0xff8aa8, 0xffd8e4], n: 26, vy: 0.55, vx: 0.45, kind: 'petal' }, { c: [0xff5a3a, 0xffb03a], n: 10, vy: -0.5, vx: 0.1, kind: 'ember' }] },
   canvas: { wash: 0xf0d8a8, a: 0.12, edge: 0x2a2010, music: 'bgm_story_paint', bits: [{ c: [0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a, 0x9a5af0], n: 18, vy: 0.4, vx: 0, kind: 'drip' }] },
+  nomans: { wash: 0x7a6a18, a: 0.2, edge: 0x0c0a02, music: 'bgm_backrooms', glitch: true, bits: [{ c: [0xfff4b0, 0xe8d870], n: 16, vy: -0.15, vx: 0.05, kind: 'ember' }] },
   foundry: { wash: 0x6a3a08, a: 0.2, edge: 0x140a02, music: 'bgm_story_steam', bits: [{ c: [0xd8d8e0, 0xb8b8c4], n: 14, vy: -0.45, vx: 0.15, kind: 'steam' }, { c: [0xffd060, 0xff8a1a], n: 12, vy: -1.1, vx: 0.4, kind: 'ember' }] },
 };
 // how fast the wash fades in and out (share of the way per frame), how long a land's name stays on screen (frames)
 const EASE = 0.035, TITLE = 150;
+// NO MAN'S LAND's glitching: how often the picture tears (chance a frame), how long a crack stays on the screen and the
+// gap between cracks (frames, + a random part), how many lines a crack splits into
+const GLITCH = { tear: 0.06, crack: 110, every: 420, jitter: 420, arms: 9 };
 
 /** The wardens' lands' atmosphere (see the top of the file). */
 export class StoryAtmos {
@@ -24,13 +29,14 @@ export class StoryAtmos {
   makeAtmos(addText) {
     this.mood = this.add.graphics().setDepth(15);
     this.moodName = addText();
-    this.moodK = 0; this.moodKey = null; this.moodBits = []; this.moodTitle = null; this.moodRegion = undefined;
+    this.moodK = 0; this.moodKey = null; this.moodBits = []; this.moodTitle = null; this.moodRegion = undefined; this.crack = null; this.crackIn = GLITCH.every; this.warpT = 0;
   }
 
   /** Every frame: which land you're standing in, its music, the wash fading toward it, its weather, its name card. */
   atmosphere() {
     if (!this.mood) return;
     const g = this.mood, t = this.t; g.clear();
+    this.drawWarp(g, t);
     const r = this.step === 'map' ? nodeById(this.sel).region : this.moodKey, A = ATMOS[r];
     if (this.step === 'map' && r !== this.moodRegion) {                      // walked over a border: change the music
       const was = this.moodRegion; this.moodRegion = r;
@@ -68,6 +74,7 @@ export class StoryAtmos {
         g.fillStyle(p.c, 0.35 * a); g.fillRect(p.x, p.y - 8 * p.s, 2, 8 * p.s); g.fillStyle(p.c, 0.8 * a); g.fillCircle(p.x + 1, p.y, 2);
       }
     }
+    if (M.glitch) this.drawGlitch(g, t, k);
     this.moodBits = this.moodBits.filter((p) => p.life < p.max && p.y > -20 && p.y < VIEW_H + 20);
     const T = this.moodTitle;                                               // the land's name across the middle
     if (T && T.t > 0 && this.step === 'map') {
@@ -75,5 +82,58 @@ export class StoryAtmos {
       g.fillStyle(0x07060e, 0.6 * a); g.fillRect(0, 78, VIEW_W, 34); g.fillStyle(T.col, a); g.fillRect(0, 78, VIEW_W, 1); g.fillRect(0, 111, VIEW_W, 1);
       this.moodName.setText(T.name).setColor('#' + T.col.toString(16).padStart(6, '0')).setAlpha(a).setScale(1 + Math.max(0, T.t - TITLE + 15) * 0.02).setVisible(true);
     } else this.moodName.setVisible(false);
+  }
+
+  /** Going through a BONUS portal (`warpT` counts down, set by StoryScene.stepRoute): the screen is sucked into a
+   *  spinning yellow-violet tear, goes black, and the other side flashes in with a burst of static. */
+  drawWarp(g, t) {
+    if (!(this.warpT > 0)) return;
+    const T = this.warpT--, cx = 222, cy = 170, inK = Math.max(0, Math.min(1, (70 - T) / 30)), outK = Math.max(0, Math.min(1, T / 30));
+    if (T > 30) {                                                           // in: rings close on the middle, the dark swallows the edges
+      for (let r = 0; r < 8; r++) { const rad = (1 - inK) * 320 + r * 24 - (t * 3) % 24; if (rad < 4) continue; g.lineStyle(3, r % 2 ? 0xe8d870 : 0x9a5af0, 0.7); g.strokeEllipse(cx, cy, rad * 2, rad * 1.3); }
+      g.lineStyle(0); g.fillStyle(0x000000, inK * 0.9); g.fillRect(0, 0, VIEW_W, VIEW_H);
+    } else {                                                                // out: black, static, then the new place
+      g.fillStyle(0x000000, outK); g.fillRect(0, 0, VIEW_W, VIEW_H);
+      for (let i = 0; i < 260 * outK; i++) { g.fillStyle(Math.random() < 0.5 ? 0xffffff : 0xe8d870, 0.5 * outK); g.fillRect(Math.random() * VIEW_W, Math.random() * VIEW_H, 2, 1); }
+    }
+  }
+
+  /** NO MAN'S LAND: the whole screen glitches - torn slices jumping sideways in split colours, blocks of dead pixels,
+   *  scanlines, a flicker - and every so often THE SCREEN CRACKS: a crack bursts out from a point with a crunch and a
+   *  jolt, splits into jagged lines with shards, and fades. Drawn over the map on the mood layer. */
+  drawGlitch(g, t, k) {
+    for (let y = 0; y < VIEW_H; y += 3) { g.fillStyle(0x000000, 0.08 * k); g.fillRect(0, y, VIEW_W, 1); }   // scanlines
+    if (Math.random() < 0.04) { g.fillStyle(0xfff4b0, 0.06 * k); g.fillRect(0, 0, VIEW_W, VIEW_H); }       // the lights stutter
+    if (Math.random() < GLITCH.tear * k) {                                   // torn slices
+      for (let i = 0; i < 1 + Math.floor(Math.random() * 4); i++) {
+        const y = Math.random() * VIEW_H, h = 2 + Math.random() * 14, dx = (Math.random() - 0.5) * 30;
+        g.fillStyle(0xff2a6a, 0.35 * k); g.fillRect(dx - 3, y, VIEW_W, h); g.fillStyle(0x2affe8, 0.35 * k); g.fillRect(dx + 3, y + 1, VIEW_W, h);
+        g.fillStyle(0x000000, 0.4 * k); g.fillRect(Math.random() * VIEW_W, y, 20 + Math.random() * 80, h);
+      }
+      for (let i = 0; i < 6; i++) { g.fillStyle([0x000000, 0xffffff, 0xe8d870][i % 3], 0.6 * k); g.fillRect(Math.random() * VIEW_W, Math.random() * VIEW_H, 4 + Math.random() * 12, 2 + Math.random() * 6); }
+    }
+    if (k > 0.6 && !this.zoomed && --this.crackIn <= 0) {                   // THE SCREEN CRACKS
+      this.crackIn = GLITCH.every + Math.floor(Math.random() * GLITCH.jitter);
+      const x = 60 + Math.random() * 320, y = 70 + Math.random() * 180, arms = [];
+      for (let a = 0; a < GLITCH.arms; a++) {
+        const pts = [{ x, y }], ang0 = (a / GLITCH.arms) * Math.PI * 2 + Math.random() * 0.5; let px = x, py = y, ang = ang0;
+        for (let s = 0; s < 5 + Math.floor(Math.random() * 4); s++) { ang += (Math.random() - 0.5) * 0.8; const len = 12 + Math.random() * 26; px += Math.cos(ang) * len; py += Math.sin(ang) * len; pts.push({ x: px, y: py }); }
+        arms.push(pts);
+      }
+      const shards = Array.from({ length: 5 }, () => { const a = Math.random() * Math.PI * 2, d = 8 + Math.random() * 30; return [x + Math.cos(a) * d, y + Math.sin(a) * d, a]; });
+      this.crack = { x, y, arms, shards, t: GLITCH.crack };
+      sfx('glass', 0.9); sfx('crit', 0.35); this.cameras.main.shake(180, 0.006);
+    }
+    const C = this.crack; if (!C) return;
+    const a = Math.min(1, C.t / 30) * k; C.t--; if (C.t <= 0) { this.crack = null; return; }
+    g.fillStyle(0xffffff, 0.25 * Math.max(0, (C.t - GLITCH.crack + 8) / 8)); g.fillRect(0, 0, VIEW_W, VIEW_H);   // the flash of the hit
+    for (const pts of C.arms) {
+      g.lineStyle(3, 0x000000, 0.55 * a); g.strokePoints(pts, false);
+      g.lineStyle(1, 0xffffff, 0.9 * a); g.strokePoints(pts, false);
+      const m = pts[Math.floor(pts.length / 2)]; g.lineStyle(1, 0xffffff, 0.6 * a); g.lineBetween(m.x, m.y, m.x + (Math.random() < 0.5 ? 9 : -9), m.y + 7);   // a little branch
+    }
+    g.lineStyle(0);
+    for (const [sx, sy, ang] of C.shards) { g.fillStyle(0xffffff, 0.35 * a); g.fillTriangle(sx, sy, sx + Math.cos(ang) * 10, sy + Math.sin(ang) * 10, sx + Math.cos(ang + 1.2) * 7, sy + Math.sin(ang + 1.2) * 7); }
+    g.fillStyle(0xffffff, 0.8 * a); g.fillCircle(C.x, C.y, 3);
   }
 }
