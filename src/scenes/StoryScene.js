@@ -34,7 +34,7 @@ import { REGIONS, MAP, TIERS, NODES, SPIRITS, RESCUES, ART, nodeById, spiritById
 
 const ACC = 0x9a5af0;                                            // the section colour: the purple star
 // where the map's camera keeps you (screen px from the screen's middle), how fast it follows, how far it zooms out
-const CAM = { dx: -120, dy: 16, ease: 0.12, far: 0.39 };
+const CAM = { dx: -120, dy: 16, ease: 0.12, far: 0.3 };
 // the battle card on the right (screen px)
 const PANEL = { x: 444, y: 44, w: 188, h: 268 };
 // the bottom-left dock: who you are and what's helping you
@@ -92,7 +92,7 @@ export class StoryScene extends Phaser.Scene {
     this.dyn = this.add.graphics().setDepth(1.5);
     this.makeNodeArt();
     this.labels = [];
-    for (const [k, G] of Object.entries(REGIONS)) this.labels.push({ k, o: this.add.text(G.x, G.y + (G.y < 100 ? 30 : G.y > 900 ? -10 : 0), G.name, { fontFamily: FONT, fontSize: '16px', color: hex(G.glow), stroke: '#07060e', strokeThickness: 6 }).setOrigin(0.5).setDepth(7) });   // (only shown zoomed out)
+    for (const [k, G] of Object.entries(REGIONS)) this.labels.push({ k, o: this.add.text(G.x, G.y + (G.y < 100 ? 30 : G.y > 1200 ? -10 : 0), G.name, { fontFamily: FONT, fontSize: '16px', color: hex(G.glow), stroke: '#07060e', strokeThickness: 6 }).setOrigin(0.5).setDepth(7) });   // (only shown zoomed out)
     for (const n of NODES) if (n.kind === 'boss' || n.kind === 'final') this.labels.push({ n, o: this.add.text(n.x, n.y + 19, n.kind === 'final' ? 'VESPERION' : bossById(n.ref).short, { fontFamily: FONT, fontSize: '5px', color: '#ff9a9a', stroke: '#07060e', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(4) });
     this.me = this.add.sprite(0, 0, 'ss_idle', 0).setDepth(5);
     this.fog = this.add.graphics().setDepth(6); this.drawFog(this.fog);

@@ -66,6 +66,15 @@ export const CUTS = {
   r_edge: { music: 'bgm_story_cut', shots: [
     { bg: 'land:dome', actors: crowd(290), fx: ['echo'], lines: [[A, 'THE EDGE OF NIGHT. NOTHING GROWS HERE. NOTHING SHINES. THIS IS WHERE HE SLEEPS IT OFF.'], ['LUMEN', 'EVERYONE\'S BACK. EVERYONE BUT THE SKY.'], ['SOUL SUMMONER', 'THEN WE GO AND TAKE THAT BACK TOO.']] },
   ] },
+  r_hills: { music: 'bgm_story_cut', shots: [
+    { bg: 'land:hills', actors: [{ f: 'lumen', x: 260, y: 280, s: 0.5, glow: true }, { f: 'gnash', x: 330, y: 280, s: 0.5 }], lines: [[A, 'HAPPY HILLS. THE LOST BUILD. A PARK THAT WAS NEVER MEANT TO OPEN, IN A GAME THAT WAS NEVER MEANT TO SHIP.'], ['GNASH', 'WHY IS EVERYTHING SMILING.'], [A, 'STAY ON THE PATH. DON\'T READ THE POSTERS. AND IF THE RABBIT WAVES... DON\'T WAVE BACK.']] },
+  ] },
+  r_canvas: { music: 'bgm_story_cut', shots: [
+    { bg: 'land:canvas', actors: [{ f: 'lumen', x: 260, y: 280, s: 0.5, glow: true }, { f: 'mr-wake', x: 330, y: 280, s: 0.5 }], lines: [[A, 'THE BLANK CANVAS. SMUDGE\'S STUDIO - A WHITE WORLD WAITING FOR A FIRST STROKE.'], ['MR WAKE', 'HE AND I HAVE... HISTORY. HE NEVER DID FORGIVE ME FOR THE ART-OFF.'], [A, 'HIS UNFINISHED WORK HAS GOT UP OFF THE EASELS. MIND THE WET PAINT.']] },
+  ] },
+  r_foundry: { music: 'bgm_story_cut', shots: [
+    { bg: 'land:foundry', actors: [{ f: 'lumen', x: 260, y: 280, s: 0.5, glow: true }, { f: 'vitrail', x: 330, y: 280, s: 0.5 }], fx: ['embers'], lines: [[A, 'THE BRASS FOUNDRY. THE LAST SHIFT NEVER ENDED. THE FURNACES NEVER WENT OUT.'], ['VITRAIL', 'I CAN HEAR SOMETHING ENORMOUS TICKING UNDER THE FLOOR.'], [A, 'THE COLOSSUS. IT KEEPS TIME FOR A FACTORY THAT WENT COLD A CENTURY AGO - AND IT HAS NO INTENTION OF STOPPING.']] },
+  ] },
   secret: { music: 'bgm_story_cut', shots: [
     { bg: 'void', fx: ['shards', 'flash@6'], actors: [{ f: 'lumen', x: 320, y: 262, s: 0.8, glow: true }], orb: [420, 170], lines: [[A, '...THAT ISN\'T ON ANY MAP I EVER DREW.'], [A, 'SOME ECHOES HID DEEPER THAN THE REST. THEY ARE OLDER, AND STRONGER, AND THEY DID NOT WANT TO BE FOUND.'], [A, 'TEN OF THEM, IF THE OLD STORIES ARE RIGHT. THEY WILL NOT GO EASY.'], ['LUMEN', 'THEN THEY SHOULDN\'T HAVE GLOWED SO BRIGHT.']] },
   ] },
