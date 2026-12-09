@@ -25,6 +25,10 @@ The root `AGENTS.md` (rules, stack, map) applies too. Keep this file up to date 
 
 Hazards use `HazardCycle` (`hazardCycle.js`): stage defines `start_<kind>` / `step_<kind>`.
 
+## STORY MODE's stages
+`STORY_STAGES` in stages.js: only STORY battles use them (`stageById` finds them; never the stage select, RANDOM, VS, the TRACK list, CLASSIC or the sim's stage list).
+- THE TAKE (`the-take`, `takeStage.js`): where every possessed fighter is freed (all of `RESCUES` in src/data/story.js). The hollow under the long night: near-black violet void bands, ribs of black arches like the inside of something alive, chains and empty shackles hanging out of the dark, pale eyes opening far back that look toward a fighter (`eyes`, `LOOK`), ash drifting up, violet fog on the floor; a cracked obsidian slab (-250..250) with violet light in its cracks and tendrils under it, three floating stones. HazardCycle kinds `grasp` (THE GRASP, `GRASP`: a mark pulses under someone, then black hands with violet rims claw up out of the floor) and `pull` (THE PULL, `PULL`: a vortex over the middle, then for 5 s the dark drags everyone toward the middle). Music `bgm_the_take` ("The Take", `the_take` in tools/audio/story_music.py: organ drone, a minor second, a timpani heartbeat, a far choir, a bell, glass notes). Preview `drawTakePreview`.
+
 ## BOSS ARENAS
 Files: `bossBase.js` (the shared boss engine: `BossArena`), `hoppleBossStage.js`, `steamBossStage.js`, `polyBossStage.js`, `demonBossStage.js`, `knightBossStage.js`, `machineBossStage.js`, `smudgeBossStage.js`, `maestroBossStage.js`, `starBossStage.js` (+ `starHeart.js` / `starKing.js`, his second half), `kagariBossStage.js`; bosses / difficulties / rewards in `src/data/bosses.js`; menus in src/scenes (BossFightsScene / BossRewardScene); music `bgm_boss_colossus|polygon|demon|knight|machine|smudge|maestro|stareater` from `tools/audio/boss_music.py` (`bgm_boss_hopple` / `bgm_boss_kagari` are Mason's own tracks).
 

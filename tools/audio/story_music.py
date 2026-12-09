@@ -13,6 +13,10 @@ n64_stage_music.py / null_music.py / encore_music.py / outro_music.py).
                                   rippling, a shakuhachi's long bent notes, a low drone. 48 beats, loops.
   story_steam  "The Brass Foundry" THE COLOSSUS's land: 116 BPM, C minor oom-pah - a tuba-ish bass on the beat, an anvil
                                   on every fourth, ticking clockwork, a music box carrying the tune. 48 beats, loops.
+  the_take     "The Take"         THE TAKE, the stage where the possessed fighters are freed: 60 BPM, nothing you could
+                                  call a tune - a low organ drone with a minor second rubbing against it, a slow
+                                  heartbeat on the timpani, a far-off choir breathing, a bell a long way down, glass
+                                  notes falling a semitone apart. 32 beats, loops.
   story_paint  "The Blank Canvas" SMUDGE's land: 84 BPM, F lydian, a lazy waltz - pizzicato strings, a harp, glass notes
                                   dabbed on like paint. 48 beats, loops.
 
@@ -155,6 +159,23 @@ def story_paint():
     s.render('story_paint', wet=0.45, room=2.8)
 
 
+def the_take():
+    """THE TAKE (see the top of the file)."""
+    s = Song(60, 32)
+    for i in range(4):                                                               # the drone, a semitone rubbing at it
+        s.put(organ(26, 8 * s.beat, 0.35, bright=0.4), i * 8, -0.2); s.put(organ(38, 8 * s.beat, 0.2, bright=0.4), i * 8, 0.2)
+        s.put(pad([39, 45] if i % 2 else [39, 46], 8 * s.beat, 0.22), i * 8, 0)
+        s.put(choir([50, 53, 56] if i % 2 else [50, 53, 57], 8 * s.beat, 0.16, 'oh'), i * 8, 0.3)
+    for b in range(0, 32, 2):                                                        # the heartbeat
+        s.put(timpani(31, 0.6, 0.5), b, 0); s.put(timpani(31, 0.5, 0.32), b + 0.35, 0)
+    for b in (4, 20): s.put(bell(50, 5.0, 0.28), b, -0.5)
+    rng = np.random.default_rng(13)
+    for i in range(10):                                                              # glass notes, a semitone apart
+        m = int(rng.choice([74, 75, 79, 80, 86])); at = float(rng.uniform(0, 30))
+        s.put(glassnote(m, 1.6, 0.16), at, float(rng.uniform(-0.8, 0.8))); s.put(glassnote(m + 1, 1.4, 0.1), at + 0.5, float(rng.uniform(-0.8, 0.8)))
+    s.render('the_take', wet=0.7, room=4.6)
+
+
 if __name__ == '__main__':
-    names = sys.argv[1:] or ['story_map', 'story_cut', 'story_dawn', 'story_demon', 'story_steam', 'story_paint']
+    names = sys.argv[1:] or ['story_map', 'story_cut', 'story_dawn', 'story_demon', 'story_steam', 'story_paint', 'the_take']
     for n in names: globals()[n](); print('wrote', n)

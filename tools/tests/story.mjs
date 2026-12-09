@@ -24,7 +24,9 @@ try {
   const sel = await page.evaluate(() => { const m = window.game.scene.getScene('Menu'); return m.tiles[m.sel].s.id; });
   if (sel !== 'story') { console.log('FAIL menu does not start on STORY:', sel); fail++; }
   await shot('menu');
-  await page.evaluate(() => window.game.scene.getScene('Menu').choose()); await active('StoryCut');
+  await page.evaluate(() => window.game.scene.getScene('Menu').choose()); await wait(1300); await shot('menu-story-intro');
+  if (!(await page.evaluate(() => !!window.game.scene.getScene('Menu').intro))) { console.log('FAIL choosing STORY plays no opening'); fail++; }
+  await active('StoryCut');
   await wait(2500); await shot('cut-opening-1');
   for (let i = 0; i < 9; i++) await page.evaluate(() => window.game.scene.getScene('StoryCut').next());
   await wait(1200); await shot('cut-opening-2');
@@ -50,6 +52,7 @@ try {
           if (sp.rules.giant && !(foes[0].sizeK > 1)) out.push(n.id + ': not giant');
           if (foes.some((f) => f.team !== 1) || m.fighters[0].team !== 0) out.push(n.id + ': teams');
         }
+        if (n.kind === 'fighter' && m.stageId !== 'the-take') out.push(n.id + ': a rescue not in THE TAKE (' + m.stageId + ')');
         if (n.kind === 'boss' && !m.bossFight) out.push(n.id + ': not a boss fight');
       } catch (e) { out.push(n.id + ': ' + (e.stack || e)); }
     }
@@ -72,6 +75,20 @@ try {
     window.game.scene.start('Match', S.nodeMatch(S.nodeById('s-thirteenth-hour'), { fighter: 'lumen', skin: 0 }, settings));
   });
   await active('Match'); await wait(4500); await shot('battle-secret');
+  // a rescue in THE TAKE, its hazards forced to run (THE GRASP, then THE PULL)
+  await page.evaluate(async () => {
+    const S = await import('/src/data/story.js'); const { settings } = await import('/src/settings.js');
+    for (const s of window.game.scene.getScenes(true)) window.game.scene.stop(s.scene.key);
+    window.game.scene.start('Match', S.nodeMatch(S.nodeById('f-kami'), { fighter: 'lumen', skin: 0 }, settings));
+  });
+  await active('Match'); await wait(4000);
+  const take = await page.evaluate(async () => {
+    const m = window.game.scene.getScene('Match'), st = m.stage, seen = [];
+    for (const kind of ['grasp', 'pull']) { st.cycle.hz = null; st.cycle.next = 1; st.cycle.kinds = [kind]; st.cycle.last = null; for (let i = 0; i < 160; i++) { st.step(m); if (st.cycle.hz) seen.push(st.cycle.hz.kind); } }
+    return { id: m.stageId, seen: [...new Set(seen)] };
+  });
+  await wait(300); await shot('battle-take');
+  if (take.id !== 'the-take' || take.seen.length !== 2) { console.log('FAIL THE TAKE', JSON.stringify(take)); fail++; }
   // win the first battle -> back to the map, spirit freed, the first-echo cutscene first
   const after = await page.evaluate(async () => {
     const S = await import('/src/data/story.js'); const { settings } = await import('/src/settings.js');
@@ -117,7 +134,7 @@ try {
   await wait(3000); await shot('map-secret');
   await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); s.at = 'f-kami'; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
   await active('Story'); await wait(2500); await shot('map-late');
-  const walked = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('c-archive'); const len = s.route.length; await new Promise((r) => setTimeout(r, 6000)); const S = await import('/src/data/story.js'); return { len, at: s.sel, opened: S.nodeState('c-archive') }; });
+  const walked = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('c-archive'); const len = s.route.length; for (let i = 0; i < 40 && (s.route.length || s.walk); i++) await new Promise((r) => setTimeout(r, 500)); await new Promise((r) => setTimeout(r, 300)); const S = await import('/src/data/story.js'); return { len, at: s.sel, opened: S.nodeState('c-archive') }; });
   if (!walked.len || walked.at !== 'c-archive' || walked.opened !== 'cleared') { console.log('FAIL walking a route to a cache', JSON.stringify(walked)); fail++; }
   await shot('map-cache');
   // the wardens' lands: each changes the atmosphere (wash, weather, music) - and walking out of one changes it back
