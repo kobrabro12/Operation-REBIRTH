@@ -587,7 +587,7 @@ ART = [sanctum_bell, pew_mouse, lantern_acolyte, broken_pane, fountain_wish, bri
 FONT3 = {   # a 3x5 pixel font for the few words the pictures spell
     'G': ['111', '100', '101', '101', '111'], 'A': ['010', '101', '111', '101', '101'], 'M': ['101', '111', '111', '101', '101'],
     'E': ['111', '100', '110', '100', '111'], 'O': ['111', '101', '101', '101', '111'], 'V': ['101', '101', '101', '101', '010'],
-    'R': ['110', '101', '110', '101', '101'], 'X': ['101', '101', '010', '101', '101'], 'I': ['111', '010', '010', '010', '111'], 'T': ['111', '010', '010', '010', '010'], '1': ['010', '110', '010', '010', '111'], '3': ['111', '001', '011', '001', '111'],
+    'R': ['110', '101', '110', '101', '101'], 'X': ['101', '101', '010', '101', '101'], 'Z': ['111', '001', '010', '100', '111'], 'I': ['111', '010', '010', '010', '111'], 'T': ['111', '010', '010', '010', '010'], '1': ['010', '110', '010', '010', '111'], '3': ['111', '001', '011', '001', '111'],
 }
 
 
@@ -1309,6 +1309,51 @@ def vg_star(p):
     for (x, y) in ((12, 16), (86, 22), (14, 78), (84, 80), (48, 6)): p.spark(x, y, '#ffffff', 2)
 
 ART += [vg_blocks, vg_pocket, vg_hero, vg_kart, vg_star]
+
+# ------------------------------------------------------------------ THE SOFT HOURS (behind NO MAN'S LAND): a pastel dream
+def pastel_bg(p):
+    """A pastel dream sky - pink over mint - and a strip of white pool tiles."""
+    p.rect((4, 4, 92, 46), '#ffc8e6', shade=False); p.rect((4, 46, 92, 70), '#e8e0ff', shade=False); p.rect((4, 70, 92, 92), '#f8f8ff', shade=False)
+    for x in range(4, 92, 11): p.rect((x, 70, x + 1, 92), '#d8e0f0', shade=False)
+    p.rect((4, 80, 92, 81), '#d8e0f0', shade=False)
+
+
+def sh_door(p):
+    """THE DOOR THAT OPENS ON ITSELF: a pink door open in a pool, through it the same door from behind, smaller, and again."""
+    pastel_bg(p); p.rect((10, 74, 86, 90), '#9af0e8', shade=False)
+    for i, (x, y, w, h) in enumerate(((28, 18, 40, 60), (40, 30, 20, 32), (46, 38, 9, 15))):
+        p.rect((x, y, x + w, y + h), '#ff9ad0' if i % 2 == 0 else '#ffb8dc')
+        p.rect((x + 3, y + 3, x + w - 3, y + h - 3), '#e8e0ff' if i < 2 else '#9af0e8', shade=False)
+    p.poly([(68, 18), (80, 22), (80, 74), (68, 78)], '#ff9ad0')
+    p.circle(75, 48, 2, '#ffe85a')
+    for (x, y) in ((14, 14), (84, 10), (18, 60)): p.spark(x, y, '#ffffff', 2)
+
+
+def sh_cloud(p):
+    """THE CLOUD THAT WATCHES: a soft white cloud over the tiles with one enormous calm teal eye looking right at you."""
+    pastel_bg(p)
+    p.glow(48, 40, 40, '#ffffff', 90)
+    for (x, y, r) in ((30, 42, 16), (48, 34, 20), (66, 42, 16), (40, 50, 14), (58, 50, 14)): p.circle(x, y, r, '#fdfcff', lit=1.02, dark=0.85)
+    p.ellipse((30, 30, 66, 52), '#ffffff')
+    p.circle(48, 41, 9, '#3ab8b0'); p.circle(48, 41, 4, '#0a2a3a', shade=False); p.px(45, 38, '#ffffff'); p.px(46, 38, '#ffffff')
+    p.arc((30, 30, 66, 52), 200, 340, 2, '#d8a0c8', shade=False)
+    for x in range(34, 64, 6): p.line([(x, 31), (x - 1, 27)], 1, '#d8a0c8', shade=False)
+
+
+def sh_sleeper(p):
+    """THE ONE WHO DREAMS YOU: a huge sleeping pale face lying in the pool, eyes shut, little floating Z's and a dreaming silhouette over it."""
+    mythic(p, 48, 48, 46, '#ffc8e6')
+    pastel_bg(p); p.rect((6, 62, 90, 90), '#9af0e8', shade=False)
+    p.ellipse((14, 46, 82, 90), '#f0e0e8')
+    p.arc((26, 58, 42, 68), 20, 160, 2, '#6a5a7a', shade=False); p.arc((54, 58, 70, 68), 20, 160, 2, '#6a5a7a', shade=False)
+    p.circle(30, 74, 3, '#ffb8d0', shade=False); p.circle(66, 74, 3, '#ffb8d0', shade=False)
+    p.ellipse((44, 74, 52, 78), '#c89aa8', shade=False)
+    p.ellipse((40, 14, 56, 30), '#1a1430'); p.rrect((38, 26, 58, 44), 5, '#1a1430')          # what it is dreaming: you
+    p.px(45, 21, '#ffd23f'); p.px(51, 21, '#ffd23f')
+    for (x, y) in ((68, 30), (74, 20), (80, 10)): word(p, x, y, 'Z', '#b48aff', 1)
+
+
+ART += [sh_door, sh_cloud, sh_sleeper]
 
 def main():
     """Draws every picture onto the sheet (and a 3x preview with a dark backdrop to look at)."""

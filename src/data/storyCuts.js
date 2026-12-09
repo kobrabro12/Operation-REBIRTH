@@ -2,7 +2,7 @@
 //   bg      what's behind: 'sky' (the night), 'sanctum' (the Sky Sanctum, `ruined` after the night fell), 'star'
 //           (the purple star over the Sanctum), 'eater' (VESPERION filling the sky, `open` = how wide his mouth is),
 //           'void' (the dark he swallowed everything into), 'dawn' (the sky coming back), 'land:<kind>' (a region's or a
-//           warden's land, LANDS in StoryCutScene.js: bridge, grove, city, rooftop, shrine, yellow, pixel, hills, shelves, opera, canvas,
+//           warden's land, LANDS in StoryCutScene.js: bridge, grove, city, rooftop, shrine, yellow, pixel, dream, hills, shelves, opera, canvas,
 //           wilds, keep, blocks, peak, desktop, foundry, dome), 'stage:<id>' (a stage's select-screen picture)
 //   actors  fighters standing in it: { f: fighter id, skin, x, y (feet), s (scale, x the fighter's menu size),
 //           flip, to: [x, y] (walks there over the shot), hollow (the Star-Eater's dark on them), unhollow (frame
@@ -74,6 +74,9 @@ export const CUTS = {
   ] },
   r_gameland: { music: 'bgm_kingdom', shots: [
     { bg: 'land:pixel', actors: [{ f: 'lumen', x: 250, y: 280, s: 0.5, glow: true }, { f: 'aero', x: 320, y: 280, s: 0.5 }], lines: [[A, 'VIDEO GAME LAND! EVERY CARTRIDGE THE STARFALL EVER TOUCHED WOKE UP HERE - AND EVERY ONE OF THEM WOKE UP IN A GOOD MOOD.'], ['AERO', 'I KNOW THIS PLACE! THE MUSIC! THE COINS! THE LITTLE SMILING CLOUDS!'], ['LUMEN', 'IT\'S SO... BRIGHT. I LIKE IT.'], [A, 'KING POLYGON HOLDS COURT AT THE END OF THE LEVEL. BEAT HIS FRIENDS FIRST, THEN BRING HIM A HIGH SCORE.']] },
+  ] },
+  r_softhours: { music: 'bgm_shop_dream', shots: [
+    { bg: 'land:dream', actors: [{ f: 'lumen', x: 300, y: 270, s: 0.5, glow: true }], lines: [[A, '...THE DOOR UNDER THE SIGN. I DIDN\'T KNOW IT OPENED.'], [A, 'THE SOFT HOURS. IT ISN\'T A PLACE, EXACTLY. IT\'S WHAT NO MAN\'S LAND DREAMS ABOUT WHEN THE LIGHTS STOP HUMMING.'], ['LUMEN', 'IT\'S... NICE? WHY IS IT NICE? I DON\'T LIKE THAT IT\'S NICE.'], [A, 'THREE OF THEM LIVE HERE. ONE OF THEM IS ASLEEP. TRY NOT TO WAKE IT - AND TRY HARDER NOT TO BE WHAT IT\'S DREAMING.']] },
   ] },
   r_canvas: { music: 'bgm_story_paint', shots: [
     { bg: 'land:canvas', actors: [{ f: 'lumen', x: 260, y: 280, s: 0.5, glow: true }, { f: 'mr-wake', x: 330, y: 280, s: 0.5 }], lines: [[A, 'THE BLANK CANVAS. SMUDGE\'S STUDIO - A WHITE WORLD WAITING FOR A FIRST STROKE.'], ['MR WAKE', 'HE AND I HAVE... HISTORY. HE NEVER DID FORGIVE ME FOR THE ART-OFF.'], [A, 'HIS UNFINISHED WORK HAS GOT UP OFF THE EASELS - THE STILL LIFES, THE STATUES, THE PORTRAITS THAT WATCH YOU.'], ['MR WAKE', 'AND AT THE END OF THE GALLERY, I HEAR, A PORTRAIT OF WHOEVER WALKS IN. MIND THE WET PAINT.']] },

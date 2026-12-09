@@ -22,6 +22,7 @@ const LIFE = {
   parade: { c: [0xffb0c8, 0xff8aa8, 0xff3a5a], n: 18, vy: 0.3, size: 2, page: true }, canvas: { c: [0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a], n: 14, vy: 0.35, size: 2 },
   foundry: { c: [0xffb03a, 0xff6a1a, 0xd8d8e0], n: 18, vy: -0.6, size: 1 },
   nomans: { c: [0xfff4b0, 0xffffff, 0x000000], n: 20, vy: 0, size: 2, blink: true },
+  softhours: { c: [0xffffff, 0xffc8e6, 0x9af0e8], n: 16, vy: -0.2, size: 2, page: true },
   gameland: { c: [0xffd23f, 0xff6a8a, 0x5ae06a, 0x5ab8ff], n: 18, vy: -0.3, size: 2, star: true },
 };
 
@@ -110,6 +111,11 @@ export class StoryMap {
         else if (v < 0.6) { g.fillStyle(0xfff8d0, 0.9); g.fillRect(x - 7, y - 2, 14, 3); g.fillStyle(0xfff8d0, 0.12); g.fillEllipse(x, y, 30, 10); }                 // a strip light lying on the floor
         else if (v < 0.8) { g.fillStyle(0x1a1408, 1); g.fillEllipse(x, y, 16, 6); g.fillStyle(0x07060e, 1); g.fillEllipse(x, y, 10, 3); }                          // a dark wet stain
         else { g.fillStyle(0x07060e, 1); g.fillRect(x - 1, y - 14, 2, 14); g.fillStyle(0x3aff6a, 0.9); g.fillRect(x - 6, y - 18, 12, 5); }                         // an EXIT sign on a pole
+      } else if (k === 'softhours') {
+        if (v < 0.35) { g.fillStyle(0xf8f8ff, 1); g.fillRect(x - 10, y - 5, 20, 10); g.fillStyle(0x9af0e8, 1); g.fillRect(x - 8, y - 3, 16, 6); g.fillStyle(0xffffff, 0.7); g.fillRect(x - 6, y - 2, 6, 1); }                   // a little tiled pool
+        else if (v < 0.55) { g.fillStyle(0xff9ad0, 1); g.fillRect(x - 3, y - 14, 7, 12); g.fillStyle(0xffe85a, 1); g.fillRect(x + 2, y - 8, 1, 1); g.fillStyle(0x000000, 0.2); g.fillEllipse(x, y + 1, 10, 3); }        // a door standing on its own
+        else if (v < 0.8) { g.fillStyle(0xffffff, 0.9); g.fillCircle(x - 4, y - 12, 5); g.fillCircle(x + 3, y - 13, 6); g.fillStyle(0x3ab8b0, 1); g.fillCircle(x, y - 12, 1.5); }                                  // a cloud with an eye, low to the ground
+        else { g.fillStyle(0xd8d0e8, 1); for (let st = 0; st < 4; st++) g.fillRect(x - 6 + st * 3, y - 3 - st * 4, 4, 3); }                                                                                        // stairs to nowhere
       } else if (k === 'gameland') {
         if (v < 0.3) { g.fillStyle(0x07060e, 1); g.fillRect(x - 6, y - 14, 12, 12); g.fillStyle(0xf8b030, 1); g.fillRect(x - 5, y - 13, 10, 10); g.fillStyle(0xffffff, 1); g.fillRect(x - 2, y - 11, 4, 1); g.fillRect(x + 1, y - 10, 1, 2); g.fillRect(x - 1, y - 8, 2, 1); g.fillRect(x - 1, y - 6, 2, 1); }   // ? blocks
         else if (v < 0.55) { g.fillStyle(0x07060e, 1); g.fillRect(x - 7, y - 16, 14, 16); g.fillStyle(0x3ac84a, 1); g.fillRect(x - 5, y - 12, 10, 12); g.fillRect(x - 7, y - 16, 14, 5); g.fillStyle(0x9af09a, 1); g.fillRect(x - 4, y - 15, 2, 15); }   // green pipes
@@ -243,6 +249,16 @@ export class StoryMap {
   /** A BONUS portal: a humming tear in the night - spinning rings of strip-light yellow and violet round a black
    *  hole, glitch blocks jumping off it. (Also drawn big on its battle card.) */
   drawPortal(g, x, y, r, t, k, look) {
+    if (look === 'dream') {                                                 // THE SOFT HOURS' door: a pink door standing in a ring of pool water, an eye in its window
+      g.fillStyle(0x9af0e8, (0.2 + 0.1 * Math.sin(t * 0.06)) * k); g.fillEllipse(x, y + r * 0.6, r * 3, r * 1.1);
+      g.lineStyle(1.5, 0xffffff, 0.6 * k); g.strokeEllipse(x, y + r * 0.6, r * 2.2 + Math.sin(t * 0.08) * 3, r * 0.8); g.lineStyle(0);
+      const dh = r * 1.6, dw = r * 0.95, bob = Math.sin(t * 0.05 + x) * 1.5;
+      g.fillStyle(0x07060e, k); g.fillRect(x - dw / 2 - 1.5, y - dh * 0.65 - 1.5 + bob, dw + 3, dh + 3);
+      g.fillStyle(0xff9ad0, k); g.fillRect(x - dw / 2, y - dh * 0.65 + bob, dw, dh); g.fillStyle(0xffc8e6, k); g.fillRect(x - dw / 2, y - dh * 0.65 + bob, 2, dh);
+      g.fillStyle(0xffffff, k); g.fillEllipse(x, y - dh * 0.3 + bob, dw * 0.6, dw * 0.35); const look2 = Math.sin(t * 0.03) * 1.5; g.fillStyle(0x3ab8b0, k); g.fillCircle(x + look2, y - dh * 0.3 + bob, 1.8);
+      g.fillStyle(0xffe85a, k); g.fillCircle(x + dw * 0.3, y + bob, 1.2);
+      return;
+    }
     const game = look === 'game', RAIN = [0xff5a5a, 0xffb03a, 0xffe85a, 0x5ae06a, 0x5ab8ff, 0xb48aff];
     g.fillStyle(game ? 0x7ae0ff : 0xe8d870, (0.12 + 0.08 * Math.sin(t * 0.1)) * k); g.fillCircle(x, y, r + 10);
     for (let q = 0; q < 6; q++) {                                           // the rings, turning (VIDEO GAME LAND's in rainbow)

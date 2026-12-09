@@ -1,7 +1,8 @@
 // STORY MODE's atmosphere (StoryAtmos's methods are copied onto StoryScene at the bottom of StoryScene.js; a name clash
 // throws): stepping into one of the wardens' lands changes the whole screen - a colour wash over the map, a vignette,
 // its own weather drifting across the screen, its own music and its name across the middle the first moment you
-// arrive. VIDEO GAME LAND (BONUS): a sunny wash, coins and pixel stars, the 8-bit kingdom's tune. NO MAN'S LAND (the BONUS land): a sickly yellow, and the screen glitches and now and then CRACKS. THE NIGHT PARADE: a blood-red night, cherry petals and embers, taiko. THE BLANK CANVAS: warm paper, paint
+// arrive. THE SOFT HOURS (BONUS, behind NO MAN'S LAND): a pastel dream - pink wash, white edges, bubbles, a huge calm eye
+// that opens in the sky now and then and the colours going soft and slow. VIDEO GAME LAND (BONUS): a sunny wash, coins and pixel stars, the 8-bit kingdom's tune. NO MAN'S LAND (the BONUS land): a sickly yellow, and the screen glitches and now and then CRACKS. THE NIGHT PARADE: a blood-red night, cherry petals and embers, taiko. THE BLANK CANVAS: warm paper, paint
 // flecks dripping, a waltz. THE BRASS FOUNDRY: amber smoke, steam rising and sparks, clockwork. Everywhere else the
 // map's own theme plays and the wash fades away. Drawn on the screen camera under the card and the dock (depth 15).
 import { REGIONS, nodeById } from '../data/story.js';
@@ -15,6 +16,7 @@ export const ATMOS = {
   parade: { wash: 0x5a0014, a: 0.2, edge: 0x1a0008, music: 'bgm_story_demon', bits: [{ c: [0xffb0c8, 0xff8aa8, 0xffd8e4], n: 26, vy: 0.55, vx: 0.45, kind: 'petal' }, { c: [0xff5a3a, 0xffb03a], n: 10, vy: -0.5, vx: 0.1, kind: 'ember' }] },
   canvas: { wash: 0xf0d8a8, a: 0.12, edge: 0x2a2010, music: 'bgm_story_paint', bits: [{ c: [0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a, 0x9a5af0], n: 18, vy: 0.4, vx: 0, kind: 'drip' }] },
   nomans: { wash: 0x7a6a18, a: 0.2, edge: 0x0c0a02, music: 'bgm_backrooms', glitch: true, bits: [{ c: [0xfff4b0, 0xe8d870], n: 16, vy: -0.15, vx: 0.05, kind: 'ember' }] },
+  softhours: { wash: 0xffb0e0, a: 0.14, edge: 0xffffff, edgeA: 0.06, music: 'bgm_shop_dream', dream: true, bits: [{ c: [0xffffff, 0xffc8e6, 0x9af0e8], n: 14, vy: -0.3, vx: 0.15, kind: 'bubble' }] },
   gameland: { wash: 0x7ae0ff, a: 0.08, edge: 0x1a3a6a, music: 'bgm_kingdom', pixel: true, bits: [{ c: [0xffd23f], n: 10, vy: -0.4, vx: 0, kind: 'coin' }, { c: [0xff6a8a, 0x5ae06a, 0x5ab8ff, 0xffe85a], n: 12, vy: -0.25, vx: 0.2, kind: 'pixstar' }] },
   foundry: { wash: 0x6a3a08, a: 0.2, edge: 0x140a02, music: 'bgm_story_steam', bits: [{ c: [0xd8d8e0, 0xb8b8c4], n: 14, vy: -0.45, vx: 0.15, kind: 'steam' }, { c: [0xffd060, 0xff8a1a], n: 12, vy: -1.1, vx: 0.4, kind: 'ember' }] },
 };
@@ -22,6 +24,8 @@ export const ATMOS = {
 const EASE = 0.035, TITLE = 150;
 // NO MAN'S LAND's glitching: how often the picture tears (chance a frame), how long a crack stays on the screen and the
 // gap between cracks (frames, + a random part), how many lines a crack splits into
+// THE SOFT HOURS: the sky's eye - gap between its visits (frames, + a random part), how long it stays open
+const EYE = { every: 360, jitter: 300, open: 200 };
 const GLITCH = { tear: 0.06, crack: 110, every: 420, jitter: 420, arms: 9 };
 
 /** The wardens' lands' atmosphere (see the top of the file). */
@@ -30,7 +34,7 @@ export class StoryAtmos {
   makeAtmos(addText) {
     this.mood = this.add.graphics().setDepth(15);
     this.moodName = addText();
-    this.moodK = 0; this.moodKey = null; this.moodBits = []; this.moodTitle = null; this.moodRegion = undefined; this.crack = null; this.crackIn = GLITCH.every; this.warpT = 0;
+    this.moodK = 0; this.moodKey = null; this.moodBits = []; this.moodTitle = null; this.moodRegion = undefined; this.crack = null; this.crackIn = GLITCH.every; this.warpT = 0; this.skyEye = null; this.eyeIn = EYE.every;
   }
 
   /** Every frame: which land you're standing in, its music, the wash fading toward it, its weather, its name card. */
@@ -49,7 +53,7 @@ export class StoryAtmos {
     const k = this.moodK, M = ATMOS[this.moodKey]; if (!M || k < 0.01) { this.moodBits.length = 0; this.moodName.setVisible(false); return; }
     g.fillStyle(M.wash, M.a * k); g.fillRect(0, 0, VIEW_W, VIEW_H);
     for (let i = 0; i < 6; i++) {                                           // the vignette: bands darkening the edges
-      const w = 6 + i * 6, a = 0.11 * k;
+      const w = 6 + i * 6, a = (M.edgeA || 0.11) * k;
       g.fillStyle(M.edge, a); g.fillRect(0, 0, VIEW_W, w); g.fillRect(0, VIEW_H - w, VIEW_W, w); g.fillRect(0, 0, w * 1.6, VIEW_H); g.fillRect(VIEW_W - w * 1.6, 0, w * 1.6, VIEW_H);
     }
     for (const B of M.bits) {                                               // new bits drift in from the edge they come from
@@ -67,6 +71,9 @@ export class StoryAtmos {
       } else if (B.kind === 'ember') {                                      // a spark rising, flickering
         p.x += B.vx * p.s + Math.sin(t * 0.09 + p.ph) * 0.3; p.y += B.vy * p.s;
         g.fillStyle(p.c, a * (0.5 + 0.5 * Math.sin(t * 0.3 + p.ph))); g.fillRect(p.x, p.y, 2, 2);
+      } else if (B.kind === 'bubble') {                                     // a pastel bubble drifting up, wobbling
+        p.x += B.vx * Math.sin(t * 0.04 + p.ph); p.y += B.vy * p.s; const r = 3 + p.s * 3;
+        g.lineStyle(1, p.c, 0.7 * a); g.strokeCircle(p.x, p.y, r); g.lineStyle(0); g.fillStyle(0xffffff, 0.6 * a); g.fillRect(p.x - r * 0.5, p.y - r * 0.5, 2, 2);
       } else if (B.kind === 'coin') {                                       // a spinning coin floating up
         p.y += B.vy * p.s; const w = Math.abs(Math.cos(t * 0.12 + p.ph)) * 5 + 1;
         g.fillStyle(0x07060e, 0.6 * a); g.fillEllipse(p.x + 1, p.y + 1, w + 2, 10); g.fillStyle(p.c, a); g.fillEllipse(p.x, p.y, w, 9); g.fillStyle(0xfff0a0, a); g.fillRect(p.x - 0.5, p.y - 3, 1, 5);
@@ -82,6 +89,7 @@ export class StoryAtmos {
       }
     }
     if (M.glitch) this.drawGlitch(g, t, k);
+    if (M.dream) this.drawSoft(g, t, k);
     if (M.pixel) { for (let y = 0; y < VIEW_H; y += 4) { g.fillStyle(0xffffff, 0.025 * k); g.fillRect(0, y, VIEW_W, 1); } }   // VIDEO GAME LAND: a soft cartridge shine
     this.moodBits = this.moodBits.filter((p) => p.life < p.max && p.y > -20 && p.y < VIEW_H + 20);
     const T = this.moodTitle;                                               // the land's name across the middle
@@ -143,5 +151,24 @@ export class StoryAtmos {
     g.lineStyle(0);
     for (const [sx, sy, ang] of C.shards) { g.fillStyle(0xffffff, 0.35 * a); g.fillTriangle(sx, sy, sx + Math.cos(ang) * 10, sy + Math.sin(ang) * 10, sx + Math.cos(ang + 1.2) * 7, sy + Math.sin(ang + 1.2) * 7); }
     g.fillStyle(0xffffff, 0.8 * a); g.fillCircle(C.x, C.y, 3);
+  }
+
+  /** THE SOFT HOURS: soft light breathing in from the edges, slow pastel bands drifting down the screen, and now and
+   *  then a huge calm eye opens in the sky over the map (`skyEye`), looks toward where you stand, blinks and closes. */
+  drawSoft(g, t, k) {
+    const br = 0.05 + 0.04 * Math.sin(t * 0.02);
+    g.fillStyle(0xffffff, br * k); g.fillRect(0, 0, VIEW_W, VIEW_H);
+    for (let i = 0; i < 3; i++) { const y = ((t * 0.3 + i * 140) % (VIEW_H + 60)) - 30; g.fillStyle([0xffc8e6, 0x9af0e8, 0xfff4c8][i], 0.07 * k); g.fillRect(0, y, VIEW_W, 26); }
+    if (k > 0.6 && !this.zoomed && !this.skyEye && --this.eyeIn <= 0) { this.eyeIn = EYE.every + Math.floor(Math.random() * EYE.jitter); this.skyEye = { x: 90 + Math.random() * 260, y: 80 + Math.random() * 60, t: EYE.open }; sfx('ding', 0.4, 0.5); }
+    const E = this.skyEye; if (!E) return;
+    E.t--; if (E.t <= 0) { this.skyEye = null; return; }
+    const life = EYE.open - E.t, lid = Math.min(1, life / 30, E.t / 30) * (E.t % 90 < 6 ? 0.1 : 1), a = Math.min(1, life / 20, E.t / 20) * k;
+    const W = 120, H = 54 * lid, cam = this.cameras.main, px = (this.pos.x - cam.worldView.x) * cam.zoom, py = (this.pos.y - cam.worldView.y) * cam.zoom;
+    const dx = Math.max(-1, Math.min(1, (px - E.x) / 200)) * 22, dy = Math.max(-1, Math.min(1, (py - E.y) / 200)) * 8 * lid;
+    g.fillStyle(0xffffff, 0.35 * a); g.fillEllipse(E.x, E.y, W * 1.3, 70);                       // the soft cloud it opens in
+    g.fillStyle(0xfdfcff, 0.85 * a); g.fillEllipse(E.x, E.y, W, H);
+    if (H > 6) { g.fillStyle(0x3ab8b0, 0.85 * a); g.fillCircle(E.x + dx, E.y + dy, Math.min(H * 0.45, 20)); g.fillStyle(0x0a2a3a, 0.9 * a); g.fillCircle(E.x + dx, E.y + dy, Math.min(H * 0.22, 9)); g.fillStyle(0xffffff, a); g.fillCircle(E.x + dx - 5, E.y + dy - 5, 3); }
+    g.lineStyle(2, 0xd8a0c8, 0.7 * a); g.strokeEllipse(E.x, E.y, W, Math.max(2, H)); g.lineStyle(0);
+    for (let q = -3; q <= 3; q++) { g.fillStyle(0xd8a0c8, 0.6 * a); g.fillRect(E.x + q * 14, E.y - H / 2 - 6 - Math.abs(q) * -1, 2, 5); }   // lashes
   }
 }

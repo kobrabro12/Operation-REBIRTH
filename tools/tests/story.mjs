@@ -161,7 +161,13 @@ try {
   const gamed = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('p-gameland'); for (let i = 0; i < 30 && (s.route.length || s.walk || s.sel !== 'vg-gate'); i++) await new Promise((r) => setTimeout(r, 300)); await new Promise((r) => setTimeout(r, 2500)); return { at: s.sel, key: s.moodKey, bits: s.moodBits.length }; });
   await shot('map-gameland');
   if (gamed.at !== 'vg-gate' || gamed.key !== 'gameland' || !gamed.bits) { console.log('FAIL the portal to VIDEO GAME LAND', JSON.stringify(gamed)); fail++; }
-  for (const c of ['r_parade', 'r_canvas', 'r_foundry', 'r_nomans', 'r_gameland']) {
+  // the door under THE LAST EXIT SIGN opens into THE SOFT HOURS (its own pastel look: the sky's eye)
+  await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); s.seen.r_softhours = true; s.cleared['nm-exit'] = true; s.spirits['nm-exit'] = true; delete s.cleared['p-soft']; delete s.cleared['sh-gate']; s.at = 'nm-exit'; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
+  await active('Story'); await wait(1500);
+  const soft = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('p-soft'); for (let i = 0; i < 30 && (s.route.length || s.walk || s.sel !== 'sh-gate'); i++) await new Promise((r) => setTimeout(r, 300)); await new Promise((r) => setTimeout(r, 2500)); s.eyeIn = 1; await new Promise((r) => setTimeout(r, 1500)); return { at: s.sel, key: s.moodKey, eye: !!s.skyEye }; });
+  await shot('map-softhours');
+  if (soft.at !== 'sh-gate' || soft.key !== 'softhours' || !soft.eye) { console.log('FAIL the door into THE SOFT HOURS', JSON.stringify(soft)); fail++; }
+  for (const c of ['r_parade', 'r_canvas', 'r_foundry', 'r_nomans', 'r_gameland', 'r_softhours']) {
     await page.evaluate((c) => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: [c] }); }, c); await active('StoryCut'); await wait(2600); await shot('cut-' + c.slice(2));
   }
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['ending'] }); }); await active('StoryCut'); await wait(800);
