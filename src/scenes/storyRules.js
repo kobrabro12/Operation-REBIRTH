@@ -14,9 +14,11 @@
 import { VIEW_W, FONT, LIMIT_MAX } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 
-// how strong each perk is per tier of the spirit giving it (NOVICE .. LEGEND)
-const PERK = { atk: [1.05, 1.08, 1.12, 1.16], def: [0.95, 0.92, 0.88, 0.84], speed: [1.05, 1.08, 1.12, 1.15], jump: [1.08, 1.12, 1.16, 1.2],
-  heavy: [0.94, 0.9, 0.86, 0.82], regen: [300, 240, 180, 140], float: [0.92, 0.88, 0.84, 0.8], headstart: [10, 15, 20, 30], limit: [25, 40, 55, 70], armor: [0.96, 0.93, 0.9, 0.87] };
+// how strong each perk is per tier of the spirit giving it (NOVICE .. LEGEND, then the secret MYTHIC ones)
+const PERK = { atk: [1.05, 1.08, 1.12, 1.16, 1.22], def: [0.95, 0.92, 0.88, 0.84, 0.78], speed: [1.05, 1.08, 1.12, 1.15, 1.2], jump: [1.08, 1.12, 1.16, 1.2, 1.26],
+  heavy: [0.94, 0.9, 0.86, 0.82, 0.76], regen: [300, 240, 180, 140, 100], float: [0.92, 0.88, 0.84, 0.8, 0.74], headstart: [10, 15, 20, 30, 40], limit: [25, 40, 55, 70, 100], armor: [0.96, 0.93, 0.9, 0.87, 0.82] };
+// THE BELL (rule `pulse`): every `every` ticks the lights go out for `dark` ticks (the fog closes in) with a toll
+const PULSE = { every: 540, dark: 200 };
 // what each perk is called on the battle panel and the collection page
 export const PERK_TEXT = { atk: 'YOUR ATTACKS HIT HARDER', def: 'YOU TAKE LESS DAMAGE', speed: 'YOU MOVE FASTER', jump: 'YOU JUMP HIGHER',
   heavy: 'YOU ARE HARDER TO LAUNCH', regen: 'YOU SLOWLY HEAL', float: 'YOU FALL MORE SLOWLY', headstart: 'FOES START DAMAGED',
@@ -58,7 +60,7 @@ export class StoryRules {
       if (this.S.label) { f.label = this.S.label; f.tag.setText(f.label); }
     }
     for (const a of allies) { a.label = 'ALLY'; a.tag.setText('ALLY'); }
-    const P = this.S.perk, k = Math.max(0, Math.min(3, (this.S.perkTier || 1) - 1));
+    const P = this.S.perk, k = Math.max(0, Math.min(4, (this.S.perkTier || 1) - 1));
     if (R.start) you.percent = R.start;
     if (P === 'atk') you.storyDmg = PERK.atk[k];
     if (P === 'def') you.storyTaken = PERK.def[k];
@@ -90,6 +92,7 @@ export class StoryRules {
       if (m.mode === 'stamina') f.hp = Math.max(1, f.hp - 1); else f.percent = Math.min(999, f.percent + 1);
       m.particles.push({ x: f.x, y: f.y - 4, vx: 0, vy: -0.6, life: 20, color: 0x9ad84a, size: 3, grav: 0 });
     }
+    if (R.pulse) { const ph = this.t % PULSE.every; this.dark = ph >= PULSE.every - PULSE.dark; if (ph === PULSE.every - PULSE.dark) sfx('toll', 0.8); }
     if (R.wind) { const w = Math.sin(this.t / WIND.period * Math.PI * 2) * WIND.push; for (const f of m.fighters) if (f.alive && !['grabbed', 'seized', 'ledge', 'ledgeclimb', 'respawn'].includes(f.state)) f.x += w * (f.grounded ? 0.5 : 1); }
     if (this.survive) {
       const left = Math.max(0, this.survive - this.t);
@@ -112,7 +115,7 @@ export class StoryRules {
   /** The overlay: fog (a pool of light round you), the opening banner with the rules. */
   draw() {
     const m = this.m, g = this.g, R = this.R; g.clear();
-    if (R.fog && !m.over) {
+    if ((R.fog || this.dark) && !m.over) {
       const you = m.fighters[0], v = m.worldCam.worldView, z = m.worldCam.zoom, c = you.center();
       const sx = (c.x - v.x) * z, sy = (c.y - v.y) * z, r0 = 70 * z, far = 900, N = 36;
       g.fillStyle(LOOK.fog, 0.9);

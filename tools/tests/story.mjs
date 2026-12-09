@@ -64,8 +64,14 @@ try {
     window.game.scene.start('Match', S.nodeMatch(S.nodeById('gentleman-below'), { fighter: 'lumen', skin: 0 }, settings));
   });
   await active('Match'); await wait(5000); await shot('battle-giant');
-  const big = await page.evaluate(() => { const m = window.game.scene.getScene('Match'), f = m.fighters[1]; return { k: f.sizeK, sx: f.sprite.scaleX, sy: f.sprite.scaleY }; });
+  const big = await page.evaluate(() => { const m = window.game.scene.getScene('Match'), f = m.fighters.find((q) => q.sizeK > 1); if (!f) return { none: m.fighters.map((q) => q.def.id) }; f.render(m.frame || 0); return { k: f.sizeK, sx: f.sprite.scaleX, sy: f.sprite.scaleY }; });
   if (!(big.k > 1 && Math.abs(big.sy) > 1.2)) { console.log('FAIL the giant is not drawn big', JSON.stringify(big)); fail++; }
+  await page.evaluate(async () => {
+    const S = await import('/src/data/story.js'); const { settings } = await import('/src/settings.js');
+    for (const s of window.game.scene.getScenes(true)) window.game.scene.stop(s.scene.key);
+    window.game.scene.start('Match', S.nodeMatch(S.nodeById('s-thirteenth-hour'), { fighter: 'lumen', skin: 0 }, settings));
+  });
+  await active('Match'); await wait(4500); await shot('battle-secret');
   // win the first battle -> back to the map, spirit freed, the first-echo cutscene first
   const after = await page.evaluate(async () => {
     const S = await import('/src/data/story.js'); const { settings } = await import('/src/settings.js');
@@ -95,7 +101,21 @@ try {
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['finale'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-finale');
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['warden:kagari'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-warden');
   // the whole map, every node open (for the picture), then reset
-  await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); for (const n of S.NODES) if (!['final'].includes(n.id) && n.kind !== 'boss') s.cleared[n.id] = true; for (const sp of S.SPIRITS.slice(0, 30)) s.spirits[sp.id] = true; s.support = 'paper-tiger'; delete s.cleared['c-archive']; for (const f of Object.keys(S.RESCUES)) s.freed[f] = true; s.at = 'f-kami'; for (const k of ['r_gravemoon', 'r_neon', 'r_archive', 'r_wilds', 'r_machines', 'r_edge']) s.seen[k] = true; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
+  await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); for (const n of S.NODES) if (!['final'].includes(n.id) && n.kind !== 'boss' && !n.secret) s.cleared[n.id] = true; for (const sp of S.SPIRITS.slice(0, 30)) s.spirits[sp.id] = true; s.support = 'paper-tiger'; delete s.cleared['c-archive']; for (const f of Object.keys(S.RESCUES)) s.freed[f] = true; s.at = 'f-kami'; for (const k of ['r_gravemoon', 'r_neon', 'r_archive', 'r_wilds', 'r_machines', 'r_edge']) s.seen[k] = true; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
+  const sec = await page.evaluate(async () => {
+    const S = await import('/src/data/story.js'); const s = S.storySave(), out = {};
+    delete s.cleared['pew-mouse']; delete s.cleared['c-moon'];
+    out.hidden = S.nodeState('s-whole-star');                                           // one Sanctum spirit still held: hidden
+    for (const n of S.NODES) if (n.region === 'sanctum' && !n.secret && (n.kind === 'spirit' || n.kind === 'fighter')) s.cleared[n.id] = true;
+    out.found = S.nodeState('s-whole-star'); out.moon = S.nodeState('s-other-moon');
+    return out;
+  });
+  if (sec.hidden !== 'hidden' || sec.found !== 'open' || sec.moon !== 'hidden') { console.log('FAIL the secret spirits do not hide / show', JSON.stringify(sec)); fail++; }
+  await page.evaluate(async () => { const S = await import('/src/data/story.js'); S.storySave().seen.secret = true; S.storySave().at = 'broken-pane'; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
+  await active('Story'); await wait(1500);
+  await page.evaluate(() => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('s-whole-star'); });
+  await wait(3000); await shot('map-secret');
+  await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); s.at = 'f-kami'; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
   await active('Story'); await wait(2500); await shot('map-late');
   const walked = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('c-archive'); const len = s.route.length; await new Promise((r) => setTimeout(r, 6000)); const S = await import('/src/data/story.js'); return { len, at: s.sel, opened: S.nodeState('c-archive') }; });
   if (!walked.len || walked.at !== 'c-archive' || walked.opened !== 'cleared') { console.log('FAIL walking a route to a cache', JSON.stringify(walked)); fail++; }

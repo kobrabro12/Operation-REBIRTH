@@ -66,6 +66,9 @@ export const CUTS = {
   r_edge: { music: 'bgm_story_cut', shots: [
     { bg: 'land:dome', actors: crowd(290), fx: ['echo'], lines: [[A, 'THE EDGE OF NIGHT. NOTHING GROWS HERE. NOTHING SHINES. THIS IS WHERE HE SLEEPS IT OFF.'], ['LUMEN', 'EVERYONE\'S BACK. EVERYONE BUT THE SKY.'], ['SOUL SUMMONER', 'THEN WE GO AND TAKE THAT BACK TOO.']] },
   ] },
+  secret: { music: 'bgm_story_cut', shots: [
+    { bg: 'void', fx: ['shards', 'flash@6'], actors: [{ f: 'lumen', x: 320, y: 262, s: 0.8, glow: true }], orb: [420, 170], lines: [[A, '...THAT ISN\'T ON ANY MAP I EVER DREW.'], [A, 'SOME ECHOES HID DEEPER THAN THE REST. THEY ARE OLDER, AND STRONGER, AND THEY DID NOT WANT TO BE FOUND.'], [A, 'TEN OF THEM, IF THE OLD STORIES ARE RIGHT. THEY WILL NOT GO EASY.'], ['LUMEN', 'THEN THEY SHOULDN\'T HAVE GLOWED SO BRIGHT.']] },
+  ] },
   finale: { music: 'bgm_story_cut', shots: [
     { bg: 'eater', open: 0.15, actors: crowd(300), lines: [[A, 'THE LAST OBSERVATORY. EVERY ONE OF THEM CAME BACK FOR THIS.'], ['VESPERION', 'YOU BROUGHT ME ALL OF THEM AGAIN. HOW THOUGHTFUL.']] },
     { bg: 'eater', open: 0.5, actors: [{ f: 'lumen', x: 320, y: 300, s: 0.8, glow: true }], fx: ['shake@10', 'shards'], lines: [['LUMEN', 'I BROUGHT THEM HOME. YOU\'RE JUST IN THE WAY.'], ['MR WAKE', 'SHALL WE?'], ['GNASH', 'LET\'S BREAK HIM.']] },

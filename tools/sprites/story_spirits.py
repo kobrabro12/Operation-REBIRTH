@@ -582,6 +582,177 @@ ART = [sanctum_bell, pew_mouse, lantern_acolyte, broken_pane, fountain_wish, bri
        orrery, fallen_crown, olympian, twin_moons, eclipse_choir, shooting_star, hollow_self]
 
 
+# ------------------------------------------------------------------ the ten SECRET spirits (tier 5, MYTHIC): more
+# parts, more light, and a gold dither halo behind each (`mythic`)
+FONT3 = {   # a 3x5 pixel font for the few words the pictures spell
+    'G': ['111', '100', '101', '101', '111'], 'A': ['010', '101', '111', '101', '101'], 'M': ['101', '111', '111', '101', '101'],
+    'E': ['111', '100', '110', '100', '111'], 'O': ['111', '101', '101', '101', '111'], 'V': ['101', '101', '101', '101', '010'],
+    'R': ['110', '101', '110', '101', '101'], '1': ['010', '110', '010', '010', '111'], '3': ['111', '001', '011', '001', '111'],
+}
+
+
+def word(p, x, y, text, col, k=1):
+    """Spells `text` in the 3x5 pixel font at (x, y), each dot k px."""
+    for ch in text:
+        for r, row in enumerate(FONT3.get(ch, ['000'] * 5)):
+            for c, b in enumerate(row):
+                if b == '1':
+                    for dy in range(k):
+                        for dx in range(k): p.px(x + c * k + dx, y + r * k + dy, col)
+        x += 4 * k
+
+
+def mythic(p, x=48, y=48, r=46, col='#ffd23f'):
+    """The MYTHIC halo: a gold dither glow with a ring of light behind the subject."""
+    p.glow(x, y, r, col, 120)
+    yy, xx = np.mgrid[0:S, 0:S]; d = np.hypot(xx - x, yy - y)
+    ring = (np.abs(d - r * 0.86) < 1.2) & (((xx + yy) % 3) != 0)
+    p.back[ring] = (*rgb('#fff0a0'), 255)
+
+
+def star_pts(cx, cy, n, r1, r2, rot=-math.pi / 2):
+    """The points of an n-pointed star."""
+    return [(cx + math.cos(rot + i * math.pi / n) * (r1 if i % 2 == 0 else r2), cy + math.sin(rot + i * math.pi / n) * (r1 if i % 2 == 0 else r2)) for i in range(n * 2)]
+
+
+def whole_star(p):
+    """THE WHOLE STAR: the purple star made whole - a radiant eight-pointed star with a sleeping face, rays all round,
+    and one small dark hole where its heart should be."""
+    mythic(p, col='#b48aff')
+    for i in range(16):
+        a = i * math.pi / 8; L = 46 if i % 2 == 0 else 36
+        p.line([(48 + math.cos(a) * 30, 48 + math.sin(a) * 30), (48 + math.cos(a) * L, 48 + math.sin(a) * L)], 2, '#e8d8ff', shade=False)
+    p.poly(star_pts(48, 48, 8, 40, 20), '#9a5af0')
+    p.poly(star_pts(48, 48, 8, 32, 17, -math.pi / 2 + math.pi / 8), '#c8a8ff')
+    p.circle(48, 48, 17, '#e8d8ff')
+    p.arc((36, 40, 46, 48), 20, 160, 2, '#4a2a8a', shade=False); p.arc((50, 40, 60, 48), 20, 160, 2, '#4a2a8a', shade=False)   # closed eyes
+    p.arc((44, 50, 52, 58), 20, 160, 1, '#4a2a8a', shade=False)
+    p.circle(48, 62, 4, '#1a0a30', shade=False); p.px(48, 62, '#ff9ad8')                                       # the hole where the heart was
+    for (x, y) in ((10, 12), (86, 14), (84, 84), (12, 82)): p.spark(x, y, '#ffffff', 3)
+
+
+def thirteenth_hour(p):
+    """THE THIRTEENTH HOUR: a cracked clock face with thirteen marks, both hands on the thirteenth, a bell on top,
+    and two eyes opening in the dark of the dial."""
+    mythic(p, col='#7ad8e0')
+    p.rect((44, 2, 52, 8), '#5a4a2a'); p.poly([(36, 18), (40, 6), (56, 6), (60, 18)], '#c8922c'); p.circle(48, 19, 3, '#8a6a2a')
+    p.circle(48, 54, 38, '#3a3020'); p.circle(48, 54, 35, '#c8b080'); p.circle(48, 54, 31, '#141820', shade=False)
+    for i in range(13):
+        a = -math.pi / 2 + i * 2 * math.pi / 13; big = i == 0
+        p.line([(48 + math.cos(a) * (24 if big else 26), 54 + math.sin(a) * (24 if big else 26)), (48 + math.cos(a) * 30, 54 + math.sin(a) * 30)], 3 if big else 2, '#e8f0e0' if big else '#a8b0a0', shade=False)
+    word(p, 43, 30, '13', '#ff6a6a')
+    p.line([(48, 54), (48, 32)], 3, '#e8e0c8', shade=False); p.line([(48, 54), (46, 38)], 2, '#e8e0c8', shade=False); p.circle(48, 54, 3, '#c8922c')
+    for x in (34, 62): p.ellipse((x - 5, 62, x + 5, 70), '#9affe0', shade=False); p.rect((x - 1, 63, x + 1, 69), '#05080a', shade=False)
+    p.line([(70, 30), (62, 46), (68, 58), (60, 74)], 1, '#e8f8ff', shade=False)
+    for (x, y) in ((12, 20), (84, 86)): p.spark(x, y, '#7ad8e0', 3)
+
+
+def other_moon(p):
+    """THE OTHER HALF OF THE MOON: the bitten-off half, sunk in the sea - a cold blue crescent with a sleeping face,
+    frost on it, kelp round it, bubbles rising."""
+    mythic(p, col='#5ab8ff')
+    p.rect((4, 70, 92, 94), '#0a2a4a'); p.rect((4, 70, 92, 72), '#3a7ab8', shade=False)
+    m = p.mask(lambda d: d.ellipse((18, 14, 78, 74), fill=255)); cut = p.mask(lambda d: d.ellipse((36, 6, 92, 66), fill=255))
+    p.part(m & ~cut, '#c8e8ff', lit=1.25)
+    p.arc((24, 38, 34, 46), 200, 340, 1, '#3a6a8a', shade=False); p.arc((26, 54, 36, 62), 200, 340, 1, '#3a6a8a', shade=False)
+    for (x, y) in ((28, 26), (22, 50), (30, 64)): p.px(x, y, '#ffffff'); p.px(x + 1, y, '#ffffff')
+    for x in (10, 86, 74): p.line([(x, 94), (x - 4, 76), (x + 3, 62), (x - 2, 50)], 3, '#2a8a5a')
+    for (x, y, r) in ((60, 40, 3), (66, 28, 2), (58, 18, 3), (70, 10, 2)): p.arc((x - r, y - r, x + r, y + r), 0, 360, 1, '#e8f8ff', shade=False)
+    p.spark(84, 20, '#c8e8ff', 3)
+
+
+def game_over(p):
+    """GAME OVER: a dead arcade screen with GAME OVER burning on it and three names on the board under it."""
+    mythic(p, col='#ff4ad8')
+    p.rrect((8, 10, 88, 86), 4, '#2a1a4a'); p.rect((14, 16, 82, 70), '#05040e', shade=False)
+    for y in range(16, 70, 3): p.line([(14, y), (82, y)], 1, '#0e0a1e', shade=False)
+    word(p, 20, 22, 'GAME', '#ff4ad8', 2); word(p, 20, 36, 'OVER', '#ff4ad8', 2)
+    for i, c in enumerate(('#3ae0ff', '#ffd060', '#7aff9a')):
+        y = 52 + i * 5; word(p, 22, y, '1' if i == 0 else '3' if i == 2 else 'A', c); p.line([(34, y + 2), (72, y + 2)], 1, c, shade=False)
+    p.rect((20, 74, 76, 82), '#4a2a7a'); p.circle(34, 78, 3, '#ff3a3a', shade=False); p.circle(46, 78, 3, '#3ae0ff', shade=False); p.line([(60, 78), (64, 72)], 2, '#c8c8d8'); p.circle(64, 72, 2, '#ff3a3a')
+    for (x, y) in ((6, 6), (90, 40)): p.spark(x, y, '#ff4ad8', 3)
+
+
+def last_page(p):
+    """THE LAST PAGE: an open book with one page lifting off it, burning gold, an eye drawn on it, ink dripping."""
+    mythic(p, col='#ffe0a0')
+    p.poly([(4, 70), (48, 78), (92, 70), (92, 84), (48, 92), (4, 84)], '#5a2a14')
+    p.poly([(8, 70), (48, 76), (48, 86), (8, 80)], '#e8dcb8'); p.poly([(48, 76), (88, 70), (88, 80), (48, 86)], '#d8ccA8'.lower())
+    p.poly([(30, 8), (72, 14), (66, 70), (24, 62)], '#fff4d8')
+    p.ellipse((36, 28, 62, 46), '#3a2a1e', shade=False); p.ellipse((40, 30, 58, 44), '#fff4d8', shade=False); p.circle(49, 37, 5, '#3a2a1e', shade=False); p.px(48, 35, '#ffffff')
+    for y in (52, 56): p.line([(32, y), (62, y + 1)], 1, '#a8987a', shade=False)
+    p.line([(56, 62), (57, 70), (55, 78)], 2, '#1a1424'); p.circle(55, 80, 2, '#1a1424')
+    for (x, y) in ((22, 10), (78, 20), (74, 60), (20, 48)): p.spark(x, y, '#ffe08a', 2)
+
+
+def first_fire(p):
+    """THE FIRST FIRE: the flame everything else in the Wilds was lit from - layered tongues of fire with a face."""
+    mythic(p, col='#ff8a3a')
+    p.poly([(14, 90), (18, 56), (28, 40), (26, 20), (40, 34), (46, 4), (56, 30), (68, 14), (70, 40), (82, 56), (82, 90)], '#c83a1a')
+    p.poly([(22, 90), (26, 62), (36, 48), (36, 32), (46, 44), (50, 20), (58, 44), (66, 34), (70, 60), (74, 90)], '#ff7a1a')
+    p.poly([(30, 90), (34, 68), (42, 58), (46, 44), (54, 58), (60, 52), (64, 70), (66, 90)], '#ffc030')
+    p.poly([(38, 90), (42, 74), (48, 64), (54, 74), (58, 90)], '#fff0a0')
+    p.ellipse((38, 60, 45, 68), '#3a0a04', shade=False); p.ellipse((51, 60, 58, 68), '#3a0a04', shade=False)
+    p.px(41, 63, '#fff0a0'); p.px(54, 63, '#fff0a0')
+    p.poly([(39, 72), (57, 72), (54, 80), (51, 76), (48, 81), (45, 76), (42, 80)], '#3a0a04', shade=False)   # a jagged, hungry mouth
+    p.line([(36, 58), (44, 61)], 2, '#3a0a04', shade=False); p.line([(60, 58), (52, 61)], 2, '#3a0a04', shade=False)   # angry brows
+    for (x, y) in ((12, 30), (84, 26), (20, 8), (76, 6), (88, 50)): p.px(x, y, '#ffd060'); p.px(x, y - 1, '#ff8a3a')
+
+
+def world_seed(p):
+    """THE SEED BEFORE THE TREE: a glowing seed in a knot of roots, one green shoot uncurling out of it."""
+    mythic(p, col='#9aff7a')
+    for pts in (((4, 88), (24, 74), (36, 70)), ((92, 86), (72, 76), (60, 70)), ((10, 60), (26, 66), (38, 66)), ((88, 58), (70, 64), (58, 66))):
+        p.line(list(pts), 5, '#5a3a22')
+    p.ellipse((32, 50, 64, 82), '#8a5a2a'); p.ellipse((36, 54, 60, 78), '#c8904a')
+    p.line([(48, 54), (48, 78)], 1, '#6a4020', shade=False)
+    p.line([(48, 54), (46, 40), (52, 28), (46, 18)], 3, '#5ac83a')
+    p.ellipse((48, 14, 66, 24), '#7ae85a'); p.ellipse((30, 26, 46, 34), '#7ae85a')
+    for (x, y) in ((24, 40), (72, 36), (80, 16), (16, 18)): p.spark(x, y, '#d8ffb0', 2)
+
+
+def kill_screen(p):
+    """THE KILL SCREEN: a screen split down the middle - a neat little maze on the left, broken garbage on the right."""
+    mythic(p, col='#7aff9a')
+    p.rrect((6, 8, 90, 84), 4, '#c8c0a8'); p.rect((12, 14, 84, 72), '#05040e', shade=False)
+    for (x0, y0, x1, y1) in ((16, 18, 44, 18), (16, 18, 16, 68), (16, 68, 44, 68), (24, 26, 40, 26), (24, 26, 24, 44), (32, 34, 44, 34), (24, 52, 40, 52), (32, 44, 32, 60)):
+        p.line([(x0, y0), (x1, y1)], 2, '#3a6aff', shade=False)
+    for (x, y) in ((20, 30), (28, 40), (36, 48), (20, 60), (40, 62)): p.px(x, y, '#ffe0a0')
+    rng = np.random.default_rng(256)
+    for _ in range(140):
+        x, y = int(rng.integers(46, 82)), int(rng.integers(16, 70)); c = ['#ff3a6a', '#3ae0ff', '#ffd060', '#7aff9a', '#ffffff', '#9a5af0'][int(rng.integers(0, 6))]
+        w = int(rng.integers(1, 5)); p.rect((x, y, min(82, x + w), y + 1), c, shade=False)
+    p.line([(46, 14), (46, 72)], 1, '#ffffff', shade=False)
+    p.rect((36, 84, 60, 90), '#a8a088')
+    p.spark(90, 4, '#7aff9a', 3)
+
+
+def empty_throne(p):
+    """THE EMPTY THRONE: a tall black throne with nobody on it - only a single blade of light floating where a hand
+    would be, and a broken crown hanging over the seat."""
+    mythic(p, col='#c8c0e8')
+    p.poly([(26, 92), (26, 28), (34, 8), (48, 2), (62, 8), (70, 28), (70, 92)], '#1a1424')
+    p.poly([(32, 92), (32, 32), (48, 16), (64, 32), (64, 92)], '#2a2034')
+    p.rect((18, 60, 78, 70), '#241c30'); p.rect((22, 70, 74, 92), '#1a1424')
+    p.line([(30, 86), (68, 30)], 3, '#ffffff', shade=False); p.line([(29, 87), (67, 31)], 1, '#c8e8ff', shade=False)
+    p.poly([(36, 46), (40, 36), (44, 44), (48, 32), (52, 44), (56, 36), (60, 46)], '#e8b030'); p.rect((36, 46, 60, 50), '#c8901e'); p.px(48, 47, '#ff3a6a')
+    for (x, y) in ((12, 14), (84, 12), (86, 80)): p.spark(x, y, '#ffffff', 3)
+
+
+def first_star(p):
+    """THE FIRST STAR: an ancient pale star in a ring of old light, two wish-ribbons trailing off it."""
+    mythic(p, col='#8ad8ff')
+    p.line([(48, 52), (20, 70), (30, 80), (8, 92)], 3, '#ff8ad8'); p.line([(48, 52), (74, 74), (64, 84), (88, 92)], 3, '#ffd060')
+    p.arc((10, 14, 86, 90), 0, 360, 2, '#c8e8ff', shade=False)
+    p.poly(star_pts(48, 50, 5, 34, 14), '#e8f4ff', lit=1.1)
+    p.poly(star_pts(48, 50, 5, 22, 9), '#ffffff', shade=False)
+    p.circle(48, 50, 5, '#8ad8ff')
+    for (x, y) in ((14, 20), (82, 18), (86, 60), (10, 56)): p.spark(x, y, '#e8f8ff', 2)
+
+
+ART += [whole_star, thirteenth_hour, other_moon, game_over, last_page, first_fire, world_seed, kill_screen, empty_throne, first_star]
+
+
 def main():
     """Draws every picture onto the sheet (and a 3x preview with a dark backdrop to look at)."""
     rows = (len(ART) + COLS - 1) // COLS
