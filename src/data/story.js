@@ -28,6 +28,8 @@ export const REGIONS = {
   canvas: { name: 'THE BLANK CANVAS', x: 1420, y: 1290, ground: 0x6a6458, glow: 0xffffff, cut: 'r_canvas' },
   // the BONUS land: a portal by the start drops you into it (`warp` nodes); not needed for the story
   nomans: { name: 'NO MAN\'S LAND', x: 955, y: 1300, ground: 0x6a5a26, glow: 0xe8d870, cut: 'r_nomans', bonus: true },
+  // NO MAN'S LAND's own hidden pocket: the door under THE LAST EXIT SIGN opens onto it
+  softhours: { name: 'THE SOFT HOURS', x: 1545, y: 990, ground: 0xe8c0dc, glow: 0x9af0e8, cut: 'r_softhours', bonus: true },
   gameland: { name: 'VIDEO GAME LAND', x: 840, y: 690, ground: 0x4aa84a, glow: 0x7ae0ff, cut: 'r_gameland', bonus: true },
   foundry: { name: 'THE BRASS FOUNDRY', x: 1800, y: 880, ground: 0x3a2a18, glow: 0xffb03a, cut: 'r_foundry' },
 };
@@ -268,6 +270,13 @@ export const SPIRITS = [
     lore: 'Two racers who skidded off the rainbow track and straight onto the map. They throw whatever they find. They are both absolutely certain they were winning.' },
   { id: 'vg-star', name: 'THE WISHING STAR', tier: 3, power: 8000, region: 'gameland', foes: [['lumen', 'FIRST LIGHT']], stage: 'starlight-fountain', rules: { gravity: 0.65, jump: 1.3, heal: true }, perk: 'float',
     lore: 'A big soft smiling star, the kind you jump for at the end of every level. It is LUMEN\'s cousin, more or less. It wants to see if you can catch it.' },
+  // ---------------------------------------------------------------- THE SOFT HOURS (BONUS, behind NO MAN'S LAND): a pastel dream nobody is having
+  { id: 'sh-door', name: 'THE DOOR THAT OPENS ON ITSELF', tier: 4, power: 12400, region: 'softhours', foes: [['aero', 'HOLO 2K']], stage: 'starlight-fountain', rules: { gravity: 0.5, invisible: true, jump: 1.3, foeStocks: 2 }, perk: 'jump',
+    lore: 'A pink door standing in the middle of a pool. Open it and you are looking at the back of the same door, from the other side of the pool, a little further away. It finds this very funny.' },
+  { id: 'sh-cloud', name: 'THE CLOUD THAT WATCHES', tier: 4, power: 13100, region: 'softhours', foes: [['melodie', 'ASTRAL'], ['lumen', 'AURORA VEIL']], stage: 'starlight-fountain', rules: { gravity: 0.55, heal: true, fog: true, foeStocks: 2 }, perk: 'float',
+    lore: 'A soft white cloud drifting over the tiles with one enormous calm eye in it. It is not angry. It is not anything. It simply has not looked away from you since you arrived.' },
+  { id: 'sh-sleeper', name: 'THE ONE WHO DREAMS YOU', tier: 5, power: 19200, region: 'softhours', foes: [['$you', ''], ['mr-wake', 'ROSEBUD']], stage: 'endless-castle', rules: { giant: true, gravity: 0.6, limitFull: true, atk: 1.3, foeStocks: 3, pulse: true }, perk: 'limit',
+    lore: 'Somewhere at the bottom of the soft hours, someone is asleep, and you are what they are dreaming. They are dreaming you a little bigger than you are. They do not want to wake up.' },
 ];
 
 // the fighters you free (each one fights you as a HOLLOW first - always in THE TAKE, the story's own stage where the
@@ -414,7 +423,9 @@ export const NODES = [
   { id: 'nm-static', kind: 'spirit', ref: 'nm-static', region: 'nomans', x: 965, y: 1270, links: ['nm-wearer'] },
   { id: 'nm-wearer', kind: 'spirit', ref: 'nm-wearer', region: 'nomans', x: 1060, y: 1240, links: ['nm-choir'] },
   { id: 'nm-choir', kind: 'spirit', ref: 'nm-choir', region: 'nomans', x: 1120, y: 1180, links: ['nm-exit'], need: ['nm-grin', 'nm-wearer'] },
-  { id: 'nm-exit', kind: 'spirit', ref: 'nm-exit', region: 'nomans', x: 975, y: 1180, links: [] },
+  { id: 'nm-exit', kind: 'spirit', ref: 'nm-exit', region: 'nomans', x: 975, y: 1180, links: ['p-soft'] },
+  // the door under THE LAST EXIT SIGN: a portal into THE SOFT HOURS
+  { id: 'p-soft', kind: 'portal', region: 'nomans', x: 900, y: 1180, warp: 'sh-gate', look: 'dream', title: 'THE DOOR UNDER THE SIGN', sub: 'A PLACE BEHIND THE PLACE', lore: 'THE EXIT SIGN IS OUT. UNDER IT, A DOOR YOU ARE SURE WAS NOT THERE BEFORE, PAINTED PINK, SMELLING OF CHLORINE AND RAIN. BEHIND IT: THE SOFT HOURS. WALK ONTO IT TO GO THROUGH.', links: ['sh-gate'] },
   // VIDEO GAME LAND (BONUS): its gate (`warp` back to the portal by the start), two short roads to KING POLYGON's court
   { id: 'vg-gate', kind: 'portal', region: 'gameland', x: 690, y: 600, warp: 'p-gameland', look: 'game', title: 'BACK TO THE SANCTUM', sub: 'THE WAY OUT', lore: 'THE PORTAL YOU CAME IN BY, STILL PLAYING ITS LITTLE TUNE. WALK ONTO IT TO GO BACK TO THE SANCTUM.', links: ['vg-blocks', 'vg-pocket'] },
   { id: 'vg-blocks', kind: 'spirit', ref: 'vg-blocks', region: 'gameland', x: 760, y: 530, links: ['vg-hero'] },
@@ -423,6 +434,11 @@ export const NODES = [
   { id: 'vg-pocket', kind: 'spirit', ref: 'vg-pocket', region: 'gameland', x: 780, y: 645, links: ['vg-kart'] },
   { id: 'vg-kart', kind: 'spirit', ref: 'vg-kart', region: 'gameland', x: 870, y: 620, links: ['b-vgking'] },
   { id: 'b-vgking', kind: 'boss', ref: 'polygon', region: 'gameland', x: 955, y: 585, links: [], need: ['vg-star', 'vg-kart'] },
+  // THE SOFT HOURS (BONUS): its gate (`warp` back to the door under THE LAST EXIT SIGN), three spirits in a line
+  { id: 'sh-gate', kind: 'portal', region: 'softhours', x: 1470, y: 860, warp: 'p-soft', look: 'dream', title: 'BACK TO NO MAN\'S LAND', sub: 'THE WAY OUT', lore: 'A DOOR IN THE MIDDLE OF THE WATER, ITS PAINT STILL WET. WALK ONTO IT TO GO BACK TO THE YELLOW ROOMS.', links: ['sh-door'] },
+  { id: 'sh-door', kind: 'spirit', ref: 'sh-door', region: 'softhours', x: 1550, y: 820, links: ['sh-cloud'] },
+  { id: 'sh-cloud', kind: 'spirit', ref: 'sh-cloud', region: 'softhours', x: 1625, y: 880, links: ['sh-sleeper'] },
+  { id: 'sh-sleeper', kind: 'spirit', ref: 'sh-sleeper', region: 'softhours', x: 1545, y: 935, links: [] },
   { id: 'final', kind: 'final', ref: 'stareater', region: 'edge', x: 1440, y: 50, links: [], need: ['eclipse-choir'], before: 'finale', after: 'ending' },
 ];
 // STAR CACHES: chests on the map's side paths. Walk onto one and it opens (no fight): coins. [id, the node it hangs
