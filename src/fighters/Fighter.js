@@ -90,15 +90,15 @@ export class Fighter {
   }
 
   // ------------------------------------------------------------------ helpers
-  get body() { return this.bodyOverride || this.def.body; }   // (WHAT ONCE WAS is only a small TV for a while)
+  get body() { const b = this.bodyOverride || this.def.body, k = this.sizeK || 1; return k === 1 ? b : { ...b, w: b.w * k, h: b.h * k }; }   // (WHAT ONCE WAS is only a small TV for a while; STORY MODE's giant / tiny spirits scale it - sizeK)
   hurtbox() {
     const hf = this.def.hurtFrames;                   // a fighter whose hurtbox follows its drawing, frame by frame (Lacy)
     if (hf && this.curSheet) {
       const name = this.sheetName(this.curSheet), box = name && hf[name] && hf[name][this.curFrame];
       if (box) {
-        const flip = this.curFlip ? -1 : 1, d = this.facing * flip;
+        const flip = this.curFlip ? -1 : 1, d = this.facing * flip, k = this.sizeK || 1;
         const x1 = d > 0 ? box[0] : -box[2], x2 = d > 0 ? box[2] : -box[0];
-        return { x1: this.x + x1, x2: this.x + x2, y1: this.y + box[1], y2: this.y + box[3] };
+        return { x1: this.x + x1 * k, x2: this.x + x2 * k, y1: this.y + box[1] * k, y2: this.y + box[3] * k };
       }
     }
     const b = this.body; return { x1: this.x - b.w / 2, x2: this.x + b.w / 2, y1: this.y - b.h, y2: this.y };
@@ -114,11 +114,11 @@ export class Fighter {
   setState(s) { this.state = s; this.t = 0; }
   actionable() { return ['idle', 'run', 'air', 'land', 'shield'].includes(this.state) || (this.state === 'land' && this.t >= 2); }
   get cursedMult() { return this.curse > 0 ? 0.7 : 1; }
-  get dmgMult() { return (this.soulPowerDamage||1) * (this.soulBattleDamage||1) * this.cursedMult * (this.rage > 0 ? 1.2 : 1) * AERO_BOOST.dmg[this.aeroLevel] * this.modeDmg * (this.shaken > 0 ? 0.7 : 1) * (this.frenzy > 0 ? 1.3 : 1) * (this.axeLost > 0 ? 0.65 : 1) * (this.devoteDmg && !(this.move && this.move.cut && this.state === 'attack') ? this.devoteDmg : 1) * (this.demonDmg || 1) * (this.perfectHit && this.state === 'attack' ? 1.3 : 1); }   // (THE DEVOTED: his stage makes him hit harder - except CROSS CUTS, which top out at 20%)   // ...and without its axe, 35% softer   // SEEN's SCREAM: SHAKEN hits 30% softer, its FRENZY 30% harder   // NU's RAGE MODE hits 20% harder; WHAT ONCE WAS in SEE mode 20%
-  get speedMult() { return (this.demonSlowUntil > this.age ? 0.6 : 1) * (this.curse > 0 ? 0.6 : 1) * (this.slow > 0 ? 0.5 : 1) * (this.swift > 0 ? 1.3 : 1) * AERO_BOOST.speed[this.aeroLevel] * this.modeSpeed * (this.shaken > 0 ? 0.6 : 1) * (this.frenzy > 0 ? 1.15 : 1) * (this.devoteSpeed || 1) * (this.demonSpeed || 1); }   // WHAT ONCE WAS in INCOMING mode: 20% faster
-  get jumpMult() { return AERO_BOOST.jump[this.aeroLevel]*soulJumpMultiplier(this); }
-  get kbTakenMult() { return AERO_BOOST.kb[this.aeroLevel] * (this.devoteKb || 1) * (this.demonKb || 1); }
-  get dmgTakenMult() { return (this.soulPowerTaken||1) * (this.soulBattleTaken||1) * AERO_BOOST.taken[this.aeroLevel] * (this.missingMark > 0 ? 1.2 : 1) * (this.def.takenMult || 1) * (this.state === 'attack' && this.move && this.move.scream ? this.move.scream.taken : 1) * (this.armoured() ? this.move.armor.taken : 1); }   // (THE TANK dug in: less gets through)   // mid-SCREAM: wide open   // posted MISSING: takes 20% more
+  get dmgMult() { return (this.soulPowerDamage||1) * (this.soulBattleDamage||1) * this.cursedMult * (this.rage > 0 ? 1.2 : 1) * AERO_BOOST.dmg[this.aeroLevel] * this.modeDmg * (this.shaken > 0 ? 0.7 : 1) * (this.frenzy > 0 ? 1.3 : 1) * (this.axeLost > 0 ? 0.65 : 1) * (this.devoteDmg && !(this.move && this.move.cut && this.state === 'attack') ? this.devoteDmg : 1) * (this.demonDmg || 1) * (this.perfectHit && this.state === 'attack' ? 1.3 : 1) * (this.storyDmg || 1); }   // (THE DEVOTED: his stage makes him hit harder - except CROSS CUTS, which top out at 20%)   // ...and without its axe, 35% softer   // SEEN's SCREAM: SHAKEN hits 30% softer, its FRENZY 30% harder   // NU's RAGE MODE hits 20% harder; WHAT ONCE WAS in SEE mode 20%
+  get speedMult() { return (this.demonSlowUntil > this.age ? 0.6 : 1) * (this.curse > 0 ? 0.6 : 1) * (this.slow > 0 ? 0.5 : 1) * (this.swift > 0 ? 1.3 : 1) * AERO_BOOST.speed[this.aeroLevel] * this.modeSpeed * (this.shaken > 0 ? 0.6 : 1) * (this.frenzy > 0 ? 1.15 : 1) * (this.devoteSpeed || 1) * (this.demonSpeed || 1) * (this.storySpeed || 1); }   // WHAT ONCE WAS in INCOMING mode: 20% faster
+  get jumpMult() { return AERO_BOOST.jump[this.aeroLevel]*soulJumpMultiplier(this)*(this.storyJump||1); }
+  get kbTakenMult() { return AERO_BOOST.kb[this.aeroLevel] * (this.devoteKb || 1) * (this.demonKb || 1) * (this.storyKb || 1); }
+  get dmgTakenMult() { return (this.soulPowerTaken||1) * (this.soulBattleTaken||1) * AERO_BOOST.taken[this.aeroLevel] * (this.missingMark > 0 ? 1.2 : 1) * (this.def.takenMult || 1) * (this.state === 'attack' && this.move && this.move.scream ? this.move.scream.taken : 1) * (this.armoured() ? this.move.armor.taken : 1) * (this.storyTaken || 1); }   // (THE TANK dug in: less gets through)   // mid-SCREAM: wide open   // posted MISSING: takes 20% more
   // AERO powered up: 1 = standing near one of his computers, 2 = FULL AERO. Every stat goes up.
   get aeroLevel() { return this.fullAero > 0 ? 2 : this.pcBuff > 0 ? 1 : 0; }
   get fxColor() { return skinInfo(this.def.id, this.skin).fx ?? this.def.fxColor ?? 0x78a0c6; }
@@ -434,6 +434,7 @@ export class Fighter {
     const add = (h, src) => {
       let [bx, by, bw, bh] = h.box;
       if(src?.hookshot) { bx=youngLinkHook(this.t).reach-6;by=-33;bw=12;bh=12; }
+      if (this.sizeK && this.sizeK !== 1) { const k = this.sizeK; bx *= k; by *= k; bw *= k; bh *= k; }   // (STORY MODE: a giant's reach grows with it)
       const x1 = this.facing > 0 ? this.x + bx : this.x - bx - bw;
       out.push({ x1, x2: x1 + bw, y1: this.y + by, y2: this.y + by + bh, h, owner: this, id: this.attackId, facing: this.facing, src, grab: !!(src && src.grab) });
     };
@@ -500,7 +501,7 @@ export class Fighter {
       const noGravity = (s === 'upb' && this.t <= d.moves.upb.riseAt) || (s === 'airdodge' && this.adDirected) || s === 'limit' || s === 'holding' || s === 'sludgeclimb' || (this.seized && s.endsWith('_hold'));   // (WHAT ONCE WAS hangs in the air while it holds someone)
       if (!noGravity) {
         const fl = s !== 'hitstun' && (d.float || (this.demonFloat && this.vy >= 0 && this.demonFloat));   // FULL AERO (and DROWNED DEVOTED, only on the way down - her jumps stay normal height) float: slow, gentle falls
-        const g = s === 'hitstun' ? PHYS.gravity * PHYS.hitstunGravity : PHYS.gravity * (fl ? fl.gravity : 1);
+        const g = (s === 'hitstun' ? PHYS.gravity * PHYS.hitstunGravity : PHYS.gravity * (fl ? fl.gravity : 1)) * (this.gravK || 1);   // (gravK: STORY MODE's low / heavy gravity)
         const cap = this.fastFalling ? PHYS.fastFall : fl ? fl.maxFall : PHYS.maxFall;
         this.vy = this.fastFalling && s !== 'hitstun' && this.vy >= -1 ? cap : Math.min(cap, this.vy + g);
       }

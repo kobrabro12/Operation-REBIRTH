@@ -37,6 +37,8 @@ import { ChallengesScene } from './scenes/ChallengesScene.js';
 import { WinScene } from './scenes/WinScene.js';
 import { ClassicScene } from './scenes/ClassicScene.js';
 import { ClassicEndingScene } from './scenes/ClassicEndingScene.js';
+import { StoryScene } from './scenes/StoryScene.js';
+import { StoryCutScene } from './scenes/StoryCutScene.js';
 
 const config = {
   type: Phaser.WEBGL,
@@ -50,7 +52,7 @@ const config = {
   audio:{disableWebAudio:PHONE_DEVICE},
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [BootScene, TitleScene, MenuScene, OptionsScene, OtherScene, ChallengesScene, TrinketsScene, SoulBoardScene, SoulTeamScene, SoulBattleScene, SoulRewardScene, SoulEvolutionScene, SoulUpgradeScene, AchievementsScene, TrophyHallScene, BossFightsScene, BossRewardScene, RecordsScene, FilesScene, ArchiveScene, MilestoneScene, TestFightersScene, ShopScene, LostScene, SetupScene, StageSelectScene, SelectScene, MatchScene, WinScene, ResultsScene, ClassicScene, ClassicEndingScene],
+  scene: [BootScene, TitleScene, MenuScene, OptionsScene, OtherScene, ChallengesScene, TrinketsScene, SoulBoardScene, SoulTeamScene, SoulBattleScene, SoulRewardScene, SoulEvolutionScene, SoulUpgradeScene, AchievementsScene, TrophyHallScene, BossFightsScene, BossRewardScene, RecordsScene, FilesScene, ArchiveScene, MilestoneScene, TestFightersScene, ShopScene, LostScene, SetupScene, StageSelectScene, SelectScene, MatchScene, WinScene, ResultsScene, ClassicScene, ClassicEndingScene, StoryScene, StoryCutScene],
 };
 
 // Wait (briefly) for the pixel font so text doesn't flash in a fallback font.

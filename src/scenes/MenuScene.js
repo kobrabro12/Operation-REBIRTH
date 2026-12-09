@@ -1,7 +1,8 @@
-// Main menu: the hub between the title screen and everything else. Five sectors, two to a row (an odd last one
-// runs the full width):
+// Main menu: the hub between the title screen and everything else. Six sectors: FIGHT and CLASSIC on top, STORY in
+// the centre between TRINKETS and OTHER, OPTIONS the full width at the bottom (`LAYOUT`):
 //   FIGHT        -> battle setup (rules, CPUs), then stage and fighter select
 //   CLASSIC      -> CLASSIC MODE: a ladder of custom fights, a boss, an ending and a trophy (ClassicScene)
+//   STORY        -> STORY MODE: THE LONG NIGHT - the world map, 50 spirit battles, rescues, cutscenes (StoryScene)
 //   OPTIONS      -> sound, display and touch controls
 //   OTHER        -> training, how to play, credits
 //   TRINKETS     -> extras and experiments (LORE and the rest)
@@ -19,20 +20,40 @@ const SECTORS = [
   { id: 'fight', name: 'FIGHT', sub: 'BATTLE FRIENDS OR CPUS', color: 0xc8283c, dark: 0x3a0a14, lit: 0xff6a72, scene: 'Setup' },
   { id: 'classic', name: 'CLASSIC', sub: 'SIX FIGHTS, A BOSS, AN ENDING', color: 0xd89a20, dark: 0x3a2408, lit: 0xffd060, scene: 'Classic' },
   { id: 'trinkets', name: 'TRINKETS', sub: 'LORE & EXTRAS', color: 0x8a3fd0, dark: 0x22103a, lit: 0xc77dff, scene: 'Trinkets' },
-  { id: 'other', name: 'OTHER', sub: 'TRAINING, HOW TO PLAY, CREDITS', color: 0x2fa070, dark: 0x0c2a1e, lit: 0x6fe3a8, scene: 'Other' },
+  { id: 'story', name: 'STORY', sub: 'THE LONG NIGHT', color: 0x9a5af0, dark: 0x1a0c34, lit: 0xffe08a, scene: 'Story', big: true },
+  { id: 'other', name: 'OTHER', sub: 'TRAINING & HELP', color: 0x2fa070, dark: 0x0c2a1e, lit: 0x6fe3a8, scene: 'Other' },
   { id: 'options', name: 'OPTIONS', sub: 'SOUND, DISPLAY & CONTROLS', color: 0x2f6fd0, dark: 0x0e1e3e, lit: 0x78a0ff, scene: 'Options' },
 ];
 const PAD = 22, TOP = 62, GAP = 10, SK = 16;   // tile layout; SK = how far the tiles lean
-const ROWS = Math.ceil(SECTORS.length / 2), W = (VIEW_W - PAD * 2 - GAP) / 2, H = (VIEW_H - TOP - 30 - GAP * (ROWS - 1)) / ROWS;
-/** Where a tile goes: two to a row, an odd last one the full width. */
-const tileBox = (i) => { const wide = i === SECTORS.length - 1 && SECTORS.length % 2; return { x: PAD + (wide ? 0 : (i % 2) * (W + GAP)), y: TOP + Math.floor(i / 2) * (H + GAP), w: wide ? VIEW_W - PAD * 2 : W, h: H }; };
+const ROWS = 3, W = (VIEW_W - PAD * 2 - GAP) / 2, H = (VIEW_H - TOP - 30 - GAP * (ROWS - 1)) / ROWS;
+// the centre tile (STORY): its width; the tiles beside it share what's left
+const MID_W = 232, SIDE_W = (VIEW_W - PAD * 2 - MID_W - GAP * 2) / 2;
+// each sector's row and place in it (the middle row is TRINKETS | STORY | OTHER)
+const LAYOUT = { fight: [0, 0], classic: [0, 1], trinkets: [1, 0], story: [1, 1], other: [1, 2], options: [2, 0] };
+/** Where a tile goes (see LAYOUT): two on top, three in the middle with STORY in the centre, OPTIONS the full width. */
+const tileBox = (i) => {
+  const [r, c] = LAYOUT[SECTORS[i].id], y = TOP + r * (H + GAP);
+  if (r === 0) return { x: PAD + c * (W + GAP), y, w: W, h: H };
+  if (r === 2) return { x: PAD, y, w: VIEW_W - PAD * 2, h: H };
+  if (c === 1) return { x: PAD + SIDE_W + GAP, y: y - 4, w: MID_W, h: H + 8 };
+  return { x: PAD + c / 2 * (SIDE_W + MID_W + GAP * 2), y, w: SIDE_W, h: H };
+};
+/** The tile the menu moves to from tile `i` in a direction (dx, dy): the nearest one that way, -1 if none. */
+const neighbour = (i, dx, dy) => {
+  const a = tileBox(i), ax = a.x + a.w / 2, ay = a.y + a.h / 2; let best = -1, bd = 1e9;
+  SECTORS.forEach((_, j) => {
+    if (j === i) return; const b = tileBox(j), bx = b.x + b.w / 2, by = b.y + b.h / 2, along = (bx - ax) * dx + (by - ay) * dy, across = Math.abs((bx - ax) * dy) + Math.abs((by - ay) * dx);
+    if (along <= 8) return; const d = along + across * 1.6; if (d < bd) { bd = d; best = j; }
+  });
+  return best;
+};
 
 export class MenuScene extends Phaser.Scene {
   constructor() { super('Menu'); }
 
   create() {
     this.t = 0; this.menu = new MenuInput(this);
-    this.sel = this.registry.get('menuSel') || 0;
+    this.sel = this.registry.get('menuSel') ?? SECTORS.findIndex((q) => q.id === 'story');
     playMusic(this, 'bgm_title');
     this.bgFx = new ArcadeBg(this, SECTORS[this.sel].color);
     this.bg = this.add.graphics();
@@ -42,7 +63,7 @@ export class MenuScene extends Phaser.Scene {
     this.panelG = this.add.graphics();
     this.tiles = SECTORS.map((s, i) => {
       const { x, y, w: tw, h: th } = tileBox(i);
-      const label = this.add.text(x + tw / 2 + 26, y + th / 2 - 10, s.name, { fontFamily: FONT, fontSize: s.locked ? '13px' : '20px', color: '#ffffff', stroke: '#07060e', strokeThickness: 6, shadow: { offsetX: 3, offsetY: 3, color: '#07060e', fill: true, stroke: true } }).setOrigin(0.5);
+      const label = this.add.text(x + tw / 2 + 26, y + th / 2 - 10, s.name, { fontFamily: FONT, fontSize: s.locked ? '13px' : s.big ? '24px' : tw < 200 ? '13px' : '20px', color: '#ffffff', stroke: '#07060e', strokeThickness: 6, shadow: { offsetX: 3, offsetY: 3, color: '#07060e', fill: true, stroke: true } }).setOrigin(0.5);
       const sub = this.add.text(x + tw / 2 + 26, y + th / 2 + 16, s.sub, { fontFamily: FONT, fontSize: '6px', color: '#c9c4dc' }).setOrigin(0.5);
       return { s, x, y, tw, th, label, sub, pop: 0 };
     });
@@ -73,11 +94,7 @@ export class MenuScene extends Phaser.Scene {
   update() {
     this.t++;
     const m = this.menu.poll();
-    const n = SECTORS.length;
-    if (m.left && this.sel % 2) { this.sel--; sfx('menu', 0.5); }
-    if (m.right && this.sel % 2 === 0 && this.sel + 1 < n) { this.sel++; sfx('menu', 0.5); }
-    if (m.up && this.sel >= 2) { this.sel = this.sel === n - 1 && n % 2 ? n - 3 : this.sel - 2; sfx('menu', 0.5); }
-    if (m.down && this.sel + 2 <= n - 1 + (n % 2 ? 1 : 0) && Math.floor(this.sel / 2) < ROWS - 1) { this.sel = Math.min(n - 1, this.sel + 2); sfx('menu', 0.5); }
+    for (const [k, dx, dy] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) if (m[k]) { const j = neighbour(this.sel, dx, dy); if (j >= 0) { this.sel = j; sfx('menu', 0.5); } }
     if (m.ok || this.clicked || m.pads.some((p) => p.button === 'a' || p.button === 'start')) { this.clicked = false; this.choose(); return; }
     if (m.back || m.pads.some((p) => p.button === 'b')) { this.back(); return; }
     if (this.toastT && --this.toastT <= 0) this.toast.setVisible(false);
@@ -100,6 +117,10 @@ export class MenuScene extends Phaser.Scene {
       tile.k = (tile.k || 0) + ((on ? 1 : 0) - (tile.k || 0)) * 0.25;                      // eases in and out of being picked
       const k = tile.k, shake = tile.pop ? Math.round(Math.sin(tile.pop * 2) * 3) : 0, grow = Math.round(k * 4);
       const x = tile.x - grow + shake - Math.round(k * 4), y = tile.y - grow - Math.round(k * 3), w = tile.tw + grow * 2, h = tile.th + grow * 2;
+      if (s.big) {                                                                            // STORY: a soft violet glow and stars round it
+        for (let r = 3; r > 0; r--) slant(p, x - r * 4, y - r * 4, w + r * 8, h + r * 8, s.color, (on ? 0.1 : 0.05) * (1 + Math.sin(t * 0.06)) * 0.6, SK);
+        for (let q = 0; q < 6; q++) { const a = t * 0.01 + q * 1.05, sx = x + w / 2 + Math.cos(a) * (w / 2 + 10), sy = y + h / 2 + Math.sin(a) * (h / 2 + 6), tw2 = (Math.sin(t * 0.12 + q * 2) + 1) / 2; p.fillStyle(q % 2 ? s.lit : 0xffffff, 0.4 + 0.6 * tw2); p.fillRect(sx - 1, sy - 3, 2, 6); p.fillRect(sx - 3, sy - 1, 6, 2); }
+      }
       slant(p, x + 7, y + 7, w, h, 0x000000, 0.6, SK);                                       // hard shadow
       slant(p, x, y, w, h, on ? s.color : shade(s.color, 0.55), 1, SK);                      // the frame
       slant(p, x + 4, y + 4, w - 8, h - 8, s.dark, on ? 0.82 : 0.96, SK - 1);                // the body
@@ -114,9 +135,10 @@ export class MenuScene extends Phaser.Scene {
         p.fillStyle(fl, 1); p.fillRect(x + SK + 2, y, w - SK - 4, 2); p.fillRect(x + 2, y + h - 2, w - SK - 4, 2);
         for (let q = 0; q < 3; q++) slant(p, x + w - SK - 34 + q * 9, y + h - 14, 6, 8, ARC.white, 0.9 - q * 0.25, 4);
       }
-      this.icon(p, s.id, x + 50, y + h / 2 + (on ? Math.round(Math.sin(t * 0.15) * 2) : 0), on ? s.lit : s.color, s);
-      tile.label.setPosition(x + w / 2 + 30, y + h / 2 - 10).setColor(s.locked ? (on ? '#c9c4dc' : '#6a6680') : on ? '#ffffff' : '#c9c4dc').setScale(1 + k * 0.08);
-      tile.sub.setPosition(x + w / 2 + 30, y + h / 2 + 17).setColor(on ? '#ffffff' : '#8a87a3');
+      const narrow = tile.tw < 200, ix = narrow ? 32 : 50, lx = narrow ? 24 : 30;
+      this.icon(p, s.id, x + ix, y + h / 2 + (on ? Math.round(Math.sin(t * 0.15) * 2) : 0), on ? s.lit : s.color, s);
+      tile.label.setPosition(x + w / 2 + lx, y + h / 2 - 10).setColor(s.locked ? (on ? '#c9c4dc' : '#6a6680') : on ? '#ffffff' : '#c9c4dc').setScale(1 + k * 0.08);
+      tile.sub.setPosition(x + w / 2 + lx, y + h / 2 + 17).setColor(on ? '#ffffff' : '#8a87a3');
     });
   }
 
@@ -144,6 +166,11 @@ export class MenuScene extends Phaser.Scene {
       px(-6, -1, 13, 7, 0x8a5a2c); px(-6, -4, 13, 3, 0xb47a3c); px(-6, -1, 13, 1, O);
       px(-6, -4, 1, 10, 0xf3c358); px(6, -4, 1, 10, 0xf3c358); px(-1, -2, 3, 3, 0xf3c358); px(0, -1, 1, 1, O);
       px(-1, -7, 3, 3, col); px(0, -8, 1, 1, 0xffffff);
+    } else if (id === 'story') {                       // an open storybook with the purple star rising out of it
+      px(-8, 2, 7, 5, 0xf0ead8); px(1, 2, 7, 5, 0xf0ead8); px(-1, 1, 2, 7, col); px(-8, 7, 16, 1, col);
+      for (let y = 3; y <= 6; y += 2) { px(-7, y, 5, 1, 0x8a87a3); px(2, y, 5, 1, 0x8a87a3); }
+      const st = 0xb48aff; px(-1, -8, 2, 6, st); px(-4, -6, 8, 2, st); px(-3, -7, 6, 4, st); px(0, -7, 1, 1, 0xffffff);
+      px(-6, -4, 1, 1, 0xffffff); px(5, -9, 1, 1, 0xffe08a); px(6, -2, 1, 1, 0xffffff);
     } else {                                           // a padlock
       for (let y = -6; y <= -2; y++) { px(-3, y); px(3, y); } px(-2, -7, 5, 1);
       px(-5, -2, 11, 8); px(-1, 0, 3, 2, O); px(0, 2, 1, 2, O);

@@ -2,6 +2,7 @@ import { sfStep, sfClear } from '../fx/sfRunner.js';
 import { n64Gem, n64Star, shadeCol } from '../fighters/n64Draw.js';
 import {soulEncounter} from '../souls/encounters.js';
 import {soulPower,addSoulXP,applySoulAid} from '../souls/progression.js';
+import { StoryRules } from './storyRules.js';
 import {awardSoul} from '../souls/collection.js';
 import {getSoulTeam,soulDamageMultiplier,soulShieldMultiplier,soulIncomingMultiplier} from '../souls/team.js';
 import {particleBudget} from '../performance.js';
@@ -86,7 +87,7 @@ export class MatchScene extends Phaser.Scene {
   preload() {
     const data = this.sys.settings.data || {};
     const soul = data.soulBattle && soulEncounter(data.soulBattle.soulId);
-    const demo = !data.shopPreview && !soul && !data.boss && !data.classic && demoRequest.next;
+    const demo = !data.shopPreview && !soul && !data.boss && !data.classic && !data.story && demoRequest.next;
     if (demo && !demoRequest.settings) {
       demoRequest.settings = demoSettings();
       // the title demo only wears costumes that are already loaded: it starts at once, downloads nothing,
@@ -100,7 +101,7 @@ export class MatchScene extends Phaser.Scene {
         u.add(sk); return sk;
       });
     }
-    const S = (soul && data.soulBattle.setup) || data.boss?.setup || data.classic?.setup || data.shopPreview?.setup || (demo ? demoRequest.settings : settings);
+    const S = (soul && data.soulBattle.setup) || data.boss?.setup || data.classic?.setup || data.story?.setup || data.shopPreview?.setup || (demo ? demoRequest.settings : settings);
     queueSheets(this, matchPicks(S, { demo, shopPreview: !!data.shopPreview, soulSkin: soul ? soul.skin || 0 : undefined }), { evict: true });
     if (!demo && extraOn('ext-opinion') && !this.textures.exists('lost_heads')) this.load.spritesheet('lost_heads', 'assets/shop/lost/heads.png', { frameWidth: 124, frameHeight: 124 });   // (SECOND OPINION's heads)
     if (data.boss?.id === 'hanz' || S.stage === 'hanz-desk') queueHanz(this, data.boss?.id === 'hanz');   // (HANZ & $@L: his animations and all three of his worlds)
@@ -117,12 +118,13 @@ export class MatchScene extends Phaser.Scene {
     this.psychoCut = null; this.psychoTexts = null;   // (GNASH's PSYCHO cut-in: never carried over from the last match - its objects died with it)
     this.bossFight = data.boss || null; this.bossOutcome = null; this.cardPainted = false; this.bossCard = null;   // BOSS FIGHTS (src/data/bosses.js): { id, tier, setup }
     this.classic = data.classic || null;   // CLASSIC MODE (src/data/classic.js): { setup }; the result goes back to ClassicScene
+    this.story = data.story || null; this.storyRules = null;   // STORY MODE (src/data/story.js): { node, setup, rules, ... }; the result goes back to StoryScene (storyRules.js)
     this.shopPreview=data.shopPreview||null;
     if(this.shopPreview)this.sys.settings.data={}; // consume preview data; later ordinary matches use player settings
     // demo: the title screen's background match (no players, no HUD, no sound of its own)
     // demoRequest.settings: a fixed all-CPU setup instead of a random one (used by tools/sim)
-    this.demo = !this.shopPreview && !this.soulBattle && !this.bossFight && !this.classic && demoRequest.next; demoRequest.next = false; this.demoTime = 0;
-    const S = this.soulBattle?.setup || this.bossFight?.setup || this.classic?.setup || this.shopPreview?.setup || (this.demo ? (demoRequest.settings || demoSettings()) : settings); demoRequest.settings = null;
+    this.demo = !this.shopPreview && !this.soulBattle && !this.bossFight && !this.classic && !this.story && demoRequest.next; demoRequest.next = false; this.demoTime = 0;
+    const S = this.soulBattle?.setup || this.bossFight?.setup || this.classic?.setup || this.story?.setup || this.shopPreview?.setup || (this.demo ? (demoRequest.settings || demoSettings()) : settings); demoRequest.settings = null;
     // DEBUG RECORDING (training button 8, or ?debug=1): starts before anything uses Math.random (src/debug/recorder.js)
     this.recorder = recordingWanted(this) ? new Recorder(this, S) : null;
     this.mode = S.mode;
@@ -193,6 +195,10 @@ export class MatchScene extends Phaser.Scene {
       this.fighters.push(f);
     }
     this.kbCtrl = kb;
+    if (this.story) {                                    // STORY MODE: allies are the last picks; then the battle's rules
+      const n = this.story.setup.allies || 0; this.fighters.slice(this.fighters.length - n).forEach((f) => { if (f.slot) f.storyAlly = true; });
+      this.storyRules = new StoryRules(this, this.story); this.storyRules.apply();
+    }
     if (!this.demo && !(this.stageIntro && this.stage.holdMusic)) this.startMusic(); else if (!this.demo) stopMusic();   // (after the fighters: a costume can bring its own theme)
 
     this.items = S.items ? new ItemSpawner(this) : null;
@@ -336,6 +342,7 @@ export class MatchScene extends Phaser.Scene {
     if (this.paused) {
       let quit = Phaser.Input.Keyboard.JustDown(this.qKey) || this.mouseQuit;
       for (const i of pads) { const pad = readPad(i); if (pad && pad.buttons[8] && pad.buttons[8].pressed) quit = true; }
+      if (quit && (this.story || this.bossFight?.story)) { this.scene.start('Story', { story: { node: this.story ? this.story.node : this.bossFight.story, won: false } }); return true; }   // (STORY MODE: back to the map)
       if (quit) { this.scene.start(this.soulBattle?'SoulBoard':this.classic || this.bossFight?.classic ? 'Classic' : this.bossFight ? (this.bossFight.from || 'BossFights') : settings.from || 'Setup', this.classic || this.bossFight?.classic ? { classic: { won: false } } : undefined); return true; }   // back to wherever the match was started from
       this.draw();
     }
@@ -402,6 +409,7 @@ export class MatchScene extends Phaser.Scene {
     this.stepBossSupers();
     this.stepEffects();
     this.extras.step();
+    if (this.storyRules) this.storyRules.tick();
     if (this.training) this.training.step();
 
     // rules
@@ -598,7 +606,8 @@ export class MatchScene extends Phaser.Scene {
     f.ko();
     if (this.mode !== 'time' && !this.isTraining && this.bossFight) {   // a boss fight is lost when every player is out
       if (this.fighters.every((x) => x.eliminated) && !this.over) { this.bossOutcome = 'lose'; this.bossCard = this.stage.cardInfo ? this.stage.cardInfo() : null; this.endMatch('DEFEATED...'); this.bossTauntLine = this.stage.bossTaunt ? this.stage.bossTaunt(this) : null; }
-    } else if (this.mode !== 'time' && !this.isTraining) {
+    } else if (this.storyRules) this.storyRules.afterKO();   // STORY MODE: you're out = lost, every foe out = won (allies may still stand)
+    else if (this.mode !== 'time' && !this.isTraining) {
       const left = this.fighters.filter((x) => !x.eliminated);
       if (left.length <= 1 && !this.over) { this.endMatch('GAME!'); this.extras.onFinalKO(); }
     }
@@ -663,7 +672,8 @@ export class MatchScene extends Phaser.Scene {
     if (this.bossOutcome === 'lose') this.paintBossCard();
     const F = this.bossFight, f = this.fighters[0], won = this.bossOutcome === 'win', time = this.stage.boss ? this.stage.boss.time : 0;
     const rewards = won ? claimBossRewards(F.id, F.tier, time) : [];
-    if (F.classic) { this.scene.start('Classic', { classic: { won } }); return; }   // CLASSIC MODE's last fight: back to the run (the ending, or CONTINUE?)
+    if (F.classic) { this.scene.start('Classic', { classic: { won } }); return; }
+    if (F.story) { this.scene.start('Story', { story: { node: F.story, won } }); return; }   // STORY MODE's bosses: back to the map   // CLASSIC MODE's last fight: back to the run (the ending, or CONTINUE?)
     this.scene.start('BossReward', { boss: { id: F.id, tier: F.tier, won, time, hp: this.stage.boss ? this.stage.boss.hp / this.stage.boss.max : 0,
       fighter: (f.baseDef || f.def).id, skin: f.skin, falls: f.falls, weak: f.stats.weak || 0, limits: f.stats.limits || 0, dealt: Math.round(f.stats.damageDealt), taken: Math.round(f.stats.damageTaken), setup: F.setup, taunt: this.bossTauntLine || null, card: this.bossCard || null, rush: F.rush || null, lives: f.stocks, from: F.from || null }, rewards });
   }
@@ -685,6 +695,7 @@ export class MatchScene extends Phaser.Scene {
     const soulXP=!this.isTraining&&!this.demo&&!this.shopPreview?addSoulXP(this.fighters[0].soulTeam?.main,order[0].slot===0?100:50):null;
     const data = { soulXP, results, rematch: this.rematchSetup, mode: this.mode, unlocks: this.unlocks, coins, total: getCoins() };
     if (this.classic) { const won = order[0].slot === 0 && !this.fighters[0].eliminated; return this.scene.start('Classic', { classic: { won } }); }   // CLASSIC MODE: back to the run
+    if (this.story) return this.scene.start('Story', { story: { node: this.story.node, won: this.storyRules ? this.storyRules.result() : order[0].slot === 0 } });   // STORY MODE: back to the map
     if(this.soulBattle){const won=order[0].slot===0&&!order[0].eliminated&&this.fighters[1].eliminated;data.soulBattle=this.soulBattle;data.soulWon=won;data.soulEarned=won?awardSoul(this.soulBattle.soulId):false;return this.scene.start(data.soulEarned?'SoulReward':'Results',data);}
     if (hasWinCutscene(results[0].fighter, results[0].skin || 0) && !this.isTraining) return this.scene.start('Win', data);   // Soul Summoner, Mr Wake, Lacy: a win cutscene first (WinScene.js)
     this.scene.start('Results', data);
@@ -1217,6 +1228,7 @@ export class MatchScene extends Phaser.Scene {
     this.renderAeroStage();
     this.extras.draw();
     for (const f of this.fighters) f.render(this.frame);
+    if (this.storyRules) { this.storyRules.post(); this.storyRules.draw(); }
     if (this.intros) { if (this.countdown > 0 || !this.intros.done) this.intros.draw(); if (this.countdown <= 0 && !this.intros.done) this.intros.finish(); }   // arrivals (fighterIntros.js)
     for (const p of this.projectiles) p.render();
     for (const p of this.pools) p.render();

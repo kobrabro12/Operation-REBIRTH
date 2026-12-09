@@ -415,6 +415,7 @@ export class FighterRender {
       if (S.life <= 0 || !this.alive) this.swooshFx = null;
       else this.drawSwoosh(g, S, (this.x - S.x), (this.y - S.y));
     }
+    if (this.sizeK && this.sizeK !== 1) spr.setScale(spr.scaleX * this.sizeK, spr.scaleY * this.sizeK);   // STORY MODE: giant / tiny spirits
     // off-screen arrow is handled by the HUD
   }
   // One swoosh. S.k = how far through the swing (0..1), S.life fades it out after the hit window.
