@@ -1,7 +1,7 @@
 // STORY MODE's world map, drawn in code (StoryMap's methods are copied onto StoryScene at the bottom of
 // StoryScene.js; a name clash throws): the night sky and the regions' land (`drawWorld`, `decorate`), clouds
-// over regions not in sight yet (`drawFog`), the paths and nodes every frame (`drawMap`, `drawNode`: spirit discs
-// with the spirit's picture, rescue diamonds with the hollow fighter, warden crests, STAR CACHE chests, VESPERION's
+// over regions not in sight yet (`drawFog`), the paths and nodes every frame (`drawMap`, `drawNode`: spirits not
+// freed yet as flaming balls of shadow (`drawShadowFlame`), freed ones as discs with the spirit's picture, rescue diamonds with the hollow fighter, warden crests, STAR CACHE chests, VESPERION's
 // star), the little life in each region (`ambient`: motes, fireflies, neon flicker, pages, embers, sparks, shooting
 // stars) and the trail you leave walking.
 import { MAP, REGIONS, NODES, TIERS, nodeById, spiritById, nodeState, ART } from '../data/story.js';
@@ -11,6 +11,8 @@ import { showFighter, fighterById } from '../fighters/roster.js';
 export const rnd = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 // how a new node fades in (frames), the spirit discs' size (radius px, picture scale)
 const REVEAL = 50, DISC = { r: 14, art: 0.25 };
+// a spirit not freed yet, as a flaming ball of shadow: its size (radius px), how many tongues of fire, how often its eyes open (frames)
+const SHADE = { r: 12, tongues: 9, eyes: 400 };
 // what drifts over each region (colour, how many alive at once, how they move): see `ambient`
 const LIFE = {
   sanctum: { c: [0xd8b4ff, 0xffffff], n: 14, vy: -0.25, size: 1 }, gravemoon: { c: [0xc8ff7a, 0x7ad8e0], n: 16, vy: 0, size: 1, blink: true },
@@ -173,7 +175,7 @@ export class StoryMap {
       const st = nodeState(d.n.id), k = this.revealK(d.n.id), on = d.n.id === this.sel;
       d.img.setVisible(st !== 'hidden').setAlpha(k).setScale(DISC.art * (on ? 1.15 : 1) * (k < 1 ? 0.6 + 0.4 * k : 1));
       d.img.setY(d.n.y - (on ? 2 + Math.sin(t * 0.1) * 2 : 0));
-      if (st === 'locked') d.img.setTint(0x3a3450); else if (st === 'cleared') d.img.clearTint(); else d.img.setTint(0xd8d0f0);
+      d.img.setVisible(st === 'cleared').clearTint();                    // (a spirit not freed yet is a flame of shadow - its picture shows only on the battle card)
     }
     for (const r of this.rescues) {                                        // the fighters waiting to be rescued, hollow until they are
       const st = nodeState(r.n.id), d = fighterById(r.n.ref).def;
@@ -192,6 +194,34 @@ export class StoryMap {
     g.fillStyle(0x000000, 0.45); g.fillEllipse(this.pos.x, this.posGround + 3, 16, 5);   // your shadow
   }
 
+  /** A spirit not freed yet: a flaming ball of shadow (nothing of the spirit shows until its battle card). Black-violet
+   *  fire licks up round a dark core, its outer tongues in the tier's colour (MYTHIC: gold), embers rise off it, and
+   *  two pale eyes open in it now and then; tier pips under it. Locked = the fire burns low and grey. */
+  drawShadowFlame(g, n, sp, locked, open, k, pop, t) {
+    const T = SHADE, c = locked ? 0x55506a : sp.tier === 5 ? 0xffd23f : TIERS[sp.tier - 1].color, r = T.r * pop * (n.id === this.sel ? 1.12 : 1), x = n.x, y = n.y + Math.sin(t * 0.05 + n.x) * 1.5;
+    const tongue = (q, len, w, col, a) => {                                 // one tongue of fire, leaning up off the ball
+      const ang = Math.PI * (1.05 + q / (T.tongues - 1) * 0.9), bx = x + Math.cos(ang) * r * 0.85, by = y + Math.sin(ang) * r * 0.85;
+      const L = len * (0.65 + 0.35 * Math.sin(t * 0.21 + q * 1.9 + n.x)), sway = Math.sin(t * 0.13 + q) * 2;
+      g.fillStyle(col, a * k); g.fillTriangle(bx - Math.sin(ang) * w, by + Math.cos(ang) * w, bx + Math.sin(ang) * w, by - Math.cos(ang) * w, bx + Math.cos(ang) * L * 0.45 + sway, by - L);
+    };
+    if (open) { g.fillStyle(c, (0.12 + 0.1 * Math.sin(t * 0.1 + n.x)) * k); g.fillCircle(x, y, r + 9); }
+    g.fillStyle(0x000000, 0.45 * k); g.fillEllipse(n.x + 1, n.y + r + 3, r * 2, 6);
+    g.fillStyle(0x05030a, 0.5 * k); g.fillCircle(x, y - 2, r + 9);                                            // a pool of dark round it
+    for (let q = 0; q < T.tongues; q++) tongue(q, r * (locked ? 1.1 : 2.1), 6, 0x4a1a7a, locked ? 0.3 : 0.6);    // the shadow fire, violet-black
+    for (let q = 0; q < T.tongues; q += 2) tongue(q, r * (locked ? 0.9 : 1.7), 2.5, c, locked ? 0.3 : 0.85);    // licks of the tier's colour
+    g.fillStyle(0x07060e, k); g.fillCircle(x, y, r + 1.5);
+    g.fillStyle(0x160c26, k); g.fillCircle(x, y, r);                                                            // the ball of shadow
+    for (let q = 0; q < T.tongues; q++) tongue(q, r * (locked ? 0.6 : 1.3), 4, 0x140a24, 1);                   // the inner fire, nearly black
+    g.fillStyle(0x07040c, k); g.fillCircle(x, y + 1, r * 0.68);
+    g.fillStyle(c, 0.14 * k); g.fillCircle(x - r * 0.3, y - r * 0.3, r * 0.35);                                 // a glint of colour in the dark
+    if (!locked) {
+      const blink = (t + n.x * 7) % T.eyes;                                  // two pale eyes, now and then
+      if (blink < 70) { const h = Math.min(1, blink / 8, (70 - blink) / 8) * 2; g.fillStyle(0xe8e0ff, 0.9 * k); g.fillRect(x - 4, y - h / 2, 2, h); g.fillRect(x + 2, y - h / 2, 2, h); }
+      for (let q = 0; q < 3; q++) { const e = (t * 0.6 + q * 13 + n.x) % 30; g.fillStyle(q % 2 ? c : 0x9a5af0, (1 - e / 30) * 0.8 * k); g.fillRect(x - 6 + q * 6 + Math.sin(t * 0.1 + q) * 2, y - r - e, 2, 2); }   // embers
+    }
+    for (let q = 0; q < sp.tier; q++) { const px = n.x - (sp.tier - 1) * 3 + q * 6; g.fillStyle(0x07060e, k); g.fillRect(px - 2, n.y + r + 1, 5, 5); g.fillStyle(c, k); g.fillRect(px - 1, n.y + r + 2, 3, 3); }   // tier pips
+  }
+
   /** One node on the map, drawn by its kind and state. */
   drawNode(g, n, st, t) {
     const k = this.revealK(n.id), pop = k < 1 ? 1 + Math.sin(k * Math.PI) * 0.6 : 1, open = st === 'open', locked = st === 'locked', done = st === 'cleared';
@@ -199,7 +229,8 @@ export class StoryMap {
     if (k <= 0) return;
     if (k < 1) { g.fillStyle(0xffffff, (1 - k) * 0.6); g.fillCircle(n.x, n.y, 30 * (1 - k) + 6); }
     if (n.kind === 'start') { g.fillStyle(0x07060e, k); g.fillCircle(n.x, n.y, 10); g.fillStyle(0xb48aff, k); g.fillPoints([{ x: n.x, y: n.y - 9 }, { x: n.x + 7, y: n.y }, { x: n.x, y: n.y + 9 }, { x: n.x - 7, y: n.y }], true); g.fillStyle(0xffffff, k); g.fillRect(n.x - 1, n.y - 3, 2, 2); return; }
-    if (n.kind === 'spirit') {
+    if (n.kind === 'spirit' && !done) { this.drawShadowFlame(g, n, spiritById(n.ref), locked, open, k, pop, t); }
+    else if (n.kind === 'spirit') {
       const sp = spiritById(n.ref), c = TIERS[sp.tier - 1].color, r = DISC.r * pop;
       if (open) { g.fillStyle(c, 0.3 * glow * k); g.fillCircle(n.x, n.y, r + 7); }
       g.fillStyle(0x000000, 0.4 * k); g.fillEllipse(n.x + 1, n.y + r + 2, r * 2, 6);
