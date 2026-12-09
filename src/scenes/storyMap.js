@@ -22,6 +22,7 @@ const LIFE = {
   parade: { c: [0xffb0c8, 0xff8aa8, 0xff3a5a], n: 18, vy: 0.3, size: 2, page: true }, canvas: { c: [0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a], n: 14, vy: 0.35, size: 2 },
   foundry: { c: [0xffb03a, 0xff6a1a, 0xd8d8e0], n: 18, vy: -0.6, size: 1 },
   nomans: { c: [0xfff4b0, 0xffffff, 0x000000], n: 20, vy: 0, size: 2, blink: true },
+  gameland: { c: [0xffd23f, 0xff6a8a, 0x5ae06a, 0x5ab8ff], n: 18, vy: -0.3, size: 2, star: true },
 };
 
 /** The map's drawing (see the top of the file). */
@@ -46,11 +47,16 @@ export class StoryMap {
     }
   }
 
-  /** The wardens' lands' sky, drawn behind every island: THE NIGHT PARADE's blood moon, THE BRASS FOUNDRY's giant
-   *  gears and smokestack. */
+  /** The wardens' lands' sky, drawn behind every island: THE NIGHT PARADE's blood moon, VIDEO GAME LAND's pixel
+   *  rainbow and sun, THE BRASS FOUNDRY's giant gears and smokestack. */
   landSky(g) {
     {                                                   // a huge blood moon over the parade
       g.fillStyle(0xff3a5a, 0.08); g.fillCircle(330, 1160, 150); g.fillStyle(0x8a0a1e, 0.9); g.fillCircle(90, 1030, 34); g.fillStyle(0xc81e2a, 1); g.fillCircle(90, 1030, 30); g.fillStyle(0xff5a6a, 0.6); g.fillCircle(82, 1022, 12);
+    }
+    {                                                  // VIDEO GAME LAND: a big pixel rainbow over it and a smiling sun
+      const RB = [0xff5a5a, 0xffb03a, 0xffe85a, 0x5ae06a, 0x5ab8ff, 0xb48aff];
+      RB.forEach((c, i) => { for (let a = 0; a <= 40; a++) { const ang = Math.PI + a / 40 * Math.PI, rr = 210 - i * 8; g.fillStyle(c, 0.28); g.fillRect(830 + Math.cos(ang) * rr - 4, 610 + Math.sin(ang) * rr * 0.75 - 4, 8, 8); } });
+      g.fillStyle(0xffe85a, 0.5); g.fillCircle(1040, 470, 20); g.fillStyle(0x07060e, 0.6); g.fillRect(1033, 465, 4, 4); g.fillRect(1043, 465, 4, 4); g.fillRect(1034, 474, 12, 2);
     }
     {                                                  // two giant gear silhouettes turning behind the land, a smokestack
       for (const [gx, gy, r] of [[1990, 520, 80], [1620, 330, 50]]) { g.fillStyle(0x1a120a, 0.9); g.fillCircle(gx, gy, r); for (let t = 0; t < 14; t++) { const a = t * Math.PI / 7; g.fillCircle(gx + Math.cos(a) * r, gy + Math.sin(a) * r, r * 0.16); } g.fillStyle(0x07060e, 1); g.fillCircle(gx, gy, r * 0.35); }
@@ -104,6 +110,11 @@ export class StoryMap {
         else if (v < 0.6) { g.fillStyle(0xfff8d0, 0.9); g.fillRect(x - 7, y - 2, 14, 3); g.fillStyle(0xfff8d0, 0.12); g.fillEllipse(x, y, 30, 10); }                 // a strip light lying on the floor
         else if (v < 0.8) { g.fillStyle(0x1a1408, 1); g.fillEllipse(x, y, 16, 6); g.fillStyle(0x07060e, 1); g.fillEllipse(x, y, 10, 3); }                          // a dark wet stain
         else { g.fillStyle(0x07060e, 1); g.fillRect(x - 1, y - 14, 2, 14); g.fillStyle(0x3aff6a, 0.9); g.fillRect(x - 6, y - 18, 12, 5); }                         // an EXIT sign on a pole
+      } else if (k === 'gameland') {
+        if (v < 0.3) { g.fillStyle(0x07060e, 1); g.fillRect(x - 6, y - 14, 12, 12); g.fillStyle(0xf8b030, 1); g.fillRect(x - 5, y - 13, 10, 10); g.fillStyle(0xffffff, 1); g.fillRect(x - 2, y - 11, 4, 1); g.fillRect(x + 1, y - 10, 1, 2); g.fillRect(x - 1, y - 8, 2, 1); g.fillRect(x - 1, y - 6, 2, 1); }   // ? blocks
+        else if (v < 0.55) { g.fillStyle(0x07060e, 1); g.fillRect(x - 7, y - 16, 14, 16); g.fillStyle(0x3ac84a, 1); g.fillRect(x - 5, y - 12, 10, 12); g.fillRect(x - 7, y - 16, 14, 5); g.fillStyle(0x9af09a, 1); g.fillRect(x - 4, y - 15, 2, 15); }   // green pipes
+        else if (v < 0.8) { g.fillStyle(0xffd23f, 1); g.fillEllipse(x, y - 4, 5, 8); g.fillStyle(0xfff0a0, 1); g.fillRect(x - 1, y - 7, 1, 5); }                                // coins
+        else { g.fillStyle(0x2a8a2a, 1); g.fillCircle(x, y - 6, 7); g.fillCircle(x + 6, y - 4, 5); g.fillStyle(0x07060e, 1); g.fillRect(x - 2, y - 7, 1, 2); g.fillRect(x + 2, y - 7, 1, 2); }   // smiling bushes
       } else if (k === 'edge') {
         g.fillStyle(0xffffff, 0.3 + v * 0.6); g.fillRect(x - 1, y - 4, 2, 8); g.fillRect(x - 4, y - 1, 8, 2);                                             // fallen stars
       }
@@ -231,11 +242,17 @@ export class StoryMap {
 
   /** A BONUS portal: a humming tear in the night - spinning rings of strip-light yellow and violet round a black
    *  hole, glitch blocks jumping off it. (Also drawn big on its battle card.) */
-  drawPortal(g, x, y, r, t, k) {
-    g.fillStyle(0xe8d870, (0.12 + 0.08 * Math.sin(t * 0.1)) * k); g.fillCircle(x, y, r + 10);
-    for (let q = 0; q < 6; q++) {                                           // the rings, turning
+  drawPortal(g, x, y, r, t, k, look) {
+    const game = look === 'game', RAIN = [0xff5a5a, 0xffb03a, 0xffe85a, 0x5ae06a, 0x5ab8ff, 0xb48aff];
+    g.fillStyle(game ? 0x7ae0ff : 0xe8d870, (0.12 + 0.08 * Math.sin(t * 0.1)) * k); g.fillCircle(x, y, r + 10);
+    for (let q = 0; q < 6; q++) {                                           // the rings, turning (VIDEO GAME LAND's in rainbow)
       const a = t * (0.04 + q * 0.01) * (q % 2 ? -1 : 1), rr = r * (1 - q * 0.13);
-      g.lineStyle(2, q % 2 ? 0x9a5af0 : 0xe8d870, 0.9 * k); g.beginPath(); g.arc(x, y, rr, a, a + Math.PI * 1.4); g.strokePath();
+      g.lineStyle(2, game ? RAIN[(q + Math.floor(t / 8)) % 6] : q % 2 ? 0x9a5af0 : 0xe8d870, 0.9 * k); g.beginPath(); g.arc(x, y, rr, a, a + Math.PI * 1.4); g.strokePath();
+    }
+    if (game) {                                                             // a sunny middle with a little pixel star, coins circling
+      g.lineStyle(0); g.fillStyle(0x5ab8ff, k); g.fillCircle(x, y, r * 0.38); g.fillStyle(0xffe85a, k); g.fillRect(x - 1, y - 4, 2, 8); g.fillRect(x - 4, y - 1, 8, 2); g.fillRect(x - 2, y - 2, 4, 4);
+      for (let q = 0; q < 3; q++) { const a = t * 0.05 + q * 2.1, w = Math.abs(Math.cos(t * 0.15 + q)) * 3 + 1; g.fillStyle(0xffd23f, k); g.fillEllipse(x + Math.cos(a) * (r + 5), y + Math.sin(a) * (r + 5), w, 5); }
+      return;
     }
     g.lineStyle(0); g.fillStyle(0x000000, k); g.fillCircle(x, y, r * 0.38);
     g.fillStyle(0xfff4b0, 0.8 * k); g.fillRect(x - 1, y - 1, 2, 2);
@@ -248,7 +265,7 @@ export class StoryMap {
     const glow = open ? 0.5 + 0.5 * Math.sin(t * 0.1 + n.x) : 0;
     if (k <= 0) return;
     if (k < 1) { g.fillStyle(0xffffff, (1 - k) * 0.6); g.fillCircle(n.x, n.y, 30 * (1 - k) + 6); }
-    if (n.kind === 'portal') { this.drawPortal(g, n.x, n.y, 15 * pop * (n.id === this.sel ? 1.1 : 1), t, k); return; }
+    if (n.kind === 'portal') { this.drawPortal(g, n.x, n.y, 15 * pop * (n.id === this.sel ? 1.1 : 1), t, k, n.look); return; }
     if (n.kind === 'start') { g.fillStyle(0x07060e, k); g.fillCircle(n.x, n.y, 10); g.fillStyle(0xb48aff, k); g.fillPoints([{ x: n.x, y: n.y - 9 }, { x: n.x + 7, y: n.y }, { x: n.x, y: n.y + 9 }, { x: n.x - 7, y: n.y }], true); g.fillStyle(0xffffff, k); g.fillRect(n.x - 1, n.y - 3, 2, 2); return; }
     if (n.kind === 'spirit' && !done) { this.drawShadowFlame(g, n, spiritById(n.ref), locked, open, k, pop, t); }
     else if (n.kind === 'spirit') {

@@ -275,7 +275,7 @@ export class StoryScene extends Phaser.Scene {
     [this.goBtn, this.youSpr, this.cardImg, this.cardSpr].forEach((o) => o.setVisible(!sp));
     this.chips.forEach((c) => c.setVisible(false)); this.foes.forEach((s) => s.setVisible(false));
     this.spBtn.setText(sp ? '< MAP (T)' : 'SPIRITS (T)'); this.mapBtn.setVisible(!sp);
-    T.prog.setText('SPIRITS ' + P.spirits + '/' + SPIRITS.length + '   FIGHTERS ' + P.fighters + '/' + Object.keys(RESCUES).length + '   WARDENS ' + P.bosses + '/10   CACHES ' + P.chests + '/' + P.chestsAll + '   ' + P.pct + '%');
+    T.prog.setText('SPIRITS ' + P.spirits + '/' + SPIRITS.length + '   FIGHTERS ' + P.fighters + '/' + Object.keys(RESCUES).length + '   WARDENS ' + P.bosses + '/' + P.bossesAll + '   CACHES ' + P.chests + '/' + P.chestsAll + '   ' + P.pct + '%');
     T.you.setText(you.name); T.youSkin.setText(skinInfo(you.id, this.skin).name + '  (Q E / R)');
     const sup = supportSpirit(), main = mainSoul(getSoulTeam());
     T.sup.setText('SUPPORT'); T.supName.setText(sup ? sup.name.replace(/^THE /, '').slice(0, 15) : 'NONE (T)');
@@ -296,12 +296,7 @@ export class StoryScene extends Phaser.Scene {
     let kind = '', name = '', tier = '', tierCol = 0xffffff, power = 0, chips = [], stage = '', lore = '', color = ACC;
     if (n.kind === 'start') { kind = 'THE FALLEN SANCTUM'; name = 'WHERE THE NIGHT BEGAN'; lore = 'THE FLOOR IS STILL WARM WHERE THE STAR BROKE. EVERYONE ELSE WAS TAKEN UP INTO THE DARK. FOLLOW THE PATHS. FREE THE ECHOES. BRING THEM HOME.'; }
     else if (n.kind === 'chest') { kind = 'STAR CACHE'; name = st === 'cleared' ? 'AN EMPTY CACHE' : 'A STAR CACHE'; color = 0xffe08a; lore = st === 'cleared' ? 'YOU ALREADY EMPTIED THIS ONE.' : 'SOMETHING THE STAR LEFT BEHIND. WALK ONTO IT TO OPEN IT.'; chips = [st === 'cleared' ? 'OPENED' : n.coins + ' COINS INSIDE']; }
-    else if (n.kind === 'portal') {
-      const home = n.region === 'sanctum'; kind = 'BONUS PORTAL'; color = 0xe8d870;
-      name = home ? 'TO NO MAN\'S LAND' : 'BACK TO THE SANCTUM'; tier = home ? 'A BONUS LAND' : 'THE WAY OUT'; tierCol = 0xe8d870;
-      lore = home ? 'A TEAR IN THE NIGHT, HUMMING LIKE A STRIP LIGHT. BEHIND IT: NO MAN\'S LAND, WHERE THE PULL DROPS WHAT IT CAN\'T CARRY. YELLOW ROOMS FOREVER, AND THINGS LIVING IN THEM. YOU DON\'T NEED TO GO IN. WALK ONTO IT TO GO THROUGH.'
-        : 'THE TEAR YOU FELL THROUGH. IT STILL HUMS. WALK ONTO IT TO GO BACK TO THE SANCTUM.';
-    }
+    else if (n.kind === 'portal') { kind = 'BONUS PORTAL'; color = n.look === 'game' ? 0x7ae0ff : 0xe8d870; name = n.title; tier = n.sub; tierCol = color; lore = n.lore; }
     else if (n.kind === 'spirit') {
       const s = spiritById(n.ref), tr = TIERS[s.tier - 1]; color = tr.color; power = s.power;
       kind = s.secret ? 'SECRET SPIRIT' : 'SPIRIT BATTLE'; name = s.name; tier = '*'.repeat(s.tier) + '  ' + tr.name; tierCol = tr.color;
@@ -407,7 +402,7 @@ export class StoryScene extends Phaser.Scene {
       for (const [cx, cy] of [[bx, by], [bx + BOX, by], [bx, by + BOX], [bx + BOX, by + BOX]]) { p.fillStyle(0xffffff, 1); p.fillRect(cx - 2, cy - 2, 4, 4); }
       if (n.kind === 'boss' || n.kind === 'final') { const s = stageById(bossById(n.ref).stage); if (s && s.preview) s.preview(p, bx + 2, by + 2, BOX - 4, BOX - 4); }
       if (n.kind === 'chest') this.drawCacheArt(p, CX, by + BOX / 2, nodeState(n.id) === 'cleared');
-      if (n.kind === 'portal') this.drawPortal(p, CX, by + BOX / 2, 30, t, 1);
+      if (n.kind === 'portal') this.drawPortal(p, CX, by + BOX / 2, 30, t, 1, n.look);
       if (n.kind === 'start') { for (let r = 4; r > 0; r--) { p.fillStyle(ACC, 0.12 * r); p.fillCircle(CX, by + BOX / 2, 8 + r * 7); } p.fillStyle(0xe8d8ff, 1); p.fillPoints(Array.from({ length: 10 }, (_, k) => ({ x: CX + Math.cos(-Math.PI / 2 + k * Math.PI / 5) * (k % 2 ? 7 : 17), y: by + BOX / 2 + Math.sin(-Math.PI / 2 + k * Math.PI / 5) * (k % 2 ? 7 : 17) })), true); }
       this.cardImg.setY(by + BOX / 2 + Math.sin(t * 0.06) * 2);
       if (this.cardSpr.visible) { const d = this.cardFighter; showFighter(this.cardSpr, d, Math.floor(t / 6), 0); this.cardSpr.setPosition(CX, by + BOX - 6).setScale((d.menuScale || 2.4) * 0.62); if (nodeState(n.id) === 'cleared') this.cardSpr.clearTint(); else this.cardSpr.setTint(0x4a3a7a); }

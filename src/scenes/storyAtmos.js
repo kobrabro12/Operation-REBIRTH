@@ -1,7 +1,7 @@
 // STORY MODE's atmosphere (StoryAtmos's methods are copied onto StoryScene at the bottom of StoryScene.js; a name clash
 // throws): stepping into one of the wardens' lands changes the whole screen - a colour wash over the map, a vignette,
 // its own weather drifting across the screen, its own music and its name across the middle the first moment you
-// arrive. NO MAN'S LAND (the BONUS land): a sickly yellow, and the screen glitches and now and then CRACKS. THE NIGHT PARADE: a blood-red night, cherry petals and embers, taiko. THE BLANK CANVAS: warm paper, paint
+// arrive. VIDEO GAME LAND (BONUS): a sunny wash, coins and pixel stars, the 8-bit kingdom's tune. NO MAN'S LAND (the BONUS land): a sickly yellow, and the screen glitches and now and then CRACKS. THE NIGHT PARADE: a blood-red night, cherry petals and embers, taiko. THE BLANK CANVAS: warm paper, paint
 // flecks dripping, a waltz. THE BRASS FOUNDRY: amber smoke, steam rising and sparks, clockwork. Everywhere else the
 // map's own theme plays and the wash fades away. Drawn on the screen camera under the card and the dock (depth 15).
 import { REGIONS, nodeById } from '../data/story.js';
@@ -15,6 +15,7 @@ export const ATMOS = {
   parade: { wash: 0x5a0014, a: 0.2, edge: 0x1a0008, music: 'bgm_story_demon', bits: [{ c: [0xffb0c8, 0xff8aa8, 0xffd8e4], n: 26, vy: 0.55, vx: 0.45, kind: 'petal' }, { c: [0xff5a3a, 0xffb03a], n: 10, vy: -0.5, vx: 0.1, kind: 'ember' }] },
   canvas: { wash: 0xf0d8a8, a: 0.12, edge: 0x2a2010, music: 'bgm_story_paint', bits: [{ c: [0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a, 0x9a5af0], n: 18, vy: 0.4, vx: 0, kind: 'drip' }] },
   nomans: { wash: 0x7a6a18, a: 0.2, edge: 0x0c0a02, music: 'bgm_backrooms', glitch: true, bits: [{ c: [0xfff4b0, 0xe8d870], n: 16, vy: -0.15, vx: 0.05, kind: 'ember' }] },
+  gameland: { wash: 0x7ae0ff, a: 0.08, edge: 0x1a3a6a, music: 'bgm_kingdom', pixel: true, bits: [{ c: [0xffd23f], n: 10, vy: -0.4, vx: 0, kind: 'coin' }, { c: [0xff6a8a, 0x5ae06a, 0x5ab8ff, 0xffe85a], n: 12, vy: -0.25, vx: 0.2, kind: 'pixstar' }] },
   foundry: { wash: 0x6a3a08, a: 0.2, edge: 0x140a02, music: 'bgm_story_steam', bits: [{ c: [0xd8d8e0, 0xb8b8c4], n: 14, vy: -0.45, vx: 0.15, kind: 'steam' }, { c: [0xffd060, 0xff8a1a], n: 12, vy: -1.1, vx: 0.4, kind: 'ember' }] },
 };
 // how fast the wash fades in and out (share of the way per frame), how long a land's name stays on screen (frames)
@@ -66,6 +67,12 @@ export class StoryAtmos {
       } else if (B.kind === 'ember') {                                      // a spark rising, flickering
         p.x += B.vx * p.s + Math.sin(t * 0.09 + p.ph) * 0.3; p.y += B.vy * p.s;
         g.fillStyle(p.c, a * (0.5 + 0.5 * Math.sin(t * 0.3 + p.ph))); g.fillRect(p.x, p.y, 2, 2);
+      } else if (B.kind === 'coin') {                                       // a spinning coin floating up
+        p.y += B.vy * p.s; const w = Math.abs(Math.cos(t * 0.12 + p.ph)) * 5 + 1;
+        g.fillStyle(0x07060e, 0.6 * a); g.fillEllipse(p.x + 1, p.y + 1, w + 2, 10); g.fillStyle(p.c, a); g.fillEllipse(p.x, p.y, w, 9); g.fillStyle(0xfff0a0, a); g.fillRect(p.x - 0.5, p.y - 3, 1, 5);
+      } else if (B.kind === 'pixstar') {                                    // a little pixel sparkle-star drifting up
+        p.x += B.vx * Math.sin(t * 0.03 + p.ph); p.y += B.vy * p.s; const s = 2 + Math.round((Math.sin(t * 0.15 + p.ph) + 1));
+        g.fillStyle(p.c, a); g.fillRect(p.x - s, p.y - 1, s * 2 + 1, 2); g.fillRect(p.x - 1, p.y - s, 2, s * 2 + 1);
       } else if (B.kind === 'steam') {                                      // a puff of steam, swelling as it rises
         p.x += B.vx * p.s; p.y += B.vy * p.s; const r = 6 + p.life * 0.06;
         g.fillStyle(p.c, 0.1 * a); g.fillCircle(p.x, p.y, r); g.fillCircle(p.x + r * 0.6, p.y + 2, r * 0.7);
@@ -75,6 +82,7 @@ export class StoryAtmos {
       }
     }
     if (M.glitch) this.drawGlitch(g, t, k);
+    if (M.pixel) { for (let y = 0; y < VIEW_H; y += 4) { g.fillStyle(0xffffff, 0.025 * k); g.fillRect(0, y, VIEW_W, 1); } }   // VIDEO GAME LAND: a soft cartridge shine
     this.moodBits = this.moodBits.filter((p) => p.life < p.max && p.y > -20 && p.y < VIEW_H + 20);
     const T = this.moodTitle;                                               // the land's name across the middle
     if (T && T.t > 0 && this.step === 'map') {

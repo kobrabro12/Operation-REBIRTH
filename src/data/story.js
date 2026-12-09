@@ -28,6 +28,7 @@ export const REGIONS = {
   canvas: { name: 'THE BLANK CANVAS', x: 1420, y: 1290, ground: 0x6a6458, glow: 0xffffff, cut: 'r_canvas' },
   // the BONUS land: a portal by the start drops you into it (`warp` nodes); not needed for the story
   nomans: { name: 'NO MAN\'S LAND', x: 955, y: 1300, ground: 0x6a5a26, glow: 0xe8d870, cut: 'r_nomans', bonus: true },
+  gameland: { name: 'VIDEO GAME LAND', x: 840, y: 690, ground: 0x4aa84a, glow: 0x7ae0ff, cut: 'r_gameland', bonus: true },
   foundry: { name: 'THE BRASS FOUNDRY', x: 1800, y: 880, ground: 0x3a2a18, glow: 0xffb03a, cut: 'r_foundry' },
 };
 // how big the map is (px), and the spirits' tiers (as World of Light's: NOVICE .. LEGEND)
@@ -256,6 +257,17 @@ export const SPIRITS = [
     lore: 'Put your ear to the carpet and they are singing down there: every voice the Pull ever dropped, one long note, slightly wrong. They would like you to join in.' },
   { id: 'nm-exit', name: 'THE LAST EXIT SIGN', tier: 5, power: 18200, region: 'nomans', foes: [['soul-summoner', 'THE HOLLOW KING'], ['hero-knight', 'OBSIDIAN']], stage: 'backrooms', rules: { giant: true, metal: true, limitFull: true, atk: 1.3, foeStocks: 3, pulse: true }, perk: 'armor',
     lore: 'A green EXIT sign, glowing in the middle of No Man\'s Land, over a door that opens onto more of No Man\'s Land. It is the thing that keeps everything else in here. It has never let anyone out.' },
+  // ---------------------------------------------------------------- VIDEO GAME LAND (BONUS): 16-bit, pocket handheld and 64-bit, all sunny
+  { id: 'vg-blocks', name: 'THE FALLING BLOCKS', tier: 2, power: 4200, region: 'gameland', foes: [['nu', '1-BIT']], stage: 'cartridge-kingdom', rules: { tiny: true, speed: 1.2 }, perk: 'speed',
+    lore: 'Four happy little blocks that fell out of a puzzle game and never stopped falling. They like to land on things. They are very sorry about it. They do it again.' },
+  { id: 'vg-pocket', name: 'THE POCKET CONSOLE', tier: 2, power: 4600, region: 'gameland', foes: [['mr-wake', '1-BIT'], ['soul-summoner', '1-BIT']], stage: 'cartridge-kingdom', rules: { tiny: true, heal: true }, perk: 'regen',
+    lore: 'A chunky lilac handheld with four shades of green and batteries that last forever. Two friends live inside it, and they would love a rematch.' },
+  { id: 'vg-hero', name: 'THE SIDE-SCROLLING HERO', tier: 3, power: 7100, region: 'gameland', foes: [['hero-knight', '16-BIT HERO']], stage: 'cartridge-kingdom', rules: { jump: 1.3, items: true }, perk: 'jump',
+    lore: 'A goggled adventurer from the golden age of 16 bits, who has rescued the same castle four hundred times and enjoyed every single one. Today, for a change, you are the castle.' },
+  { id: 'vg-kart', name: 'THE GO-KART GRAND PRIX', tier: 3, power: 7600, region: 'gameland', foes: [['aero', 'AERO64'], ['vanta', 'OUTRUN']], stage: 'castle-court', rules: { speed: 1.4, items: true }, perk: 'speed',
+    lore: 'Two racers who skidded off the rainbow track and straight onto the map. They throw whatever they find. They are both absolutely certain they were winning.' },
+  { id: 'vg-star', name: 'THE WISHING STAR', tier: 3, power: 8000, region: 'gameland', foes: [['lumen', 'FIRST LIGHT']], stage: 'starlight-fountain', rules: { gravity: 0.65, jump: 1.3, heal: true }, perk: 'float',
+    lore: 'A big soft smiling star, the kind you jump for at the end of every level. It is LUMEN\'s cousin, more or less. It wants to see if you can catch it.' },
 ];
 
 // the fighters you free (each one fights you as a HOLLOW first - always in THE TAKE, the story's own stage where the
@@ -280,9 +292,10 @@ export const RESCUES = {
 // before the fight, `after` once it's won).
 export const NODES = [
   // THE FALLEN SANCTUM
-  { id: 'start', kind: 'start', region: 'sanctum', x: 210, y: 560, links: ['sanctum-bell', 'lantern-acolyte', 'p-nomans'] },
+  { id: 'start', kind: 'start', region: 'sanctum', x: 210, y: 560, links: ['sanctum-bell', 'lantern-acolyte', 'p-nomans', 'p-gameland'] },
+  { id: 'p-gameland', kind: 'portal', region: 'sanctum', x: 95, y: 425, warp: 'vg-gate', look: 'game', title: 'TO VIDEO GAME LAND', sub: 'A BONUS LAND', lore: 'A PORTAL THAT PLAYS A LITTLE START-UP JINGLE. BEHIND IT: VIDEO GAME LAND, WHERE EVERY CARTRIDGE THE STARFALL TOUCHED WOKE UP SUNNY. COINS, ? BLOCKS AND KING POLYGON HOLDING COURT. WALK ONTO IT TO GO THROUGH.', links: ['vg-gate'] },
   // the BONUS portal, one step from the start: walk onto it and it drops you into NO MAN'S LAND (its `warp` node)
-  { id: 'p-nomans', kind: 'portal', region: 'sanctum', x: 115, y: 525, warp: 'nm-gate', links: ['nm-gate'] },
+  { id: 'p-nomans', kind: 'portal', region: 'sanctum', x: 115, y: 525, warp: 'nm-gate', look: 'glitch', title: 'TO NO MAN\'S LAND', sub: 'A BONUS LAND', lore: 'A TEAR IN THE NIGHT, HUMMING LIKE A STRIP LIGHT. BEHIND IT: NO MAN\'S LAND, WHERE THE PULL DROPS WHAT IT CAN\'T CARRY. YELLOW ROOMS FOREVER, AND THINGS LIVING IN THEM. YOU DON\'T NEED TO GO IN. WALK ONTO IT TO GO THROUGH.', links: ['nm-gate'] },
   { id: 'sanctum-bell', kind: 'spirit', ref: 'sanctum-bell', region: 'sanctum', x: 300, y: 610, links: ['pew-mouse', 'fountain-wish'], after: 'first_echo' },
   { id: 'pew-mouse', kind: 'spirit', ref: 'pew-mouse', region: 'sanctum', x: 395, y: 575, links: ['f-vitrail'] },
   { id: 'fountain-wish', kind: 'spirit', ref: 'fountain-wish', region: 'sanctum', x: 190, y: 680, links: [], side: true },
@@ -393,7 +406,7 @@ export const NODES = [
   { id: 'bf-twins', kind: 'spirit', ref: 'bf-twins', region: 'foundry', x: 1900, y: 600, links: ['b-colossus'] },
   { id: 'b-colossus', kind: 'boss', ref: 'colossus', region: 'foundry', x: 1950, y: 420, links: [], need: ['bf-foreman', 'bf-twins'] },
   // NO MAN'S LAND (BONUS): its own gate (`warp` back to the portal by the start), then two roads to THE LAST EXIT SIGN
-  { id: 'nm-gate', kind: 'portal', region: 'nomans', x: 800, y: 1180, warp: 'p-nomans', links: ['nm-hum', 'nm-crawler'] },
+  { id: 'nm-gate', kind: 'portal', region: 'nomans', x: 800, y: 1180, warp: 'p-nomans', look: 'glitch', title: 'BACK TO THE SANCTUM', sub: 'THE WAY OUT', lore: 'THE TEAR YOU FELL THROUGH. IT STILL HUMS. WALK ONTO IT TO GO BACK TO THE SANCTUM.', links: ['nm-hum', 'nm-crawler'] },
   { id: 'nm-hum', kind: 'spirit', ref: 'nm-hum', region: 'nomans', x: 880, y: 1105, links: ['nm-carpet'] },
   { id: 'nm-carpet', kind: 'spirit', ref: 'nm-carpet', region: 'nomans', x: 975, y: 1090, links: ['nm-grin'] },
   { id: 'nm-grin', kind: 'spirit', ref: 'nm-grin', region: 'nomans', x: 1070, y: 1120, links: ['nm-choir'] },
@@ -402,6 +415,14 @@ export const NODES = [
   { id: 'nm-wearer', kind: 'spirit', ref: 'nm-wearer', region: 'nomans', x: 1060, y: 1240, links: ['nm-choir'] },
   { id: 'nm-choir', kind: 'spirit', ref: 'nm-choir', region: 'nomans', x: 1120, y: 1180, links: ['nm-exit'], need: ['nm-grin', 'nm-wearer'] },
   { id: 'nm-exit', kind: 'spirit', ref: 'nm-exit', region: 'nomans', x: 975, y: 1180, links: [] },
+  // VIDEO GAME LAND (BONUS): its gate (`warp` back to the portal by the start), two short roads to KING POLYGON's court
+  { id: 'vg-gate', kind: 'portal', region: 'gameland', x: 690, y: 600, warp: 'p-gameland', look: 'game', title: 'BACK TO THE SANCTUM', sub: 'THE WAY OUT', lore: 'THE PORTAL YOU CAME IN BY, STILL PLAYING ITS LITTLE TUNE. WALK ONTO IT TO GO BACK TO THE SANCTUM.', links: ['vg-blocks', 'vg-pocket'] },
+  { id: 'vg-blocks', kind: 'spirit', ref: 'vg-blocks', region: 'gameland', x: 760, y: 530, links: ['vg-hero'] },
+  { id: 'vg-hero', kind: 'spirit', ref: 'vg-hero', region: 'gameland', x: 850, y: 490, links: ['vg-star'] },
+  { id: 'vg-star', kind: 'spirit', ref: 'vg-star', region: 'gameland', x: 935, y: 505, links: ['b-vgking'] },
+  { id: 'vg-pocket', kind: 'spirit', ref: 'vg-pocket', region: 'gameland', x: 780, y: 645, links: ['vg-kart'] },
+  { id: 'vg-kart', kind: 'spirit', ref: 'vg-kart', region: 'gameland', x: 870, y: 620, links: ['b-vgking'] },
+  { id: 'b-vgking', kind: 'boss', ref: 'polygon', region: 'gameland', x: 955, y: 585, links: [], need: ['vg-star', 'vg-kart'] },
   { id: 'final', kind: 'final', ref: 'stareater', region: 'edge', x: 1440, y: 50, links: [], need: ['eclipse-choir'], before: 'finale', after: 'ending' },
 ];
 // STAR CACHES: chests on the map's side paths. Walk onto one and it opens (no fight): coins. [id, the node it hangs
@@ -521,7 +542,7 @@ export function storyProgress() {
   const s = storySave(), spirits = Object.keys(s.spirits).length, fighters = freedFighters().length - 1;
   const bosses = NODES.filter((n) => (n.kind === 'boss' || n.kind === 'final') && s.cleared[n.id]).length, counted = NODES.filter((n) => n.kind !== 'start' && n.kind !== 'chest' && n.kind !== 'portal');
   const chests = NODES.filter((n) => n.kind === 'chest' && s.cleared[n.id]).length, secrets = SPIRITS.filter((p) => p.secret && s.spirits[p.id]).length;
-  return { spirits, fighters, bosses, chests, chestsAll: CHESTS.length, secrets, secretsAll: SECRETS.length, pct: Math.round(100 * counted.filter((n) => s.cleared[n.id]).length / counted.length) };
+  return { spirits, fighters, bosses, bossesAll: NODES.filter((n) => n.kind === 'boss' || n.kind === 'final').length, chests, chestsAll: CHESTS.length, secrets, secretsAll: SECRETS.length, pct: Math.round(100 * counted.filter((n) => s.cleared[n.id]).length / counted.length) };
 }
 
 /**
