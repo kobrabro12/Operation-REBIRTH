@@ -1,5 +1,5 @@
 // STORY MODE's world map, drawn in code (StoryMap's methods are copied onto StoryScene at the bottom of
-// StoryScene.js; a name clash throws): the night sky and the seven regions' land (`drawWorld`, `decorate`), clouds
+// StoryScene.js; a name clash throws): the night sky and the regions' land (`drawWorld`, `decorate`), clouds
 // over regions not in sight yet (`drawFog`), the paths and nodes every frame (`drawMap`, `drawNode`: spirit discs
 // with the spirit's picture, rescue diamonds with the hollow fighter, warden crests, STAR CACHE chests, VESPERION's
 // star), the little life in each region (`ambient`: motes, fireflies, neon flicker, pages, embers, sparks, shooting
@@ -17,7 +17,7 @@ const LIFE = {
   neon: { c: [0xff4ad8, 0x3ae0ff], n: 12, vy: 0, size: 2, blink: true }, archive: { c: [0xf0e6c8], n: 10, vy: 0.3, size: 3, page: true },
   wilds: { c: [0xff8a3a, 0xffd060], n: 18, vy: -0.5, size: 1 }, machines: { c: [0x7aff9a], n: 12, vy: 0, size: 1, blink: true },
   edge: { c: [0xffffff, 0xd8b4ff], n: 10, vy: 0, size: 1, star: true },
-  hills: { c: [0xc8c8c8, 0xff8ad8], n: 14, vy: 0.2, size: 1, blink: true }, canvas: { c: [0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a], n: 14, vy: 0.35, size: 2 },
+  parade: { c: [0xffb0c8, 0xff8aa8, 0xff3a5a], n: 18, vy: 0.3, size: 2, page: true }, canvas: { c: [0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a], n: 14, vy: 0.35, size: 2 },
   foundry: { c: [0xffb03a, 0xff6a1a, 0xd8d8e0], n: 18, vy: -0.6, size: 1 },
 };
 
@@ -29,6 +29,7 @@ export class StoryMap {
     bands.forEach((c, i) => { g.fillStyle(c, 1); g.fillRect(-200, -200 + i * (MAP.h + 400) / bands.length, MAP.w + 400, (MAP.h + 400) / bands.length + 1); });
     for (let i = 0; i < 420; i++) { const x = rnd(i) * MAP.w, y = rnd(i + 999) * MAP.h, b = rnd(i + 77); g.fillStyle(b > 0.9 ? 0xffe08a : b > 0.75 ? 0xb48aff : 0xffffff, 0.25 + b * 0.6); g.fillRect(x, y, b > 0.93 ? 2 : 1, b > 0.93 ? 2 : 1); }
     for (let i = 0; i < 6; i++) { const x = rnd(i * 5 + 1) * MAP.w, y = rnd(i * 5 + 2) * MAP.h; g.fillStyle(0x3a1a6a, 0.08); g.fillCircle(x, y, 120 + rnd(i) * 120); }   // nebulae
+    this.landSky(g);
     for (const [k, G] of Object.entries(REGIONS)) {
       const ns = NODES.filter((n) => n.region === k && !n.secret);         // (a SECRET's islet is drawn only once it's found - drawMap)
       g.fillStyle(0x020108, 1); for (const n of ns) g.fillCircle(n.x + 5, n.y + 12, 60);           // the island's shadow far below
@@ -39,6 +40,18 @@ export class StoryMap {
       const cx = ns.reduce((a, n) => a + n.x, 0) / ns.length, cy = ns.reduce((a, n) => a + n.y, 0) / ns.length;
       g.fillStyle(G.glow, 0.05); g.fillCircle(cx, cy, 150);
       this.decorate(g, k, G, ns);
+    }
+  }
+
+  /** The wardens' lands' sky, drawn behind every island: THE NIGHT PARADE's blood moon, THE BRASS FOUNDRY's giant
+   *  gears and smokestack. */
+  landSky(g) {
+    {                                                   // a huge blood moon over the parade
+      g.fillStyle(0xff3a5a, 0.08); g.fillCircle(330, 1160, 150); g.fillStyle(0x8a0a1e, 0.9); g.fillCircle(90, 1030, 34); g.fillStyle(0xc81e2a, 1); g.fillCircle(90, 1030, 30); g.fillStyle(0xff5a6a, 0.6); g.fillCircle(82, 1022, 12);
+    }
+    {                                                  // two giant gear silhouettes turning behind the land, a smokestack
+      for (const [gx, gy, r] of [[1990, 520, 80], [1620, 330, 50]]) { g.fillStyle(0x1a120a, 0.9); g.fillCircle(gx, gy, r); for (let t = 0; t < 14; t++) { const a = t * Math.PI / 7; g.fillCircle(gx + Math.cos(a) * r, gy + Math.sin(a) * r, r * 0.16); } g.fillStyle(0x07060e, 1); g.fillCircle(gx, gy, r * 0.35); }
+      g.fillStyle(0x2a2018, 1); g.fillRect(1975, 180, 14, 90); g.fillStyle(0xffb03a, 0.7); g.fillRect(1975, 176, 14, 4);
     }
   }
 
@@ -72,10 +85,10 @@ export class StoryMap {
       } else if (k === 'machines') {
         if (v < 0.5) { g.fillStyle(0x6a6a5a, 1); g.fillCircle(x, y, 6); for (let t = 0; t < 8; t++) g.fillRect(x + Math.cos(t * 0.785) * 7 - 1, y + Math.sin(t * 0.785) * 7 - 1, 3, 3); g.fillStyle(G.ground, 1); g.fillCircle(x, y, 2); }   // gears
         else { g.fillStyle(0x3a3a2e, 1); g.fillRect(x - 5, y - 5, 10, 10); g.fillStyle(0x7aff9a, 0.7); g.fillRect(x - 3, y - 3, 6, 1); }                  // blocks
-      } else if (k === 'hills') {
-        if (v < 0.4) { g.fillStyle(0x4a7a4a, 1); g.fillEllipse(x, y, 22, 9); g.fillStyle(0x5a8a5a, 1); g.fillEllipse(x - 2, y - 2, 16, 6); }           // little green humps
-        else if (v < 0.7) { g.fillStyle([0xff8ad8, 0xffd060, 0x8ad8ff][i % 3], 1); g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle(0x2a5a2a, 1); g.fillRect(x, y + 2, 1, 3); }   // flowers
-        else { g.fillStyle(0x6a4a2a, 1); g.fillRect(x - 1, y - 10, 2, 10); g.fillStyle(0xf0e0a8, 1); g.fillRect(x - 6, y - 14, 12, 6); g.fillStyle(0xc83a4a, 1); g.fillRect(x - 3, y - 12, 6, 1); }   // crooked signs
+      } else if (k === 'parade') {
+        if (v < 0.3) { g.fillStyle(0xc81e2a, 1); g.fillRect(x - 7, y - 14, 2, 14); g.fillRect(x + 5, y - 14, 2, 14); g.fillRect(x - 10, y - 16, 20, 3); g.fillRect(x - 8, y - 11, 16, 2); g.fillStyle(0x1a0a0a, 1); g.fillRect(x - 10, y - 17, 20, 1); }   // torii gates
+        else if (v < 0.6) { g.fillStyle(0x2a1a14, 1); g.fillRect(x, y - 16, 1, 6); g.fillStyle(0xff6a3a, 1); g.fillRoundedRect(x - 3, y - 11, 7, 9, 3); g.fillStyle(0xffd060, 0.8); g.fillRect(x - 1, y - 9, 3, 5); }   // paper lanterns
+        else { g.fillStyle(0x2a1418, 1); g.fillRect(x - 1, y - 10, 2, 10); g.fillStyle(0xff8aa8, 0.9); g.fillCircle(x - 4, y - 12, 5); g.fillCircle(x + 4, y - 13, 5); g.fillStyle(0xffb0c8, 0.9); g.fillCircle(x, y - 16, 4); }   // cherry trees
       } else if (k === 'canvas') {
         if (v < 0.6) { g.fillStyle([0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a, 0x9a5af0][i % 5], 0.9); g.fillCircle(x, y, 3 + v * 6); g.fillCircle(x + 5, y + 2, 2); }   // paint splats
         else { g.fillStyle(0x8a5a2a, 1); g.fillRect(x - 1, y - 12, 2, 12); g.fillStyle(0xf0ead8, 1); g.fillRect(x - 6, y - 14, 12, 9); }                // little easels
@@ -89,6 +102,14 @@ export class StoryMap {
     }
     if (k === 'sanctum') { const [wx, wy] = [290, 535]; g.lineStyle(3, 0xd8d0e8, 0.6); g.strokeCircle(wx, wy, 26); g.lineStyle(1, 0xd8d0e8, 0.4); for (let s = 0; s < 8; s++) if (s !== 2 && s !== 5) g.lineBetween(wx, wy, wx + Math.cos(s * 0.785) * 26, wy + Math.sin(s * 0.785) * 26); }   // the empty rose window
     if (k === 'gravemoon') { g.fillStyle(0xe8f0e0, 0.9); g.fillCircle(620, 200, 26); g.fillStyle(0x08061c, 1); g.fillCircle(632, 194, 24); }   // a moon bitten away
+    if (k === 'parade') for (let i = 0; i < 18; i++) {                    // a string of paper lanterns along the parade's road
+      const n = i / 17, x = 120 + n * 520, y = 1150 + Math.sin(n * Math.PI * 2) * 30 + (i % 2) * 3;
+      g.fillStyle(0x2a1a14, 1); g.fillRect(x - 15, y - 4, 30, 1); g.fillStyle(i % 3 ? 0xff6a3a : 0xffd060, 0.85); g.fillRoundedRect(x - 2, y - 3, 5, 7, 2);
+    }
+    if (k === 'canvas') for (let i = 0; i < 60; i++) {                    // one great wet brush stroke across the land
+      const x = 1200 + i * 10, y = 1160 + Math.sin(i * 0.11) * 24;
+      if (NODES.every((m) => Math.hypot(m.x - x, m.y - y) > 18)) { g.fillStyle([0xff6a8a, 0xffd060, 0x5ab8ff][Math.floor(i / 20)], 0.3); g.fillCircle(x, y, 7 - Math.abs(i - 30) / 10); }
+    }
     if (k === 'edge') { const f = nodeById('final'); g.fillStyle(0x1a1040, 1); g.fillCircle(f.x, f.y + 4, 34); g.fillStyle(0x07060e, 1); g.fillRect(f.x - 34, f.y + 4, 68, 34); }   // the observatory's dome
     g.lineStyle(0);
   }

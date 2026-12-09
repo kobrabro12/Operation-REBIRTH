@@ -9,6 +9,12 @@ n64_stage_music.py / null_music.py / encore_music.py / outro_music.py).
                                   glass notes drifting like falling shards. 32 beats, loops under the talking.
   story_dawn   "First Light"      the ending: 96 BPM, C major - strings and choir, piano arpeggios, bells, the flute's
                                   theme from the map in full. 48 beats, loops.
+  story_demon  "The Night Parade" KAGARI's land: 96 BPM, D in-scale (D Eb G A Bb) - taiko marching under it, a koto
+                                  rippling, a shakuhachi's long bent notes, a low drone. 48 beats, loops.
+  story_steam  "The Brass Foundry" THE COLOSSUS's land: 116 BPM, C minor oom-pah - a tuba-ish bass on the beat, an anvil
+                                  on every fourth, ticking clockwork, a music box carrying the tune. 48 beats, loops.
+  story_paint  "The Blank Canvas" SMUDGE's land: 84 BPM, F lydian, a lazy waltz - pizzicato strings, a harp, glass notes
+                                  dabbed on like paint. 48 beats, loops.
 
 Run:  python3 tools/audio/story_music.py [name ...]   -> public/assets/audio/music/<name>.ogg (bgm_<name>)
 """
@@ -18,7 +24,11 @@ sys.path.insert(0, os.path.dirname(__file__))
 from outro_music import pad, timpani
 from n64_stage_music import Song, strings, flute, harp, horn, crash
 from null_music import choir, bell, organ
-from encore_music import piano, glassnote
+from encore_music import piano, glassnote, tick
+from outro_music import shakuhachi, koto, musicbox
+from n64_stage_music import pizz, bass
+from shop_music import taiko
+from boss_music import anvil
 
 # the map's theme (MIDI note, beats); None = a rest. D minor, then F major
 THEME_A = [(62, 1.5), (65, 0.5), (69, 2), (67, 1), (65, 1), (64, 2), (62, 2), (None, 2), (60, 1.5), (62, 0.5), (64, 2), (65, 1), (64, 1), (62, 4)]
@@ -85,6 +95,66 @@ def story_dawn():
     s.render('story_dawn', wet=0.45, room=3.4)
 
 
+def story_demon():
+    """THE NIGHT PARADE (see the top of the file)."""
+    s = Song(96, 48)
+    IN = [50, 51, 55, 57, 58, 62, 63, 67, 69, 70, 74]                                # D in-scale over two octaves
+    for bar in range(12):
+        b = bar * 4
+        s.put(pad([38, 45, 50], 4 * s.beat, 0.35), b, 0)                              # the low drone
+        for k, (big, v) in enumerate([(1, 1), (0, 0.5), (0, 0.6), (1, 0.8), (0, 0.5), (1, 0.9), (0, 0.4), (0, 0.6)]):
+            s.put(taiko(0.55 * v, big=bool(big)), b + k * 0.5, -0.2 if big else 0.25)  # the parade marching
+        for k in range(8):                                                           # the koto rippling up and down
+            i = [0, 2, 3, 4, 5, 4, 3, 2][k] + (2 if bar % 4 == 3 else 0)
+            s.put(koto(IN[i] + 12, 1.2, 0.35 if k % 2 else 0.45), b + k * 0.5, 0.35)
+    mel = [(74, 3), (70, 1), (69, 2), (67, 2), (63, 3), (62, 1), (58, 4), (None, 4),
+           (62, 2), (63, 1), (67, 1), (69, 3), (70, 1), (69, 2), (67, 1), (63, 1), (62, 8)]
+    b = 4
+    for mi, d in mel:                                                                 # the shakuhachi, bending into its notes
+        if mi is not None: s.put(shakuhachi(mi, d * s.beat * 0.95, 0.5, accent=d >= 3), b, -0.15)
+        b += d
+    for b in (0, 16, 32): s.put(bell(74, 3.0, 0.3), b, 0.5)
+    s.render('story_demon', wet=0.5, room=3.4)
+
+
+def story_steam():
+    """THE BRASS FOUNDRY (see the top of the file)."""
+    s = Song(116, 48)
+    prog = [36, 41, 43, 36, 32, 34, 43, 36, 36, 41, 32, 43]                           # Cm Fm G Cm Ab Bb G Cm Cm Fm Ab G
+    minor = {36, 41}
+    for i, r in enumerate(prog):
+        t3 = 3 if r in minor else 4
+        for k in range(4):                                                            # oom-pah: bass on 1 and 3, chord on 2 and 4
+            if k % 2 == 0: s.put(bass(r + (7 if k == 2 else 0), 0.8 * s.beat, 0.8), i * 4 + k, -0.1)
+            else: s.put(strings([r + 12, r + t3 + 12, r + 19], 0.4 * s.beat, 0.35), i * 4 + k, 0.1)
+        s.put(anvil(0.6), i * 4 + 3.5, 0.45)                                          # the anvil on the off-beat of four
+        for k in range(8): s.put(tick(0.45 if k % 2 else 0.7), i * 4 + k * 0.5, -0.5)   # the clockwork
+    mel = [(72, 1), (75, 1), (79, 2), (77, 1), (75, 1), (74, 2), (72, 1), (74, 1), (75, 1), (77, 1), (79, 4),
+           (80, 1), (79, 1), (77, 2), (75, 1), (74, 1), (72, 2), (71, 1), (72, 1), (74, 1), (71, 1), (72, 4)]
+    b = tune(s, mel, 0, musicbox, vel=0.55)
+    tune(s, [(m - 12, d) for m, d in mel[:11]], b, musicbox, vel=0.45)
+    s.render('story_steam', wet=0.3, room=2.2)
+
+
+def story_paint():
+    """THE BLANK CANVAS (see the top of the file)."""
+    s = Song(84, 48)                                                                  # sixteen bars of 3/4
+    prog = [53, 55, 57, 52, 53, 55, 50, 48, 53, 55, 57, 52, 50, 55, 48, 53]          # F G(lydian II) Am Em F G Dm C ...
+    minor = {57, 52, 50}
+    for i, r in enumerate(prog):
+        t3 = 3 if r in minor else 4
+        s.put(pizz(r - 12, 0.5, 0.8), i * 3, -0.2)                                    # oom-pah-pah
+        for k in (1, 2): s.put(pizz(r + t3, 0.35, 0.5), i * 3 + k, 0.15); s.put(pizz(r + 7, 0.35, 0.45), i * 3 + k, 0.25)
+        s.put(harp(r + 12 + [0, t3, 7][i % 3], 1.6, 0.45), i * 3 + 1.5, 0.4)
+    mel = [(77, 2), (79, 1), (81, 2), (83, 1), (84, 3), (None, 3), (81, 2), (79, 1), (77, 2), (76, 1), (74, 3), (None, 3),
+           (77, 2), (79, 1), (81, 1), (83, 1), (84, 1), (88, 3), (86, 3), (84, 2), (83, 1), (81, 3), (77, 6)]
+    tune(s, mel, 0, flute, vel=0.5)
+    rng = np.random.default_rng(11)
+    for i in range(14):                                                               # dabs of paint
+        s.put(glassnote(int(84 + rng.choice([0, 2, 4, 6, 7, 9, 11])), 1.2, 0.22), float(rng.uniform(0, 47)), float(rng.uniform(-0.7, 0.7)))
+    s.render('story_paint', wet=0.45, room=2.8)
+
+
 if __name__ == '__main__':
-    names = sys.argv[1:] or ['story_map', 'story_cut', 'story_dawn']
+    names = sys.argv[1:] or ['story_map', 'story_cut', 'story_dawn', 'story_demon', 'story_steam', 'story_paint']
     for n in names: globals()[n](); print('wrote', n)

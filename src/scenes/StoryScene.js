@@ -27,6 +27,7 @@ import { bossById } from '../data/bosses.js';
 import { settings } from '../settings.js';
 import { StoryMap } from './storyMap.js';
 import { StorySpirits, GRID } from './storySpirits.js';
+import { StoryAtmos } from './storyAtmos.js';
 import { getSoulTeam, mainSoul } from '../souls/team.js';
 import { portraitTexture } from '../souls/progression.js';
 import { REGIONS, MAP, TIERS, NODES, SPIRITS, RESCUES, ART, nodeById, spiritById, nodeState, lockReason, storySave, storeStory, winNode,
@@ -98,6 +99,7 @@ export class StoryScene extends Phaser.Scene {
     this.fog = this.add.graphics().setDepth(6); this.drawFog(this.fog);
     const world = new Set(this.children.list);
     // ---- the screen (its own camera)
+    this.makeAtmos(() => this.add.text(PANEL.x / 2, 95, '', { fontFamily: FONT, fontSize: '16px', color: '#ffffff', stroke: '#07060e', strokeThickness: 6 }).setOrigin(0.5).setDepth(16).setVisible(false));   // the wardens' lands' wash + name card (storyAtmos.js)
     this.ui = this.add.graphics().setDepth(20); this.pics = this.add.graphics().setDepth(21); this.top = this.add.graphics().setDepth(24);
     titleBanner(this, 'STORY', ACC, { crumb: 'THE LONG NIGHT' });
     this.txt = {};
@@ -365,7 +367,7 @@ export class StoryScene extends Phaser.Scene {
     this.me.setPosition(this.pos.x, this.pos.y - 8).setScale((d.menuScale || 2.4) * 0.26);
     if (this.walk) this.me.setFlipX((this.walk.b.x < this.walk.a.x) !== !!d.facesLeft);
     this.fog.x = Math.sin(this.t / 120) * 4;
-    this.ambient(); this.drawMap(); this.drawUI();
+    this.ambient(); this.drawMap(); this.atmosphere(); this.drawUI();
   }
 
   /** The screen layer: the card, the dock, the progress strip, the SPIRITS page, notes and the banner. */
@@ -440,8 +442,8 @@ function short(s) {
     .replace(/^SURVIVE FOR (\d+) SECONDS$/, 'SURVIVE $1S').replace(/^AN ALLY FIGHTS BESIDE YOU$/, '+ AN ALLY').replace(/^NO TRICKS. JUST A FIGHT.$/, 'A FAIR FIGHT').replace(/HAS (\d) LIVES/, '$1 LIVES').replace(/^LIMIT READY/, 'LIMIT READY');
 }
 
-// the map's drawing and the SPIRITS page live in their own files; their methods join this class (a clash throws)
-for (const Mix of [StoryMap, StorySpirits]) {
+// the map's drawing, the SPIRITS page and the lands' atmosphere live in their own files; their methods join this class (a clash throws)
+for (const Mix of [StoryMap, StorySpirits, StoryAtmos]) {
   for (const k of Object.getOwnPropertyNames(Mix.prototype)) {
     if (k === 'constructor') continue;
     if (k in StoryScene.prototype) throw new Error('StoryScene: ' + k + ' is defined twice');

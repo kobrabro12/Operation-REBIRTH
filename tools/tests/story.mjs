@@ -120,11 +120,21 @@ try {
   const walked = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('c-archive'); const len = s.route.length; await new Promise((r) => setTimeout(r, 6000)); const S = await import('/src/data/story.js'); return { len, at: s.sel, opened: S.nodeState('c-archive') }; });
   if (!walked.len || walked.at !== 'c-archive' || walked.opened !== 'cleared') { console.log('FAIL walking a route to a cache', JSON.stringify(walked)); fail++; }
   await shot('map-cache');
-  await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); for (const k of ['r_hills', 'r_canvas', 'r_foundry']) s.seen[k] = true; s.at = 'hh-tape'; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
-  await active('Story'); await wait(2500); await shot('map-hills');
-  await page.evaluate(async () => { const S = await import('/src/data/story.js'); S.storySave().at = 'bf-whistle'; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
-  await active('Story'); await wait(2500); await shot('map-foundry');
-  await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['r_hills'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-hills');
+  // the wardens' lands: each changes the atmosphere (wash, weather, music) - and walking out of one changes it back
+  for (const [at, name] of [['np-chain', 'parade'], ['bc-statue', 'canvas'], ['bf-engine', 'foundry']]) {
+    await page.evaluate(async (at) => { const S = await import('/src/data/story.js'); const s = S.storySave(); for (const k of ['r_parade', 'r_canvas', 'r_foundry']) s.seen[k] = true; s.at = at; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); }, at);
+    await active('Story'); await wait(2500); await shot('map-' + name);
+    const mood = await page.evaluate(() => { const s = window.game.scene.getScene('Story'); return { k: s.moodK, key: s.moodKey, bits: s.moodBits.length }; });
+    if (!(mood.k > 0.5) || mood.key !== name || !mood.bits) { console.log('FAIL the', name, 'atmosphere', JSON.stringify(mood)); fail++; }
+  }
+  const left = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('b-beige'); await new Promise((r) => setTimeout(r, 6000)); return { at: s.sel, k: s.moodK, title: !!s.moodTitle }; });
+  if (left.at !== 'b-beige' || left.k > 0.25) { console.log('FAIL leaving a land clears its atmosphere', JSON.stringify(left)); fail++; }
+  const into = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('bf-cog'); await new Promise((r) => setTimeout(r, 1200)); return { at: s.sel, title: s.moodTitle && s.moodTitle.name }; });
+  await wait(300); await shot('map-enter-foundry');
+  if (into.at !== 'bf-cog' || into.title !== 'THE BRASS FOUNDRY') { console.log('FAIL walking into a land shows its name', JSON.stringify(into)); fail++; }
+  for (const c of ['r_parade', 'r_canvas', 'r_foundry']) {
+    await page.evaluate((c) => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: [c] }); }, c); await active('StoryCut'); await wait(2600); await shot('cut-' + c.slice(2));
+  }
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['ending'] }); }); await active('StoryCut'); await wait(800);
   await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await wait(1500); await shot('cut-ending');
   await page.evaluate(() => localStorage.removeItem('rebirth.story'));

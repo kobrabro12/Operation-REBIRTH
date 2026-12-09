@@ -2,7 +2,7 @@
 //   bg      what's behind: 'sky' (the night), 'sanctum' (the Sky Sanctum, `ruined` after the night fell), 'star'
 //           (the purple star over the Sanctum), 'eater' (VESPERION filling the sky, `open` = how wide his mouth is),
 //           'void' (the dark he swallowed everything into), 'dawn' (the sky coming back), 'land:<kind>' (a region's or a
-//           warden's land, LANDS in StoryCutScene.js: bridge, grove, city, rooftop, hills, shelves, opera, canvas,
+//           warden's land, LANDS in StoryCutScene.js: bridge, grove, city, rooftop, shrine, hills, shelves, opera, canvas,
 //           wilds, keep, blocks, peak, desktop, foundry, dome), 'stage:<id>' (a stage's select-screen picture)
 //   actors  fighters standing in it: { f: fighter id, skin, x, y (feet), s (scale, x the fighter's menu size),
 //           flip, to: [x, y] (walks there over the shot), hollow (the Star-Eater's dark on them), unhollow (frame
@@ -66,14 +66,14 @@ export const CUTS = {
   r_edge: { music: 'bgm_story_cut', shots: [
     { bg: 'land:dome', actors: crowd(290), fx: ['echo'], lines: [[A, 'THE EDGE OF NIGHT. NOTHING GROWS HERE. NOTHING SHINES. THIS IS WHERE HE SLEEPS IT OFF.'], ['LUMEN', 'EVERYONE\'S BACK. EVERYONE BUT THE SKY.'], ['SOUL SUMMONER', 'THEN WE GO AND TAKE THAT BACK TOO.']] },
   ] },
-  r_hills: { music: 'bgm_story_cut', shots: [
-    { bg: 'land:hills', actors: [{ f: 'lumen', x: 260, y: 280, s: 0.5, glow: true }, { f: 'gnash', x: 330, y: 280, s: 0.5 }], lines: [[A, 'HAPPY HILLS. THE LOST BUILD. A PARK THAT WAS NEVER MEANT TO OPEN, IN A GAME THAT WAS NEVER MEANT TO SHIP.'], ['GNASH', 'WHY IS EVERYTHING SMILING.'], [A, 'STAY ON THE PATH. DON\'T READ THE POSTERS. AND IF THE RABBIT WAVES... DON\'T WAVE BACK.']] },
+  r_parade: { music: 'bgm_story_demon', shots: [
+    { bg: 'land:shrine', actors: [{ f: 'lumen', x: 250, y: 280, s: 0.5, glow: true }, { f: 'vanta', x: 320, y: 280, s: 0.5 }, { f: 'gnash', x: 390, y: 280, s: 0.5 }], lines: [[A, 'THE NIGHT PARADE. EVERY DEMON THE CITY EVER HUNTED, MARCHING UNDER A RED MOON THAT NEVER SETS.'], ['VANTA', 'LANTERNS WITH TONGUES. UMBRELLAS WITH LEGS. I LIKE THIS PLACE LESS EVERY STEP.'], ['GNASH', 'I LIKE IT MORE.'], [A, 'AT THE END OF THE ROAD STANDS THE HUNTER WHO WEARS THEM ALL ON HER BELT. KAGARI. SHE IS WAITING FOR THE PARADE TO REACH HER.']] },
   ] },
-  r_canvas: { music: 'bgm_story_cut', shots: [
-    { bg: 'land:canvas', actors: [{ f: 'lumen', x: 260, y: 280, s: 0.5, glow: true }, { f: 'mr-wake', x: 330, y: 280, s: 0.5 }], lines: [[A, 'THE BLANK CANVAS. SMUDGE\'S STUDIO - A WHITE WORLD WAITING FOR A FIRST STROKE.'], ['MR WAKE', 'HE AND I HAVE... HISTORY. HE NEVER DID FORGIVE ME FOR THE ART-OFF.'], [A, 'HIS UNFINISHED WORK HAS GOT UP OFF THE EASELS. MIND THE WET PAINT.']] },
+  r_canvas: { music: 'bgm_story_paint', shots: [
+    { bg: 'land:canvas', actors: [{ f: 'lumen', x: 260, y: 280, s: 0.5, glow: true }, { f: 'mr-wake', x: 330, y: 280, s: 0.5 }], lines: [[A, 'THE BLANK CANVAS. SMUDGE\'S STUDIO - A WHITE WORLD WAITING FOR A FIRST STROKE.'], ['MR WAKE', 'HE AND I HAVE... HISTORY. HE NEVER DID FORGIVE ME FOR THE ART-OFF.'], [A, 'HIS UNFINISHED WORK HAS GOT UP OFF THE EASELS - THE STILL LIFES, THE STATUES, THE PORTRAITS THAT WATCH YOU.'], ['MR WAKE', 'AND AT THE END OF THE GALLERY, I HEAR, A PORTRAIT OF WHOEVER WALKS IN. MIND THE WET PAINT.']] },
   ] },
-  r_foundry: { music: 'bgm_story_cut', shots: [
-    { bg: 'land:foundry', actors: [{ f: 'lumen', x: 260, y: 280, s: 0.5, glow: true }, { f: 'vitrail', x: 330, y: 280, s: 0.5 }], fx: ['embers'], lines: [[A, 'THE BRASS FOUNDRY. THE LAST SHIFT NEVER ENDED. THE FURNACES NEVER WENT OUT.'], ['VITRAIL', 'I CAN HEAR SOMETHING ENORMOUS TICKING UNDER THE FLOOR.'], [A, 'THE COLOSSUS. IT KEEPS TIME FOR A FACTORY THAT WENT COLD A CENTURY AGO - AND IT HAS NO INTENTION OF STOPPING.']] },
+  r_foundry: { music: 'bgm_story_steam', shots: [
+    { bg: 'land:foundry', actors: [{ f: 'lumen', x: 260, y: 280, s: 0.5, glow: true }, { f: 'vitrail', x: 330, y: 280, s: 0.5 }], fx: ['embers'], lines: [[A, 'THE BRASS FOUNDRY. THE LAST SHIFT NEVER ENDED. THE FURNACES NEVER WENT OUT.'], ['VITRAIL', 'I CAN HEAR SOMETHING ENORMOUS TICKING UNDER THE FLOOR.'], [A, 'THE COLOSSUS. IT KEEPS TIME FOR A FACTORY THAT WENT COLD A CENTURY AGO - AND IT HAS NO INTENTION OF STOPPING.'], ['VITRAIL', 'TEN OF ITS CREATIONS BETWEEN US AND IT. CLOCKWORK, PISTONS, AIRSHIPS.'], [A, 'MIND THE STEAM.']] },
   ] },
   secret: { music: 'bgm_story_cut', shots: [
     { bg: 'void', fx: ['shards', 'flash@6'], actors: [{ f: 'lumen', x: 320, y: 262, s: 0.8, glow: true }], orb: [420, 170], lines: [[A, '...THAT ISN\'T ON ANY MAP I EVER DREW.'], [A, 'SOME ECHOES HID DEEPER THAN THE REST. THEY ARE OLDER, AND STRONGER, AND THEY DID NOT WANT TO BE FOUND.'], [A, 'TEN OF THEM, IF THE OLD STORIES ARE RIGHT. THEY WILL NOT GO EASY.'], ['LUMEN', 'THEN THEY SHOULDN\'T HAVE GLOWED SO BRIGHT.']] },
@@ -117,7 +117,7 @@ const WARDEN = {
 };
 
 // where each warden's cutscene is set (LANDS in StoryCutScene.js)
-const WARDEN_LAND = { knight: 'grove', kagari: 'rooftop', hopple: 'hills', maestro: 'opera', smudge: 'canvas', demon: 'keep', colossus: 'foundry', polygon: 'peak', machine: 'desktop' };
+const WARDEN_LAND = { knight: 'grove', kagari: 'shrine', hopple: 'hills', maestro: 'opera', smudge: 'canvas', demon: 'keep', colossus: 'foundry', polygon: 'peak', machine: 'desktop' };
 
 /** A cutscene by id: one of CUTS, a fighter's rescue (`join:<id>`) or a warden's entrance (`warden:<boss id>`). */
 export function cutById(id) {

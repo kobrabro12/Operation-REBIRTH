@@ -25,6 +25,7 @@ const LANDS = {
   city: { sky: [0x0a0414, 0x160828, 0x240c3a, 0x341048], dark: 0x08040e, accent: 0xff4ad8 },
   rooftop: { sky: [0x04040e, 0x08081c, 0x0e0e2a, 0x14143a], moon: 0xffd0e0, dark: 0x050510, accent: 0xff3a6a },
   hills: { sky: [0x8ab8e8, 0xa8c8e8, 0xc8d8e8, 0xd8e0e0], moon: 0xffffff, dark: 0x2a5a32, accent: 0xff8ad8 },
+  shrine: { sky: [0x0e0206, 0x1e040c, 0x320814, 0x4a0c1a], moon: 0xff3a4a, dark: 0x0a0204, accent: 0xffb0c8 },
   shelves: { sky: [0x1a1208, 0x24180c, 0x2e2010, 0x382814], dark: 0x140c04, accent: 0xffe0a0 },
   opera: { sky: [0x0e0408, 0x18060c, 0x220810, 0x2c0a14], dark: 0x0a0204, accent: 0xffd060 },
   canvas: { sky: [0xd8d0c0, 0xc8c0b0, 0xb8b0a0, 0xa8a090], dark: 0x3a3428, accent: 0xff4a4a },
@@ -176,6 +177,13 @@ export class StoryCutScene extends Phaser.Scene {
       if (kind === 'peak' || kind === 'blocks') for (let i = 0; i < 7; i++) { const x = i * 100 + 20, h = 80 + rnd(i) * 120; g.fillStyle(D, 1); g.fillTriangle(x, G, x + 50, G - h, x + 100, G); g.fillStyle(A, 0.35); g.fillTriangle(x + 50, G - h, x + 100, G, x + 60, G); }
       if (kind === 'desktop') { g.fillStyle(0xc8c0a8, 1); g.fillRect(170, 60, 300, 210); g.fillStyle(0x0a4a4a, 1); g.fillRect(186, 74, 268, 170); for (let k = 0; k < 3; k++) { g.fillStyle(0xd8d8d8, 1); g.fillRect(210 + k * 50, 96 + k * 30, 120, 70); g.fillStyle(0x1a2a8a, 1); g.fillRect(210 + k * 50, 96 + k * 30, 120, 9); } }
       if (kind === 'foundry') for (let i = 0; i < 6; i++) { const x = 40 + i * 110; g.fillStyle(D, 1); g.fillRect(x, 120 + (i % 2) * 40, 26, G); g.fillStyle(0x5a5a5a, 0.3); g.fillCircle(x + 13 + Math.sin(t * 0.02 + i) * 8, 100 + (i % 2) * 40 - (t % 60) * 0.3, 14); g.fillStyle(A, 0.8); g.fillRect(x + 4, G - 30, 18, 8); }
+    } else if (kind === 'shrine') {                                     // THE NIGHT PARADE: a torii gate, a pagoda, lanterns, falling petals
+      g.fillStyle(D, 1); for (let i = 0; i < 3; i++) { const x = 70 + i * 34, w = 110 - i * 24; g.fillRect(x - w / 2 + 40, 140 + i * 34 - 26, w, 8); g.fillRect(x + 30, 140 + i * 34 - 18, 20, 34); }
+      g.fillRect(96, 228, 28, G - 228); g.fillTriangle(110, 70, 100, 114, 120, 114);
+      g.fillStyle(0xa8141e, 1); g.fillRect(330, 150, 12, G - 150); g.fillRect(470, 150, 12, G - 150); g.fillRect(300, 136, 212, 14); g.fillRect(316, 168, 180, 8); g.fillStyle(D, 1); g.fillRect(296, 130, 220, 6);
+      for (let i = 0; i < 12; i++) { const x = 20 + i * 54, y = 200 + Math.sin(i * 0.9) * 10, sw = Math.sin(t * 0.04 + i) * 2; g.fillStyle(D, 1); g.fillRect(x + sw, y - 14, 1, 14); g.fillStyle(i % 3 ? 0xff6a3a : 0xffd060, 0.95); g.fillRoundedRect(x - 5 + sw, y, 11, 15, 4); g.fillStyle(0xffd060, 0.15); g.fillCircle(x + sw, y + 7, 14); }
+      for (let i = 0; i < 30; i++) { const x = (i * 47 + t * (0.5 + rnd(i) * 0.6)) % VIEW_W, y = (i * 29 + t * (0.6 + rnd(i + 3) * 0.5)) % G; g.fillStyle(0xffb0c8, 0.8); g.fillEllipse(x, y, 4 + Math.sin(t * 0.1 + i) * 2, 3); }
+      g.fillStyle(D, 1); g.fillRect(0, G, VIEW_W, 70); g.fillStyle(0x3a0a12, 1); g.fillRect(0, G, VIEW_W, 3);
     } else if (kind === 'dome' || kind === 'hills' || kind === 'canvas') {
       if (kind === 'canvas') { g.fillStyle(0xf0ece0, 1); g.fillRect(60, 40, 520, 240); for (let i = 0; i < 9; i++) { g.fillStyle([0xff4a4a, 0x4a8aff, 0xffd04a, 0x4ad88a][i % 4], 0.85); g.fillCircle(100 + rnd(i) * 440, 70 + rnd(i + 2) * 180, 10 + rnd(i + 5) * 24); } }
       if (kind === 'hills') for (let i = 0; i < 4; i++) { g.fillStyle([0x3a8a4a, 0x4a9a5a, 0x5aaa6a, 0x6aba7a][i], 1); g.fillEllipse(80 + i * 170, G + 20, 340, 160 - i * 10); }
