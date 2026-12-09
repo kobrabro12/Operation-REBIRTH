@@ -24,7 +24,7 @@ export const TRACKS = [
   // HANZ & $@L's secret boss theme (tools/audio/hanz_boss_music.py)
   'boss_hanz',
   // STORY MODE: the map, the cutscenes, the ending (tools/audio/story_music.py)
-  'story_map', 'story_cut', 'story_dawn',
+  'story_map', 'story_cut', 'story_dawn', 'story_demon', 'story_steam', 'story_paint',
   // the BOSS FIGHTS themes (tools/audio/boss_music.py)
   'boss_colossus', 'boss_polygon', 'boss_demon', 'boss_knight', 'boss_machine', 'boss_smudge', 'boss_maestro', 'boss_stareater', 'boss_hopple', 'boss_kagari',
   // LEGENDARY KING POLYGON's theme: Mason's pixelated_audio 22

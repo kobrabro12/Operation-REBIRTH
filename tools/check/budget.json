@@ -2,11 +2,11 @@
   "note": "Download budget in MB (what players fetch: WebP over PNG, one audio format). Raise a limit only on purpose, with the reason in the commit.",
   "limits": {
     "images": 154,
-    "audio": 88.5,
+    "audio": 89.5,
     "video": 3.1,
     "code": 6.9,
     "data": 19.4,
     "other": 0.1,
-    "total": 271
+    "total": 272
   }
 }
