@@ -13,6 +13,7 @@ try {
   var errors = []; const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', (e) => errors.push(String(e.stack || e)));
   await page.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()));
+  await page.addInitScript(() => { if (!localStorage.getItem('rebirth.soulCollection')) localStorage.setItem('rebirth.soulCollection', JSON.stringify(['bendy', 'cloud', 'healing-orb', 'mythic-grimoire', 'gearling', 'neon-kitsune'])); });   // (a few SOUL BOARD souls, for the SPIRITS page)
   await page.goto(url + '?sw=0'); await page.waitForFunction(() => window.game?.scene?.isActive('Title'), null, { timeout: 120000 });
   await page.evaluate(() => localStorage.removeItem('rebirth.story'));
   const shot = async (name) => { if (SHOTS) await page.screenshot({ path: SHOTS + '/' + name + '.png' }); };
@@ -36,7 +37,7 @@ try {
     const created = (key, action) => new Promise((resolve, reject) => { const sc = window.game.scene.getScene(key), on = () => { clearTimeout(tm); resolve(sc); }, tm = setTimeout(() => { sc.events.off('create', on); reject(Error('no create ' + key)); }, 20000); sc.events.once('create', on); action(); });
     MatchScene.prototype.update = function () {};
     for (const n of S.NODES) {
-      if (n.kind === 'start' || n.kind === 'final' || n.ref === 'hanz') continue;
+      if (n.kind === 'start' || n.kind === 'chest' || n.kind === 'final' || n.ref === 'hanz') continue;
       const M = S.nodeMatch(n, { fighter: 'lumen', skin: 0 }, settings);
       try {
         for (const s of window.game.scene.getScenes(true)) window.game.scene.stop(s.scene.key);
@@ -84,13 +85,21 @@ try {
   await page.evaluate(() => window.game.scene.getScene('StoryCut').finish()); await active('Story'); await wait(1500); await shot('map-banner');
   await wait(3500); await shot('map-after');
   await page.evaluate(() => window.game.scene.getScene('Story').go('spirits')); await wait(800); await shot('spirits');
+  await page.evaluate(() => { const s = window.game.scene.getScene('Story'); s.switchTab(1); s.sp = 0; s.say(s.chooseSpirit()); s.sp = 2; s.say(s.chooseSpirit()); s.refresh(); }); await wait(900); await shot('spirits-souls');
+  const team = await page.evaluate(async () => { const T = await import('/src/souls/team.js'); return T.getSoulTeam(); });
+  if (!team.main) { console.log('FAIL choosing a SOUL BOARD main soul on the SPIRITS page', JSON.stringify(team)); fail++; }
+  await page.evaluate(() => { const s = window.game.scene.getScene('Story'); s.switchTab(1); s.go('map'); s.toggleZoom(); }); await wait(1500); await shot('map-zoom');
+  await page.evaluate(() => window.game.scene.getScene('Story').toggleZoom()); await wait(600);
   // a rescue's cutscene and a region's, for the pictures
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['join:vitrail'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-join');
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['finale'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-finale');
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['warden:kagari'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-warden');
   // the whole map, every node open (for the picture), then reset
-  await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); for (const n of S.NODES) if (!['final'].includes(n.id) && n.kind !== 'boss') s.cleared[n.id] = true; for (const sp of S.SPIRITS.slice(0, 30)) s.spirits[sp.id] = true; for (const f of Object.keys(S.RESCUES)) s.freed[f] = true; s.at = 'f-kami'; for (const k of ['r_gravemoon', 'r_neon', 'r_archive', 'r_wilds', 'r_machines', 'r_edge']) s.seen[k] = true; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
+  await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); for (const n of S.NODES) if (!['final'].includes(n.id) && n.kind !== 'boss') s.cleared[n.id] = true; for (const sp of S.SPIRITS.slice(0, 30)) s.spirits[sp.id] = true; s.support = 'paper-tiger'; delete s.cleared['c-archive']; for (const f of Object.keys(S.RESCUES)) s.freed[f] = true; s.at = 'f-kami'; for (const k of ['r_gravemoon', 'r_neon', 'r_archive', 'r_wilds', 'r_machines', 'r_edge']) s.seen[k] = true; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
   await active('Story'); await wait(2500); await shot('map-late');
+  const walked = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('c-archive'); const len = s.route.length; await new Promise((r) => setTimeout(r, 6000)); const S = await import('/src/data/story.js'); return { len, at: s.sel, opened: S.nodeState('c-archive') }; });
+  if (!walked.len || walked.at !== 'c-archive' || walked.opened !== 'cleared') { console.log('FAIL walking a route to a cache', JSON.stringify(walked)); fail++; }
+  await shot('map-cache');
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['ending'] }); }); await active('StoryCut'); await wait(800);
   await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await page.evaluate(() => window.game.scene.getScene('StoryCut').next()); await wait(1500); await shot('cut-ending');
   await page.evaluate(() => localStorage.removeItem('rebirth.story'));

@@ -10,6 +10,8 @@
 import { skinsFor } from '../fighters/skins.js';
 import { addCoins } from '../progress.js';
 import { bossById } from './bosses.js';
+import { getSoulTeam, mainSoul } from '../souls/team.js';
+import { soulPower } from '../souls/progression.js';
 
 // the seven regions: name, where their name is written on the map, colours (ground, glow), the cutscene that plays the
 // first time you step into them, and the stage music... the map plays its own theme
@@ -247,6 +249,23 @@ export const NODES = [
   { id: 'eclipse-choir', kind: 'spirit', ref: 'eclipse-choir', region: 'edge', x: 1495, y: 125, links: ['final'] },
   { id: 'final', kind: 'final', ref: 'stareater', region: 'edge', x: 1440, y: 50, links: [], need: ['eclipse-choir'], before: 'finale', after: 'ending' },
 ];
+// STAR CACHES: chests on the map's side paths. Walk onto one and it opens (no fight): coins. [id, the node it hangs
+// off, region, x, y, coins]
+const CHESTS = [
+  ['c-sanctum', 'fountain-wish', 'sanctum', 110, 640, 80], ['c-grave', 'grave-gardener', 'gravemoon', 62, 232, 120],
+  ['c-moon', 'gentleman-below', 'gravemoon', 600, 335, 150], ['c-neon', 'vapor-angel', 'neon', 105, 945, 150],
+  ['c-arcade', 'bass-drop', 'neon', 615, 985, 150], ['c-archive', 'encore-ghost', 'archive', 1110, 385, 200],
+  ['c-wilds', 'sunken-bell', 'wilds', 1150, 690, 200], ['c-root', 'world-root', 'wilds', 1265, 985, 250],
+  ['c-machine', 'screensaver', 'machines', 1445, 525, 250], ['c-edge', 'shooting-star', 'edge', 1160, 38, 300],
+];
+for (const [id, from, region, x, y, coins] of CHESTS) {
+  NODES.push({ id, kind: 'chest', region, x, y, coins, links: [] });
+  NODES.find((n) => n.id === from).links.push(id);
+}
+// each spirit's picture: its place in SPIRITS = its frame on the sheet (tools/sprites/story_spirits.py)
+SPIRITS.forEach((sp, i) => { sp.art = i; });
+export const ART = { key: 'story_spirits', file: 'assets/story/spirits.png', size: 96 };
+
 const BY_ID = Object.fromEntries(NODES.map((n) => [n.id, n]));
 const SP_BY_ID = Object.fromEntries(SPIRITS.map((s) => [s.id, s]));
 /** A map node by id. */
@@ -307,15 +326,18 @@ export function ownedSpirits() { const s = storySave(); return SPIRITS.filter((p
 export function supportSpirit() { const s = storySave(); return s.support && s.spirits[s.support] ? spiritById(s.support) : null; }
 /** Sets your SUPPORT spirit (null for none). */
 export function setSupport(id) { storySave().support = id; storeStory(); }
-/** Your power in a battle: your SUPPORT spirit's, or the base. */
-export function yourPower() { const sp = supportSpirit(); return sp ? sp.power : STORY.basePower; }
+/** Your SOUL BOARD main soul's power (the soul team you set there or on the SPIRITS page; 0 without one). */
+export function soulTeamPower() { const m = mainSoul(getSoulTeam()); const p = m && soulPower(m.id); return p ? p.power : 0; }
+/** Your power in a battle: your SUPPORT spirit's (or the base) plus your soul team's main soul. */
+export function yourPower() { const sp = supportSpirit(); return (sp ? sp.power : STORY.basePower) + soulTeamPower(); }
 /** Whether a cutscene has been seen; marks it seen. */
 export function seeCut(id) { const s = storySave(); const was = !!s.seen[id]; s.seen[id] = true; storeStory(); return was; }
 /** How far through you are: spirits, fighters, bosses, and the whole as a percent. */
 export function storyProgress() {
   const s = storySave(), spirits = Object.keys(s.spirits).length, fighters = freedFighters().length - 1;
-  const bosses = NODES.filter((n) => (n.kind === 'boss' || n.kind === 'final') && s.cleared[n.id]).length, all = NODES.filter((n) => n.kind !== 'start').length;
-  return { spirits, fighters, bosses, pct: Math.round(100 * NODES.filter((n) => n.kind !== 'start' && s.cleared[n.id]).length / all) };
+  const bosses = NODES.filter((n) => (n.kind === 'boss' || n.kind === 'final') && s.cleared[n.id]).length, counted = NODES.filter((n) => n.kind !== 'start' && n.kind !== 'chest');
+  const chests = NODES.filter((n) => n.kind === 'chest' && s.cleared[n.id]).length;
+  return { spirits, fighters, bosses, chests, chestsAll: CHESTS.length, pct: Math.round(100 * counted.filter((n) => s.cleared[n.id]).length / counted.length) };
 }
 
 /**
@@ -331,6 +353,7 @@ export function winNode(id) {
   if (n.kind === 'fighter') { s.freed[n.ref] = true; coins = first ? STORY.rescueCoins : 0; out.fighter = n.ref; }
   if (n.kind === 'boss') coins = first ? STORY.bossCoins : 0;
   if (n.kind === 'final') { coins = first ? STORY.endCoins : 0; s.done = true; }
+  if (n.kind === 'chest') coins = first ? n.coins : 0;
   if (coins) addCoins(coins);
   out.coins = coins; storeStory();
   return out;
