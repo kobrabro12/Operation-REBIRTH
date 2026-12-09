@@ -7,7 +7,7 @@ import { VIEW_W, VIEW_H } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { panel, hex } from '../ui/arcade.js';
 import { PERK_TEXT } from './storyRules.js';
-import { SPIRITS, TIERS, REGIONS, ART, storySave, supportSpirit, setSupport } from '../data/story.js';
+import { SPIRITS, TIERS, REGIONS, ART, storySave, supportSpirit, setSupport, secretHint } from '../data/story.js';
 import { ownedSouls } from '../souls/collection.js';
 import { getSoulTeam, setMainSoul, setAidSoul, saveSoulTeam, mainSoul } from '../souls/team.js';
 import { soulPower, portraitTexture } from '../souls/progression.js';
@@ -92,8 +92,8 @@ export class StorySpirits {
     if (story) {
       const has = own[s.id], tr = TIERS[s.tier - 1];
       T.spRole.setText(tr.name + '   ' + '*'.repeat(s.tier)).setColor(hex(tr.color));
-      T.spName.setText(has ? s.name : '???').setColor(has ? '#ffffff' : '#8a87a3');
-      T.spInfo.setText(has ? 'POWER ' + s.power + '\nSUPPORT GIFT: ' + PERK_TEXT[s.perk] + '\n\n' + s.lore.toUpperCase() : 'NOT FREED YET.\nIT WAITS IN ' + REGIONS[s.region].name + '.');
+      T.spName.setText(has ? s.name : s.secret ? 'A SECRET SPIRIT' : '???').setColor(has ? '#ffffff' : s.secret ? '#ffd23f' : '#8a87a3');
+      T.spInfo.setText(has ? 'POWER ' + s.power + '\nSUPPORT GIFT: ' + PERK_TEXT[s.perk] + '\n\n' + s.lore.toUpperCase() : s.secret ? 'HIDDEN OFF THE PATHS.\n\n' + secretHint(s) : 'NOT FREED YET.\nIT WAITS IN ' + REGIONS[s.region].name + '.');
       T.spAct.setText(has ? (sup && sup.id === s.id ? 'YOUR SUPPORT  -  J TO PUT IT BACK' : 'J  TAKE AS SUPPORT') : '').setColor(sup && sup.id === s.id ? '#ffe08a' : '#ffffff');
     } else {
       const R = SOUL_ROLES[s.kind], p = s.kind === 'main' ? soulPower(s.id) : null, on = team.main === s.id || team.aids.includes(s.id);
@@ -126,8 +126,9 @@ export class StorySpirits {
       const stars = story ? s.tier : s.stars;
       for (let q = 0; q < stars; q++) { p.fillStyle(col, 1); p.fillRect(x + 4 + q * 4, y + GRID.h - 6, 3, 3); }
       if (picked) { p.fillStyle(0xffe08a, 1); p.fillTriangle(x + GRID.w - 11, y + 2, x + GRID.w - 2, y + 2, x + GRID.w - 2, y + 11); }
-      this.setArt(img, s, 32); img.setPosition(x + GRID.w / 2, y + GRID.h / 2 - 3).setVisible(true);
+      this.setArt(img, s, 32); img.setPosition(x + GRID.w / 2, y + GRID.h / 2 - 3).setVisible(!(story && s.secret && !has));
       if (has) img.clearTint(); else img.setTint(0x120e1c);
+      if (story && s.secret && !has) { p.fillStyle(0xffd23f, 0.6 + 0.3 * Math.sin(t * 0.08 + i)); p.fillRect(x + 16, y + 10, 6, 3); p.fillRect(x + 21, y + 12, 3, 6); p.fillRect(x + 17, y + 18, 4, 3); p.fillRect(x + 17, y + 24, 4, 4); }   // a gold ?
     });
     if (list.length > per) { const pages = Math.ceil(list.length / per); for (let q = 0; q < pages; q++) { p.fillStyle(q === page ? 0xffffff : 0x55506a, 1); p.fillRect(214 - pages * 4 + q * 8, 296, 5, 3); } }
     const s = list[this.sp], col = !s ? 0x55506a : story ? TIERS[s.tier - 1].color : SOUL_ROLES[s.kind].color;
@@ -136,7 +137,7 @@ export class StorySpirits {
     p.fillStyle(0x07060e, 1); p.fillRect(cx - 46, BIG.y + 12, 92, 92); p.fillStyle(col, 1); p.fillRect(cx - 45, BIG.y + 13, 90, 90); p.fillStyle(0x120e22, 1); p.fillRect(cx - 42, BIG.y + 16, 84, 84);
     for (let q = 0; q < 6; q++) { p.fillStyle(col, 0.08); p.fillRect(cx - 42, BIG.y + 16 + q * 14, 84, 7); }
     this.bigImg.setVisible(!!s);
-    if (s) { this.setArt(this.bigImg, s, 80); this.bigImg.setPosition(cx, BIG.y + 58 + Math.sin(t * 0.06) * 2); if (story && !own[s.id]) this.bigImg.setTint(0x120e1c); else this.bigImg.clearTint(); }
+    if (s) { this.setArt(this.bigImg, s, 80); this.bigImg.setPosition(cx, BIG.y + 58 + Math.sin(t * 0.06) * 2).setVisible(!(story && s.secret && !own[s.id])); if (story && !own[s.id]) this.bigImg.setTint(0x120e1c); else this.bigImg.clearTint(); }
     if (!story) {                                                            // your soul team, under the grid
       const main = mainSoul(team); p.fillStyle(0x07060e, 0.8); p.fillRect(12, 304, 404, 10);
       this.txt.spTeam.setText('SOUL TEAM:  ' + (main ? main.name.toUpperCase() + ' (MAIN)' : 'NO MAIN SOUL') + team.aids.filter(Boolean).map((a) => '  +  ' + (list.find((q) => q.id === a)?.name || a).toUpperCase()).join('')).setVisible(true);

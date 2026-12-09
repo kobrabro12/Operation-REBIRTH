@@ -28,7 +28,7 @@ export class StoryMap {
     for (let i = 0; i < 420; i++) { const x = rnd(i) * MAP.w, y = rnd(i + 999) * MAP.h, b = rnd(i + 77); g.fillStyle(b > 0.9 ? 0xffe08a : b > 0.75 ? 0xb48aff : 0xffffff, 0.25 + b * 0.6); g.fillRect(x, y, b > 0.93 ? 2 : 1, b > 0.93 ? 2 : 1); }
     for (let i = 0; i < 6; i++) { const x = rnd(i * 5 + 1) * MAP.w, y = rnd(i * 5 + 2) * MAP.h; g.fillStyle(0x3a1a6a, 0.08); g.fillCircle(x, y, 120 + rnd(i) * 120); }   // nebulae
     for (const [k, G] of Object.entries(REGIONS)) {
-      const ns = NODES.filter((n) => n.region === k);
+      const ns = NODES.filter((n) => n.region === k && !n.secret);         // (a SECRET's islet is drawn only once it's found - drawMap)
       g.fillStyle(0x020108, 1); for (const n of ns) g.fillCircle(n.x + 5, n.y + 12, 60);           // the island's shadow far below
       g.fillStyle(0x1a1228, 1); for (const n of ns) g.fillCircle(n.x, n.y + 7, 58);                // its cliff edge
       g.fillStyle(0x07060e, 1); for (const n of ns) g.fillCircle(n.x, n.y, 58);
@@ -84,7 +84,7 @@ export class StoryMap {
   drawFog(g) {
     g.clear();
     for (const k of Object.keys(REGIONS)) {
-      const ns = NODES.filter((n) => n.region === k); if (ns.some((n) => nodeState(n.id) !== 'hidden')) continue;
+      const ns = NODES.filter((n) => n.region === k && !n.secret); if (ns.some((n) => nodeState(n.id) !== 'hidden')) continue;
       g.fillStyle(0x0b0919, 0.96); for (const n of ns) g.fillCircle(n.x, n.y, 66);                 // a bank of night cloud
       ns.forEach((n, i) => {
         for (let q = 0; q < 3; q++) {
@@ -98,7 +98,11 @@ export class StoryMap {
   }
 
   /** How far a node that's just come into sight has faded in (1 = fully). */
-  revealK(id) { const i = this.fresh.indexOf(id); return i < 0 ? 1 : Math.max(0, Math.min(1, (this.t - 20 - i * 10) / REVEAL)); }
+  revealK(id) {
+    const i = this.fresh.indexOf(id); if (i < 0) return 1;
+    const at = this.freshT && this.freshT[id] != null ? this.freshT[id] : 20 + i * 10;    // (in-session reveals start when they happen)
+    return Math.max(0, Math.min(1, (this.t - at) / REVEAL));
+  }
 
   /** Paths, nodes, the cursor, the trail and the region names (every frame). */
   drawMap() {
@@ -106,6 +110,13 @@ export class StoryMap {
     for (const l of this.labels) {
       if (l.k) l.o.setVisible(this.zoomed && NODES.some((n) => n.region === l.k && nodeState(n.id) !== 'hidden'));
       else l.o.setVisible(nodeState(l.n.id) !== 'hidden').setAlpha(this.revealK(l.n.id));
+    }
+    for (const n of NODES) {                                               // a found SECRET's own little islet, rimmed with gold
+      if (!n.secret || nodeState(n.id) === 'hidden') continue;
+      const k = this.revealK(n.id), r = 36 * k, G = REGIONS[n.region]; if (r < 1) continue;
+      g.fillStyle(0x020108, 1); g.fillCircle(n.x + 4, n.y + 10, r); g.fillStyle(0x1a1228, 1); g.fillCircle(n.x, n.y + 6, r);
+      g.fillStyle(0xffd23f, 0.5 + 0.3 * Math.sin(t * 0.06)); g.fillCircle(n.x, n.y, r + 1); g.fillStyle(G.ground, 1); g.fillCircle(n.x, n.y, r - 2);
+      g.fillStyle(0xffffff, 0.04); g.fillCircle(n.x - 5, n.y - 6, r * 0.7);
     }
     for (const n of NODES) {                                               // the paths: lit once both ends are cleared
       if (nodeState(n.id) === 'hidden') continue;
@@ -160,6 +171,10 @@ export class StoryMap {
       g.fillStyle(0x000000, 0.4 * k); g.fillEllipse(n.x + 1, n.y + r + 2, r * 2, 6);
       g.fillStyle(0x07060e, k); g.fillCircle(n.x, n.y, r + 2);
       g.fillStyle(locked ? 0x55506a : c, k); g.fillCircle(n.x, n.y, r);
+      if (sp.tier === 5) {                                                 // MYTHIC: a turning ring of colours and orbiting sparks
+        for (let q = 0; q < 12; q++) { const a0 = t * 0.03 + q * Math.PI / 6; g.fillStyle([0xffd23f, 0xff6ad8, 0x7ad8ff, 0x9aff7a][q % 4], k); g.slice(n.x, n.y, r, a0, a0 + Math.PI / 6, false); g.fillPath(); }
+        for (let q = 0; q < 3; q++) { const a = -t * 0.05 + q * 2.1; g.fillStyle(0xffffff, k); g.fillRect(n.x + Math.cos(a) * (r + 6) - 1, n.y + Math.sin(a) * (r + 6) - 1, 2, 2); }
+      }
       g.fillStyle(done ? 0x2a2040 : 0x150f26, k); g.fillCircle(n.x, n.y, r - 2);
       for (let s = 0; s < sp.tier; s++) { const x = n.x - (sp.tier - 1) * 3 + s * 6; g.fillStyle(0x07060e, k); g.fillRect(x - 2, n.y + r - 1, 5, 5); g.fillStyle(c, k); g.fillRect(x - 1, n.y + r, 3, 3); }   // tier pips
       if (done) { g.fillStyle(0x07060e, k); g.fillCircle(n.x + r - 2, n.y - r + 3, 5); g.fillStyle(0x7ad88a, k); g.fillCircle(n.x + r - 2, n.y - r + 3, 4); g.fillStyle(0xffffff, k); g.fillRect(n.x + r - 4, n.y - r + 3, 2, 2); g.fillRect(n.x + r - 2, n.y - r + 4, 2, 1); g.fillRect(n.x + r - 1, n.y - r + 1, 2, 2); }

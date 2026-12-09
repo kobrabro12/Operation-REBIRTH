@@ -66,6 +66,7 @@ export class StoryScene extends Phaser.Scene {
       if (n.kind === 'final') banner = { head: 'THE NIGHT IS OVER', name: 'THE SKY IS YOURS AGAIN', sub: res.coins ? '+' + res.coins + ' COINS' : '', color: 0xffe08a };
       if (n.after && res.first && !seeCut(n.after)) cuts.push(n.after);
       this.fresh = NODES.filter((m) => !before.has(m.id) && nodeState(m.id) !== 'hidden').map((m) => m.id);
+      if (this.fresh.some((id) => nodeById(id).secret)) { if (!seeCut('secret')) cuts.push('secret'); banner = { ...banner, sub: 'A SECRET PATH HAS OPENED SOMEWHERE...' }; }
       S.at = R.node; storeStory();
     } else if (R) { banner = { head: 'DEFEATED...', name: 'THE ECHO HOLDS ON', sub: 'TRY AGAIN, OR TAKE A STRONGER SUPPORT (T)', color: 0xff6a6a }; S.at = R.node; }
     for (const [k, G] of Object.entries(REGIONS)) {                  // a region coming into sight plays its own cutscene
@@ -200,9 +201,16 @@ export class StoryScene extends Phaser.Scene {
   arrive(id) {
     const n = nodeById(id);
     if (n.kind === 'chest' && nodeState(id) === 'open') {
+      const before = new Set(NODES.filter((m) => nodeState(m.id) !== 'hidden').map((m) => m.id));
       const res = winNode(id); sfx('limitready', 0.8);
+      const found = NODES.filter((m) => m.secret && !before.has(m.id) && nodeState(m.id) !== 'hidden').map((m) => m.id);   // a cache can hide the way to a SECRET
+      if (found.length) {
+        if (!seeCut('secret')) { this.scene.start('StoryCut', { cuts: ['secret'], banner: { head: 'STAR CACHE!', name: '+' + res.coins + ' COINS', sub: 'A SECRET PATH HAS OPENED...', color: 0xffd23f }, fresh: found }); return; }
+        this.freshT = this.freshT || {}; for (const f of found) { this.fresh.push(f); this.freshT[f] = this.t + 40; }
+        sfx('go', 0.8);
+      }
       for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; this.trail.push({ x: n.x + Math.cos(a) * 4, y: n.y - 4 + Math.sin(a) * 4, life: 30, c: i % 2 ? 0xffe08a : 0xffffff }); }
-      this.banner = { head: 'STAR CACHE!', name: '+' + res.coins + ' COINS', sub: '', color: 0xffe08a, t: 100 }; this.refresh();
+      this.banner = { head: 'STAR CACHE!', name: '+' + res.coins + ' COINS', sub: found.length ? 'A SECRET PATH HAS OPENED...' : '', color: found.length ? 0xffd23f : 0xffe08a, t: found.length ? 150 : 100 }; this.refresh();
     }
   }
   /** A click: a node on the map (walks there; on it already = fight), a card on the SPIRITS page. */
@@ -282,7 +290,7 @@ export class StoryScene extends Phaser.Scene {
     else if (n.kind === 'chest') { kind = 'STAR CACHE'; name = st === 'cleared' ? 'AN EMPTY CACHE' : 'A STAR CACHE'; color = 0xffe08a; lore = st === 'cleared' ? 'YOU ALREADY EMPTIED THIS ONE.' : 'SOMETHING THE STAR LEFT BEHIND. WALK ONTO IT TO OPEN IT.'; chips = [st === 'cleared' ? 'OPENED' : n.coins + ' COINS INSIDE']; }
     else if (n.kind === 'spirit') {
       const s = spiritById(n.ref), tr = TIERS[s.tier - 1]; color = tr.color; power = s.power;
-      kind = 'SPIRIT BATTLE'; name = s.name; tier = '*'.repeat(s.tier) + '  ' + tr.name; tierCol = tr.color;
+      kind = s.secret ? 'SECRET SPIRIT' : 'SPIRIT BATTLE'; name = s.name; tier = '*'.repeat(s.tier) + '  ' + tr.name; tierCol = tr.color;
       this.cardImg.setTexture(ART.key, s.art).setScale(80 / ART.size).setVisible(true);
       if (st === 'locked') this.cardImg.setTint(0x3a3450); else this.cardImg.clearTint();
       this.foeList = s.foes.map(([id, c]) => (id === '$you' ? [you.id, this.skin ? 0 : 1, true] : [id, skinIndex(id, c), false]));
@@ -369,7 +377,7 @@ export class StoryScene extends Phaser.Scene {
       slant(g, 10, 41, w, 15, 0x07060e, 0.85, 6); g.fillStyle(G.glow, 1); g.fillRect(14, 55, w - 10, 1); g.fillRect(14, 46, 3, 5);
       this.txt.place.setText(G.name).setColor(hex(G.glow)).setX(22);
     }
-    g.fillStyle(0x07060e, 0.75); g.fillRect(VIEW_W - 330, 28, 330, 11); g.fillStyle(ACC, 0.8); g.fillRect(VIEW_W - 330, 39, 330, 1);   // the progress strip
+    g.fillStyle(0x07060e, 0.75); g.fillRect(VIEW_W - 404, 28, 404, 11); g.fillStyle(ACC, 0.8); g.fillRect(VIEW_W - 404, 39, 404, 1);   // the progress strip
     if (this.step === 'map') {
       slant(g, DOCK.x, DOCK.y, DOCK.w, DOCK.h, 0x07060e, 0.88, 8); g.fillStyle(ACC, 1); g.fillRect(DOCK.x + 8, DOCK.y, DOCK.w - 16, 1);   // the dock
       for (const x of [134, 246]) { g.fillStyle(ACC, 0.4); g.fillRect(DOCK.x + x - 6, DOCK.y + 5, 1, DOCK.h - 10); }

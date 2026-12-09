@@ -31,6 +31,7 @@ export const TIERS = [
   { name: 'ADVANCED', color: 0x5ab8ff, cpu: 1, stocks: 1, coins: 120 },
   { name: 'ACE', color: 0xffb03a, cpu: 2, stocks: 2, coins: 200 },
   { name: 'LEGEND', color: 0xff4a8a, cpu: 2, stocks: 2, coins: 320 },
+  { name: 'MYTHIC', color: 0xffd23f, cpu: 2, stocks: 3, coins: 600 },   // the SECRET spirits
 ];
 // the fighter you start with, and coins for a rescue / a boss / the end
 export const STORY = { start: 'lumen', rescueCoins: 150, bossCoins: 300, endCoins: 2000, yourStocks: 2, basePower: 1200 };
@@ -147,6 +148,28 @@ export const SPIRITS = [
     lore: 'Before the purple star broke over the Sanctum, one spark fell ahead of it. It has been falling ever since, and it is very tired of falling.' },
   { id: 'hollow-self', name: 'YOUR OWN HOLLOW', tier: 4, power: 14800, region: 'edge', foes: [['$you', '']], stage: 'fractured', rules: { metal: true, limitFull: true, atk: 1.15, foeStocks: 2 }, perk: 'armor',
     lore: 'At the edge of the night there is a hollow waiting with your face. It is everything you were before the star found you. It would like to be that again.' },
+  // ---------------------------------------------------------------- THE SECRETS (tier 5, MYTHIC): hidden off the
+  // paths until found - `reveal` says how (every spirit and rescue of a region freed, or a STAR CACHE opened)
+  { id: 'whole-star', name: 'THE WHOLE STAR', tier: 5, power: 17500, region: 'sanctum', secret: true, foes: [['lumen', 'THE WHOLE STAR']], stage: 'sky-sanctum', rules: { giant: true, metal: true, limitFull: true, atk: 1.35, def: 0.8, foeStocks: 3 }, perk: 'limit',
+    lore: 'What the purple star would be, made whole. It is beautiful, and it is enormous, and it has no idea who you are. A heart is only a small part of a star.' },
+  { id: 'thirteenth-hour', name: 'THE THIRTEENTH HOUR', tier: 5, power: 16800, region: 'gravemoon', secret: true, foes: [['soul-summoner', 'LICH'], ['mr-wake', "ANGLER'S PACT"]], stage: 'gravemoon-bridge', rules: { pulse: true, rage: true, atk: 1.3, def: 0.85, foeStocks: 2 }, perk: 'def',
+    lore: 'The hour after midnight that the clocks of Gravemoon never strike. Something lives in it. Every time the bell goes, the lights go out, and it comes a little closer.' },
+  { id: 'other-moon', name: 'THE OTHER HALF OF THE MOON', tier: 5, power: 16200, region: 'gravemoon', secret: true, foes: [['mr-wake', 'TIDEFATHER']], stage: 'atlantis', rules: { giant: true, gravity: 0.5, fog: true, heal: true, atk: 1.3, foeStocks: 3 }, perk: 'float',
+    lore: 'The bite out of Gravemoon\'s moon did not go into the Star-Eater. It fell into the sea, and the sea has been keeping it, and it has grown very cold and very heavy down there.' },
+  { id: 'game-over', name: 'GAME OVER', tier: 5, power: 17200, region: 'neon', secret: true, foes: [['gnash', 'NEON LEGEND'], ['vanta', 'ZERO HOUR'], ['nu', 'LEGEND OF THE LOUD']], stage: 'neon-arcade', rules: { atk: 1.3, speed: 1.25, def: 0.85, foeStocks: 2 }, perk: 'speed',
+    lore: 'The three highest scores the district ever saw, still standing at the top of the board long after the arcade went dark. They will not let anyone put a new name above theirs.' },
+  { id: 'last-page', name: 'THE LAST PAGE', tier: 5, power: 17000, region: 'archive', secret: true, foes: [['kami', 'THE LAST PAGE'], ['melodie', 'THE LAST NOTE']], stage: 'castle-court', rules: { invisible: true, heal: true, limitFull: true, atk: 1.3, foeStocks: 2 }, perk: 'regen',
+    lore: 'The page at the very end of the Archive, the one the Archivist has never let herself read. It has the end of everything on it. It would like you to read it now.' },
+  { id: 'first-fire', name: 'THE FIRST FIRE', tier: 5, power: 17800, region: 'wilds', secret: true, foes: [['nu', 'INFERNO']], stage: 'yggdrasil', rules: { giant: true, rage: true, poison: true, wind: true, atk: 1.4, def: 0.8, foeStocks: 3 }, perk: 'atk',
+    lore: 'Before KARNAX, before the keep, before the forest, there was a fire. Everything that burns in the Wilds is a spark of it. It has woken up, and it is hungry for the trees again.' },
+  { id: 'world-seed', name: 'THE SEED BEFORE THE TREE', tier: 5, power: 16500, region: 'wilds', secret: true, foes: [['vitrail', 'SANCTUM REBORN']], stage: 'yggdrasil', rules: { tiny: true, speed: 1.4, jump: 1.3, heal: true, atk: 1.3, foeStocks: 3 }, perk: 'jump',
+    lore: 'Buried under the deepest root of the great tree: the seed the whole world grew from. It is very small, and very fast, and it has never once been caught.' },
+  { id: 'kill-screen', name: 'THE KILL SCREEN', tier: 5, power: 17400, region: 'machines', secret: true, foes: [['null', 'DOT MATRIX'], ['aero', 'AERO64'], ['vanta', 'GLITCHWAVE']], stage: 'cartridge-kingdom', rules: { pulse: true, speed: 1.3, atk: 1.25, foeStocks: 2 }, perk: 'armor',
+    lore: 'The level after the last level, where the old machine runs out of numbers and the screen fills with garbage. Nothing was ever meant to be here. Three things are.' },
+  { id: 'empty-throne', name: 'THE EMPTY THRONE', tier: 5, power: 19500, region: 'edge', secret: true, foes: [['null', 'THE ABSOLUTE']], stage: 'fractured', rules: { metal: true, limitFull: true, atk: 1.5, def: 0.7, speed: 1.15, foeStocks: 3 }, perk: 'armor',
+    lore: 'Behind the Star-Eater\'s observatory there is a throne nobody has ever sat on. Something sits on it now - a single cut through the dark, waiting for a hand to hold it.' },
+  { id: 'first-star', name: 'THE FIRST STAR', tier: 5, power: 18800, region: 'edge', secret: true, foes: [['melodie', 'TRUE ENDING'], ['lumen', 'FIRST LIGHT']], stage: 'olympus', rules: { gravity: 0.6, limitFull: true, atk: 1.35, start: 50, foeStocks: 2 }, perk: 'limit',
+    lore: 'Before the purple star there was another, the first one anyone ever wished on. It went out long ago. Its light is only now arriving, and it is not happy about where it has landed.' },
 ];
 
 // the fighters you free (each one fights you as a HOLLOW first): stage, CPU level, and the line when they join
@@ -262,6 +285,21 @@ for (const [id, from, region, x, y, coins] of CHESTS) {
   NODES.push({ id, kind: 'chest', region, x, y, coins, links: [] });
   NODES.find((n) => n.id === from).links.push(id);
 }
+// THE SECRET SPIRITS' NODES: [spirit id, the node its path leads from, x, y, how it's found]. A secret node stays
+// hidden (no land, no path, nothing) until `reveal` comes true: { region } = every spirit and rescue in that region
+// freed, { node } = that node cleared (a STAR CACHE opened).
+const SECRETS = [
+  ['whole-star', 'broken-pane', 505, 562, { region: 'sanctum' }], ['thirteenth-hour', 'f-summoner', 108, 108, { region: 'gravemoon' }],
+  ['other-moon', 'c-moon', 690, 385, { node: 'c-moon' }], ['game-over', 'popup-swarm', 705, 818, { region: 'neon' }],
+  ['last-page', 'paper-tiger', 1215, 172, { region: 'archive' }], ['first-fire', 'f-lacy', 985, 1000, { region: 'wilds' }],
+  ['world-seed', 'c-root', 1372, 958, { node: 'c-root' }], ['kill-screen', 'b-beige', 1565, 600, { region: 'machines' }],
+  ['empty-throne', 'hollow-self', 1605, 22, { region: 'edge' }], ['first-star', 'c-edge', 1062, 62, { node: 'c-edge' }],
+];
+for (const [ref, from, x, y, reveal] of SECRETS) {
+  const sp = SPIRITS.find((q) => q.id === ref);
+  NODES.push({ id: 's-' + ref, kind: 'spirit', ref, region: sp.region, x, y, links: [], secret: true, reveal });
+  NODES.find((n) => n.id === from).links.push('s-' + ref);
+}
 // each spirit's picture: its place in SPIRITS = its frame on the sheet (tools/sprites/story_spirits.py)
 SPIRITS.forEach((sp, i) => { sp.art = i; });
 export const ART = { key: 'story_spirits', file: 'assets/story/spirits.png', size: 96 };
@@ -302,11 +340,25 @@ export const needsMet = (n) => (n.need || []).every(cleared);
  */
 export function nodeState(id) {
   const n = BY_ID[id]; if (!n) return 'hidden';
+  if (n.secret && !secretFound(n)) return 'hidden';
   if (cleared(id)) return 'cleared';
   const seen = NODES.some((m) => cleared(m.id) && m.links.includes(id));
   if (!seen) return 'hidden';
   return needsMet(n) ? 'open' : 'locked';
 }
+/** Has a SECRET node been found? (its `reveal`: a whole region freed, or a node cleared) */
+export function secretFound(n) {
+  const R = n.reveal || {};
+  if (R.node) return cleared(R.node);
+  if (R.region) return NODES.every((m) => m.region !== R.region || m.secret || (m.kind !== 'spirit' && m.kind !== 'fighter') || cleared(m.id));
+  return true;
+}
+/** What it takes to find each secret, for the SPIRITS page (a hint, not the answer). */
+export function secretHint(sp) {
+  const n = NODES.find((m) => m.ref === sp.id && m.secret); if (!n) return '';
+  return n.reveal.node ? 'SOMETHING IN ' + REGIONS[sp.region].name + ' IS KEEPING IT. OPEN WHAT THE STAR LEFT BEHIND.' : 'FREE EVERY SPIRIT AND FRIEND IN ' + REGIONS[sp.region].name + ' AND IT WILL SHOW ITSELF.';
+}
+
 /** Who's still holding a node shut, in words (for a locked node). */
 export function lockReason(n) {
   const left = (n.need || []).filter((id) => !cleared(id)).map((id) => BY_ID[id]);
@@ -336,8 +388,8 @@ export function seeCut(id) { const s = storySave(); const was = !!s.seen[id]; s.
 export function storyProgress() {
   const s = storySave(), spirits = Object.keys(s.spirits).length, fighters = freedFighters().length - 1;
   const bosses = NODES.filter((n) => (n.kind === 'boss' || n.kind === 'final') && s.cleared[n.id]).length, counted = NODES.filter((n) => n.kind !== 'start' && n.kind !== 'chest');
-  const chests = NODES.filter((n) => n.kind === 'chest' && s.cleared[n.id]).length;
-  return { spirits, fighters, bosses, chests, chestsAll: CHESTS.length, pct: Math.round(100 * counted.filter((n) => s.cleared[n.id]).length / counted.length) };
+  const chests = NODES.filter((n) => n.kind === 'chest' && s.cleared[n.id]).length, secrets = SPIRITS.filter((p) => p.secret && s.spirits[p.id]).length;
+  return { spirits, fighters, bosses, chests, chestsAll: CHESTS.length, secrets, secretsAll: SECRETS.length, pct: Math.round(100 * counted.filter((n) => s.cleared[n.id]).length / counted.length) };
 }
 
 /**
@@ -382,6 +434,7 @@ export function ruleLines(R, foes = 1) {
   if (R.gravity && R.gravity > 1) out.push('HEAVY GRAVITY');
   if (R.start) out.push('YOU START AT ' + R.start + '%');
   if (R.stamina) out.push('STAMINA BATTLE - ' + R.stamina + ' HP');
+  if (R.pulse) out.push('THE LIGHTS GO OUT ON THE BELL');
   if (R.survive) out.push('SURVIVE FOR ' + R.survive + ' SECONDS');
   if (R.foeStocks > 1) out.push('THE ENEMY HAS ' + R.foeStocks + ' LIVES');
   if (R.ally) out.push('AN ALLY FIGHTS BESIDE YOU');
@@ -410,6 +463,6 @@ export function nodeMatch(n, pick, base) {
   const foeStocks = R.foeStocks || (sp ? TIERS[sp.tier - 1].stocks : 2);
   return { story: { node: n.id, setup, rules: { ...R, foeStocks, hollow: !sp || R.hollow, ...(sp && sp.foes[0][0] === '$you' ? { hollow: true } : {}) },
     title: sp ? sp.name : 'HOLLOW ' + n.ref.toUpperCase().replace('-', ' '), label: sp ? sp.name.replace(/^THE /, '').split(' ').slice(0, 2).join(' ') : 'HOLLOW',
-    ruleText: sp ? ruleLines(R, sp.foes.length) : ['FREE THEM FROM THE HOLLOW'], color: sp ? TIERS[tier - 1].color : 0xb48aff, rescue: !sp,
+    ruleText: sp ? (sp.secret ? ['A SECRET SPIRIT'] : []).concat(ruleLines(R, sp.foes.length)) : ['FREE THEM FROM THE HOLLOW'], color: sp ? TIERS[tier - 1].color : 0xb48aff, rescue: !sp,
     tint: sp && sp.tint, power: sp ? sp.power : 2500 + lvl * 1500, yourPower: yourPower(), perk: sup ? sup.perk : null, perkTier: sup ? sup.tier : 1 } };
 }
