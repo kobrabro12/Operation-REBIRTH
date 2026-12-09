@@ -39,7 +39,7 @@ try {
     const created = (key, action) => new Promise((resolve, reject) => { const sc = window.game.scene.getScene(key), on = () => { clearTimeout(tm); resolve(sc); }, tm = setTimeout(() => { sc.events.off('create', on); reject(Error('no create ' + key)); }, 20000); sc.events.once('create', on); action(); });
     MatchScene.prototype.update = function () {};
     for (const n of S.NODES) {
-      if (n.kind === 'start' || n.kind === 'chest' || n.kind === 'final' || n.ref === 'hanz') continue;
+      if (n.kind === 'start' || n.kind === 'chest' || n.kind === 'portal' || n.kind === 'final' || n.ref === 'hanz') continue;
       const M = S.nodeMatch(n, { fighter: 'lumen', skin: 0 }, settings);
       try {
         for (const s of window.game.scene.getScenes(true)) window.game.scene.stop(s.scene.key);
@@ -149,7 +149,13 @@ try {
   const into = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('bf-cog'); await new Promise((r) => setTimeout(r, 1200)); return { at: s.sel, title: s.moodTitle && s.moodTitle.name }; });
   await wait(300); await shot('map-enter-foundry');
   if (into.at !== 'bf-cog' || into.title !== 'THE BRASS FOUNDRY') { console.log('FAIL walking into a land shows its name', JSON.stringify(into)); fail++; }
-  for (const c of ['r_parade', 'r_canvas', 'r_foundry']) {
+  // the BONUS portal by the start drops you into NO MAN'S LAND, which glitches and cracks
+  await page.evaluate(async () => { const S = await import('/src/data/story.js'); const s = S.storySave(); s.seen.r_nomans = true; delete s.cleared['p-nomans']; delete s.cleared['nm-gate']; s.at = 'start'; S.storeStory(); window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story', {}); });
+  await active('Story'); await wait(1500);
+  const warped = await page.evaluate(async () => { const s = window.game.scene.getScene('Story'); s.route = s.routeTo('p-nomans'); for (let i = 0; i < 30 && (s.route.length || s.walk || s.sel !== 'nm-gate'); i++) await new Promise((r) => setTimeout(r, 300)); await new Promise((r) => setTimeout(r, 2500)); s.crackIn = 1; await new Promise((r) => setTimeout(r, 300)); return { at: s.sel, key: s.moodKey, crack: !!s.crack }; });
+  await shot('map-nomans');
+  if (warped.at !== 'nm-gate' || warped.key !== 'nomans' || !warped.crack) { console.log('FAIL the portal to NO MAN\'S LAND', JSON.stringify(warped)); fail++; }
+  for (const c of ['r_parade', 'r_canvas', 'r_foundry', 'r_nomans']) {
     await page.evaluate((c) => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: [c] }); }, c); await active('StoryCut'); await wait(2600); await shot('cut-' + c.slice(2));
   }
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['ending'] }); }); await active('StoryCut'); await wait(800);

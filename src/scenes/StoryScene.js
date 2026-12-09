@@ -41,6 +41,8 @@ const PANEL = { x: 444, y: 44, w: 188, h: 268 };
 // the bottom-left dock: who you are and what's helping you
 const DOCK = { x: 8, y: 314, w: 430, h: 32 };
 // walking speed (px a frame), how long the banner shows, the picture box on the card (px)
+// going through a BONUS portal: how long the jump takes and the flash after it (frames)
+const WARP = { len: 40, out: 30 };
 const TIME = { speed: 4.5, banner: 170 };
 const BOX = 88;
 
@@ -191,13 +193,20 @@ export class StoryScene extends Phaser.Scene {
   }
   /** Starts walking the next step of the route. */
   stepRoute() {
-    const id = this.route.shift(), a = nodeById(this.sel), b = nodeById(id);
-    this.walk = { a, b, t: 0, len: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y) / TIME.speed) };
+    const id = this.route.shift(), a = nodeById(this.sel), b = nodeById(id), warp = a.warp === id;
+    this.walk = { a, b, t: 0, len: warp ? WARP.len : Math.max(10, Math.hypot(b.x - a.x, b.y - a.y) / TIME.speed), warp };
+    if (warp) { this.warpT = WARP.len + WARP.out; sfx('buzz', 0.8); sfx('glitch', 0.6); }
     this.sel = id; storySave().at = id; sfx('menu', 0.35, 1.2); this.refresh();
   }
   /** Arrived on a node: a STAR CACHE opens. */
-  arrive(id) {
+  arrive(id, warped) {
     const n = nodeById(id);
+    if (n.kind === 'portal') {                                               // a BONUS portal: both ends open, and it takes you through
+      const S = storySave(); S.cleared[id] = true; S.cleared[n.warp] = true; S.at = id; storeStory();
+      if (!warped) { this.route = [n.warp]; return; }
+      const cut = REGIONS[n.region].cut; if (cut && !seeCut(cut)) { this.scene.start('StoryCut', { cuts: [cut] }); return; }
+      this.refresh(); return;
+    }
     if (n.kind === 'chest' && nodeState(id) === 'open') {
       const before = new Set(NODES.filter((m) => nodeState(m.id) !== 'hidden').map((m) => m.id));
       const res = winNode(id); sfx('limitready', 0.8);
@@ -242,7 +251,8 @@ export class StoryScene extends Phaser.Scene {
   fight() {
     if (this.step === 'spirits') { this.say(this.chooseSpirit()); this.refresh(); return; }
     const n = nodeById(this.sel), st = nodeState(n.id);
-    if (this.walk || this.route.length || n.kind === 'start' || n.kind === 'chest' || st === 'locked' || st === 'hidden') { sfx('menu', 0.3, 0.6); return; }
+    if (n.kind === 'portal' && !this.walk && !this.route.length) { this.arrive(n.id); return; }
+    if (this.walk || this.route.length || n.kind === 'start' || n.kind === 'chest' || n.kind === 'portal' || st === 'locked' || st === 'hidden') { sfx('menu', 0.3, 0.6); return; }
     this.remember();
     const M = nodeMatch(n, { fighter: freedFighters()[this.fi], skin: this.skin }, settings);
     const cut = n.before || (n.kind === 'boss' ? 'warden:' + n.ref : null);
@@ -286,6 +296,12 @@ export class StoryScene extends Phaser.Scene {
     let kind = '', name = '', tier = '', tierCol = 0xffffff, power = 0, chips = [], stage = '', lore = '', color = ACC;
     if (n.kind === 'start') { kind = 'THE FALLEN SANCTUM'; name = 'WHERE THE NIGHT BEGAN'; lore = 'THE FLOOR IS STILL WARM WHERE THE STAR BROKE. EVERYONE ELSE WAS TAKEN UP INTO THE DARK. FOLLOW THE PATHS. FREE THE ECHOES. BRING THEM HOME.'; }
     else if (n.kind === 'chest') { kind = 'STAR CACHE'; name = st === 'cleared' ? 'AN EMPTY CACHE' : 'A STAR CACHE'; color = 0xffe08a; lore = st === 'cleared' ? 'YOU ALREADY EMPTIED THIS ONE.' : 'SOMETHING THE STAR LEFT BEHIND. WALK ONTO IT TO OPEN IT.'; chips = [st === 'cleared' ? 'OPENED' : n.coins + ' COINS INSIDE']; }
+    else if (n.kind === 'portal') {
+      const home = n.region === 'sanctum'; kind = 'BONUS PORTAL'; color = 0xe8d870;
+      name = home ? 'TO NO MAN\'S LAND' : 'BACK TO THE SANCTUM'; tier = home ? 'A BONUS LAND' : 'THE WAY OUT'; tierCol = 0xe8d870;
+      lore = home ? 'A TEAR IN THE NIGHT, HUMMING LIKE A STRIP LIGHT. BEHIND IT: NO MAN\'S LAND, WHERE THE PULL DROPS WHAT IT CAN\'T CARRY. YELLOW ROOMS FOREVER, AND THINGS LIVING IN THEM. YOU DON\'T NEED TO GO IN. WALK ONTO IT TO GO THROUGH.'
+        : 'THE TEAR YOU FELL THROUGH. IT STILL HUMS. WALK ONTO IT TO GO BACK TO THE SANCTUM.';
+    }
     else if (n.kind === 'spirit') {
       const s = spiritById(n.ref), tr = TIERS[s.tier - 1]; color = tr.color; power = s.power;
       kind = s.secret ? 'SECRET SPIRIT' : 'SPIRIT BATTLE'; name = s.name; tier = '*'.repeat(s.tier) + '  ' + tr.name; tierCol = tr.color;
@@ -325,7 +341,7 @@ export class StoryScene extends Phaser.Scene {
     T.lore.setText(lore).setY(y);
     const lines = T.lore.getWrappedText(lore); if (lines.length > room) T.lore.setText(lines.slice(0, room).join('\n').replace(/\s*\S*$/, '...'));
     const can = n.kind !== 'start' && n.kind !== 'chest' && st !== 'locked';
-    this.goBtn.setVisible(can).setText(st === 'cleared' ? 'J  FIGHT AGAIN' : 'J  FIGHT!');
+    this.goBtn.setVisible(can).setText(n.kind === 'portal' ? 'J  GO THROUGH' : st === 'cleared' ? 'J  FIGHT AGAIN' : 'J  FIGHT!');
     T.state.setText(st === 'locked' ? 'LOCKED: ' + lockReason(n) : '').setY(PANEL.y + PANEL.h - 26);
     if (st === 'locked') T.lore.setText(T.lore.text.split('\n').slice(0, Math.max(1, room - 2)).join('\n'));
   }
@@ -351,10 +367,11 @@ export class StoryScene extends Phaser.Scene {
     }
     if (!this.walk && this.route.length) this.stepRoute();
     if (this.walk) {                                                       // walking the path: a little hop, sparkles behind
-      const w = this.walk; w.t++; const k = Math.min(1, w.t / w.len), e = k * k * (3 - 2 * k);
+      const w = this.walk; w.t++; const k = Math.min(1, w.t / w.len), e = w.warp ? (k < 0.5 ? 0 : 1) : k * k * (3 - 2 * k);
+      if (w.warp && w.t === Math.ceil(w.len / 2)) this.camC = null;          // (through the portal: the camera cuts across)
       this.pos.x = w.a.x + (w.b.x - w.a.x) * e; this.posGround = w.a.y + (w.b.y - w.a.y) * e; this.pos.y = this.posGround - Math.abs(Math.sin(k * Math.PI * Math.max(1, Math.round(w.len / 14)))) * 5;
       if (this.t % 3 === 0) this.trail.push({ x: this.pos.x + (Math.random() - 0.5) * 6, y: this.posGround - 2, life: 30, c: [0xb48aff, 0xffe08a, 0xffffff][this.t % 3] });
-      if (k >= 1) { this.walk = null; if (!this.route.length) this.arrive(this.sel); }
+      if (k >= 1) { this.walk = null; if (!this.route.length) this.arrive(this.sel, w.warp); }
     } else { const n = nodeById(this.sel); this.pos.x = n.x; this.pos.y = n.y; this.posGround = n.y; }
     const cam = this.cameras.main, tx = this.zoomed ? MAP.w / 2 : this.pos.x - CAM.dx / cam.zoom, ty = this.zoomed ? MAP.h / 2 : this.pos.y - CAM.dy / cam.zoom;
     this.camC = this.camC || { x: tx, y: ty }; this.camC.x += (tx - this.camC.x) * CAM.ease; this.camC.y += (ty - this.camC.y) * CAM.ease; cam.centerOn(this.camC.x, this.camC.y);
@@ -390,6 +407,7 @@ export class StoryScene extends Phaser.Scene {
       for (const [cx, cy] of [[bx, by], [bx + BOX, by], [bx, by + BOX], [bx + BOX, by + BOX]]) { p.fillStyle(0xffffff, 1); p.fillRect(cx - 2, cy - 2, 4, 4); }
       if (n.kind === 'boss' || n.kind === 'final') { const s = stageById(bossById(n.ref).stage); if (s && s.preview) s.preview(p, bx + 2, by + 2, BOX - 4, BOX - 4); }
       if (n.kind === 'chest') this.drawCacheArt(p, CX, by + BOX / 2, nodeState(n.id) === 'cleared');
+      if (n.kind === 'portal') this.drawPortal(p, CX, by + BOX / 2, 30, t, 1);
       if (n.kind === 'start') { for (let r = 4; r > 0; r--) { p.fillStyle(ACC, 0.12 * r); p.fillCircle(CX, by + BOX / 2, 8 + r * 7); } p.fillStyle(0xe8d8ff, 1); p.fillPoints(Array.from({ length: 10 }, (_, k) => ({ x: CX + Math.cos(-Math.PI / 2 + k * Math.PI / 5) * (k % 2 ? 7 : 17), y: by + BOX / 2 + Math.sin(-Math.PI / 2 + k * Math.PI / 5) * (k % 2 ? 7 : 17) })), true); }
       this.cardImg.setY(by + BOX / 2 + Math.sin(t * 0.06) * 2);
       if (this.cardSpr.visible) { const d = this.cardFighter; showFighter(this.cardSpr, d, Math.floor(t / 6), 0); this.cardSpr.setPosition(CX, by + BOX - 6).setScale((d.menuScale || 2.4) * 0.62); if (nodeState(n.id) === 'cleared') this.cardSpr.clearTint(); else this.cardSpr.setTint(0x4a3a7a); }

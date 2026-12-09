@@ -21,6 +21,7 @@ const LIFE = {
   edge: { c: [0xffffff, 0xd8b4ff], n: 10, vy: 0, size: 1, star: true },
   parade: { c: [0xffb0c8, 0xff8aa8, 0xff3a5a], n: 18, vy: 0.3, size: 2, page: true }, canvas: { c: [0xff6a8a, 0x5ab8ff, 0xffd060, 0x5ad86a], n: 14, vy: 0.35, size: 2 },
   foundry: { c: [0xffb03a, 0xff6a1a, 0xd8d8e0], n: 18, vy: -0.6, size: 1 },
+  nomans: { c: [0xfff4b0, 0xffffff, 0x000000], n: 20, vy: 0, size: 2, blink: true },
 };
 
 /** The map's drawing (see the top of the file). */
@@ -98,6 +99,11 @@ export class StoryMap {
         if (v < 0.4) { g.fillStyle(0x2a2018, 1); g.fillRect(x - 3, y - 22, 6, 22); g.fillStyle(0xffb03a, 0.8); g.fillRect(x - 3, y - 24, 6, 2); }       // chimneys
         else if (v < 0.75) { g.fillStyle(0x8a6a3a, 1); g.fillCircle(x, y, 5); for (let t = 0; t < 6; t++) g.fillRect(x + Math.cos(t * 1.05) * 6 - 1, y + Math.sin(t * 1.05) * 6 - 1, 3, 3); g.fillStyle(G.ground, 1); g.fillCircle(x, y, 2); }   // brass gears
         else { g.fillStyle(0x5a5a62, 1); g.fillRect(x - 10, y - 2, 20, 4); g.fillStyle(0x7a7a82, 1); g.fillRect(x - 10, y - 2, 20, 1); }                // pipes
+      } else if (k === 'nomans') {
+        if (v < 0.35) { g.fillStyle(0xc8b860, 1); g.fillRect(x - 9, y - 16, 18, 16); g.fillStyle(0xa89848, 1); for (let s = 0; s < 4; s++) g.fillRect(x - 8 + s * 5, y - 16, 1, 16); g.fillStyle(0x07060e, 1); g.fillRect(x - 3, y - 10, 6, 10); }   // a wall with a doorway into nothing
+        else if (v < 0.6) { g.fillStyle(0xfff8d0, 0.9); g.fillRect(x - 7, y - 2, 14, 3); g.fillStyle(0xfff8d0, 0.12); g.fillEllipse(x, y, 30, 10); }                 // a strip light lying on the floor
+        else if (v < 0.8) { g.fillStyle(0x1a1408, 1); g.fillEllipse(x, y, 16, 6); g.fillStyle(0x07060e, 1); g.fillEllipse(x, y, 10, 3); }                          // a dark wet stain
+        else { g.fillStyle(0x07060e, 1); g.fillRect(x - 1, y - 14, 2, 14); g.fillStyle(0x3aff6a, 0.9); g.fillRect(x - 6, y - 18, 12, 5); }                         // an EXIT sign on a pole
       } else if (k === 'edge') {
         g.fillStyle(0xffffff, 0.3 + v * 0.6); g.fillRect(x - 1, y - 4, 2, 8); g.fillRect(x - 4, y - 1, 8, 2);                                             // fallen stars
       }
@@ -157,6 +163,7 @@ export class StoryMap {
     for (const n of NODES) {                                               // the paths: lit once both ends are cleared
       if (nodeState(n.id) === 'hidden') continue;
       for (const id of n.links) {
+        if (n.warp === id) continue;                                         // (a BONUS portal's link is a jump, not a path)
         const m = nodeById(id), st = nodeState(id); if (st === 'hidden') continue;
         const lit = nodeState(n.id) === 'cleared' && st === 'cleared', len = Math.hypot(m.x - n.x, m.y - n.y), steps = Math.floor(len / 7), fade = this.revealK(id);
         for (let s = 1; s < steps; s++) {
@@ -222,12 +229,26 @@ export class StoryMap {
     for (let q = 0; q < sp.tier; q++) { const px = n.x - (sp.tier - 1) * 3 + q * 6; g.fillStyle(0x07060e, k); g.fillRect(px - 2, n.y + r + 1, 5, 5); g.fillStyle(c, k); g.fillRect(px - 1, n.y + r + 2, 3, 3); }   // tier pips
   }
 
+  /** A BONUS portal: a humming tear in the night - spinning rings of strip-light yellow and violet round a black
+   *  hole, glitch blocks jumping off it. (Also drawn big on its battle card.) */
+  drawPortal(g, x, y, r, t, k) {
+    g.fillStyle(0xe8d870, (0.12 + 0.08 * Math.sin(t * 0.1)) * k); g.fillCircle(x, y, r + 10);
+    for (let q = 0; q < 6; q++) {                                           // the rings, turning
+      const a = t * (0.04 + q * 0.01) * (q % 2 ? -1 : 1), rr = r * (1 - q * 0.13);
+      g.lineStyle(2, q % 2 ? 0x9a5af0 : 0xe8d870, 0.9 * k); g.beginPath(); g.arc(x, y, rr, a, a + Math.PI * 1.4); g.strokePath();
+    }
+    g.lineStyle(0); g.fillStyle(0x000000, k); g.fillCircle(x, y, r * 0.38);
+    g.fillStyle(0xfff4b0, 0.8 * k); g.fillRect(x - 1, y - 1, 2, 2);
+    if ((t + x) % 23 < 5) for (let q = 0; q < 3; q++) { g.fillStyle([0xff2a6a, 0x2affe8, 0xe8d870][q], 0.8 * k); g.fillRect(x - r + Math.random() * r * 2, y - r + Math.random() * r * 2, 3 + Math.random() * 6, 2); }   // glitch blocks
+  }
+
   /** One node on the map, drawn by its kind and state. */
   drawNode(g, n, st, t) {
     const k = this.revealK(n.id), pop = k < 1 ? 1 + Math.sin(k * Math.PI) * 0.6 : 1, open = st === 'open', locked = st === 'locked', done = st === 'cleared';
     const glow = open ? 0.5 + 0.5 * Math.sin(t * 0.1 + n.x) : 0;
     if (k <= 0) return;
     if (k < 1) { g.fillStyle(0xffffff, (1 - k) * 0.6); g.fillCircle(n.x, n.y, 30 * (1 - k) + 6); }
+    if (n.kind === 'portal') { this.drawPortal(g, n.x, n.y, 15 * pop * (n.id === this.sel ? 1.1 : 1), t, k); return; }
     if (n.kind === 'start') { g.fillStyle(0x07060e, k); g.fillCircle(n.x, n.y, 10); g.fillStyle(0xb48aff, k); g.fillPoints([{ x: n.x, y: n.y - 9 }, { x: n.x + 7, y: n.y }, { x: n.x, y: n.y + 9 }, { x: n.x - 7, y: n.y }], true); g.fillStyle(0xffffff, k); g.fillRect(n.x - 1, n.y - 3, 2, 2); return; }
     if (n.kind === 'spirit' && !done) { this.drawShadowFlame(g, n, spiritById(n.ref), locked, open, k, pop, t); }
     else if (n.kind === 'spirit') {

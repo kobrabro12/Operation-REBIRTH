@@ -26,6 +26,8 @@ export const REGIONS = {
   // the wardens' own lands, each a short road of spirits up to its warden
   parade: { name: 'THE NIGHT PARADE', x: 360, y: 1300, ground: 0x2a0a14, glow: 0xff3a5a, cut: 'r_parade' },
   canvas: { name: 'THE BLANK CANVAS', x: 1420, y: 1290, ground: 0x6a6458, glow: 0xffffff, cut: 'r_canvas' },
+  // the BONUS land: a portal by the start drops you into it (`warp` nodes); not needed for the story
+  nomans: { name: 'NO MAN\'S LAND', x: 955, y: 1300, ground: 0x6a5a26, glow: 0xe8d870, cut: 'r_nomans', bonus: true },
   foundry: { name: 'THE BRASS FOUNDRY', x: 1800, y: 880, ground: 0x3a2a18, glow: 0xffb03a, cut: 'r_foundry' },
 };
 // how big the map is (px), and the spirits' tiers (as World of Light's: NOVICE .. LEGEND)
@@ -237,6 +239,23 @@ export const SPIRITS = [
     lore: 'A thinking machine of ten thousand brass wheels, built to work out the answer to everything. It worked out that it did not need its builders any more.' },
   { id: 'bf-twins', name: 'THE PISTON TWINS', tier: 4, power: 12100, region: 'foundry', foes: [['gnash', 'HEAVY METAL'], ['vanta', 'GOLD STANDARD']], stage: 'dust-runner', rules: { metal: true, atk: 1.25, foeStocks: 2 }, perk: 'atk',
     lore: 'Two great pistons that have driven the COLOSSUS\'s heart in turn for a century: one up, one down, never at the same time. Until now.' },
+  // ---------------------------------------------------------------- NO MAN'S LAND (BONUS): what the Pull dropped between worlds
+  { id: 'nm-hum', name: 'THE HUM', tier: 3, power: 7400, region: 'nomans', foes: [['aero', '1-BIT']], stage: 'backrooms', rules: { speed: 1.3, pulse: true }, perk: 'speed',
+    lore: 'The buzz of the strip lights, given teeth. It is the first thing you hear in here and the last thing you stop hearing. It never once changes pitch.' },
+  { id: 'nm-carpet', name: 'THE WET CARPET THING', tier: 3, power: 7900, region: 'nomans', foes: [['mr-wake', 'VENOM']], stage: 'backrooms', rules: { poison: true, heal: true }, perk: 'regen',
+    lore: 'The carpet is damp everywhere, and it is damp because something under it is breathing. It rises when you are not looking and lies flat again when you are.' },
+  { id: 'nm-crawler', name: 'THE CEILING CRAWLER', tier: 4, power: 10800, region: 'nomans', foes: [['null', 'REAPER']], stage: 'endless-castle', rules: { gravity: 0.6, invisible: true, speed: 1.2 }, perk: 'jump',
+    lore: 'Long arms, too many joints, and it only ever moves along the ceiling tiles. You know it is there because one of the lights goes out, then the next, then the one above you.' },
+  { id: 'nm-grin', name: 'THE GRIN IN THE DARK', tier: 4, power: 11300, region: 'nomans', foes: [['gnash', 'TOXIC']], stage: 'backrooms', rules: { fog: true, invisible: true, atk: 1.25, foeStocks: 2 }, perk: 'def',
+    lore: 'Where the lights have died, a smile. Only a smile - wide, white, and much too high up. It does not blink, because there is nothing there to blink with.' },
+  { id: 'nm-static', name: 'THE MAN MADE OF STATIC', tier: 4, power: 11700, region: 'nomans', foes: [['vanta', 'GLITCHWAVE'], ['vanta', 'GLITCHWAVE']], stage: 'infected', rules: { pulse: true, speed: 1.2, atk: 1.15 }, perk: 'atk',
+    lore: 'He stands at the end of every corridor, a figure of snow and noise, and when the picture skips he is closer. Two of him, now. The picture keeps skipping.' },
+  { id: 'nm-wearer', name: 'THE ONE WHO WEARS YOU', tier: 4, power: 12200, region: 'nomans', foes: [['$you', ''], ['$you', '']], stage: 'backrooms', rules: { rage: true, atk: 1.2, foeStocks: 2 }, perk: 'armor',
+    lore: 'It learned to walk by watching you walk in. It learned to fight by watching you fight. It has your face on, and it has one spare.' },
+  { id: 'nm-choir', name: 'THE CHOIR UNDER THE FLOOR', tier: 4, power: 12900, region: 'nomans', foes: [['melodie', 'DISSONANCE'], ['vitrail', 'OSSUARY'], ['kami', 'BLACK INK']], stage: 'backrooms', rules: { fog: true, rage: true, foeStocks: 2 }, perk: 'limit',
+    lore: 'Put your ear to the carpet and they are singing down there: every voice the Pull ever dropped, one long note, slightly wrong. They would like you to join in.' },
+  { id: 'nm-exit', name: 'THE LAST EXIT SIGN', tier: 5, power: 18200, region: 'nomans', foes: [['soul-summoner', 'THE HOLLOW KING'], ['hero-knight', 'OBSIDIAN']], stage: 'backrooms', rules: { giant: true, metal: true, limitFull: true, atk: 1.3, foeStocks: 3, pulse: true }, perk: 'armor',
+    lore: 'A green EXIT sign, glowing in the middle of No Man\'s Land, over a door that opens onto more of No Man\'s Land. It is the thing that keeps everything else in here. It has never let anyone out.' },
 ];
 
 // the fighters you free (each one fights you as a HOLLOW first - always in THE TAKE, the story's own stage where the
@@ -261,7 +280,9 @@ export const RESCUES = {
 // before the fight, `after` once it's won).
 export const NODES = [
   // THE FALLEN SANCTUM
-  { id: 'start', kind: 'start', region: 'sanctum', x: 210, y: 560, links: ['sanctum-bell', 'lantern-acolyte'] },
+  { id: 'start', kind: 'start', region: 'sanctum', x: 210, y: 560, links: ['sanctum-bell', 'lantern-acolyte', 'p-nomans'] },
+  // the BONUS portal, one step from the start: walk onto it and it drops you into NO MAN'S LAND (its `warp` node)
+  { id: 'p-nomans', kind: 'portal', region: 'sanctum', x: 115, y: 525, warp: 'nm-gate', links: ['nm-gate'] },
   { id: 'sanctum-bell', kind: 'spirit', ref: 'sanctum-bell', region: 'sanctum', x: 300, y: 610, links: ['pew-mouse', 'fountain-wish'], after: 'first_echo' },
   { id: 'pew-mouse', kind: 'spirit', ref: 'pew-mouse', region: 'sanctum', x: 395, y: 575, links: ['f-vitrail'] },
   { id: 'fountain-wish', kind: 'spirit', ref: 'fountain-wish', region: 'sanctum', x: 190, y: 680, links: [], side: true },
@@ -371,6 +392,16 @@ export const NODES = [
   { id: 'bf-golem', kind: 'spirit', ref: 'bf-golem', region: 'foundry', x: 1950, y: 720, links: ['bf-twins'] },
   { id: 'bf-twins', kind: 'spirit', ref: 'bf-twins', region: 'foundry', x: 1900, y: 600, links: ['b-colossus'] },
   { id: 'b-colossus', kind: 'boss', ref: 'colossus', region: 'foundry', x: 1950, y: 420, links: [], need: ['bf-foreman', 'bf-twins'] },
+  // NO MAN'S LAND (BONUS): its own gate (`warp` back to the portal by the start), then two roads to THE LAST EXIT SIGN
+  { id: 'nm-gate', kind: 'portal', region: 'nomans', x: 800, y: 1180, warp: 'p-nomans', links: ['nm-hum', 'nm-crawler'] },
+  { id: 'nm-hum', kind: 'spirit', ref: 'nm-hum', region: 'nomans', x: 880, y: 1105, links: ['nm-carpet'] },
+  { id: 'nm-carpet', kind: 'spirit', ref: 'nm-carpet', region: 'nomans', x: 975, y: 1090, links: ['nm-grin'] },
+  { id: 'nm-grin', kind: 'spirit', ref: 'nm-grin', region: 'nomans', x: 1070, y: 1120, links: ['nm-choir'] },
+  { id: 'nm-crawler', kind: 'spirit', ref: 'nm-crawler', region: 'nomans', x: 870, y: 1255, links: ['nm-static'] },
+  { id: 'nm-static', kind: 'spirit', ref: 'nm-static', region: 'nomans', x: 965, y: 1270, links: ['nm-wearer'] },
+  { id: 'nm-wearer', kind: 'spirit', ref: 'nm-wearer', region: 'nomans', x: 1060, y: 1240, links: ['nm-choir'] },
+  { id: 'nm-choir', kind: 'spirit', ref: 'nm-choir', region: 'nomans', x: 1120, y: 1180, links: ['nm-exit'], need: ['nm-grin', 'nm-wearer'] },
+  { id: 'nm-exit', kind: 'spirit', ref: 'nm-exit', region: 'nomans', x: 975, y: 1180, links: [] },
   { id: 'final', kind: 'final', ref: 'stareater', region: 'edge', x: 1440, y: 50, links: [], need: ['eclipse-choir'], before: 'finale', after: 'ending' },
 ];
 // STAR CACHES: chests on the map's side paths. Walk onto one and it opens (no fight): coins. [id, the node it hangs
@@ -488,7 +519,7 @@ export function seeCut(id) { const s = storySave(); const was = !!s.seen[id]; s.
 /** How far through you are: spirits, fighters, bosses, and the whole as a percent. */
 export function storyProgress() {
   const s = storySave(), spirits = Object.keys(s.spirits).length, fighters = freedFighters().length - 1;
-  const bosses = NODES.filter((n) => (n.kind === 'boss' || n.kind === 'final') && s.cleared[n.id]).length, counted = NODES.filter((n) => n.kind !== 'start' && n.kind !== 'chest');
+  const bosses = NODES.filter((n) => (n.kind === 'boss' || n.kind === 'final') && s.cleared[n.id]).length, counted = NODES.filter((n) => n.kind !== 'start' && n.kind !== 'chest' && n.kind !== 'portal');
   const chests = NODES.filter((n) => n.kind === 'chest' && s.cleared[n.id]).length, secrets = SPIRITS.filter((p) => p.secret && s.spirits[p.id]).length;
   return { spirits, fighters, bosses, chests, chestsAll: CHESTS.length, secrets, secretsAll: SECRETS.length, pct: Math.round(100 * counted.filter((n) => s.cleared[n.id]).length / counted.length) };
 }

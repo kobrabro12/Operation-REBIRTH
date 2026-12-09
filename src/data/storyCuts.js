@@ -2,7 +2,7 @@
 //   bg      what's behind: 'sky' (the night), 'sanctum' (the Sky Sanctum, `ruined` after the night fell), 'star'
 //           (the purple star over the Sanctum), 'eater' (VESPERION filling the sky, `open` = how wide his mouth is),
 //           'void' (the dark he swallowed everything into), 'dawn' (the sky coming back), 'land:<kind>' (a region's or a
-//           warden's land, LANDS in StoryCutScene.js: bridge, grove, city, rooftop, shrine, hills, shelves, opera, canvas,
+//           warden's land, LANDS in StoryCutScene.js: bridge, grove, city, rooftop, shrine, yellow, hills, shelves, opera, canvas,
 //           wilds, keep, blocks, peak, desktop, foundry, dome), 'stage:<id>' (a stage's select-screen picture)
 //   actors  fighters standing in it: { f: fighter id, skin, x, y (feet), s (scale, x the fighter's menu size),
 //           flip, to: [x, y] (walks there over the shot), hollow (the Star-Eater's dark on them), unhollow (frame
@@ -68,6 +68,9 @@ export const CUTS = {
   ] },
   r_parade: { music: 'bgm_story_demon', shots: [
     { bg: 'land:shrine', actors: [{ f: 'lumen', x: 250, y: 280, s: 0.5, glow: true }, { f: 'vanta', x: 320, y: 280, s: 0.5 }, { f: 'gnash', x: 390, y: 280, s: 0.5 }], lines: [[A, 'THE NIGHT PARADE. EVERY DEMON THE CITY EVER HUNTED, MARCHING UNDER A RED MOON THAT NEVER SETS.'], ['VANTA', 'LANTERNS WITH TONGUES. UMBRELLAS WITH LEGS. I LIKE THIS PLACE LESS EVERY STEP.'], ['GNASH', 'I LIKE IT MORE.'], [A, 'AT THE END OF THE ROAD STANDS THE HUNTER WHO WEARS THEM ALL ON HER BELT. KAGARI. SHE IS WAITING FOR THE PARADE TO REACH HER.']] },
+  ] },
+  r_nomans: { music: 'bgm_backrooms', shots: [
+    { bg: 'land:yellow', actors: [{ f: 'lumen', x: 270, y: 280, s: 0.5, glow: true }], fx: ['shake@30'], lines: [[A, '...THAT ISN\'T ON MY MAP. THAT ISN\'T ON ANY MAP.'], [A, 'NO MAN\'S LAND. WHERE THE PULL DROPS WHAT IT CAN\'T CARRY. YELLOW ROOMS, FOREVER, AND THINGS THAT GREW UP IN THEM.'], ['LUMEN', 'IT HUMS. EVERYTHING IN HERE HUMS.'], [A, 'DON\'T TRUST THE EXIT SIGNS. AND IF THE WORLD STARTS TO CRACK... THAT ISN\'T THE WORLD. THAT\'S YOU.']] },
   ] },
   r_canvas: { music: 'bgm_story_paint', shots: [
     { bg: 'land:canvas', actors: [{ f: 'lumen', x: 260, y: 280, s: 0.5, glow: true }, { f: 'mr-wake', x: 330, y: 280, s: 0.5 }], lines: [[A, 'THE BLANK CANVAS. SMUDGE\'S STUDIO - A WHITE WORLD WAITING FOR A FIRST STROKE.'], ['MR WAKE', 'HE AND I HAVE... HISTORY. HE NEVER DID FORGIVE ME FOR THE ART-OFF.'], [A, 'HIS UNFINISHED WORK HAS GOT UP OFF THE EASELS - THE STILL LIFES, THE STATUES, THE PORTRAITS THAT WATCH YOU.'], ['MR WAKE', 'AND AT THE END OF THE GALLERY, I HEAR, A PORTRAIT OF WHOEVER WALKS IN. MIND THE WET PAINT.']] },
