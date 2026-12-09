@@ -26,6 +26,7 @@ const LANDS = {
   rooftop: { sky: [0x04040e, 0x08081c, 0x0e0e2a, 0x14143a], moon: 0xffd0e0, dark: 0x050510, accent: 0xff3a6a },
   hills: { sky: [0x8ab8e8, 0xa8c8e8, 0xc8d8e8, 0xd8e0e0], moon: 0xffffff, dark: 0x2a5a32, accent: 0xff8ad8 },
   shrine: { sky: [0x0e0206, 0x1e040c, 0x320814, 0x4a0c1a], moon: 0xff3a4a, dark: 0x0a0204, accent: 0xffb0c8 },
+  pixel: { sky: [0x5ab8ff, 0x6ac4ff, 0x8ad4ff, 0xaae0ff], dark: 0x2a8a2a, accent: 0xffe85a },
   yellow: { sky: [0xb8a850, 0xc8b860, 0xc8b860, 0xb8a850], dark: 0x6a5a26, accent: 0xfff4b0 },
   shelves: { sky: [0x1a1208, 0x24180c, 0x2e2010, 0x382814], dark: 0x140c04, accent: 0xffe0a0 },
   opera: { sky: [0x0e0408, 0x18060c, 0x220810, 0x2c0a14], dark: 0x0a0204, accent: 0xffd060 },
@@ -178,6 +179,14 @@ export class StoryCutScene extends Phaser.Scene {
       if (kind === 'peak' || kind === 'blocks') for (let i = 0; i < 7; i++) { const x = i * 100 + 20, h = 80 + rnd(i) * 120; g.fillStyle(D, 1); g.fillTriangle(x, G, x + 50, G - h, x + 100, G); g.fillStyle(A, 0.35); g.fillTriangle(x + 50, G - h, x + 100, G, x + 60, G); }
       if (kind === 'desktop') { g.fillStyle(0xc8c0a8, 1); g.fillRect(170, 60, 300, 210); g.fillStyle(0x0a4a4a, 1); g.fillRect(186, 74, 268, 170); for (let k = 0; k < 3; k++) { g.fillStyle(0xd8d8d8, 1); g.fillRect(210 + k * 50, 96 + k * 30, 120, 70); g.fillStyle(0x1a2a8a, 1); g.fillRect(210 + k * 50, 96 + k * 30, 120, 9); } }
       if (kind === 'foundry') for (let i = 0; i < 6; i++) { const x = 40 + i * 110; g.fillStyle(D, 1); g.fillRect(x, 120 + (i % 2) * 40, 26, G); g.fillStyle(0x5a5a5a, 0.3); g.fillCircle(x + 13 + Math.sin(t * 0.02 + i) * 8, 100 + (i % 2) * 40 - (t % 60) * 0.3, 14); g.fillStyle(A, 0.8); g.fillRect(x + 4, G - 30, 18, 8); }
+    } else if (kind === 'pixel') {                                       // VIDEO GAME LAND: a sunny 16-bit level - clouds, hills, ? blocks, pipes, coins
+      g.fillStyle(0xffe85a, 1); g.fillCircle(540, 70, 26); g.fillStyle(0x07060e, 1); g.fillRect(530, 62, 5, 5); g.fillRect(545, 62, 5, 5); g.fillRect(532, 78, 16, 3); g.fillRect(528, 75, 4, 3); g.fillRect(548, 75, 4, 3);   // the sun, smiling
+      for (let i = 0; i < 5; i++) { const x = (i * 150 + t * 0.3) % 760 - 60, y = 40 + (i % 3) * 30; g.fillStyle(0xffffff, 1); g.fillRect(x, y, 56, 12); g.fillRect(x + 10, y - 8, 30, 10); g.fillStyle(0x07060e, 1); g.fillRect(x + 18, y - 2, 2, 3); g.fillRect(x + 30, y - 2, 2, 3); }
+      for (let i = 0; i < 6; i++) { g.fillStyle(i % 2 ? 0x3aa84a : 0x4ac85a, 1); g.fillEllipse(i * 130, G + 10, 220, 150); }
+      for (const x of [120, 152, 184, 420]) { g.fillStyle(0x07060e, 1); g.fillRect(x - 1, 159, 26, 26); g.fillStyle(x === 152 ? 0xf8b030 : 0xc86a2a, 1); g.fillRect(x, 160, 24, 24); if (x === 152) { g.fillStyle(0xffffff, 1); g.fillRect(x + 9, 164, 6, 3); g.fillRect(x + 13, 166, 3, 5); g.fillRect(x + 10, 171, 4, 3); g.fillRect(x + 10, 177, 4, 3); } }
+      g.fillStyle(0x07060e, 1); g.fillRect(498, 214, 52, G - 214); g.fillStyle(0x3ac84a, 1); g.fillRect(504, 226, 40, G - 226); g.fillRect(500, 216, 48, 14); g.fillStyle(0x9af09a, 1); g.fillRect(508, 218, 6, G - 218);
+      for (let i = 0; i < 6; i++) { const w = Math.abs(Math.cos(t * 0.12 + i)) * 7 + 2; g.fillStyle(0xffd23f, 1); g.fillEllipse(230 + i * 30, 120 + Math.sin(t * 0.08 + i) * 4, w, 14); }
+      g.fillStyle(0xc86a2a, 1); g.fillRect(0, G, VIEW_W, 70); for (let x = 0; x < VIEW_W; x += 32) { g.fillStyle(0x8a4a1a, 1); g.fillRect(x, G, 1, 70); g.fillRect(x, G + 16, 32, 1); } g.fillStyle(0x4ac85a, 1); g.fillRect(0, G - 4, VIEW_W, 6);
     } else if (kind === 'yellow') {                                     // NO MAN'S LAND: wallpaper, strip lights, doorways into more of it, something in one
       for (let x = 0; x < VIEW_W; x += 14) { g.fillStyle(0xa89848, 0.5); g.fillRect(x, 0, 2, G); }
       for (let x = 20; x < VIEW_W; x += 120) { const on = (Math.sin(t * 0.7 + x) > -0.85); g.fillStyle(on ? 0xfff8d8 : 0x8a7a40, 1); g.fillRect(x, 6, 70, 8); if (on) { g.fillStyle(0xfff8d8, 0.12); g.fillTriangle(x - 20, 14, x + 90, 14, x + 35, 120); } }

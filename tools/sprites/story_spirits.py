@@ -1243,6 +1243,73 @@ def nm_exit(p):
 
 ART += [nm_hum, nm_carpet, nm_crawler, nm_grin, nm_static, nm_wearer, nm_choir, nm_exit]
 
+# ------------------------------------------------------------------ VIDEO GAME LAND (the BONUS land): sunny 16-bit, pocket handheld and 64-bit things
+def sky_bg(p, top='#5ab8ff', low='#aae0ff'):
+    """A sunny pixel sky behind, in two bands."""
+    p.rect((4, 4, 92, 50), top, shade=False); p.rect((4, 50, 92, 92), low, shade=False)
+
+
+def vg_blocks(p):
+    """THE FALLING BLOCKS: four chunky blocks in four colours tumbling down, the front one smiling, in a pocket-green well."""
+    p.rect((14, 4, 82, 92), '#9bbc0f', shade=False); p.rect((14, 4, 18, 92), '#306230', shade=False); p.rect((78, 4, 82, 92), '#306230', shade=False)
+    for (x, y, c) in ((26, 66, '#306230'), (38, 66, '#306230'), (50, 66, '#306230'), (62, 78, '#306230'), (26, 78, '#306230'), (38, 78, '#306230'), (50, 78, '#306230'), (62, 66, '#306230')):
+        p.rect((x, y, x + 11, y + 11), c)
+    for (x, y, c) in ((32, 18, '#ff5a5a'), (44, 18, '#ff5a5a'), (44, 30, '#ff5a5a'), (56, 30, '#ff5a5a')):
+        p.rect((x, y, x + 11, y + 11), c)
+    p.px(47, 34, '#07060e'); p.px(52, 34, '#07060e'); p.line([(47, 37), (49, 38), (52, 37)], 1, '#07060e', shade=False)
+    for (x, y) in ((24, 12), (70, 40), (66, 14)): p.spark(x, y, '#e0f8d0', 2)
+
+
+def vg_pocket(p):
+    """THE POCKET CONSOLE: a chunky lilac handheld held sideways, a happy face on its green screen, a d-pad and two buttons."""
+    sky_bg(p)
+    p.rrect((6, 28, 90, 72), 12, '#b8a8e0'); p.rrect((28, 33, 68, 67), 4, '#4a4a5a')
+    p.rect((32, 37, 64, 63), '#9bbc0f', shade=False)
+    p.rect((40, 44, 43, 48), '#0f380f', shade=False); p.rect((53, 44, 56, 48), '#0f380f', shade=False); p.arc((38, 44, 58, 58), 20, 160, 2, '#0f380f', shade=False)
+    p.rect((15, 46, 19, 58), '#2a2a32'); p.rect((11, 50, 23, 54), '#2a2a32')
+    p.circle(78, 46, 4, '#ff8a3a'); p.circle(80, 58, 4, '#5ab8ff')
+    p.circle(34, 76, 1, '#ffffff', shade=False)
+    for (x, y) in ((14, 14), (82, 16), (48, 84)): p.spark(x, y, '#ffffff', 2)
+
+
+def vg_hero(p):
+    """THE SIDE-SCROLLING HERO: a goggled 16-bit adventurer in a teal hoodie and orange scarf mid-jump over a brick, a coin popping out."""
+    sky_bg(p)
+    p.rect((4, 80, 92, 92), '#c86a2a'); p.rect((4, 78, 92, 81), '#4ac85a', shade=False)
+    p.rect((56, 56, 72, 72), '#c86a2a'); p.rect((56, 63, 72, 64), '#8a4a1a', shade=False)
+    p.ellipse((44, 12, 52, 26), '#ffd23f'); p.rect((47, 16, 49, 22), '#fff0a0', shade=False)
+    p.poly([(30, 36), (14, 44), (20, 50), (36, 42)], '#ff8a3a')
+    p.rrect((28, 34, 44, 54), 3, '#2ab8a8'); p.rect((30, 46, 42, 48), '#1a8a80', shade=False)
+    p.circle(36, 28, 8, '#e8b890'); p.ellipse((26, 18, 46, 28), '#5a3a2a'); p.rect((30, 24, 44, 27), '#3a3a42'); p.circle(35, 25, 2, '#7ae0ff'); p.circle(41, 25, 2, '#7ae0ff')
+    p.line([(42, 36), (48, 26)], 4, '#e8b890'); p.circle(48, 25, 3, '#2ab8a8')
+    p.line([(32, 54), (26, 64)], 4, '#3a3a5a'); p.line([(40, 54), (46, 62)], 4, '#3a3a5a')
+
+
+def vg_kart(p):
+    """THE GO-KART GRAND PRIX: a smooth-shaded little kart drifting round a corner of a rainbow track, a star bouncing behind."""
+    sky_bg(p, '#7ad0ff', '#c8f0ff')
+    for i, c in enumerate(('#ff5a5a', '#ffb03a', '#ffe85a', '#5ae06a', '#5ab8ff', '#b48aff')):
+        p.arc((-20, 50 + i * 5, 116, 140 + i * 5), 200, 340, 4, c, shade=False)
+    p.ellipse((22, 56, 78, 84), '#e83a3a', lit=1.25); p.rect((40, 46, 58, 62), '#3a3a42'); p.circle(49, 44, 7, '#ffd23f')
+    for x in (28, 70): p.circle(x, 80, 7, '#1a1a22'); p.circle(x, 80, 3, '#8a8a92')
+    p.rect((70, 56, 82, 60), '#3a3a42')
+    for i in range(4): p.line([(4 + i * 4, 70 + i * 3), (16 + i * 4, 70 + i * 3)], 1, '#ffffff', shade=False)
+    p.poly(star_pts(80, 22, 5, 9, 4), '#ffe85a'); p.spark(80, 22, '#ffffff', 1)
+
+
+def vg_star(p):
+    """THE WISHING STAR: a big soft rounded star with happy closed eyes, rosy cheeks and a smile, glowing, sparkles round it."""
+    sky_bg(p, '#3a6ad8', '#7aa8f0')
+    p.glow(48, 48, 44, '#fff0a0', 120)
+    p.poly(star_pts(48, 52, 5, 38, 22, -math.pi / 2 + 0.2), '#f8c030', lit=1.3)
+    p.circle(48, 52, 20, '#ffd84a', shade=False)
+    p.arc((34, 42, 44, 52), 200, 340, 2, '#07060e', shade=False); p.arc((52, 42, 62, 52), 200, 340, 2, '#07060e', shade=False)
+    p.circle(34, 56, 3, '#ff8aa8', shade=False); p.circle(62, 56, 3, '#ff8aa8', shade=False)
+    p.arc((42, 52, 54, 62), 20, 160, 2, '#07060e', shade=False)
+    for (x, y) in ((12, 16), (86, 22), (14, 78), (84, 80), (48, 6)): p.spark(x, y, '#ffffff', 2)
+
+ART += [vg_blocks, vg_pocket, vg_hero, vg_kart, vg_star]
+
 def main():
     """Draws every picture onto the sheet (and a 3x preview with a dark backdrop to look at)."""
     rows = (len(ART) + COLS - 1) // COLS
