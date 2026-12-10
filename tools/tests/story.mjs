@@ -113,6 +113,25 @@ try {
   if (!team.main) { console.log('FAIL choosing a SOUL BOARD main soul on the SPIRITS page', JSON.stringify(team)); fail++; }
   await page.evaluate(() => { const s = window.game.scene.getScene('Story'); s.switchTab(1); s.go('map'); s.toggleZoom(); }); await wait(1500); await shot('map-zoom');
   await page.evaluate(() => window.game.scene.getScene('Story').toggleZoom()); await wait(600);
+  // BATTLE PREP: FIGHT on an open spirit opens it; pick a MAIN spirit, then PRIMARY spirits, then F starts the match
+  const prep = await page.evaluate(async () => {
+    const S = await import('/src/data/story.js'), s = window.game.scene.getScene('Story');
+    const n = S.NODES.find((q) => q.kind === 'spirit' && !['locked', 'hidden'].includes(S.nodeState(q.id)));
+    if (!n) return { err: 'no open spirit node' };
+    const sv0 = S.storySave(); S.SPIRITS.slice(0, 4).forEach((q) => { sv0.spirits[q.id] = true; });
+    s.sel = n.id; s.walk = null; s.route = []; s.fight();
+    if (s.step !== 'prep') return { err: 'FIGHT did not open BATTLE PREP (step ' + s.step + ')' };
+    const own = s.prepList().filter(Boolean); if (own.length < 3) return { err: 'need 3 freed spirits, have ' + own.length };
+    s.prepI = 1; s.prepPick(); if (s.prepStep !== 1) return { err: 'choosing a main spirit did not move on to the primaries' };
+    s.prepI = 2; s.prepPick(); s.prepI = 3; s.prepPick(); s.refresh();
+    const sv = S.storySave(); return { main: sv.support, prim: sv.primaries, perks: S.battlePerks().length, want: own[0].id };
+  });
+  await wait(900); await shot('prep');
+  if (prep.err || prep.main !== prep.want || (prep.prim || []).length < 1 || prep.perks < 2) { console.log('FAIL battle prep', JSON.stringify(prep)); fail++; }
+  await page.evaluate(() => window.game.scene.getScene('Story').launch()); await wait(400);
+  const went = await page.evaluate(() => window.game.scene.isActive('Match') || window.game.scene.isActive('StoryCut'));
+  if (!went) { console.log('FAIL BATTLE PREP F did not start the battle'); fail++; }
+  await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('Story'); }); await active('Story'); await wait(1200);
   // a rescue's cutscene and a region's, for the pictures
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['join:vitrail'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-join');
   await page.evaluate(() => { window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key)); window.game.scene.start('StoryCut', { cuts: ['finale'] }); }); await active('StoryCut'); await wait(2600); await shot('cut-finale');

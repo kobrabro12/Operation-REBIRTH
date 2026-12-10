@@ -28,6 +28,7 @@ import { settings } from '../settings.js';
 import { StoryMap } from './storyMap.js';
 import { StorySpirits, GRID } from './storySpirits.js';
 import { StoryAtmos } from './storyAtmos.js';
+import { StoryPrep } from './storyPrep.js';
 import { getSoulTeam, mainSoul } from '../souls/team.js';
 import { portraitTexture } from '../souls/progression.js';
 import { REGIONS, MAP, TIERS, NODES, SPIRITS, RESCUES, ART, nodeById, spiritById, nodeState, lockReason, storySave, storeStory, winNode,
@@ -131,7 +132,7 @@ export class StoryScene extends Phaser.Scene {
     this.supImg = this.add.image(DOCK.x + 144, DOCK.y + DOCK.h / 2, ART.key, 0).setDepth(22).setVisible(false);
     this.soulImg = this.add.image(DOCK.x + 256, DOCK.y + DOCK.h / 2, ART.key, 0).setDepth(22).setVisible(false);
     this.bannerImg = this.add.image(VIEW_W / 2, 74, ART.key, 0).setDepth(25).setVisible(false);
-    this.makeSpiritsPage();
+    this.makeSpiritsPage(); this.makePrep();
     this.goBtn = makeButton(this, CX, PANEL.y + PANEL.h - 20, 'J  FIGHT!', () => this.fight(), { originX: 0.5, size: '8px', bg: '#4a2a8a', hover: '#7a4ad8' }).setDepth(23);
     this.spBtn = makeButton(this, PANEL.x, PANEL.y + PANEL.h + 5, 'SPIRITS (T)', () => this.go(this.step === 'spirits' ? 'map' : 'spirits'), { size: '6px', bg: '#3a2a10', hover: '#8a6a20' }).setDepth(23);
     this.mapBtn = makeButton(this, PANEL.x + PANEL.w, PANEL.y + PANEL.h + 5, 'MAP (Z)', () => this.toggleZoom(), { originX: 1, size: '6px', bg: '#1a2a4a', hover: '#2a4a8a' }).setDepth(23);
@@ -142,11 +143,12 @@ export class StoryScene extends Phaser.Scene {
     const ui = this.children.list.filter((o) => !world.has(o));
     cam.ignore(ui); this.uiCam.ignore([...world]);
     this.setHint();
-    this.input.keyboard.on('keydown-Q', () => (this.step === 'map' ? this.cycleFighter(-1) : this.switchTab(-1)));
-    this.input.keyboard.on('keydown-E', () => (this.step === 'map' ? this.cycleFighter(1) : this.switchTab(1)));
-    this.input.keyboard.on('keydown-R', () => { if (this.step === 'map') this.cycleSkin(1); });
+    this.input.keyboard.on('keydown-Q', () => (this.step === 'spirits' ? this.switchTab(-1) : this.cycleFighter(-1)));
+    this.input.keyboard.on('keydown-E', () => (this.step === 'spirits' ? this.switchTab(1) : this.cycleFighter(1)));
+    this.input.keyboard.on('keydown-R', () => { if (this.step !== 'spirits') this.cycleSkin(1); });
+    this.input.keyboard.on('keydown-F', () => { if (this.step === 'prep') this.launch(); });
     this.input.keyboard.on('keydown-Z', () => { if (this.step === 'map') this.toggleZoom(); });
-    this.input.keyboard.on('keydown-T', () => this.go(this.step === 'spirits' ? 'map' : 'spirits'));
+    this.input.keyboard.on('keydown-T', () => { if (this.step !== 'prep') this.go(this.step === 'spirits' ? 'map' : 'spirits'); });
     this.input.on('pointerdown', (p, over) => { if (!over.length) this.click(p.x, p.y); });
     this.banner = banner ? { ...banner, t: TIME.banner } : null;
     if (this.banner) sfx(this.banner.head === 'DEFEATED...' ? 'curse' : 'go', 0.8);
@@ -157,11 +159,11 @@ export class StoryScene extends Phaser.Scene {
   setHint() {
     for (const [k, h] of Object.entries(this.hints)) { const on = k === this.step; h.g.setVisible(on); h.texts.forEach((x) => x.setVisible(on)); }
     if (this.hints[this.step]) return;
-    const H = { map: 'ARROWS WALK   CLICK GO THERE   J FIGHT   Q E FIGHTER   R COSTUME   T SPIRITS   Z MAP   K BACK', spirits: 'ARROWS PICK   Q E TAB   J CHOOSE   K / T BACK' };
+    const H = { map: 'ARROWS WALK   CLICK GO THERE   J FIGHT   Q E FIGHTER   R COSTUME   T SPIRITS   Z MAP   K BACK', spirits: 'ARROWS PICK   Q E TAB   J CHOOSE   K / T BACK', prep: 'ARROWS PICK   J CHOOSE   Q E FIGHTER   R COSTUME   F / START FIGHT!   K BACK' };
     const h = hintBar(this, H[this.step], ACC); this.cameras.main.ignore([h.g, ...h.texts]); this.hints[this.step] = h;
   }
   /** Changes page. */
-  go(step) { this.step = step; sfx('menu', 0.6); this.setHint(); this.tabTexts.forEach((x) => x.setVisible(step === 'spirits')); this.refresh(); }
+  go(step) { this.step = step; sfx('menu', 0.6); this.setHint(); this.tabTexts.forEach((x) => x.setVisible(step === 'spirits')); this.prepBtn.setVisible(step === 'prep'); this.refresh(); }
   /** A short line over the map / page for a moment (what just happened). */
   say(s) { if (s) this.note = { s, t: 110 }; }
 
@@ -223,6 +225,7 @@ export class StoryScene extends Phaser.Scene {
   /** A click: a node on the map (walks there; on it already = fight), a card on the SPIRITS page. */
   click(x, y) {
     if (this.banner && this.banner.t > 0) { this.banner.t = Math.min(this.banner.t, 12); return; }
+    if (this.step === 'prep') { this.prepClick(x, y); return; }
     if (this.step === 'spirits') {
       if (y >= 42 && y < 60 && x >= 14 && x < 256) { const want = x < 135 ? 'story' : 'souls'; if (want !== this.tab) this.switchTab(1); return; }
       const i = this.cardAt(x, y); if (i >= 0) { if (i === this.sp) this.say(this.chooseSpirit()); this.sp = i; sfx('menu', 0.4); this.refresh(); } return;
@@ -253,6 +256,13 @@ export class StoryScene extends Phaser.Scene {
     const n = nodeById(this.sel), st = nodeState(n.id);
     if (n.kind === 'portal' && !this.walk && !this.route.length) { this.arrive(n.id); return; }
     if (this.walk || this.route.length || n.kind === 'start' || n.kind === 'chest' || n.kind === 'portal' || st === 'locked' || st === 'hidden') { sfx('menu', 0.3, 0.6); return; }
+    if (this.step === 'prep') { this.prepPick(); return; }
+    this.openPrep();                                                        // every fight goes through BATTLE PREP first (storyPrep.js)
+  }
+
+  /** Starts the battle for the node BATTLE PREP is open on (F / START / its FIGHT! button), the warden's cutscene first. */
+  launch() {
+    const n = nodeById(this.prepNode || this.sel); if (!n || this.step !== 'prep') return;
     this.remember();
     const M = nodeMatch(n, { fighter: freedFighters()[this.fi], skin: this.skin }, settings);
     const cut = n.before || (n.kind === 'boss' ? 'warden:' + n.ref : null);
@@ -263,16 +273,18 @@ export class StoryScene extends Phaser.Scene {
   /** K: back (zoomed out -> in, SPIRITS -> map -> menu). */
   back() {
     if (this.zoomed) { this.toggleZoom(); return; }
-    sfx('menu', 0.6); if (this.step === 'spirits') { this.go('map'); return; } storeStory(); this.scene.start('Menu');
+    if (this.step === 'prep') { this.prepBack(); return; } sfx('menu', 0.6); if (this.step === 'spirits') { this.go('map'); return; } storeStory(); this.scene.start('Menu');
   }
 
   // ------------------------------------------------------------------ the card and the dock
   /** Updates the texts for the page you're on. */
   refresh() {
-    const sp = this.step === 'spirits', P = storyProgress(), you = fighterById(freedFighters()[this.fi]).def, T = this.txt;
-    for (const [k, o] of Object.entries(T)) o.setVisible(sp ? k.startsWith('sp') || k === 'prog' || k === 'note' : !k.startsWith('sp'));
+    const pr = this.step === 'prep', sp = this.step === 'spirits' || pr, P = storyProgress(), you = fighterById(freedFighters()[this.fi]).def, T = this.txt;
+    for (const [k, o] of Object.entries(T)) o.setVisible(pr ? k.startsWith('pr') || k === 'note' : sp ? k.startsWith('sp') || k === 'prog' || k === 'note' : !k.startsWith('sp') && !k.startsWith('pr'));
     this.cardImgs.forEach((s) => s.setVisible(false)); this.bigImg.setVisible(false);
+    if (!pr) { [this.prepFoeImg, this.prepFoeSpr, this.prepYouSpr, ...this.prepSlotImgs, ...this.prepImgs].forEach((o) => o.setVisible(false)); }
     [this.goBtn, this.youSpr, this.cardImg, this.cardSpr].forEach((o) => o.setVisible(!sp));
+    this.spBtn.setVisible(!pr);
     this.chips.forEach((c) => c.setVisible(false)); this.foes.forEach((s) => s.setVisible(false));
     this.spBtn.setText(sp ? '< MAP (T)' : 'SPIRITS (T)'); this.mapBtn.setVisible(!sp);
     T.prog.setText('SPIRITS ' + P.spirits + '/' + SPIRITS.length + '   FIGHTERS ' + P.fighters + '/' + Object.keys(RESCUES).length + '   WARDENS ' + P.bosses + '/' + P.bossesAll + '   CACHES ' + P.chests + '/' + P.chestsAll + '   ' + P.pct + '%');
@@ -285,6 +297,7 @@ export class StoryScene extends Phaser.Scene {
     const mk = main && portraitTexture(main);
     this.soulImg.setVisible(!sp && !!main && this.textures.exists(mk));
     if (main && this.textures.exists(mk)) { this.soulImg.setTexture(mk, Number.isInteger(main.portrait) ? main.portrait : 0); this.soulImg.setScale(24 / Math.max(this.soulImg.frame.realWidth, this.soulImg.frame.realHeight)); }
+    if (pr) return this.refreshPrep();
     if (sp) return this.refreshSpirits();
     this.refreshCard();
   }
@@ -353,11 +366,17 @@ export class StoryScene extends Phaser.Scene {
       if (this.step === 'map') {
         if (m.left) this.move(-1, 0); if (m.right) this.move(1, 0); if (m.up) this.move(0, -1); if (m.down) this.move(0, 1);
         if (pad('lb')) this.cycleFighter(-1); if (pad('rb')) this.cycleFighter(1); if (pad('x')) this.cycleSkin(1); if (pad('y')) this.go('spirits');
+      } else if (this.step === 'prep') {
+        if (m.left) this.prepMove(-1, 0); if (m.right) this.prepMove(1, 0); if (m.up) this.prepMove(0, -1); if (m.down) this.prepMove(0, 1);
+        if (pad('lb')) this.cycleFighter(-1); if (pad('rb')) this.cycleFighter(1); if (pad('x')) this.cycleSkin(1);
+        if (pad('start')) { this.launch(); return; }
+        if (m.ok || pad('a')) this.prepPick(); else if (m.back || Bk) this.back();
+        if (!this.scene.isActive()) return;
       } else {
         if (m.left) this.pickMove(-1, 0); if (m.right) this.pickMove(1, 0); if (m.up) this.pickMove(0, -1); if (m.down) this.pickMove(0, 1);
         if (pad('lb')) this.switchTab(-1); if (pad('rb')) this.switchTab(1); if (pad('y')) this.go('map');
       }
-      if (m.ok || A) this.fight(); else if (m.back || Bk) this.back();
+      if (this.step !== 'prep') { if (m.ok || A) this.fight(); else if (m.back || Bk) this.back(); }
       if (!this.scene.isActive()) return;
     }
     if (!this.walk && this.route.length) this.stepRoute();
@@ -416,7 +435,8 @@ export class StoryScene extends Phaser.Scene {
         for (const [k, v, c] of [[0, this.cardPower, col], [1, yourPower(), 0xb48aff]]) { const y = this.powerY + k * 9; g.fillStyle(0x07060e, 1); g.fillRect(x0, y, w, 5); g.fillStyle(c, 1); g.fillRect(x0 + 1, y + 1, Math.max(2, (w - 2) * v / max), 3); }
       }
       for (const [x, y, w] of this.chipBoxes || []) { g.fillStyle(0x07060e, 1); g.fillRoundedRect(x - 1, y - 1, w + 2, 11, 3); g.fillStyle(col, 0.35); g.fillRoundedRect(x, y, w, 9, 3); }
-    } else this.drawSpirits(g, p, t);
+    } else if (this.step === 'spirits') this.drawSpirits(g, p, t);
+    else this.drawPrep(g, p, t);
     if (this.note && this.note.t > 0) {                                     // a line about what just happened
       this.note.t--; const a = Math.min(1, this.note.t / 15), x = this.step === 'map' ? 220 : VIEW_W / 2, y = this.step === 'map' ? 292 : 328;
       this.txt.note.setText(this.note.s).setPosition(x, y).setAlpha(a).setVisible(true);
@@ -452,7 +472,7 @@ function short(s) {
 }
 
 // the map's drawing, the SPIRITS page and the lands' atmosphere live in their own files; their methods join this class (a clash throws)
-for (const Mix of [StoryMap, StorySpirits, StoryAtmos]) {
+for (const Mix of [StoryMap, StorySpirits, StoryAtmos, StoryPrep]) {
   for (const k of Object.getOwnPropertyNames(Mix.prototype)) {
     if (k === 'constructor') continue;
     if (k in StoryScene.prototype) throw new Error('StoryScene: ' + k + ' is defined twice');

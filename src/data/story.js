@@ -545,12 +545,21 @@ export function freedFighters() { const s = storySave(); return Object.keys(s.fr
 export function ownedSpirits() { const s = storySave(); return SPIRITS.filter((p) => s.spirits[p.id]); }
 /** The spirit you take into battles as your SUPPORT, or null. */
 export function supportSpirit() { const s = storySave(); return s.support && s.spirits[s.support] ? spiritById(s.support) : null; }
-/** Sets your SUPPORT spirit (null for none). */
-export function setSupport(id) { storySave().support = id; storeStory(); }
+/** Sets your SUPPORT spirit (null for none) - your MAIN SPIRIT on the battle-prep screen. It can't also be a primary. */
+export function setSupport(id) { const s = storySave(); s.support = id; s.primaries = (s.primaries || []).filter((q) => q && q !== id); storeStory(); }
+// PRIMARY SPIRITS (picked on the battle-prep screen after the main one): how many, and how much of each one's power
+// they add to yours (their perk counts a tier lower - storyRules)
+export const PRIMARY = { slots: 2, power: 0.4 };
+/** Your PRIMARY spirits (freed ones only, never the main). */
+export function primarySpirits() { const s = storySave(); return (s.primaries || []).filter((id) => id && s.spirits[id] && id !== s.support).map(spiritById).filter(Boolean).slice(0, PRIMARY.slots); }
+/** Sets your PRIMARY spirits (ids; the main one and anything past the slots are dropped). */
+export function setPrimaries(ids) { const s = storySave(); s.primaries = [...new Set(ids)].filter((id) => id && id !== s.support).slice(0, PRIMARY.slots); storeStory(); }
+/** The perks you take into a battle: your main spirit's at its tier, each primary's a tier lower. [{ perk, tier }] */
+export function battlePerks() { const m = supportSpirit(); return [...(m ? [{ perk: m.perk, tier: m.tier }] : []), ...primarySpirits().map((p) => ({ perk: p.perk, tier: Math.max(1, p.tier - 1) }))]; }
 /** Your SOUL BOARD main soul's power (the soul team you set there or on the SPIRITS page; 0 without one). */
 export function soulTeamPower() { const m = mainSoul(getSoulTeam()); const p = m && soulPower(m.id); return p ? p.power : 0; }
-/** Your power in a battle: your SUPPORT spirit's (or the base) plus your soul team's main soul. */
-export function yourPower() { const sp = supportSpirit(); return (sp ? sp.power : STORY.basePower) + soulTeamPower(); }
+/** Your power in a battle: your MAIN spirit's (or the base), part of each PRIMARY spirit's, plus your soul team's main soul. */
+export function yourPower() { const sp = supportSpirit(); return (sp ? sp.power : STORY.basePower) + Math.round(primarySpirits().reduce((a, p) => a + p.power * PRIMARY.power, 0)) + soulTeamPower(); }
 /** Whether a cutscene has been seen; marks it seen. */
 export function seeCut(id) { const s = storySave(); const was = !!s.seen[id]; s.seen[id] = true; storeStory(); return was; }
 /** How far through you are: spirits, fighters, bosses, and the whole as a percent. */
@@ -633,5 +642,5 @@ export function nodeMatch(n, pick, base) {
   return { story: { node: n.id, setup, rules: { ...R, foeStocks, hollow: !sp || R.hollow, ...(sp && sp.foes[0][0] === '$you' ? { hollow: true } : {}) },
     title: sp ? sp.name : 'HOLLOW ' + n.ref.toUpperCase().replace('-', ' '), label: sp ? sp.name.replace(/^THE /, '').split(' ').slice(0, 2).join(' ') : 'HOLLOW',
     ruleText: sp ? (sp.secret ? ['A SECRET SPIRIT'] : []).concat(ruleLines(R, sp.foes.length)) : ['FREE THEM FROM THE HOLLOW'], color: sp ? TIERS[tier - 1].color : 0xb48aff, rescue: !sp,
-    tint: sp && sp.tint, power: sp ? sp.power : 2500 + lvl * 1500, yourPower: yourPower(), perk: sup ? sup.perk : null, perkTier: sup ? sup.tier : 1 } };
+    tint: sp && sp.tint, power: sp ? sp.power : 2500 + lvl * 1500, yourPower: yourPower(), perk: sup ? sup.perk : null, perkTier: sup ? sup.tier : 1, perks: battlePerks() } };
 }
