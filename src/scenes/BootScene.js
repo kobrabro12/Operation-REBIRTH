@@ -14,6 +14,7 @@ import { SETS as NL_SETS } from '../fighters/null.js';
 import { SETS as ML_SETS } from '../fighters/melodie.js';
 import { SETS as KM_SETS } from '../fighters/kami.js';
 import { SETS as VR_SETS } from '../fighters/vitrail.js';
+import { SETS as LT_SETS } from '../fighters/sawLimit.js';
 import { initSfx } from '../audio/sfx.js';
 import { makeItemTextures, SOUL_HEART } from '../items/items.js';
 import flagEmblemUrl from './flag_emblem.png?inline';
@@ -89,18 +90,13 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('aero_king_n64_moves', 'assets/fighters/aero/n64/king/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     this.load.spritesheet('nu_moves', 'assets/fighters/nu/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     // LUMEN / VANTA / KAMI / VITRAIL / NULL / MELODIE (tools/sprites/trio_moves.py, NU's rig): base sheets + their drawn costumes (those load per match - lazySheets.js)
-    for (const [pre, dir, sets] of [['lm', 'lumen', LM_SETS], ['vt', 'vanta', VT_SETS], ['km', 'kami', KM_SETS], ['vr', 'vitrail', VR_SETS], ['nl', 'null', NL_SETS], ['ml', 'melodie', ML_SETS], ['ml_spear', 'melodie/spear', ML_SETS]]) {   // (+ MELODIE's SPEAR FORM)
+    for (const [pre, dir, sets] of [['lm', 'lumen', LM_SETS], ['vt', 'vanta', VT_SETS], ['km', 'kami', KM_SETS], ['vr', 'vitrail', VR_SETS], ['nl', 'null', NL_SETS], ['ml', 'melodie', ML_SETS], ['ml_spear', 'melodie/spear', ML_SETS], ['lt', 'limit', LT_SETS], ['lt_demon', 'limit/demon', LT_SETS]]) {   // (+ MELODIE's SPEAR FORM, LIMIT and his CHAINSAW DEMON)
       const tall = pre.startsWith('ml') ? 80 : 64;                                // (MELODIE's strips are 64x80: room for her halo)
       for (const set of ['', ...sets]) {
         const key = pre + '_' + (set ? set + '_' : ''), path = 'assets/fighters/' + dir + '/' + (set ? set + '/' : '');
         for (const k of ['idle', 'run', 'jump', 'fall']) this.load.spritesheet(key + k, path + k + '_sheet.png', { frameWidth: 64, frameHeight: tall });
         this.load.spritesheet(key + 'moves', path + 'moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
       }
-    }
-    // LIMIT (a test fighter) and his CHAINSAW DEMON (tools/sprites/trio_moves.py limit limit_demon, NU's rig)
-    for (const [key, path] of [['lt_', 'assets/fighters/limit/'], ['lt_demon_', 'assets/fighters/limit/demon/']]) {
-      for (const k of ['idle', 'run', 'jump', 'fall']) this.load.spritesheet(key + k, path + k + '_sheet.png', { frameWidth: 64, frameHeight: 64 });
-      this.load.spritesheet(key + 'moves', path + 'moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     }
     // GNASH (gnash_moves.py): bigger frames than everyone's, so his giant axe fits - GNASH.frameSizes (160x96 strips, 180x168 moves);
     // his no-axe sheets (gnash/noaxe/) load in the match the first time they're needed (fighterGnash.js loadNoAxe)

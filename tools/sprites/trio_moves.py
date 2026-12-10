@@ -1061,8 +1061,8 @@ FIGHTERS = {
     # her SPEAR FORM: the same drawing with the spear (WEAPON), its own moveset, into melodie/spear/[<costume>/]
     'melodie_spear': (melodie_draw, MELODIE_SPEAR, spear_idle, 'melodie/spear', 'mlSpearMoves.js', 'ML_SPEAR_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral', 'moonlight'], (190, 160, 255)),
     # LIMIT (a test fighter) and THE CHAINSAW DEMON he turns into (limit_draw.FORM 'demon') into limit/demon/
-    'limit': (limit_draw, LIMIT, limit_idle, 'limit', 'ltMoves.js', 'LT_MOVES', ['default'], (255, 150, 60)),
-    'limit_demon': (limit_draw, LIMIT_DEMON, demon_idle, 'limit/demon', 'ltDemonMoves.js', 'LT_DEMON_MOVES', ['default'], (255, 90, 30)),
+    'limit': (limit_draw, LIMIT, limit_idle, 'limit', 'ltMoves.js', 'LT_MOVES', ['default', 'hazmat', 'oni', 'frost', 'rider', 'gold'], (255, 150, 60)),
+    'limit_demon': (limit_draw, LIMIT_DEMON, demon_idle, 'limit/demon', 'ltDemonMoves.js', 'LT_DEMON_MOVES', ['default', 'hazmat', 'oni', 'frost', 'rider', 'gold'], (255, 90, 30)),
     'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen', 'slugger', 'reaper'], (180, 130, 255)),
 }
 
