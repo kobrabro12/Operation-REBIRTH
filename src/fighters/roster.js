@@ -12,6 +12,7 @@ import { GNASH } from './gnash.js';
 import { LUMEN } from './lumen.js';
 import { VANTA } from './vanta.js';
 import { NULL } from './null.js';
+import { LIMIT } from './sawLimit.js';
 import { MELODIE } from './melodie.js';
 import { KAMI } from './kami.js';
 import { VITRAIL } from './vitrail.js';
@@ -43,6 +44,11 @@ export const ROSTER = [
 // TEST FIGHTERS (Trinkets > TEST FIGHTERS): experimental fighters people can try in training or against a
 // CPU before they join the real roster. They never appear on the fighter select screen or as RANDOM.
 export const TEST_ROSTER = [
+  { id: 'limit', name: 'LIMIT', def: LIMIT, tag: 'PROTOTYPE 08',
+    notes: 'A SCRAPYARD KID WITH TWO CHAINSAWS AND AN\nENGINE FOR A HEART. SAW HITS REV IT UP\nTHROUGH 3 GEARS - HIGHER GEAR, FASTER GRIND.\n'
+      + 'FULL REV? DOWN K = IGNITION: THE CHAINSAW\nDEMON. IT RUNS ON FUEL - HIT THINGS TO\nREFUEL, OR THE ENGINE STALLS.\n\n'
+      + 'K      REV & RIP (HOLD TO REV - DON\'T OVERHEAT)\nSIDE K SAW SKID\nUP K   EXHAUST ROCKET\nDOWN K GROUND SAW / IGNITION\n'
+      + 'DEMON: SAW STORM / DEMON RUSH (x2) /\n       HELL ENGINE / HELL DIVE\nLIMIT  REDLINE\n1      TAUNT: FULL THROTTLE' },
   { id: 'devoted', name: 'THE DEVOTED', def: DEVOTED, tag: 'PROTOTYPE 07 (WIP)',
     notes: 'A QUIET WOMAN WITH A KNIFE. SHE GETS WORSE\nTHE LONGER THE MATCH GOES ON.\n\n'
       + 'HER SYMBOL (A DYING TREE) GROWS WHERE\nSHE FIRST LANDS. HITS FILL HER DEVOTION;\nFULL? PRAY AT THE TREE TO SINK DEEPER:\n'

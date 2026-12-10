@@ -85,6 +85,11 @@ export const FILES = {
     origin: 'THE LAST ROOM OF A GAME NOBODY FINISHED', moves: 'RESONANCE - REFLECTION - VEIL - FERMATA', limit: 'SYMPHONY NO. 0',
     lore: 'Every game has a final boss, and every final boss has a song. When the purple star broke, one shard fell into the last room of a game nobody ever finished - where the boss music had been looping for years, waiting for a player. It woke the song, not the boss. The song took the boss\'s shape - the halo, the coat, the blade - and named itself MELODIE. Every special she plays is a note, and three notes in the right order are a song - a lullaby, a hymn, a requiem - the five songs the boss\'s theme was built from. Her eyes are the audience: everyone who reached that room and quit. "...this is not the end." The boss said it before every phase. She says it because she means it.',
   },
+  limit: {
+    no: 'T-08', alias: 'THE CHAINSAW DEMON', cls: 'RUSHDOWN (ENGINE / TRANSFORMATION)', weapon: 'TWO SALVAGED CHAINSAWS AND THE ENGINE ON HIS BACK',
+    origin: 'THE SCRAPYARD UNDER THE NEON DISTRICT\'S OVERPASS', moves: 'REV & RIP - SAW SKID - EXHAUST ROCKET - GROUND SAW - IGNITION', limit: 'REDLINE',
+    lore: 'He grew up in a scrapyard with nobody to answer to, building things out of whatever the crushers missed. The night the purple star fell, a shard of it came down in the yard and lodged in the old two-stroke engine he had bolted to his back - and the engine started on its own. It has not stopped since. It runs hotter every time he fights, and when it hits the limiter something else drives: horns, armour, a furnace where his chest should be. He calls himself LIMIT because that is where it lives. He is not sure, any more, which one of them is the passenger.',
+  },
 
 
 

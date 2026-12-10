@@ -72,6 +72,7 @@ export class FighterLastSeen {
   armoured(hb) {
     if (hb && this.gnashArmour && this.gnashArmour(hb)) return true;   // (GNASH ENRAGED: light hits don't make him flinch)
     if (hb && this.mlArmoured(hb)) return true;                         // (MELODIE's HYMN: nothing makes her flinch)
+    if (hb && this.ltArmoured(hb)) return true;                         // (LIMIT's CHAINSAW DEMON: light hits don't make it flinch)
     const A = this.state === 'attack' && this.move && this.move.armor;
     return !!(A && this.t >= A.from && this.t <= A.to);
   }
