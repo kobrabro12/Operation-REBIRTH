@@ -30,5 +30,6 @@ export const LT_DEMON_MOVES = {
    "upb": [642, 46, 1],
    "downB": [688, 42, 1],
    "limit": [730, 75, 2],
-   "taunt": [805, 35, 2],
+   "fatal": [805, 40, 1],
+   "taunt": [845, 35, 2],
 };

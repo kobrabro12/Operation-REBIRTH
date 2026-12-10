@@ -264,6 +264,7 @@ export class Fighter {
   // Attacks, specials, grab and Limit, shared by ground and air.
   tryCommon(c, ground) {
     if (this.headless) return false;                  // WHAT ONCE WAS as a lone TV: it can only steer
+    if (this.buffer.limit && this.ltFatalReady()) { this.buffer.limit = 0; this.ltStartFatal(); return true; }   // (LIMIT's FATAL BLOW, when it's ready, before his Limit)
     if (this.buffer.limit && this.limit >= LIMIT_MAX) { this.buffer.limit = 0; if (this.startLimit() !== false) return true; }
     if (this.buffer.special) {
       const M = this.def.moves;

@@ -999,6 +999,10 @@ LIMIT = {
     # huge overhead chop
     'limit': move(150, [k(0, L_READY), k(14, L_REV, 'out'), k(40, L_REV2, 'linear')] + [k(46 + 10 * j, L_THRUST if j % 2 else L_XCUT, 'snap') for j in range(8)] +
                        [k(128, L_OVER, 'out'), k(136, L_PLUNGE, 'snap'), k(150, L_READY, 'back')], step=2, smear=LSAWS),
+    # FATAL BLOW's opening (LAST GEAR): a slow, shaking wind-up - saws crossed, the engine coughing - then a lunge with both
+    # saws straight ahead (14-26); the game plays the cinematic if it connects
+    'fatal': move(40, [k(0, L_READY), k(6, L_CROSS, 'out'), k(10, mix(L_CROSS, root=(0, -1, 3, 1.08, 0.92)), 'linear'), k(13, mix(L_CROSS, root=(0, 1, 3, 1.1, 0.9)), 'linear'),
+                       k(15, mix(L_THRUST, root=(0, 12, 3, 1.16, 0.88)), 'snap'), k(26, L_THRUST, 'linear'), k(40, L_READY, 'back')], smear=LSAWS),
     # TAUNT: both saws raised overhead and revved - two blips - then one pointed at them with a grin
     'taunt': move(70, [k(0, L_READY), k(10, L_OVER, 'out'), k(18, mix(L_OVER, root=(0, 0, -2, 0.96, 1.06)), 'snap'), k(24, L_OVER), k(30, mix(L_OVER, root=(0, 0, -2, 0.96, 1.06)), 'snap'),
                       k(38, L_OVER), k(48, L_POINT, 'out'), k(62, L_POINT), k(70, L_READY, 'back')], step=2),
@@ -1041,6 +1045,8 @@ LIMIT_DEMON = {
     # that splits it (16); in the air it drops like a stone first
     'downB': move(42, [k(0, D_READY), k(8, L_OVER, 'out'), k(14, mix(L_OVER, root=(0, 0, -6, 0.94, 1.1)), 'out'), k(16, L_PLUNGE, 'snap'), k(30, L_PLUNGE, 'linear'), k(42, D_READY, 'back')], smear=LSAWS),
     'limit': LIMIT['limit'],
+    # FATAL BLOW's opening as the demon: hunched, then the flat-out gore
+    'fatal': move(40, [k(0, D_READY), k(8, L_CROSS, 'out'), k(13, mix(L_CROSS, root=(0, 1, 3, 1.1, 0.9)), 'linear'), k(15, D_RUSH, 'snap'), k(26, D_RUSH, 'linear'), k(40, D_READY, 'back')], smear=LSAWS),
     # TAUNT: it beats its chest - the furnace flares - and ROARS
     'taunt': move(70, [k(0, D_READY), k(10, L_CROSS, 'out'), k(16, mix(L_CROSS, root=(0, 0, 0, 1.1, 0.9)), 'snap'), k(22, L_CROSS), k(28, mix(L_CROSS, root=(0, 0, 0, 1.1, 0.9)), 'snap'),
                       k(38, D_ROAR, 'out'), k(60, mix(D_ROAR, head=(-40, 0, 0)), 'linear'), k(70, D_READY, 'back')], step=2),

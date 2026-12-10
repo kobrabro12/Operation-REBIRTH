@@ -31,5 +31,6 @@ export const LT_MOVES = {
    "downB": [706, 40, 1],
    "ignite": [746, 28, 2],
    "limit": [774, 75, 2],
-   "taunt": [849, 35, 2],
+   "fatal": [849, 40, 1],
+   "taunt": [889, 35, 2],
 };
