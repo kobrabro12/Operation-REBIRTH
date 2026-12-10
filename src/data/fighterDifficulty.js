@@ -46,6 +46,9 @@ export const HOW_HARD = {
     hard: 'His damage is stored, not dealt: every attack that lands leaves a CUT (up to five), and the cuts only pay off when he sheathes with NULL - which is slow, and does almost nothing if nobody is cut. Knowing when to cash in (and when to wait for five) is the whole game.',
     tips: 'Build cuts with different moves - each move counts once, but every TSUKIGIRI moon counts on its own. UTSUSEMI is a counter: glide into their swing and you appear behind them. Charge TSUKIGIRI for two or three moons from a distance. Cut-up foes take more from everything; at five, NULL ERASES them. The cuts fade if you stop landing hits, so keep the pressure on. KAGEROU can be leaned left or right, and you can\'t be hit while you zip to the blade.' },
   // the lab's test fighters
+  limit: { play: 2, learn: 3,
+    hard: 'A rushdown that has to manage its engine: REV up through three gears by landing saw hits, transform at full REV, then keep the demon fed with hits or it stalls and leaves you slow and open.',
+    tips: 'Hold REV & RIP to top up REV from a distance - but let go before it overheats. SAW SKID is your approach. As the demon, chain DEMON RUSH twice and keep hitting: every hit is fuel.' },
   devoted: { play: 4, learn: 5,
     hard: 'She snowballs: DEVOTION, praying at her tree, four sludge stages, eight demons with their own commands, swimming in her stains.',
     tips: 'Plant the tree somewhere safe. Pray as soon as the meter is full. Pick demons for the fight you are in.' },

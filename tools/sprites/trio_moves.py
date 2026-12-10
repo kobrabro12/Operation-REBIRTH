@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import nu_moves as N
 from nu_moves import P, k, mix, legs, REST, DEEP, CROUCH, TUCK, STANCE, LIFT, SLAM, HORN_UP, POINT, SHOVE, TOSS, FALL, HOLD
 from show_moves import build
-import lumen_draw, vanta_draw, kami_draw, vitrail_draw, null_draw, melodie_draw
+import lumen_draw, vanta_draw, kami_draw, vitrail_draw, null_draw, melodie_draw, limit_draw
 
 def move(t, keys, step=1, smear=(), loop=False):
     """One of the fighter's own moves, in show_moves' format (ticks, keys, step, smear parts, loops, centre)."""
@@ -922,6 +922,123 @@ def myth_own_for(s):
     """LUMEN / KAMI / VITRAIL: the MIRACLE mythical costumes move their own way; the rest don't change anything."""
     return {'phoenix': phoenix_own, 'kitsune': kitsune_own, 'wyrm': wyrm_own}.get(s, dict)()
 
+# ======================================================================= LIMIT
+# The scrapyard kid with two chainsaws (limit_draw.py): the front saw in the `mic` slot, its twin in his back fist
+# (`bsaw`), the engine pack + scarf on his back (`coat`). Poses are given by WORLD angle (arm / barm / lg above) with
+# `bsw` for the back saw. Two builds: 'limit' (his base moves) and 'limit_demon' (THE CHAINSAW DEMON: limit_draw.FORM =
+# 'demon', its own specials, idle and run).
+def bsw(w, bfore):
+    """The back saw pointing at world angle `w`, given the back forearm's world angle."""
+    return dict(bsaw=(w - bfore + 102, 0, 0))
+def LP(t, fu, ff, fw, bu, bf, bw, legs_=None, root=(0, 0, 0, 1, 1), head=0, coat=0, hair=0):
+    """A LIMIT pose: torso lean `t`, front arm + saw (fu, ff, fw), back arm + saw (bu, bf, bw) at world angles."""
+    return P(torso=(t, 0, 0), head=(head - t * 0.4, 0, 0), coat=(coat, 0, 0), hair=(hair, 0, 0), **arm(fu, ff, fw, torso=t), **barm(bu, bf, torso=t), **bsw(bw, bf),
+             root=root, **(legs_ if legs_ is not None else STANCE))
+L_READY = LP(8, 170, 110, 84, 200, 130, 104, legs(16, -8, -18, 14, 2, -8), (0, 0, 1, 1.02, 0.98))
+L_REV = LP(-4, 130, 40, 24, 150, 60, 352, legs(22, -18, -22, 22, 6, -8), (0, 0, 1, 1.04, 0.96), head=-8, coat=10)
+L_REV2 = LP(-2, 132, 44, 30, 148, 56, 346, legs(22, -18, -22, 22, 6, -8), (0, 0, 1, 1.05, 0.95), head=-6, coat=14)
+L_THRUST = LP(34, 96, 92, 90, 104, 96, 94, legs(30, -12, -34, 26, 0, -12), (0, 8, 3, 1.12, 0.9), head=-10, coat=-30)
+L_WIND = LP(-10, 240, 250, 250, 230, 240, 240, legs(26, -30, -26, 34, 8, -10), (0, -3, 2, 1.06, 0.92), coat=20)
+L_SKID = LP(44, 140, 150, 118, 150, 152, 128, lg(260, 250, 120, 175), (0, 6, 10, 1.1, 0.9), head=-14, coat=-40)
+L_XCUT = LP(-14, 30, 12, 4, 46, 24, 14, legs(-10, 30, -30, 40, -10, -10), (0, 4, -6, 0.94, 1.1), head=-20, coat=30)
+L_SPREAD = LP(0, 90, 90, 92, 270, 272, 268, TUCK, (0, 0, -4, 1, 1), coat=20)
+L_PLUNGE = LP(34, 150, 176, 182, 162, 178, 184, dict(**legs(44, -60, -38, 60, 14, -14)), (0, 4, 6, 1.12, 0.82), head=-6, coat=-10)
+L_COIL = LP(30, 170, 210, 220, 180, 200, 230, dict(**legs(40, -56, -36, 56, 14, -14)), (0, 0, 6, 1.12, 0.8), head=20, coat=10)
+L_BLOOM = LP(-20, 40, 20, 10, 320, 340, 350, legs(6, 0, -8, 6), (0, 0, -6, 0.92, 1.12), head=-30, coat=40)
+L_OVER = LP(-6, 20, 350, 356, 30, 2, 8, legs(18, -8, -20, 16, 2, -8), (0, 0, 0, 0.98, 1.04), head=-18, coat=16)
+L_POINT = LP(10, 100, 96, 90, 200, 150, 120, STANCE, (0, 2, 0, 1.04, 0.96), head=-6)
+L_CROSS = LP(20, 120, 60, 40, 130, 70, 330, legs(24, -14, -26, 22, 4, -10), (0, 2, 2, 1.06, 0.95), head=-4)
+LSAWS = ('ffore', 'mic', 'ffist', 'bsaw')
+
+def limit_idle():
+    """IDLING: loose and hunched, both saws held low ahead, ticking over - the bars shiver every frame (the engines
+    idling), a slow breath; once a loop he blips the throttle - both saws jerk up, the pack bucks - and grins."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 48; q = max(0.0, min(1.0, (i - 120) / 16)) * max(0.0, min(1.0, (168 - i) / 16))
+        sh = 2.5 * (1 if (i // 8) % 2 else -1)                                                   # the engine shiver
+        out.append(k(i, LP(8 + 2 * math.sin(ph) - 6 * q, 170 - 30 * q, 110 - 40 * q, 84 + sh - 30 * q, 200 - 30 * q, 130 - 40 * q, 104 - sh - 40 * q,
+                           legs(16, -8, -18, 14, 2, -8), (0, 0, 1 - q, 1.02 + 0.02 * q, 0.98 - 0.02 * q), head=-4 * q, coat=4 * math.sin(ph + 0.8) + 10 * q, hair=5 * math.sin(ph)), 'linear'))
+    return out
+
+def limit_run_keys():
+    """His run: a reckless sprint bent forward, both saws trailed out behind him like wings, the scarf whipping."""
+    def R(b, s):
+        return LP(34, 250 + 6 * s, 262 + 6 * s, 250, 244 - 6 * s, 258 - 6 * s, 252, lg(200 + 40 * s, 230 + 30 * s, 160 - 40 * s, 190 - 50 * s * (s < 0)),
+                  (0, 2, 1 + 2 * abs(b), 1.04, 0.96), head=-24, coat=30 + 8 * b)
+    return [k(0, R(0, 1)), k(12, R(1, 0), 'out'), k(24, R(0, -1), 'in'), k(36, R(1, 0), 'out'), k(48, R(0, 1), 'in')]
+
+LIMIT = {
+    # REV & RIP (neutral): both saws raised crossed before his face and REVVED (frame 10 held while special is held -
+    # the bars shiver), then thrust straight ahead together: they bite and grind (the game hits every few frames at 14-30)
+    'neutralB': move(44, [k(0, L_READY), k(8, L_REV, 'out'), k(10, L_REV2, 'snap'), k(14, L_THRUST, 'snap'), k(18, mix(L_THRUST, root=(0, 9, 3, 1.1, 0.92)), 'linear'),
+                          k(22, L_THRUST, 'linear'), k(26, mix(L_THRUST, root=(0, 9, 3, 1.1, 0.92)), 'linear'), k(30, L_THRUST, 'linear'), k(44, L_READY, 'back')], smear=LSAWS),
+    # SAW SKID (side): he dives low and skids along the floor, both saws dragged ahead throwing sparks (the grind at
+    # 8-26), then springs up into a rising X-cut that launches (28)
+    'sideB': move(44, [k(0, L_READY), k(5, L_WIND, 'out'), k(8, L_SKID, 'snap'), k(16, mix(L_SKID, root=(0, 8, 10, 1.1, 0.9)), 'linear'), k(26, L_SKID, 'linear'),
+                       k(29, L_XCUT, 'snap'), k(34, mix(L_XCUT, torso=(-20, 0, 0)), 'out'), k(44, FALL, 'out')], smear=LSAWS),
+    # EXHAUST ROCKET (up): a crouch, then the engine pack BACKFIRES (8) and blasts him up, spinning heels over head with
+    # both saws out like a buzz blade (8-32); helpless after
+    'upb': move(46, [k(0, L_COIL), k(7, mix(L_COIL, root=(0, 0, 8, 1.16, 0.78)), 'out')] +
+                    [k(8 + 3 * j, mix(L_SPREAD, root=flip(-90 * (j + 1), 2)), 'linear') for j in range(8)] + [k(36, mix(L_SPREAD, root=(-720, 0, -2, 1, 1)), 'out'), k(46, mix(FALL, root=(-720, 0, 0, 1, 1)), 'out')], smear=LSAWS),
+    # GROUND SAW (down): both saws driven down into the floor at his feet (12) and ground through it (12-28) - the
+    # stage throws up a fan of sparks and splinters; in the air it's a plunging dive
+    'downB': move(40, [k(0, L_READY), k(7, L_OVER, 'out'), k(12, L_PLUNGE, 'snap'), k(20, mix(L_PLUNGE, root=(0, 5, 7, 1.14, 0.8)), 'linear'), k(28, L_PLUNGE, 'linear'), k(40, L_READY, 'back')], smear=LSAWS),
+    # IGNITION (down at full REV): THE TRANSFORMATION - he hunches, saws crossed low, the engine choking and catching
+    # (10-34), then throws his arms wide and his head back as it takes him (36); the game swaps to the demon at 40
+    'ignite': move(56, [k(0, L_READY), k(10, L_COIL, 'out'), k(18, mix(L_COIL, root=(0, -1, 6, 1.14, 0.78)), 'linear'), k(26, mix(L_COIL, root=(0, 1, 6, 1.1, 0.82)), 'linear'),
+                        k(34, mix(L_COIL, root=(0, 0, 7, 1.16, 0.76)), 'linear'), k(38, L_BLOOM, 'snap'), k(50, mix(L_BLOOM, head=(-40, 0, 0)), 'out'), k(56, L_READY, 'back')], step=2),
+    # REDLINE (Limit): the rev held high, then lunge after lunge (the game carries him from foe to foe), the last a
+    # huge overhead chop
+    'limit': move(150, [k(0, L_READY), k(14, L_REV, 'out'), k(40, L_REV2, 'linear')] + [k(46 + 10 * j, L_THRUST if j % 2 else L_XCUT, 'snap') for j in range(8)] +
+                       [k(128, L_OVER, 'out'), k(136, L_PLUNGE, 'snap'), k(150, L_READY, 'back')], step=2, smear=LSAWS),
+    # TAUNT: both saws raised overhead and revved - two blips - then one pointed at them with a grin
+    'taunt': move(70, [k(0, L_READY), k(10, L_OVER, 'out'), k(18, mix(L_OVER, root=(0, 0, -2, 0.96, 1.06)), 'snap'), k(24, L_OVER), k(30, mix(L_OVER, root=(0, 0, -2, 0.96, 1.06)), 'snap'),
+                      k(38, L_OVER), k(48, L_POINT, 'out'), k(62, L_POINT), k(70, L_READY, 'back')], step=2),
+}
+
+# ---- THE CHAINSAW DEMON: heavier, hunched, the saws bigger; its own idle, run and specials
+D_READY = LP(16, 176, 140, 128, 206, 160, 146, legs(26, -20, -26, 24, 6, -10), (0, 0, 2, 1.06, 0.95), head=-6, coat=-6)
+D_ROAR = LP(-16, 60, 40, 30, 300, 320, 330, legs(30, -24, -30, 30, 8, -10), (0, 0, 0, 1.0, 1.06), head=-30, coat=30)
+D_RUSH = LP(70, 96, 92, 92, 100, 96, 96, lg(250, 270, 110, 120), (0, 6, 0, 1.14, 0.88), head=-50, coat=-40)
+D_FLING = LP(20, 80, 84, 80, 230, 200, 160, legs(30, -10, -30, 24, 0, -12), (0, 6, 2, 1.1, 0.92), head=-8, coat=-20)
+
+def demon_idle():
+    """THE DEMON's idle: hunched and heaving, saws low, the engine on its back thudding - a shudder every beat - and
+    now and then it throws its head back and roars."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 24; q = max(0.0, min(1.0, (i - 128) / 14)) * max(0.0, min(1.0, (176 - i) / 14))
+        sh = 3 * (1 if (i // 8) % 2 else -1)
+        base = LP(16 + 3 * math.sin(ph) - 26 * q, 176 - 20 * q, 140 - 30 * q, 128 + sh - 20 * q, 206 + 10 * q, 160 + 10 * q, 146 - sh + 10 * q,
+                  legs(26, -20, -26, 24, 6, -10), (0, 0, 2 - 2 * q, 1.06, 0.95 + 0.08 * q), head=-6 - 22 * q, coat=-6 + 4 * math.sin(ph))
+        out.append(k(i, base, 'linear'))
+    return out
+
+def demon_run_keys():
+    """THE DEMON's run: a bounding charge on all fours almost, saws dragged forward and down ripping the floor."""
+    def R(b, s):
+        return LP(50, 130 + 8 * s, 150, 130, 140 - 8 * s, 160, 140, lg(210 + 40 * s, 240 + 30 * s, 150 - 40 * s, 180 - 40 * s * (s < 0)),
+                  (0, 4, 2 + 3 * abs(b), 1.08, 0.92), head=-30, coat=10 + 10 * b)
+    return [k(0, R(0, 1)), k(12, R(1, 0), 'out'), k(24, R(0, -1), 'in'), k(36, R(1, 0), 'out'), k(48, R(0, 1), 'in')]
+
+LIMIT_DEMON = {
+    # SAW STORM (neutral): the front saw's chain flung off as a spinning ring of red-hot teeth (12)
+    'neutralB': move(34, [k(0, D_READY), k(9, L_WIND, 'out'), k(12, D_FLING, 'snap'), k(20, mix(D_FLING, torso=(26, 0, 0)), 'out'), k(34, D_READY, 'back')], smear=LSAWS),
+    # DEMON RUSH (side): it throws itself forward flat out, both saws first - goring through (6-24) - and once more
+    # if special is pressed again (the game repeats it)
+    'sideB': move(36, [k(0, D_READY), k(4, L_WIND, 'out'), k(6, D_RUSH, 'snap'), k(16, mix(D_RUSH, root=(0, 10, 0, 1.18, 0.86)), 'linear'), k(24, D_RUSH, 'linear'), k(36, D_READY, 'out')], smear=LSAWS),
+    # HELL ENGINE (up): the stacks roar and it rises on a column of fire, spinning, saws out (6-34)
+    'upb': move(46, [k(0, L_COIL)] + [k(6 + 4 * j, mix(L_SPREAD, root=flip(90 * (j + 1), 2)), 'linear') for j in range(8)] + [k(38, mix(L_SPREAD, root=(720, 0, -2, 1, 1)), 'out'), k(46, mix(FALL, root=(720, 0, 0, 1, 1)), 'out')], smear=LSAWS),
+    # HELL DIVE (down): both saws raised overhead and the whole body brought down with them - a slam into the floor
+    # that splits it (16); in the air it drops like a stone first
+    'downB': move(42, [k(0, D_READY), k(8, L_OVER, 'out'), k(14, mix(L_OVER, root=(0, 0, -6, 0.94, 1.1)), 'out'), k(16, L_PLUNGE, 'snap'), k(30, L_PLUNGE, 'linear'), k(42, D_READY, 'back')], smear=LSAWS),
+    'limit': LIMIT['limit'],
+    # TAUNT: it beats its chest - the furnace flares - and ROARS
+    'taunt': move(70, [k(0, D_READY), k(10, L_CROSS, 'out'), k(16, mix(L_CROSS, root=(0, 0, 0, 1.1, 0.9)), 'snap'), k(22, L_CROSS), k(28, mix(L_CROSS, root=(0, 0, 0, 1.1, 0.9)), 'snap'),
+                      k(38, D_ROAR, 'out'), k(60, mix(D_ROAR, head=(-40, 0, 0)), 'linear'), k(70, D_READY, 'back')], step=2),
+}
+
 FIGHTERS = {
     'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder', 'phoenix'], (190, 150, 255)),
     'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom', 'chrome'], (80, 240, 255)),
@@ -930,6 +1047,9 @@ FIGHTERS = {
     'melodie': (melodie_draw, MELODIE, melodie_idle, 'melodie', 'mlMoves.js', 'ML_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral', 'moonlight'], (190, 160, 255)),
     # her SPEAR FORM: the same drawing with the spear (WEAPON), its own moveset, into melodie/spear/[<costume>/]
     'melodie_spear': (melodie_draw, MELODIE_SPEAR, spear_idle, 'melodie/spear', 'mlSpearMoves.js', 'ML_SPEAR_MOVES', ['default', 'true', 'bad', 'newgame', 'seraph', 'astral', 'moonlight'], (190, 160, 255)),
+    # LIMIT (a test fighter) and THE CHAINSAW DEMON he turns into (limit_draw.FORM 'demon') into limit/demon/
+    'limit': (limit_draw, LIMIT, limit_idle, 'limit', 'ltMoves.js', 'LT_MOVES', ['default'], (255, 150, 60)),
+    'limit_demon': (limit_draw, LIMIT_DEMON, demon_idle, 'limit/demon', 'ltDemonMoves.js', 'LT_DEMON_MOVES', ['default'], (255, 90, 30)),
     'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen', 'slugger', 'reaper'], (180, 130, 255)),
 }
 
@@ -966,9 +1086,10 @@ if __name__ == '__main__':
     for n in names:
         draw, own, idle, folder, js, const, sets, ghost = FIGHTERS[n]
         if draw is melodie_draw: melodie_draw.WEAPON = 'spear' if n == 'melodie_spear' else 'blade'
-        follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {}),
+        if draw is limit_draw: limit_draw.FORM = 'demon' if n == 'limit_demon' else 'base'
+        follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {}), **({'coat': (0.25, 0.5), 'bsaw': (0.25, 0.2)} if n.startswith('limit') else {}),
                   **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0), 'wingu': (0.3, 0.6), 'wingm': (0.3, 0.8), 'wingl': (0.3, 0.6), 'wings': (0.05, 0)} if n.startswith('melodie') else {})}
-        N.run_keys = {'null': null_run_keys, 'melodie': melodie_run_keys, 'melodie_spear': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
+        N.run_keys = {'limit': limit_run_keys, 'limit_demon': demon_run_keys, 'null': null_run_keys, 'melodie': melodie_run_keys, 'melodie_spear': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
         only = os.environ.get('SETS')                                         # (SETS=a,b builds just those costumes - the frame table is the same)
         build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n.startswith('melodie') else null_own_for if n == 'null' else vanta_own_for if n == 'vanta' else myth_own_for)
         if getattr(draw, 'TALL', 0):                                         # (her icon: the head sits TALL rows lower in her strips)

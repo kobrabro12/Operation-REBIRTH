@@ -1261,6 +1261,11 @@ const NLG = {
   black: { s: [0, 0.45], v: [0, 0.45], center: 0 },
   violet: { h: [255, 295], s: [0.3, 1], v: [0.3, 1], center: 270 },
 };
+// LIMIT (sawLimit.js / limit_draw.py, a test fighter): one look for now - engine orange on black; his demon wears it too
+SKINS['limit'] = [
+  { name: 'DEFAULT', swatch: 0xf06a14, vfx: { hit: { shape: 'spark', colors: [0xfff0a0, 0xffa83a, 0xf06a14], n: 10, ring: 0xa03a0a }, trail: 0xf06a14 } },
+];
+
 SKINS['null'] = [
   { name: 'DEFAULT', swatch: 0xa060ff, vfx: { hit: { shape: 'spark', colors: [0xa060ff, 0xd8b8ff, 0xffffff], n: 9, ring: 0x6a3ec8 }, trail: 0xa060ff } },
   // DOT MATRIX (null_draw.py 'dotmatrix'): the handheld - four greens, nothing else

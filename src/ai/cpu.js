@@ -180,6 +180,20 @@ export class CpuController extends Controller {
       if (swinging && me.state !== 'attack' && !(me.nlDashed && !me.grounded) && Math.random() < 0.12 * L.aggression) { this.x = Math.sign(dx) || me.facing; this.tap('special'); return; }
       if (adx > 130 && adx < 320 && Math.abs(dy) < 30 && me.grounded && Math.random() < 0.04 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
     }
+    if (kind === 'saw') {                                               // LIMIT: IGNITION at full REV; SAW SKID in, REV & RIP up close; as the demon DEMON RUSH and SAW STORM
+      const S = me.def.show;
+      if (!me.ltDemon && (me.ltRev || 0) >= S.rev.max && me.state !== 'attack' && me.grounded) { this.y = 1; this.tap('special'); return; }
+      if (me.state !== 'attack' && Math.abs(dy) < 30) {
+        if (me.ltDemon) {
+          if (adx > 40 && adx < 150 && Math.random() < 0.08 * L.aggression) { this.x = Math.sign(dx) || me.facing; this.tap('special'); return; }
+          if (adx >= 150 && adx < 300 && me.grounded && Math.random() < 0.04 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
+        } else {
+          if (adx > 60 && adx < 170 && !(me.ltSkidUsed && !me.grounded) && Math.random() < 0.05 * L.aggression) { this.x = Math.sign(dx) || me.facing; this.tap('special'); return; }
+          if (adx < 56 && me.grounded && Math.random() < 0.06 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
+          if (adx > 260 && me.grounded && (me.ltRev || 0) < S.rev.max && Math.random() < 0.02 * L.aggression) { this.tap('special'); return; }   // rev up from far away
+        }
+      }
+    }
     if (kind === 'kami') {
       if (me.grounded && adx > 160 && Math.random() < 0.01 * L.aggression) { this.y = 1; this.tap('special'); return; }
       if (adx > 50 && adx < 130 && Math.abs(dy) < 30 && !(me.usedCut && !me.grounded) && Math.random() < 0.2 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }

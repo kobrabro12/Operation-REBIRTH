@@ -151,6 +151,12 @@ export function initSfx(scene) {
     const w = 1200 + 900 * Math.sin(t * 90) + 400 * Math.sin(t * 13); ph += w / SR; ph2 += (w * 1.5) / SR;
     return (sq(ph, 0.5) * 0.3 + sq(ph2, 0.3) * 0.15 + n1() * 0.25) * (t > 1.45 ? (1.6 - t) / 0.15 : 1);
   });
+  // LIMIT's chainsaws: 'saw' = a two-stroke rev - a buzzing saw tooth climbing in pitch, chopped by the cylinder's
+  // firing, with the chain's rasp of noise; 'putt' = the engine ticking over (a few slow pops); 'backfire' = a bang
+  // out of the exhaust and its rattle
+  { let p = 0, q = 0; const r = rand(5150); build('saw', 0.42, (t) => { const f = 70 + 150 * Math.min(1, t * 4); p += f / SR; q += f * 0.5 / SR; const fire = 0.55 + 0.45 * sq(q, 0.35); return ((p % 1) * 2 - 1) * 0.55 * fire + r() * 0.28 * fire * (0.5 + t); }); }
+  { let p = 0; const r = rand(5151); build('putt', 0.5, (t) => { p += 48 / SR; const u = (t * 12) % 1; return (((p % 1) * 2 - 1) * 0.5 + r() * 0.35) * Math.exp(-u * 9); }); }
+  { const r = rand(5152); let lp = 0; build('backfire', 0.5, (t) => { lp += (r() - lp) * 0.35; return lp * 1.4 * Math.exp(-t * 14) + r() * 0.25 * Math.exp(-t * 6) * (Math.floor(t * 40) % 3 ? 1 : 0); }); }
 }
 
 // the title screen's demo match plays silently
