@@ -9,6 +9,13 @@ SKIP = {'sw.js'}
 # assets/souls/baked/ unless baking is forced on), left out to keep the copy under claude.ai's 256 MiB
 import re
 SOUL_SOURCES = {'assets/souls/' + f[:-4] + ext for f in re.findall(r"file: '([^']+\.png)'", open('/home/claude/operation-rebirth/src/souls/portraits.js').read()) for ext in ('.png', '.webp')}
+# the full-grid fighter sheets that have a packed atlas (src/mobileAtlasManifest.js): the game loads the atlas on every
+# device (src/mobileTextures.js; only ?atlases=0 asks for the grids), so the copy leaves the grids out (~55 MiB)
+import subprocess
+_atl = set(json.loads(re.search(r'MOBILE_ATLASES=(\{.*\});', open('/home/claude/operation-rebirth/src/mobileAtlasManifest.js').read(), re.S).group(1)))
+_loads = json.loads(subprocess.check_output(['node', 'tools/sprites/sprite_loads.mjs'], cwd='/home/claude/operation-rebirth'))
+_grid_only = {l['path'] for l in _loads if l['key'] in _atl} - {l['path'] for l in _loads if l['key'] not in _atl}
+SOUL_SOURCES |= {p[:-4] + ext for p in _grid_only for ext in ('.png', '.webp')}
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
 real, packed = [], {}
 for root, _, files in os.walk(DIST):
