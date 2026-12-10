@@ -44,7 +44,7 @@ export const LIMIT = {
 
   moves: {
     ...DEFAULT_GRAB,
-    ...tuned(NU.moves, { dmg: 1.04, kb: 1, reach: 6 }),   // (NU's normals with two saws: a little more reach)
+    ...tuned(NU.moves, { dmg: 0.82, kb: 0.96, reach: 10 }),   // (NU's normals with saws for hands: more reach; a little lighter, since the TWIN SAW bite follows every one that lands)
     // ---- specials (fighterSaw.js: `show: true`)
     // REV & RIP (neutral): both saws raised and REVVED - HOLD special to keep revving (REV climbs `rev` a frame; hold
     // too long at full REV and the engine OVERHEATS in his face: `overheat`) - then thrust ahead together: they bite
@@ -75,9 +75,12 @@ export const LIMIT = {
   // damage `bonus` (x). `idleDecay` a frame once `idleAfter` frames pass without revving.
   // FUEL (the demon): `max`, burns `drain` a frame, every hit landed refuels `perHit`; `stall` = frames he's slowed
   // (x `stallSpeed`) after the engine dies. ARMOUR: as the demon, hits under `armour`% don't make him flinch.
+  // TWIN SAW: both his hands are chainsaws - every normal that lands is followed `delay` frames later by a bite from the
+  // other saw: `dmg` x the hit's damage, `kb` x its knockback.
   show: { kind: 'saw',
     rev: { max: 100, perHit: 7, perTick: 2.2, hurt: 0.6, gears: [34, 67], every: [6, 4, 3], bonus: [1, 1.06, 1.12], idleAfter: 240, idleDecay: 0.12 },
-    fuel: { max: 100, drain: 0.16, perHit: 3.2, stall: 100, stallSpeed: 0.7 }, armour: 7 },
+    fuel: { max: 100, drain: 0.16, perHit: 3.2, stall: 100, stallSpeed: 0.7 }, armour: 7,
+    twin: { delay: 4, dmg: 0.45, kb: 1.0 } },
 
   // Limit: REDLINE. He hits the rev limiter - the sky burns red - becomes the demon if he isn't one (and tops its
   // fuel up), and tears through every foe near him, lunge after lunge from one to the next (each bite holds them),
@@ -108,7 +111,7 @@ export const LIMIT_DEMON = {
   taunt: { name: 'ROAR', frames: 70, lines: ['RRRAAAGH!', 'MORE!', 'FEED IT!'], sounds: [[16, 'clang', 0.4, 0.6], [28, 'clang', 0.4, 0.6], [38, 'roar', 0.6, 1.3]] },
   moves: {
     ...DEFAULT_GRAB,
-    ...tuned(NU.moves, { dmg: 1.28, kb: 1.12, reach: 14 }),   // (the demon's saws: longer and much harder)
+    ...tuned(NU.moves, { dmg: 1.05, kb: 1.08, reach: 16 }),   // (the demon's saw hands: longer and much harder, TWIN SAW on top)
     // SAW STORM (neutral): the front saw's chain flung off as a spinning ring of red-hot teeth: it flies out, hangs
     // there grinding (`bites` every `every`), then whips back to its hand
     neutralB: { frames: 34, show: true, landLag: 8, throwAt: 12,

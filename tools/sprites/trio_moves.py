@@ -934,7 +934,7 @@ def LP(t, fu, ff, fw, bu, bf, bw, legs_=None, root=(0, 0, 0, 1, 1), head=0, coat
     """A LIMIT pose: torso lean `t`, front arm + saw (fu, ff, fw), back arm + saw (bu, bf, bw) at world angles."""
     return P(torso=(t, 0, 0), head=(head - t * 0.4, 0, 0), coat=(coat, 0, 0), hair=(hair, 0, 0), **arm(fu, ff, fw, torso=t), **barm(bu, bf, torso=t), **bsw(bw, bf),
              root=root, **(legs_ if legs_ is not None else STANCE))
-L_READY = LP(8, 170, 110, 84, 200, 130, 104, legs(16, -8, -18, 14, 2, -8), (0, 0, 1, 1.02, 0.98))
+L_READY = LP(8, 170, 110, 84, 196, 158, 158, legs(16, -8, -18, 14, 2, -8), (0, 0, 1, 1.02, 0.98))
 L_REV = LP(-4, 130, 40, 24, 150, 60, 352, legs(22, -18, -22, 22, 6, -8), (0, 0, 1, 1.04, 0.96), head=-8, coat=10)
 L_REV2 = LP(-2, 132, 44, 30, 148, 56, 346, legs(22, -18, -22, 22, 6, -8), (0, 0, 1, 1.05, 0.95), head=-6, coat=14)
 L_THRUST = LP(34, 96, 92, 90, 104, 96, 94, legs(30, -12, -34, 26, 0, -12), (0, 8, 3, 1.12, 0.9), head=-10, coat=-30)
@@ -950,6 +950,13 @@ L_POINT = LP(10, 100, 96, 90, 200, 150, 120, STANCE, (0, 2, 0, 1.04, 0.96), head
 L_CROSS = LP(20, 120, 60, 40, 130, 70, 330, legs(24, -14, -26, 22, 4, -10), (0, 2, 2, 1.06, 0.95), head=-4)
 LSAWS = ('ffore', 'mic', 'ffist', 'bsaw')
 
+def limit_own_for(_s):
+    """LIMIT's (both forms') saws are his hands: every pose of every move and strip - NU's normals included - keeps
+    both saws straight along their forearms, so both bars swing with the arms."""
+    def hands(_name, pose, _t):
+        q = dict(pose); q['mic'] = (0, 0, 0); q['bsaw'] = (0, 0, 0); return q
+    return {'_xform': hands}
+
 def limit_idle():
     """IDLING: loose and hunched, both saws held low ahead, ticking over - the bars shiver every frame (the engines
     idling), a slow breath; once a loop he blips the throttle - both saws jerk up, the pack bucks - and grins."""
@@ -957,7 +964,7 @@ def limit_idle():
     for i in range(0, 193, 8):
         ph = i * math.pi / 48; q = max(0.0, min(1.0, (i - 120) / 16)) * max(0.0, min(1.0, (168 - i) / 16))
         sh = 2.5 * (1 if (i // 8) % 2 else -1)                                                   # the engine shiver
-        out.append(k(i, LP(8 + 2 * math.sin(ph) - 6 * q, 170 - 30 * q, 110 - 40 * q, 84 + sh - 30 * q, 200 - 30 * q, 130 - 40 * q, 104 - sh - 40 * q,
+        out.append(k(i, LP(8 + 2 * math.sin(ph) - 6 * q, 170 - 30 * q, 110 - 40 * q + sh, 84, 196 - 30 * q, 158 - 60 * q - sh, 158,
                            legs(16, -8, -18, 14, 2, -8), (0, 0, 1 - q, 1.02 + 0.02 * q, 0.98 - 0.02 * q), head=-4 * q, coat=4 * math.sin(ph + 0.8) + 10 * q, hair=5 * math.sin(ph)), 'linear'))
     return out
 
@@ -1091,7 +1098,7 @@ if __name__ == '__main__':
                   **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0), 'wingu': (0.3, 0.6), 'wingm': (0.3, 0.8), 'wingl': (0.3, 0.6), 'wings': (0.05, 0)} if n.startswith('melodie') else {})}
         N.run_keys = {'limit': limit_run_keys, 'limit_demon': demon_run_keys, 'null': null_run_keys, 'melodie': melodie_run_keys, 'melodie_spear': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
         only = os.environ.get('SETS')                                         # (SETS=a,b builds just those costumes - the frame table is the same)
-        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=melodie_own_for if n.startswith('melodie') else null_own_for if n == 'null' else vanta_own_for if n == 'vanta' else myth_own_for)
+        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=limit_own_for if n.startswith('limit') else melodie_own_for if n.startswith('melodie') else null_own_for if n == 'null' else vanta_own_for if n == 'vanta' else myth_own_for)
         if getattr(draw, 'TALL', 0):                                         # (her icon: the head sits TALL rows lower in her strips)
             from PIL import Image as _I
             d0 = os.path.join(os.path.dirname(__file__), '../../public/assets/fighters', folder)

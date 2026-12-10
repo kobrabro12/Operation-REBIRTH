@@ -7,7 +7,8 @@ TWO FORMS (FORM, set by trio_moves.py):
             plaster over his nose and a grin with one fang, a black sleeveless work vest with hazard-stripe edges over a
             grimy white tank, bandaged forearms, olive cargo trousers with steel knee pads, heavy boots. On his back a
             salvaged two-stroke ENGINE PACK with two exhaust pipes over his shoulder and a red rag of a scarf streaming
-            off it. In each hand a one-handed CHAINSAW - orange housing, a pistol grip, a steel bar with a running chain.
+            off it. Both his HANDS are CHAINSAWS - an orange engine housing strapped over each wrist and a steel bar with a running
+            chain straight off the end of the forearm.
   'demon' - THE CHAINSAW DEMON: the engine takes him over. Skin gone charcoal and armoured, split by glowing orange
             cracks; two black horns sweeping back off his brow; the goggles down over his eyes, burning red; a furnace
             grille glowing in his chest and a jagged grin of light; the engine pack grown to three stacks with a saw-tooth
@@ -91,31 +92,33 @@ def cracks(a, segs, G):
         for p in pts[1:-1]: put(a, [p], G[1])
     return a
 
-def chainsaw(fist, lk, big=False):
-    """A one-handed chainsaw gripped in a fist at `fist`, pointing ahead and a little up (like a held blade): the engine
-    housing round the fist (a pull-start knob at its back, a grille), then a long flat bar with a running chain - dark
-    teeth and bright links alternating round its edge - and a rounded nose. `big`: the demon's - longer, wider, black,
-    its chain red-hot. Drawn on the 96x96 layer (KPAD in from its corner)."""
+def chainsaw(fist, lk, big=False, deg=-28):
+    """A CHAINSAW HAND: the saw built onto the end of his forearm where the hand should be, pointing along the forearm
+    (`deg`, screen degrees): the engine housing strapped over the wrist (a strap band, a grille, a pull-start knob at its
+    back), then a long flat bar with a running chain - dark teeth and bright links alternating round its edge - and a
+    rounded nose. `big`: the demon's - longer, wider, black, its chain red-hot. Drawn on the 96x96 layer (KPAD in)."""
     S = 64 + 2 * KPAD; k = np.zeros((S, S, 4), np.uint8)
     fx, fy = fist[0] + KPAD, fist[1] + KPAD
-    ang = math.radians(-28); ux, uy = math.cos(ang), math.sin(ang); nx, ny = -uy, ux
+    ang = math.radians(deg); ux, uy = math.cos(ang), math.sin(ang); nx, ny = -uy, ux
     D, G, O, ST = DEMON['blade'], DEMON['glow'], lk['orange'], lk['steel']
     HO = D if big else O                                                                  # the housing: orange, or the demon's black
     Q = lambda u, v: (fx + ux * u + nx * v, fy + uy * u + ny * v)
     # the housing: a block from just behind the fist to past it, hanging below the bar's line
-    for u in np.arange(-6, 7, 0.5):
-        for v in np.arange(-3, 5.5, 0.5):
-            edge = u < -5.5 or u > 6.4 or v < -2.6 or v > 5
-            col = HO[4] if edge else HO[1] if v < -1 else HO[3] if v > 3 else HO[2]
+    for u in np.arange(-7, 6, 0.5):
+        for v in np.arange(-3.5, 4, 0.5):
+            edge = u < -6.5 or u > 5.4 or abs(v) > 3.1
+            col = HO[4] if edge else HO[1] if v < -1.5 else HO[3] if v > 1.5 else HO[2]
             setp(k, [Q(u, v)], col)
-    for u in (-3, -1, 1, 3): setp(k, [Q(u, 2), Q(u, 3)], HO[4] if not big else G[3])      # the cooling grille (the demon's glows)
-    setp(k, [Q(-7, -1), Q(-7, 0), Q(-8, -1)], ST[2])                                     # the pull-start knob at the back
+    for v in np.arange(-3, 3.5, 0.5): setp(k, [Q(-4, v), Q(-3.5, v)], 0x2a2418 if not big else D[4])   # the strap round his wrist
+    setp(k, [Q(-4, 0)], ST[1])                                                            # its buckle
+    for u in (0, 2, 4): setp(k, [Q(u, -1), Q(u, 1)], HO[4] if not big else G[3])          # the cooling grille (the demon's glows)
+    setp(k, [Q(-8, -1), Q(-8, 0), Q(-9, -1)], ST[2])                                      # the pull-start knob at the back
     if big:                                                                                  # cracks of light in the demon's housing
         for (u, v) in [(-4, 0), (-3, 1), (0, -1), (1, 0), (4, 1)]: setp(k, [Q(u, v)], G[2])
     # the bar
     length = 30 if big else 24; w = 3 if big else 2
     BAR = D if big else ST
-    for u in np.arange(6, length + 0.5, 0.5):
+    for u in np.arange(5, length + 0.5, 0.5):
         tip = u > length - w                                                              # the rounded nose
         ww = w if not tip else max(0, w - (u - (length - w)) * 1.3)
         for v in np.arange(-ww, ww + 0.5, 0.5):
@@ -186,9 +189,8 @@ def draw_parts():
         cracks(a, [[(24, 31), (26, 34)]], G); setp(a, [(22, 31), (21, 32)], HO[2])                  # a spur off the forearm
     else:
         for y in (31, 33, 35): line(a, (23, y), (28, y + 1), WR[3], only=True)                    # the wraps
-    g = blank(); ImageDraw.Draw(g).ellipse([24, 35, 28, 39], fill=hx(VE[2])); over(a, shade5(g, DK if dm else VE))
     P['bfore'] = a
-    P['bsaw'] = chainsaw((26, 37), lk, big=dm)
+    P['bsaw'] = chainsaw((26, 37), lk, big=dm, deg=80)                                    # the back hand IS a chainsaw, along the forearm
     # ---------------- torso
     a = blank_arr()
     if dm:
@@ -256,8 +258,8 @@ def draw_parts():
     if dm: setp(a, [(39, 30), (38, 31)], HO[2])
     else: line(a, (41, 27), (44, 29), WR[3], only=True)
     P['ffore'] = a
-    P['mic'] = chainsaw((44, 26), lk, big=dm)
-    g = blank(); ImageDraw.Draw(g).ellipse([42, 23, 46, 28], fill=hx(VE[2])); P['ffist'] = shade5(g, DK if dm else VE)
+    P['mic'] = chainsaw((44, 26), lk, big=dm, deg=-68)                                   # the front hand IS a chainsaw, along the forearm
+    P['ffist'] = blank_arr()
     P['can'] = blank_arr()
     return P
 
