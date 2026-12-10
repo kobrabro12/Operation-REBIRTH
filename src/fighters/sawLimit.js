@@ -12,6 +12,11 @@ import { tuned } from './moveTune.js';
 import { LT_MOVES } from './ltMoves.js';
 import { LT_DEMON_MOVES } from './ltDemonMoves.js';
 
+// his drawn costumes (tools/sprites/limit_draw.py LOOKS; each has its own CHAINSAW DEMON too) - BootScene loads them per match
+export const SETS = ['hazmat', 'oni', 'frost', 'rider', 'gold'];
+/** A costume -> its sheet keys, for `costumeSheets` (`pre` = 'lt' or 'lt_demon'). */
+const costumes = (pre) => Object.fromEntries(SETS.map((s) => [s, Object.fromEntries(['idle', 'run', 'jump', 'fall', 'moves'].map((k) => [k, pre + '_' + s + '_' + k]))]));
+
 // his colours: engine orange on black, a hot core
 export const PAL_SAW = { outline: 0x2a0c02, deep: 0xa03a0a, mid: 0xf06a14, light: 0xffa83a, core: 0xfff0a0, shade: 0x26242c, void: 0x060508, accent: 0xff4a0a };
 
@@ -22,6 +27,7 @@ export const LIMIT = {
   id: 'limit',
   name: 'LIMIT',
   sheets: { idle: 'lt_idle', run: 'lt_run', jump: 'lt_jump', fall: 'lt_fall', moves: 'lt_moves' },
+  costumeSheets: costumes('lt'),
   runCycle: [0, 8],
   moveAnims: LT_MOVES, movesOrigin: [56 / 112, 95 / 104],
   originY: 59 / 64,
@@ -115,6 +121,7 @@ export const LIMIT_DEMON = {
   ...LIMIT,
   name: 'LIMIT (DEMON)',
   sheets: { idle: 'lt_demon_idle', run: 'lt_demon_run', jump: 'lt_demon_jump', fall: 'lt_demon_fall', moves: 'lt_demon_moves' },
+  costumeSheets: costumes('lt_demon'),
   moveAnims: LT_DEMON_MOVES,
   fxColor: 0xff4a0a,
   weight: 1.28,

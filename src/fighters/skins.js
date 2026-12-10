@@ -1264,6 +1264,36 @@ const NLG = {
 // LIMIT (sawLimit.js / limit_draw.py, a test fighter): one look for now - engine orange on black; his demon wears it too
 SKINS['limit'] = [
   { name: 'DEFAULT', swatch: 0xf06a14, vfx: { hit: { shape: 'spark', colors: [0xfff0a0, 0xffa83a, 0xf06a14], n: 10, ring: 0xa03a0a }, trail: 0xf06a14 } },
+  // HAZMAT (limit_draw.py 'hazmat'): yellow hazard suit, gas mask, a toxic barrel for an engine; green fire and sparks
+  { name: 'HAZMAT', sheetSet: 'hazmat', swatch: 0xe8b818, fx: 0xa0f040,
+    lore: 'The scrapyard took in a truckload of drums with the labels scratched off. He wore the suit to open them. The engine drank what was inside and has burned green ever since. He has stopped wearing the suit for safety. He wears it now so people know to stand back.',
+    pal: { outline: 0x2a1e02, deep: 0x307010, mid: 0x60c020, light: 0xa0f040, core: 0xeaffc0, shade: 0x242c20, void: 0x040604, accent: 0xffe040 },
+    ltFx: { fire: [0xeaffc0, 0xa0f040, 0x50c020, 0x1a5008], spark: [0xeaffc0, 0xa0ff40, 0xffe040, 0xffffff] },
+    vfx: { hit: { shape: 'spark', colors: [0xeaffc0, 0xa0f040, 0xffe040], n: 10, ring: 0x307010 }, trail: 0xa0f040, aura: { motes: { colors: [0xa0f040, 0xeaffc0], rate: 6 } } } },
+  // ONI LACQUER (limit_draw.py 'oni'): red lacquer plate over black, white hair, an oni half-mask; gold fire and sparks
+  { name: 'ONI LACQUER', sheetSet: 'oni', swatch: 0xe8323a, fx: 0xffd84a,
+    lore: 'A shrine at the edge of the yard had a mask nobody would touch. He touched it. He wears it on the side of his head so it can see where he is going, and when the engine takes him the mask takes his face. The lacquer was his idea. The mask approves.',
+    pal: { outline: 0x1a0204, deep: 0x5a0810, mid: 0xe8323a, light: 0xffd84a, core: 0xfff4b0, shade: 0x2e0e10, void: 0x060202, accent: 0xffd84a },
+    ltFx: { fire: [0xfff4b0, 0xffd84a, 0xe8323a, 0x6a0810], spark: [0xfff4b0, 0xffd84a, 0xffffff, 0xe8323a] },
+    vfx: { hit: { shape: 'spark', colors: [0xfff4b0, 0xffd84a, 0xe8323a], n: 10, ring: 0xa8141e }, trail: 0xe8323a, aura: { motes: { colors: [0xffd84a, 0xe8323a], rate: 7 } } } },
+  // ICEBREAKER (limit_draw.py 'frost'): parka, fur hood, snow goggles, ice saws; ice-blue fire, white sparks
+  { name: 'ICEBREAKER', sheetSet: 'frost', swatch: 0x3a88d0, fx: 0x7ae8ff,
+    lore: 'One winter the yard froze solid and the crushers stopped. His engine did not. He cut a road through the ice to the city and back, every day, for a month, with nobody asking him to. The engine runs cold now. It still burns.',
+    pal: { outline: 0x061830, deep: 0x1a4a8a, mid: 0x3a88d0, light: 0x7ae8ff, core: 0xffffff, shade: 0x1a223a, void: 0x02040a, accent: 0xe8323a },
+    ltFx: { fire: [0xffffff, 0xeaffff, 0x7ae8ff, 0x2aa8e8], spark: [0xffffff, 0xeaffff, 0x7ad8ff, 0xd8f4ff] },
+    vfx: { hit: { shape: 'spark', colors: [0xffffff, 0x7ae8ff, 0x3a88d0], n: 10, ring: 0x1a4a8a }, trail: 0x7ae8ff, aura: { motes: { colors: [0xeaffff, 0x7ae8ff], rate: 6 } } } },
+  // NIGHT RIDER (limit_draw.py 'rider'): leather jacket with flames, pompadour, shades, chrome saws; blue fire
+  { name: 'NIGHT RIDER', sheetSet: 'rider', swatch: 0x2a2a32, fx: 0x5ab8ff,
+    lore: 'He bolted the engine to a bike frame once, just to see. It went faster than the bike could hold together. He kept the jacket, the shades and the habit of riding the overpass at midnight, sparks off both hands like two exhausts.',
+    pal: { outline: 0x040406, deep: 0x2a2a32, mid: 0x5ab8ff, light: 0xd8f4ff, core: 0xffffff, shade: 0x16161c, void: 0x040406, accent: 0xff6a14 },
+    ltFx: { fire: [0xffffff, 0xd8f4ff, 0x5ab8ff, 0x2a5aff], spark: [0xffffff, 0xd8f4ff, 0x7ad8ff, 0xffc83a] },
+    vfx: { hit: { shape: 'spark', colors: [0xffffff, 0x5ab8ff, 0x2a5aff], n: 10, ring: 0x0a1a6a }, trail: 0x5ab8ff, aura: { motes: { colors: [0x5ab8ff, 0xd8f4ff], rate: 7 } } } },
+  // GOLDEN GEAR (limit_draw.py 'gold'): white and gold, royal purple, gilded saws with ruby chains; gold fire, ruby sparks
+  { name: 'GOLDEN GEAR', sheetSet: 'gold', swatch: 0xffd84a, fx: 0xffd84a,
+    lore: 'The scrapyard has a legend: a kid who once rebuilt a dead engine so well it sang. The legend says he wore white. He did not - he wore grease. But he heard the legend, and he liked it, and now on the nights that matter he wears white and gold, and the engine sings.',
+    pal: { outline: 0x2a1802, deep: 0x8a5a08, mid: 0xffd84a, light: 0xfff4b0, core: 0xffffff, shade: 0xc8bca8, void: 0x2a241c, accent: 0xff3a5a },
+    ltFx: { fire: [0xffffff, 0xfff4b0, 0xffd84a, 0xe0a018], spark: [0xffffff, 0xfff4b0, 0xffd84a, 0xff3a5a] },
+    vfx: { hit: { shape: 'star', colors: [0xffffff, 0xffd84a, 0xff3a5a], n: 11, ring: 0xe0a018 }, trail: 0xffd84a, aura: { motes: { colors: [0xffd84a, 0xfff4b0], rate: 5 } } } },
 ];
 
 SKINS['null'] = [

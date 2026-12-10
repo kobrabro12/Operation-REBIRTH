@@ -11,7 +11,7 @@
 import { sfx } from '../audio/sfx.js';
 import { FONT } from '../config.js';
 import { burstHit, skyLayer, foesOf, spawnShot } from './showShot.js';
-import { skinSheets } from './skins.js';
+import { skinSheets, skinInfo } from './skins.js';
 
 // spark / smoke / fire colours
 const SPARK = [0xfff0a0, 0xffc83a, 0xff8a2a, 0xffffff];
@@ -27,6 +27,8 @@ const NO_FATAL = ['attack', 'limit', 'hitstun', 'grabbed', 'held', 'seized', 'dy
 /** LIMIT's own methods (attached to Fighter.prototype). */
 export class FighterSaw {
   // ------------------------------------------------------------------ the engine
+  /** His effects' colours: the costume's own (`ltFx` in skins.js: `fire` / `spark`, four each) or the engine orange. */
+  ltC() { const k = 'lt' + (this.skin || 0); if (this.ltCKey !== k) { this.ltCKey = k; const f = skinInfo('limit', this.skin || 0).ltFx || {}; this.ltCv = { fire: f.fire || FIRE, spark: f.spark || SPARK }; } return this.ltCv; }
   /** His own numbers (`def.show`; the same in both forms). */
   ltS() { return this.def.show; }
   /** Which gear the engine is in (1-3), from REV. */
@@ -66,7 +68,7 @@ export class FighterSaw {
       const key = id + ':' + o.slot; if (M.hits.has(key)) continue; M.hits.add(key);
       M.applyHit(o, { h, owner: this, facing: this.facing, id, pillar: true, label }, this.x);
       if (hold && o.alive) { o.lx *= 0.25; o.ly *= 0.25; o.x += (cx - o.x) * 0.25; o.y += (cy + 20 - o.y) * 0.15; }
-      const c = o.center(); this.ltBurst(c.x, c.y, 5, SPARK, 2.8); n++;
+      const c = o.center(); this.ltBurst(c.x, c.y, 5, this.ltC().spark, 2.8); n++;
     }
     return n;
   }
@@ -86,7 +88,7 @@ export class FighterSaw {
     let n;
     if (m.r) { const c = this.center(); n = 0; burstHit(this, c.x, c.y, m.r, h, id + t, label); }
     else n = this.ltBite(m.box, h, id + t, label, !last);
-    const s = this.ltSawAt(); this.ltBurst(s.x, s.y, 3, SPARK, 2.2, 0.6, 12, 1);
+    const s = this.ltSawAt(); this.ltBurst(s.x, s.y, 3, this.ltC().spark, 2.2, 0.6, 12, 1);
     if (n || t % 8 === 0) sfx('saw', 0.22, 1.3 + 0.1 * this.ltGear() + (last ? -0.4 : 0));
     if (last) sfx('slash', 0.5, 0.9);
   }
@@ -120,7 +122,7 @@ export class FighterSaw {
     if (n === 'ignite') {                                                                    // IGNITION: choke, catch, take him
       this.vx *= 0.8; if (!this.grounded) this.vy = Math.min(this.vy, 0.6);
       if (t >= 10 && t < m.swapAt && t % 6 === 0) { sfx('putt', 0.5, 0.7 + t / 60); this.ltBurst(this.x - F * 10, this.y - 50, 4, SMOKE, 0.8, 0.6, 30, 3, -0.04); }
-      if (t >= 26 && t < m.swapAt && t % 2 === 0) this.ltBurst(this.x, this.y - 30, 2, FIRE, 1.6, 1, 16, 2, -0.05);
+      if (t >= 26 && t < m.swapAt && t % 2 === 0) this.ltBurst(this.x, this.y - 30, 2, this.ltC().fire, 1.6, 1, 16, 2, -0.05);
       if (t === m.swapAt) { this.ltTransform(true); this.setState(this.grounded ? 'idle' : 'air'); return true; }
       return false;
     }
@@ -128,7 +130,7 @@ export class FighterSaw {
       if (t >= m.riseFrom && t <= m.riseTo) {
         this.vy = -m.rise * (1 - (t - m.riseFrom) / (m.riseTo - m.riseFrom + 8));
         const x = c ? c.x : 0; this.vx = Math.abs(x) > 0.3 ? Math.sign(x) * m.drift : this.vx * 0.85;
-        this.ltBurst(this.x - F * 6, this.y - 8, D ? 4 : 2, FIRE, 1.2, -2.4, D ? 20 : 14, D ? 3 : 2, -0.02);
+        this.ltBurst(this.x - F * 6, this.y - 8, D ? 4 : 2, this.ltC().fire, 1.2, -2.4, D ? 20 : 14, D ? 3 : 2, -0.02);
         if (t % 3 === 0) this.ltBurst(this.x - F * 6, this.y, 1, SMOKE, 0.6, -1, 30, 3, -0.03);
       }
       if (t === m.riseFrom) { M.shake(3, 6); sfx('backfire', 0.6, D ? 0.6 : 0.9); }
@@ -142,7 +144,7 @@ export class FighterSaw {
           const held = this.isCpu ? this.ltCh < this.ltCpuCh : !!(c && c.held('special'));
           if (held && this.ltCh < m.maxCharge) {
             this.ltCh++; this.t--; this.ltAddRev(m.rev); if (!this.grounded) this.vy = Math.min(this.vy, 0.8);
-            const s = this.ltSawAt(); if (this.ltCh % 3 === 0) this.ltBurst(s.x - F * 8, s.y - 20, 2, SPARK, 1.8, 1, 10, 1);
+            const s = this.ltSawAt(); if (this.ltCh % 3 === 0) this.ltBurst(s.x - F * 8, s.y - 20, 2, this.ltC().spark, 1.8, 1, 10, 1);
             if (this.ltCh % 12 === 0) sfx('saw', 0.35, 1 + 0.12 * this.ltGear());
             if ((this.ltRev || 0) >= this.ltS().rev.max) {                                    // at the limiter: it starts to cook
               this.ltHeat = (this.ltHeat || 0) + 1;
@@ -159,7 +161,7 @@ export class FighterSaw {
       if (n === 'sideB') {                                                                   // SAW SKID
         if (t >= m.grindFrom && t <= m.grindTo) {
           this.vx = F * m.skid * (1 - (t - m.grindFrom) / 34); if (!this.grounded) this.vy = Math.min(this.vy, 1);
-          if (this.grounded && t % 2 === 0) this.ltBurst(this.x + F * 34, this.y - 2, 3, SPARK, 2.6, 1.6, 14, 1, 0.16);
+          if (this.grounded && t % 2 === 0) this.ltBurst(this.x + F * 34, this.y - 2, 3, this.ltC().spark, 2.6, 1.6, 14, 1, 0.16);
         }
         this.ltGrindStep(m, 'SAW SKID');
         if (t === 29) { this.vy = this.grounded ? -3.2 : Math.min(this.vy, -2); sfx('slash', 0.5, 1.2); }
@@ -171,13 +173,13 @@ export class FighterSaw {
           if (this.ltSinkN < 70) {
             this.t--; this.vy = m.sink; this.vx *= 0.8;
             if (this.ltSinkN % 3 === 0) this.ltBite([-14, -10, 44, 24], { ...m.tick, angle: -60 }, 'ltsink' + this.attackId + ':' + this.ltSinkN, 'GROUND SAW', true);
-            this.ltBurst(this.x, this.y + 4, 1, SPARK, 1, -2, 10, 1);
+            this.ltBurst(this.x, this.y + 4, 1, this.ltC().spark, 1, -2, 10, 1);
             return true;
           }
         }
         if (t === m.plungeAt) { this.ltSinkN = 0; M.shake(3, 6); sfx('clang', 0.5, 0.6); }
         if (t >= m.plungeAt && t <= m.grindTo && this.grounded) {
-          this.ltBurst(this.x + F * 10, this.y - 2, 3, SPARK, 3, 2.6, 16, 1, 0.18);
+          this.ltBurst(this.x + F * 10, this.y - 2, 3, this.ltC().spark, 3, 2.6, 16, 1, 0.18);
           if (t % 4 === 0) this.ltBurst(this.x + F * 10, this.y - 2, 2, [0x8a5a3a, 0x6a4228, 0xd8ccb4], 2.4, 2.8, 22, 2, 0.2);   // splinters
         }
         this.ltGrindStep(m, 'GROUND SAW');
@@ -194,7 +196,7 @@ export class FighterSaw {
     if (n === 'sideB') {                                                                     // DEMON RUSH
       if (t >= m.rushFrom && t <= m.rushTo) {
         this.vx = F * m.speed; if (!this.grounded) this.vy = 0;
-        this.ltBurst(this.x - F * 14, this.y - 40, 2, FIRE, 1, 0, 14, 2, -0.03);
+        this.ltBurst(this.x - F * 14, this.y - 40, 2, this.ltC().fire, 1, 0, 14, 2, -0.03);
         const last = t === m.rushTo, h = last ? { ...m.final, noCut: true } : m.tick;
         if (last || (t - m.rushFrom) % m.every === 0) {
           if (this.ltBite(m.box, h, 'ltrush' + this.slot + ':' + this.attackId + ':' + t, 'DEMON RUSH', !last)) sfx('saw', 0.3, 0.9);
@@ -210,18 +212,18 @@ export class FighterSaw {
     if (n === 'downB') {                                                                     // HELL DIVE
       if (t === m.slamAt - 1 && !this.grounded) {
         this.ltSinkN = (this.ltSinkN || 0) + 1;
-        if (this.ltSinkN < 80) { this.t--; this.vy = m.sink; this.vx *= 0.8; this.ltBurst(this.x, this.y - 30, 2, FIRE, 1, 2, 12, 2, -0.02); return true; }
+        if (this.ltSinkN < 80) { this.t--; this.vy = m.sink; this.vx *= 0.8; this.ltBurst(this.x, this.y - 30, 2, this.ltC().fire, 1, 2, 12, 2, -0.02); return true; }
       }
       if (t === m.slamAt) {
         this.ltSinkN = 0; burstHit(this, this.x, this.y - 10, m.r, { ...m.slam, noCut: true }, 'ltslam' + this.slot + ':' + this.attackId, 'HELL DIVE');
         M.shake(10, 14); sfx('bighit', 0.8, 0.6); sfx('backfire', 0.7, 0.5);
-        this.ltBurst(this.x, this.y - 4, 24, FIRE, 4, 2.4, 24, 3, 0.05); this.ltBurst(this.x, this.y - 4, 10, SMOKE, 2, 1.4, 40, 4, -0.04);
+        this.ltBurst(this.x, this.y - 4, 24, this.ltC().fire, 4, 2.4, 24, 3, 0.05); this.ltBurst(this.x, this.y - 4, 10, SMOKE, 2, 1.4, 40, 4, -0.04);
         const P = m.pillars, gy = this.y;
         P.at.forEach((w, i) => this.ltLater(w, () => {
           for (const s of [-1, 1]) {
             const x = this.x + s * P.gap * (i + 1);
             burstHit(this, x, gy - 20, P.r, { ...P.hit, noCut: true }, 'ltpil' + this.slot + ':' + this.attackId + ':' + i, 'HELL DIVE');
-            this.ltBurst(x, gy - 4, 14, FIRE, 2, 4.6, 26, 3, -0.04);
+            this.ltBurst(x, gy - 4, 14, this.ltC().fire, 2, 4.6, 26, 3, -0.04);
           }
           sfx('backfire', 0.4, 0.8 + 0.2 * i);
         }));
@@ -237,7 +239,7 @@ export class FighterSaw {
     const M = this.match, c = this.center();
     burstHit(this, c.x, c.y, O.r, { ...O.hit, noCut: true }, 'ltheat' + this.slot + ':' + this.age, 'OVERHEAT');
     if (M.mode === 'stamina') this.hp -= O.self; else this.percent = Math.min(999, this.percent + O.self);
-    this.ltRev = 0; this.ltHeat = 0; this.ltBurst(c.x, c.y, 22, FIRE, 3.6, 1, 26, 3, 0.02); this.ltBurst(c.x, c.y - 10, 12, SMOKE, 1.6, 1, 50, 4, -0.03);
+    this.ltRev = 0; this.ltHeat = 0; this.ltBurst(c.x, c.y, 22, this.ltC().fire, 3.6, 1, 26, 3, 0.02); this.ltBurst(c.x, c.y - 10, 12, SMOKE, 1.6, 1, 50, 4, -0.03);
     M.shake(8, 12); sfx('backfire', 0.9, 0.6); sfx('bighit', 0.6, 0.7);
     if (!M.demo) M.popText(this, 'OVERHEAT!', '#ff4a0a');
     this.vy = -4; this.setState(this.grounded ? 'idle' : 'air');
@@ -263,21 +265,22 @@ export class FighterSaw {
           if (this.ltGrind(q.x - R.r, q.y - R.r, q.x + R.r, q.y + R.r, h, 'ltring' + q.id + ':' + bites, 'SAW STORM', !last)) sfx('saw', 0.25, 1.5);
           if (phase > 0 || bites < R.bites - 1) bites++;
         }
-        if (q.t % 2 === 0) this.ltBurst(q.x, q.y + R.r * 0.6, 1, SPARK, 1.4, 0.4, 10, 1);
+        if (q.t % 2 === 0) this.ltBurst(q.x, q.y + R.r * 0.6, 1, this.ltC().spark, 1.4, 0.4, 10, 1);
         return true;
       },
       draw: (g, q) => this.ltDrawRing(g, q.x, q.y, R.r, q.t) });
   }
   /** The ring of chain: a dark band of links, red-hot teeth standing out round it, spinning, a molten core. */
   ltDrawRing(g, x, y, r, t) {
-    g.fillStyle(0xff4a0a, 0.18); g.fillCircle(x, y, r + 6);
+    const C = this.ltC().fire;
+    g.fillStyle(C[2], 0.18); g.fillCircle(x, y, r + 6);
     g.lineStyle(4, 0x16161c, 1); g.strokeCircle(x, y, r); g.lineStyle(2, 0x4a4e5a, 1); g.strokeCircle(x, y, r);
     for (let i = 0; i < 12; i++) {
       const a = t * 0.5 + i * Math.PI / 6, ca = Math.cos(a), sa = Math.sin(a);
-      g.fillStyle(i % 2 ? 0xffa82a : 0xff4a0a, 1);
+      g.fillStyle(i % 2 ? C[1] : C[2], 1);
       g.fillTriangle(x + ca * (r - 1), y + sa * (r - 1), x + ca * (r + 5) - sa * 2, y + sa * (r + 5) + ca * 2, x + Math.cos(a + 0.3) * (r + 1), y + Math.sin(a + 0.3) * (r + 1));
     }
-    g.lineStyle(0); g.fillStyle(0xfff0a0, 0.8); g.fillCircle(x, y, 3);
+    g.lineStyle(0); g.fillStyle(C[0], 0.8); g.fillCircle(x, y, 3);
   }
 
   // ------------------------------------------------------------------ the demon
@@ -290,7 +293,7 @@ export class FighterSaw {
     if (this.state === 'attack' && this.def.moves[this.moveName]) this.move = this.def.moves[this.moveName];
     const B = base.moves.ignite.blast, c = this.center();
     burstHit(this, c.x, c.y, B.r, { ...B, noCut: true }, 'ltign' + this.slot + ':' + this.age, 'IGNITION');
-    this.ltBurst(c.x, c.y, 30, FIRE, 4.4, 1, 30, 3, -0.02); this.ltBurst(c.x, c.y, 12, SMOKE, 2, 1, 50, 4, -0.03);
+    this.ltBurst(c.x, c.y, 30, this.ltC().fire, 4.4, 1, 30, 3, -0.02); this.ltBurst(c.x, c.y, 12, SMOKE, 2, 1, 50, 4, -0.03);
     M.shake(8, 12); sfx('backfire', 0.9, 0.5); sfx('roar', 0.6, 1.2); sfx('saw', 0.7, 0.7);
     if (cut && !M.demo && !M.frozen) { M.frozen = base.moves.ignite.cutLen; M.psychoCut = { f: this, t: 0, len: base.moves.ignite.cutLen, draw: this.ltDrawCut, end: this.ltEndCut }; }
     else if (!M.demo) M.popText(this, 'CHAINSAW DEMON!', '#ff4a0a');
@@ -327,11 +330,11 @@ export class FighterSaw {
     if (this.ltDemon) {
       if (this.state !== 'limit' && !M.frozen) this.ltFuel -= S.fuel.drain;
       if (this.ltFuel <= 0 && this.state !== 'limit') this.ltRevert(true);
-      else if (this.age % 3 === 0) this.ltBurst(this.x - F * 8 + (Math.random() - 0.5) * 8, this.y - 60, 1, FIRE, 0.5, 1.4, 14, 2, -0.04);   // fire off the stacks
+      else if (this.age % 3 === 0) this.ltBurst(this.x - F * 8 + (Math.random() - 0.5) * 8, this.y - 60, 1, this.ltC().fire, 0.5, 1.4, 14, 2, -0.04);   // fire off the stacks
     } else {
       if ((this.ltRev || 0) > 0 && this.state !== 'attack' && this.age - (this.ltRevAt || 0) > S.rev.idleAfter) this.ltRev = Math.max(0, this.ltRev - S.rev.idleDecay);
       if (this.age % 40 === 0 && this.state !== 'respawn') this.ltBurst(this.x - F * 9, this.y - 52, 1, SMOKE, 0.3, 0.7, 30, 2, -0.03);   // the engine ticking over
-      if ((this.ltRev || 0) >= S.rev.max && this.age % 4 === 0) { const s = this.ltSawAt(); this.ltBurst(s.x, s.y, 1, SPARK, 1, 0.8, 10, 1); }
+      if ((this.ltRev || 0) >= S.rev.max && this.age % 4 === 0) { const s = this.ltSawAt(); this.ltBurst(s.x, s.y, 1, this.ltC().spark, 1, 0.8, 10, 1); }
     }
   }
   /** His hits land harder in a higher gear. */
@@ -354,7 +357,7 @@ export class FighterSaw {
       if (!o.alive || o.state === 'respawn' || !this.alive) return;
       const hit = { dmg: Math.max(1, Math.round(h.dmg * T.dmg)), angle: h.angle, base: (h.base || 0) * T.kb, growth: (h.growth || 0) * T.kb, noCut: true };
       this.match.applyHit(o, { h: hit, owner: this, facing: this.facing, id, pillar: true, label: 'TWIN SAW' }, this.x);
-      const c = o.center(); this.ltBurst(c.x, c.y, 6, SPARK, 3, 0.4, 14, 1); sfx('saw', 0.22, 1.7);
+      const c = o.center(); this.ltBurst(c.x, c.y, 6, this.ltC().spark, 3, 0.4, 14, 1); sfx('saw', 0.22, 1.7);
     });
   }
   /** He was hurt: the engine loses a little REV. */
@@ -367,12 +370,12 @@ export class FighterSaw {
     const f = this.age, c = this.center ? this.center() : { x: this.x, y: this.y - 26 };
     if (this.ltFatalReady()) { const k = 0.5 + 0.5 * Math.sin(f * 0.25); g.lineStyle(2, 0xff2a1a, 0.35 + 0.35 * k); g.strokeCircle(c.x, c.y, 30 + 3 * k); g.lineStyle(0); }   // FATAL BLOW ready: a red pulse round him
     if (this.ltDemon) {
-      const k = 0.5 + 0.5 * Math.sin(f * 0.3);
-      g.fillStyle(0xff4a0a, 0.08 + 0.06 * k); g.fillCircle(c.x + this.facing * 2, c.y - 2, 26 + 4 * k);
-      g.fillStyle(0xffa82a, 0.12 + 0.08 * k); g.fillCircle(c.x + this.facing * 2, c.y - 2, 9);
+      const k = 0.5 + 0.5 * Math.sin(f * 0.3), C = this.ltC().fire;
+      g.fillStyle(C[2], 0.08 + 0.06 * k); g.fillCircle(c.x + this.facing * 2, c.y - 2, 26 + 4 * k);
+      g.fillStyle(C[1], 0.12 + 0.08 * k); g.fillCircle(c.x + this.facing * 2, c.y - 2, 9);
     } else if ((this.ltRev || 0) >= this.ltS().rev.max) {
       const s = this.ltSawAt(), k = f % 6 < 3 ? 1 : 0.6;
-      g.fillStyle(0xff8a2a, 0.16 * k); g.fillCircle(s.x, s.y, 16);
+      g.fillStyle(this.ltC().fire[1], 0.16 * k); g.fillCircle(s.x, s.y, 16);
     }
   }
   /** His meter on the player plate: REV in three gears (base), or the demon's FUEL burning down. */
@@ -415,7 +418,7 @@ export class FighterSaw {
     q.fillStyle(0x060404, 0.95); q.fillRect(0, cy - band / 2, W, band);
     for (let i = 0; i < 18; i++) {                                                         // fire licking up from below
       const x = ((i * 53 + t * 7) % (W + 60)) - 30, h = 30 + ((i * 37 + t * 5) % 50);
-      q.fillStyle(FIRE[i % 3], 0.5); q.fillTriangle(x - 16, cy + band / 2, x + 16, cy + band / 2, x + ((t + i) % 2 ? 4 : -4), cy + band / 2 - h * inK * (1 - out));
+      q.fillStyle(this.ltC().fire[i % 3], 0.5); q.fillTriangle(x - 16, cy + band / 2, x + 16, cy + band / 2, x + ((t + i) % 2 ? 4 : -4), cy + band / 2 - h * inK * (1 - out));
     }
     for (let i = 0; i < W / 10 + 2; i++) {                                                 // saw teeth running along both edges
       const x = ((i * 10 + t * 6) % (W + 20)) - 10;
@@ -452,7 +455,7 @@ export class FighterSaw {
     if (t <= m.to) {
       this.vx = F * m.speed; if (!this.grounded) this.vy = Math.min(this.vy, 0.5);
       if (t === m.from) { sfx('saw', 0.8, 1.2); sfx('whoosh', 0.6, 0.7); }
-      this.ltBurst(this.x - F * 12, this.y - 30, 2, FIRE, 1, 0, 12, 2, -0.02);
+      this.ltBurst(this.x - F * 12, this.y - 30, 2, this.ltC().fire, 1, 0, 12, 2, -0.02);
       const [bx, by, bw, bh] = m.box, x1 = F > 0 ? this.x + bx : this.x - bx - bw, y1 = this.y + by;
       for (const o of foesOf(this)) {
         if (o.isIntangible() || o.state === 'respawn' || o.state === 'dying') continue;
@@ -500,7 +503,7 @@ export class FighterSaw {
       if (o.alive && o.state !== 'respawn') {
         o.hitstun = 0; o.setState('air');
         M.applyHit(o, { h: { ...F.final, noCut: true }, owner: this, facing: this.facing, id: 'ltfatF' + this.slot + ':' + this.age, pillar: true, label: 'FATAL BLOW' }, this.x);
-        const c = o.center(); this.ltBurst(c.x, c.y, 26, FIRE, 4.6, 1, 28, 3, 0.02);
+        const c = o.center(); this.ltBurst(c.x, c.y, 26, this.ltC().fire, 4.6, 1, 28, 3, 0.02);
       }
       M.shake(14, 18); this.invincible = 40; this.setState(this.grounded ? 'idle' : 'air');
     }
@@ -550,7 +553,7 @@ export class FighterSaw {
       g.fillStyle(0xf06a14, 1); g.fillRect(-10, 190 + sh, 150, 150); g.fillStyle(0xa03a0a, 1); for (let i = 0; i < 5; i++) g.fillRect(10, 214 + i * 22 + sh, 110, 6);
       for (let i = 0; i < 26; i++) {                                                         // sparks off the top edge
         const d = (R() * 0.8 + 0.15) * L, px = x0 + Math.cos(ang) * d + nx * -hw, py = y0 + Math.sin(ang) * d + ny * -hw, len = 14 + R() * 40 * (0.5 + k);
-        q.lineStyle(2, SPARK[(R() * 4) | 0], 1); q.lineBetween(px, py, px - len * 0.3 + R() * 10, py - len);
+        q.lineStyle(2, this.ltC().spark[(R() * 4) | 0], 1); q.lineBetween(px, py, px - len * 0.3 + R() * 10, py - len);
       }
       if (ct - S.rev < 3) { q.fillStyle(0xffffff, 0.8); q.fillRect(0, 0, W, H); }
     } else if (ct < S.ignite) {                                                             // THE CUTS
@@ -566,14 +569,14 @@ export class FighterSaw {
         q.lineStyle(w + 8, 0x000000, flash ? 0 : 0.8); q.lineBetween(cx - Math.cos(a) * len, cy - Math.sin(a) * len, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
         q.lineStyle(w, flash ? 0xff2a1a : 0xffffff, 1); q.lineBetween(cx - Math.cos(a) * len, cy - Math.sin(a) * len, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
         q.lineStyle(2, 0xffa83a, 1); q.lineBetween(cx - Math.cos(a) * len * 0.8, cy - Math.sin(a) * len * 0.8 + 6, cx + Math.cos(a) * len * 0.8, cy + Math.sin(a) * len * 0.8 + 6);
-        for (let i = 0; i < 10; i++) { const r = 30 + R() * 60, b = R() * 6.28; q.fillStyle(SPARK[i % 4], 1); q.fillRect(cx + Math.cos(b) * r, cy + Math.sin(b) * r, 4, 4); }
+        for (let i = 0; i < 10; i++) { const r = 30 + R() * 60, b = R() * 6.28; q.fillStyle(this.ltC().spark[i % 4], 1); q.fillRect(cx + Math.cos(b) * r, cy + Math.sin(b) * r, 4, 4); }
       }
     } else if (ct < S.finish) {                                                             // IGNITION
       const k = (ct - S.ignite) / (S.finish - S.ignite);
       for (let i = 0; i < 12; i++) { g.fillStyle([0x3a0a04, 0x6a1406, 0x8a2a08][(i + (ct >> 2)) % 3], 1); g.fillRect(0, i * 30, W, 30); }
       for (let i = 0; i < 22; i++) {                                                         // fire climbing the screen
         const x = ((i * 37 + ct * 3) % (W + 60)) - 30, h = (80 + ((i * 53 + ct * 9) % 140)) * (0.4 + k);
-        g.fillStyle(FIRE[i % 3], 0.85); g.fillTriangle(x - 26, H, x + 26, H, x + (ct % 2 ? 6 : -6), H - h);
+        g.fillStyle(this.ltC().fire[i % 3], 0.85); g.fillTriangle(x - 26, H, x + 26, H, x + (ct % 2 ? 6 : -6), H - h);
       }
       const dem = demon || base, useDemon = ct - S.ignite > 14;
       T.me.setTexture(useDemon ? dem.sheets.idle : this.sheets.idle, 0).setOrigin(base.originX ?? 0.5, base.originY).setScale(FAT.scale + (useDemon ? 0.6 : 0)).setPosition(W / 2 + (ct % 2 ? 3 : -3), FAT.me.y + 10);
@@ -621,7 +624,7 @@ export class FighterSaw {
     for (let i = 0; i < 8; i++) { sk.fillStyle(0xff4a0a, 0.18 * a); sk.fillRect(0, ((i * 47 + t * 9) % 380) - 10, 640, 2); }
     for (const o of R.foes) if (o.alive && o.state !== 'respawn' && t < L.chopAt) { o.hitstop = Math.max(o.hitstop || 0, 2); o.lx = o.ly = o.vx = o.vy = 0; }
     if (t < L.goAt) {                                                                        // the rev at the limiter
-      if (t % 3 === 0) { const s = this.ltSawAt(); this.ltBurst(s.x, s.y - 20, 3, SPARK, 2.4, 1, 12, 1); }
+      if (t % 3 === 0) { const s = this.ltSawAt(); this.ltBurst(s.x, s.y - 20, 3, this.ltC().spark, 2.4, 1, 12, 1); }
       if (t % 10 === 0) sfx('saw', 0.5, 0.8 + t / 50);
     }
     const live = R.foes.filter((o) => o.alive && o.state !== 'respawn'), i = (t - L.goAt) / L.every;
@@ -632,18 +635,18 @@ export class FighterSaw {
         for (let b = 0; b < L.bites; b++) this.ltLater(b * 3, () => {
           if (!o.alive || o.state === 'respawn') return;
           M.applyHit(o, { h: L.bite, owner: this, facing: this.facing, id: 'ltred' + this.slot + ':' + t + ':' + b + ':' + o.slot, pillar: true, label: 'REDLINE' }, this.x);
-          o.lx = o.ly = 0; const c = o.center(); this.ltBurst(c.x, c.y, 6, SPARK, 3, 0.4, 14, 1);
+          o.lx = o.ly = 0; const c = o.center(); this.ltBurst(c.x, c.y, 6, this.ltC().spark, 3, 0.4, 14, 1);
         });
       } else this.x += this.facing * 18;
-      this.ltBurst(this.x, this.y - 30, 8, FIRE, 2.6, 0.6, 16, 2, -0.02); sfx('saw', 0.5, 1 + 0.06 * i); M.shake(3, 4);
+      this.ltBurst(this.x, this.y - 30, 8, this.ltC().fire, 2.6, 0.6, 16, 2, -0.02); sfx('saw', 0.5, 1 + 0.06 * i); M.shake(3, 4);
     }
     if (t === L.chopAt - 8) { this.x = R.x; this.y = R.y; }
     if (t === L.chopAt) {                                                                    // the chop
       for (const o of live) {
         M.applyHit(o, { h: { ...L.final, noCut: true }, owner: this, facing: Math.sign(o.x - this.x) || this.facing, id: 'ltredF' + this.slot + ':' + o.slot, pillar: true, label: 'REDLINE' }, this.x);
-        const c = o.center(); this.ltBurst(c.x, c.y, 18, FIRE, 4, 1, 26, 3, 0.02);
+        const c = o.center(); this.ltBurst(c.x, c.y, 18, this.ltC().fire, 4, 1, 26, 3, 0.02);
       }
-      this.ltBurst(this.x, this.y - 4, 30, FIRE, 5, 2, 30, 3, 0.04); M.shake(16, 22); sfx('bighit', 1, 0.5); sfx('backfire', 1, 0.5);
+      this.ltBurst(this.x, this.y - 4, 30, this.ltC().fire, 5, 2, 30, 3, 0.04); M.shake(16, 22); sfx('bighit', 1, 0.5); sfx('backfire', 1, 0.5);
       if (!M.demo) M.popText(this, 'REDLINE!', '#ff4a0a');
     }
     if (t >= L.frames) { sk.clear(); this.ltRed = null; this.invincible = 30; this.setState(this.grounded ? 'idle' : 'air'); }

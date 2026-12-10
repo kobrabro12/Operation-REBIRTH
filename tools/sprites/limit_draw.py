@@ -42,6 +42,70 @@ LOOKS = {
         hair=(0x5a5060, 0x34303c, 0x1e1a24, 0x100e14, 0x040306), steel=(0xffffff, 0xd8dce6, 0xa0a6b8, 0x5e6474, 0x141820),
         wrap=(0xfffcf4, 0xf0e8d8, 0xd8ccb4, 0xa09478, 0x2a2418), scarf=(0xff8a7a, 0xe8323a, 0xb01a24, 0x6a0a12, 0x200408),
         eye=0xffa83a, lens=(0xfff0a0, 0xffc83a, 0xc87a14)),
+    # HAZMAT: a yellow hazard suit and hood, a gas mask with two filter canisters, black rubber gloves and boots, a toxic
+    # barrel for an engine, green-glowing chains; the demon goes radioactive (olive armour, toxic green fire)
+    'hazmat': dict(
+        vest=(0xfff4a0, 0xffe040, 0xe8b818, 0xa07a08, 0x2a1e02), tank=(0xfff8c0, 0xfff080, 0xf0d040, 0xb09020, 0x2a2004),
+        orange=(0xd8ffa0, 0xa0f040, 0x60c020, 0x307010, 0x0a2004), pants=(0xfff4a0, 0xffe040, 0xe8b818, 0xa07a08, 0x2a1e02),
+        boot=(0x6a6a6a, 0x4a4a4a, 0x2a2a2a, 0x161616, 0x040404), skin=(0xffe4c8, 0xf4c49c, 0xd89a70, 0xa06a44, 0x3a2010),
+        hair=(0x5a5060, 0x34303c, 0x1e1a24, 0x100e14, 0x040306), steel=(0xffffff, 0xd8dce6, 0xa0a6b8, 0x5e6474, 0x141820),
+        wrap=(0x5a5a5a, 0x3a3a3a, 0x242424, 0x121212, 0x040404), scarf=(0x5a5a5a, 0x3a3a3a, 0x242424, 0x121212, 0x040404),
+        housing=(0xfff4a0, 0xffe040, 0xe8b818, 0xa07a08, 0x2a1e02), chain=(0xa0ff40, 0x1a4010),
+        eye=0xa0f040, lens=(0xeaffc0, 0xa0f040, 0x408a10), touch='hazmat',
+        demon=dict(dark=(0x5a6a4a, 0x3a4632, 0x242c20, 0x141a12, 0x040604), glow=(0xffffff, 0xeaffa0, 0xa0f040, 0x50c020, 0x1a5008),
+                   horn=(0xeaf4d0, 0xc0d0a0, 0x8a9a6a, 0x4a5a3a, 0x0e140a), eyes=(0x60ff20, 0xb0ff60, 0xeaffc0))),
+    # ONI LACQUER: a samurai mechanic - red lacquered plate over a black kimono, black hakama, white tabi, white hair, a
+    # red oni half-mask pushed up on his head, a gold-trimmed edge, a white rope belt with a tassel; black saws with gold
+    # chains; the demon turns crimson and gold
+    'oni': dict(
+        vest=(0xff8a7a, 0xe8323a, 0xa8141e, 0x5a0810, 0x1a0204), tank=(0x5a5060, 0x3a3440, 0x242028, 0x141018, 0x040306),
+        orange=(0xfff4b0, 0xffd84a, 0xe0a018, 0x8a5a08, 0x2a1802), pants=(0x4a4a5a, 0x34343e, 0x22222a, 0x121218, 0x040406),
+        boot=(0xffffff, 0xe8e8f0, 0xc0c0cc, 0x7a7a8a, 0x1a1a22), skin=(0xffe4c8, 0xf4c49c, 0xd89a70, 0xa06a44, 0x3a2010),
+        hair=(0xffffff, 0xeaeaf4, 0xc8c8d8, 0x8a8aa0, 0x2a2a3a), steel=(0xffffff, 0xd8dce6, 0xa0a6b8, 0x5e6474, 0x141820),
+        wrap=(0x5a5060, 0x3a3440, 0x242028, 0x141018, 0x040306), scarf=(0xffffff, 0xf0f0f0, 0xd0d0d8, 0x9090a0, 0x2a2a32),
+        housing=(0xff8a7a, 0xe8323a, 0xa8141e, 0x5a0810, 0x1a0204), bar=(0x8a8e9a, 0x5a5e6a, 0x34363e, 0x1c1c22, 0x060608), chain=(0xffd84a, 0x5a3a08),
+        eye=0xff2a1a, lens=(0xffb0a0, 0xff2a1a, 0x8a0a08), touch='oni',
+        demon=dict(dark=(0x6a2a2a, 0x4a1a1c, 0x2e0e10, 0x1a0608, 0x060202), glow=(0xffffff, 0xfff4b0, 0xffd84a, 0xe08a10, 0x6a2a04),
+                   horn=(0xfff4b0, 0xffd84a, 0xd0a020, 0x7a5008, 0x2a1802), eyes=(0xffd84a, 0xfff4b0, 0xffffff))),
+    # ICEBREAKER: an arctic salvager - a blue parka with a white fur-lined hood, snow goggles, red mittens, a red-and-white
+    # knit scarf, white snow boots, ice-blue saws with white teeth, frost on the engine; the demon freezes (navy, ice fire)
+    'frost': dict(
+        vest=(0xbfe8ff, 0x7ac0f0, 0x3a88d0, 0x1a4a8a, 0x061830), tank=(0xf0f0f4, 0xd0d4dc, 0xa8acb8, 0x6a6e7a, 0x1a1c22),
+        orange=(0xeaffff, 0xa0f0ff, 0x50c8f0, 0x2080b0, 0x062a40), pants=(0x6a7aa0, 0x485a80, 0x2e3e60, 0x18223a, 0x060a14),
+        boot=(0xffffff, 0xe8f0f8, 0xc0ccd8, 0x7a8898, 0x1a222a), skin=(0xffe4d8, 0xf4c8b0, 0xd8a088, 0xa06a54, 0x3a2018),
+        hair=(0x8a6a5a, 0x6a4a3a, 0x4a2e22, 0x2a1a12, 0x0a0604), steel=(0xffffff, 0xd8dce6, 0xa0a6b8, 0x5e6474, 0x141820),
+        wrap=(0xff8a7a, 0xe8323a, 0xb01a24, 0x6a0a12, 0x200408), scarf=(0xff8a7a, 0xe8323a, 0xb01a24, 0x6a0a12, 0x200408),
+        housing=(0xffffff, 0xe8f0f8, 0xc0ccd8, 0x7a8898, 0x1a222a), bar=(0xffffff, 0xd8f4ff, 0xa0d8f0, 0x5a98c0, 0x0e2a40), chain=(0xffffff, 0x3a7ab0),
+        eye=0x50c8f0, lens=(0xeaffff, 0x7ad8ff, 0x2a88c8), touch='frost',
+        demon=dict(dark=(0x4a5a7a, 0x2e3a5a, 0x1a223a, 0x0e1424, 0x02040a), glow=(0xffffff, 0xeaffff, 0x7ae8ff, 0x2aa8e8, 0x08406a),
+                   horn=(0xffffff, 0xd8f4ff, 0x9ad0f0, 0x4a88b0, 0x0e2a40), eyes=(0x7ae8ff, 0xeaffff, 0xffffff))),
+    # NIGHT RIDER: a biker - a black leather jacket with flames licking up from the hem, a white silk scarf, a slick black
+    # pompadour, aviator shades, dark jeans, biker boots, chrome saws with blue chains and flames on the engine; the demon
+    # burns blue (chrome armour)
+    'rider': dict(
+        vest=(0x6a6a74, 0x44444e, 0x2a2a32, 0x16161c, 0x040406), tank=(0xfffaf0, 0xe8e0d0, 0xc8bca8, 0x8a7e6a, 0x2a241c),
+        orange=(0xfff0a0, 0xffc83a, 0xff6a14, 0xb02a08, 0x300802), pants=(0x5a6a8a, 0x3e4a68, 0x28324a, 0x161c2c, 0x04060c),
+        boot=(0x5a5a5a, 0x3a3a3a, 0x242424, 0x121212, 0x040404), skin=(0xffe4c8, 0xf4c49c, 0xd89a70, 0xa06a44, 0x3a2010),
+        hair=(0x6a6a8a, 0x3a3a4a, 0x22222c, 0x121218, 0x040406), steel=(0xffffff, 0xe0e4ee, 0xa8aebc, 0x5e6474, 0x141820),
+        wrap=(0x5a5a5a, 0x3a3a3a, 0x242424, 0x121212, 0x040404), scarf=(0xffffff, 0xf4f4f8, 0xd8d8e0, 0x9a9aa8, 0x2a2a32),
+        housing=(0x8a8e9a, 0x5a5e6a, 0x34363e, 0x1c1c22, 0x060608), bar=(0xffffff, 0xeef2fa, 0xb8c0d0, 0x6a7284, 0x141820), chain=(0x7ad8ff, 0x0a2a6a),
+        eye=0x7ad8ff, lens=(0x9aa0b0, 0x2a2a32, 0x0a0a10), touch='rider',
+        demon=dict(dark=(0x8a8e9a, 0x5a5e6a, 0x34363e, 0x1c1c22, 0x060608), glow=(0xffffff, 0xd8f4ff, 0x5ab8ff, 0x2a5aff, 0x0a1a6a),
+                   horn=(0xffffff, 0xd8dce6, 0xa0a6b8, 0x5e6474, 0x141820), eyes=(0x5ab8ff, 0xd8f4ff, 0xffffff))),
+    # GOLDEN GEAR: the legend of the scrapyard in his Sunday best - a white jumpsuit with gold trim and a gold gear on the
+    # chest, a royal-purple shirt and sash, blond hair, gold goggles with ruby lenses, gold boots, gilded saws with ruby
+    # chains; the demon is ivory and gold, with a gear for a halo
+    'gold': dict(
+        vest=(0xffffff, 0xf4f0e8, 0xd8d0c0, 0x9a8e78, 0x2a241a), tank=(0xd8a8ff, 0xa060e8, 0x7030b8, 0x3a1468, 0x10041e),
+        orange=(0xfff4b0, 0xffd84a, 0xe0a018, 0x8a5a08, 0x2a1802), pants=(0xffffff, 0xf4f0e8, 0xd8d0c0, 0x9a8e78, 0x2a241a),
+        boot=(0xfff4b0, 0xffd84a, 0xe0a018, 0x8a5a08, 0x2a1802), skin=(0xffe4c8, 0xf4c49c, 0xd89a70, 0xa06a44, 0x3a2010),
+        hair=(0xfff8d0, 0xffe080, 0xe0b040, 0x9a7018, 0x2a1e04), steel=(0xffffff, 0xd8dce6, 0xa0a6b8, 0x5e6474, 0x141820),
+        wrap=(0xffffff, 0xf4f0e8, 0xd8d0c0, 0x9a8e78, 0x2a241a), scarf=(0xd8a8ff, 0xa060e8, 0x7030b8, 0x3a1468, 0x10041e),
+        housing=(0xfff4b0, 0xffd84a, 0xe0a018, 0x8a5a08, 0x2a1802), bar=(0xfffbe0, 0xfff0a8, 0xe8c860, 0xa08020, 0x2a2004), chain=(0xff3a5a, 0x5a0418),
+        eye=0xffd84a, lens=(0xffb0c0, 0xff3a5a, 0xa01030), touch='gold',
+        demon=dict(dark=(0xfffaf0, 0xe8e0d0, 0xc8bca8, 0x8a7e6a, 0x2a241c), glow=(0xffffff, 0xfff4b0, 0xffd84a, 0xe0a018, 0x8a5a08),
+                   horn=(0xfff4b0, 0xffd84a, 0xd0a020, 0x7a5008, 0x2a1802), blade=(0xfff4b0, 0xe0a018, 0x8a5a08, 0x4a2e04, 0x140c02),
+                   eyes=(0xffd84a, 0xfff4b0, 0xffffff))),
 }
 VARIANTS = {k: {} for k in LOOKS}
 # the demon's colours (every look): charcoal armour, the glow in its cracks, horn
@@ -51,6 +115,11 @@ DEMON = dict(dark=(0x6a5a5a, 0x4a3e40, 0x2e2628, 0x1a1416, 0x060404), glow=(0xff
 def L():
     """The current look."""
     return LOOKS.get(VARIANT, LOOKS['default'])
+
+def DM():
+    """The demon's ramps in the current look (DEMON, with the look's own `demon` over it): dark armour, glow, horn,
+    blade, and `eyes` (the burning goggles: two reds and a hot centre)."""
+    return {'eyes': (0xff2a1a, 0xff6a3a, 0xffe0a0), **DEMON, **L().get('demon', {})}
 
 def demon():
     """Drawing the CHAINSAW DEMON?"""
@@ -100,7 +169,8 @@ def chainsaw(fist, lk, big=False, deg=-28):
     S = 64 + 2 * KPAD; k = np.zeros((S, S, 4), np.uint8)
     fx, fy = fist[0] + KPAD, fist[1] + KPAD
     ang = math.radians(deg); ux, uy = math.cos(ang), math.sin(ang); nx, ny = -uy, ux
-    D, G, O, ST = DEMON['blade'], DEMON['glow'], lk['orange'], lk['steel']
+    D, G, O, ST = DM()['blade'], DM()['glow'], lk.get('housing', lk['orange']), lk['steel']
+    CH = lk.get('chain')                                                                  # the look's own chain colours (link, tooth)
     HO = D if big else O                                                                  # the housing: orange, or the demon's black
     Q = lambda u, v: (fx + ux * u + nx * v, fy + uy * u + ny * v)
     # the housing: a block from just behind the fist to past it, hanging below the bar's line
@@ -117,7 +187,7 @@ def chainsaw(fist, lk, big=False, deg=-28):
         for (u, v) in [(-4, 0), (-3, 1), (0, -1), (1, 0), (4, 1)]: setp(k, [Q(u, v)], G[2])
     # the bar
     length = 30 if big else 24; w = 3 if big else 2
-    BAR = D if big else ST
+    BAR = D if big else lk.get('bar', ST)
     for u in np.arange(5, length + 0.5, 0.5):
         tip = u > length - w                                                              # the rounded nose
         ww = w if not tip else max(0, w - (u - (length - w)) * 1.3)
@@ -127,9 +197,9 @@ def chainsaw(fist, lk, big=False, deg=-28):
         # the chain round the edge: teeth (dark / glowing) and links (bright), alternating
         j = int(u * 2)
         for side in (-1, 1):
-            col = (G[2] if j % 4 < 2 else G[3]) if big else (BAR[4] if j % 4 < 2 else BAR[0])
+            col = (G[2] if j % 4 < 2 else G[3]) if big else ((CH[1] if j % 4 < 2 else CH[0]) if CH else (BAR[4] if j % 4 < 2 else BAR[0]))
             setp(k, [Q(u, side * (ww + 1))], col)
-            if j % 4 == 0: setp(k, [Q(u, side * (ww + 2))], G[3] if big else BAR[4])     # a tooth sticking out
+            if j % 4 == 0: setp(k, [Q(u, side * (ww + 2))], G[3] if big else (CH[1] if CH else BAR[4]))     # a tooth sticking out
     setp(k, [Q(length + 1.2, 0)], G[1] if big else ST[0])                                 # the nose
     return k
 
@@ -137,7 +207,7 @@ def draw_parts():
     """LIMIT, part by part, in his current FORM (see the top of the file)."""
     lk = L(); dm = demon(); P = {}
     VE, TA, OR, PA, BO, SK, HA, ST, WR, SC = (lk[n] for n in ('vest', 'tank', 'orange', 'pants', 'boot', 'skin', 'hair', 'steel', 'wrap', 'scarf'))
-    DK, G, HO = DEMON['dark'], DEMON['glow'], DEMON['horn']
+    E = DM(); DK, G, HO = E['dark'], E['glow'], E['horn']
     BODY = DK if dm else SK                                                                  # his skin: the demon's is armour
     # ---------------- his back: the engine pack, its exhaust over his shoulder, the scarf streaming off it
     a = blank_arr()
@@ -216,8 +286,8 @@ def draw_parts():
     # ---------------- head
     a = poly([(31, 10), (37, 9), (40, 11), (41, 15), (41, 19), (38, 21), (33, 21), (31, 18), (30, 13)], BODY)
     if dm:
-        for x in range(35, 42): setp(a, [(x, 13)], DK[4]); setp(a, [(x, 14)], 0xff2a1a if x % 2 else 0xff6a3a)   # the goggles down: burning
-        setp(a, [(38, 14), (39, 14)], 0xffe0a0)
+        for x in range(35, 42): setp(a, [(x, 13)], DK[4]); setp(a, [(x, 14)], E['eyes'][0] if x % 2 else E['eyes'][1])   # the goggles down: burning
+        setp(a, [(38, 14), (39, 14)], E['eyes'][2])
         for x in range(35, 41): setp(a, [(x, 18)], G[2] if x % 2 else G[0]); setp(a, [(x, 19)], G[3] if x % 2 else DK[4])   # a jagged grin of light
         cracks(a, [[(33, 11), (32, 15), (33, 17)]], G)
     else:
@@ -261,7 +331,112 @@ def draw_parts():
     P['mic'] = chainsaw((44, 26), lk, big=dm, deg=-68)                                   # the front hand IS a chainsaw, along the forearm
     P['ffist'] = blank_arr()
     P['can'] = blank_arr()
+    t = lk.get('touch')
+    if t: TOUCH[t](P, lk, dm)
     return P
+
+# ---------------- each costume's own touches (drawn over the finished parts; `dm` = the demon)
+def t_hazmat(P, lk, dm):
+    """HAZMAT: a hood over his hair, a gas mask with two filter canisters and round green lenses, a trefoil on his chest
+    and on the barrel he carries for an engine. As the demon the filters glow."""
+    E = DM(); G = E['glow']; V = lk['vest']; BK = lk['wrap']
+    if not dm:
+        h = poly([(28, 9), (31, 4), (37, 2), (42, 4), (45, 10), (44, 20), (40, 24), (31, 24), (27, 17)], V)
+        h[10:21, 35:43] = 0; P['hair'] = h                                                   # the hood (his face showing)
+        a = P['head']
+        over(a, poly([(35, 15), (42, 15), (42, 20), (38, 22), (35, 20)], BK))                 # the mask
+        for (x, y) in ((37, 13), (40, 13)): setp(a, [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)], lk['lens'][1]); setp(a, [(x, y)], lk['lens'][0])
+        for (x, y) in ((41, 20), (36, 21)): setp(a, [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)], 0x6a6a6a); setp(a, [(x, y)], 0x9a9a9a)   # filter canisters
+    else:
+        for (x, y) in ((41, 19), (36, 20)): setp(P['head'], [(x, y), (x + 1, y)], G[1]); setp(P['head'], [(x, y + 1), (x + 1, y + 1)], G[2])
+    t = P['torso'] if not dm else None
+    if t is not None:
+        c = (33, 27); setp(t, [c], 0x111111)
+        for (dx, dy) in ((-2, -2), (-1, -2), (2, -2), (1, -2), (-2, 1), (-1, 2), (1, 2), (2, 1), (0, 1)): setp(t, [(c[0] + dx, c[1] + dy)], 0x111111)   # the trefoil
+        line(t, (34, 19), (34, 36), V[3], only=True)                                          # the suit's zip
+    a = P['coat']
+    if not dm:
+        over(a, poly([(20, 20), (29, 20), (30, 33), (20, 33)], V))                            # the barrel
+        for y in (22, 27, 32): line(a, (20, y), (30, y), V[3], only=True)
+        setp(a, [(25, 25), (24, 24), (26, 24), (24, 26), (26, 26)], 0x111111)
+
+def t_oni(P, lk, dm):
+    """ONI LACQUER: a red oni half-mask pushed up on the side of his head (horn, brow, fangs), gold trim down the lacquer
+    plate, a white rope belt with a tassel, a gold mon on the engine. The demon's face takes the mask's fangs."""
+    E = DM(); G = E['glow']; RD = lk['vest']; GD = lk['orange']
+    if not dm:
+        h = P['hair']
+        over(h, poly([(27, 6), (33, 3), (35, 9), (32, 13), (27, 12)], RD))                      # the mask, on the side of his head
+        setp(h, [(29, 7), (30, 7)], 0xffd84a); setp(h, [(29, 11), (31, 11)], 0xffffff)         # its eye, its fangs
+        over(h, poly([(30, 4), (32, 0), (33, 4)], GD))                                          # its horn
+        t = P['torso']
+        for y in range(19, 39): put(t, [(30 if y < 30 else 29, y), (38, y)], GD[1] if y % 3 else GD[2])   # gold trim
+        for x in range(26, 42): setp(t, [(x, 37)], 0xffffff); setp(t, [(x, 38)], 0xd0d0d8)     # the rope belt
+        setp(t, [(31, 39), (31, 40), (30, 41), (32, 41)], 0xffffff)                             # its tassel
+        a = P['coat']; c = (25, 26)
+        for q in range(0, 360, 30): setp(a, [(c[0] + math.cos(math.radians(q)) * 3, c[1] + math.sin(math.radians(q)) * 3)], GD[1])
+        setp(a, [c], GD[1])
+    else:
+        a = P['head']
+        for x in (36, 38, 40): setp(a, [(x, 20)], 0xffffff)                                     # fangs under the grin
+
+def t_frost(P, lk, dm):
+    """ICEBREAKER: a fur ring round his face (the parka's hood), white fur at the collar, white stripes knitted into the
+    scarf, frost on the engine and his shoulders. The demon grows icicles off its horns."""
+    E = DM(); FUR = (0xffffff, 0xf0f4f8, 0xd8e0ea, 0x9aa8b8, 0x2a3440)
+    if not dm:
+        h = P['hair']
+        ring = np.zeros_like(h)
+        for q in range(0, 360, 6):
+            for r in (8.5, 9.5):
+                setp(ring, [(37 + math.cos(math.radians(q)) * r, 14 + math.sin(math.radians(q)) * r * 1.05)], FUR[1] if q % 12 else FUR[2])
+        ring[11:21, 35:44] = 0; over(h, ring)
+        t = P['torso']
+        for x in range(27, 41): setp(t, [(x, 18)], FUR[1] if x % 2 else FUR[2])
+        a = P['coat']
+        for (x, y) in ((8, 30), (10, 29), (13, 28), (16, 26)): put(a, [(x, y), (x + 1, y)], 0xffffff)   # the scarf's stripes
+        for (x, y) in ((21, 21), (23, 22), (27, 21), (22, 30), (28, 31)): put(a, [(x, y)], 0xeaffff)  # frost
+    else:
+        h = P['hair']
+        for (x, y) in ((17, 4), (20, 3), (43, 1)): setp(h, [(x, y + 1), (x, y + 2)], E['horn'][1]); setp(h, [(x, y + 3)], 0xffffff)
+
+def t_rider(P, lk, dm):
+    """NIGHT RIDER: a pompadour rolled up off his brow (no goggles), aviator shades, flames licking up the jacket's hem
+    and the engine, a chrome buckle. The demon's stacks burn blue (its glow ramp)."""
+    HA = lk['hair']; FL = lk['orange']
+    if not dm:
+        h = P['hair']
+        for x in range(29, 43): h[7, x] = h[6, x] if h[6, x, 3] else h[7, x]                   # (no goggle strap)
+        for (gx, gy) in ((36, 6), (40, 6)): h[gy:gy + 2, gx - 1:gx + 3] = 0
+        over(h, poly([(32, 7), (36, 1), (43, 2), (46, 6), (42, 8), (36, 8)], HA))                # the pompadour
+        line(h, (37, 3), (44, 4), HA[0], only=True)
+        a = P['head']
+        for x in range(35, 42): setp(a, [(x, 13)], 0x0a0a10); setp(a, [(x, 14)], 0x2a2a32 if x % 3 else 0x9aa0b0)   # the shades
+        setp(a, [(37, 13)], 0xffffff)
+        t = P['torso']
+        for i, x in enumerate(range(26, 42, 2)):                                                # flames up from the hem
+            hgt = (3, 6, 4, 7, 3, 5, 6, 4)[i % 8]
+            for k2 in range(hgt): put(t, [(x, 39 - k2), (x + 1, 39 - k2 + 1)], FL[2] if k2 < hgt - 2 else FL[1])
+        a = P['coat']
+        for (x, y) in ((22, 31), (24, 30), (26, 31), (28, 29)): put(a, [(x, y), (x, y - 1)], 0x5ab8ff)
+
+def t_gold(P, lk, dm):
+    """GOLDEN GEAR: a gold gear on his chest, a gold chain across it, a ruby in each saw's housing. The demon wears a
+    gold gear behind its head for a halo."""
+    E = DM(); GD = lk['orange']
+    if not dm:
+        t = P['torso']; c = (34, 27)
+        for q in range(0, 360, 45):
+            setp(t, [(c[0] + math.cos(math.radians(q)) * 3, c[1] + math.sin(math.radians(q)) * 3)], GD[1])
+            setp(t, [(c[0] + math.cos(math.radians(q)) * 2, c[1] + math.sin(math.radians(q)) * 2)], GD[2])
+        setp(t, [c], 0xff3a5a)
+        for x in range(28, 38): setp(t, [(x, 21 + abs(x - 33) // 3)], GD[1] if x % 2 else GD[3])
+    else:
+        a = P['coat']; c = (32, 9)
+        for q in range(0, 360, 8): setp(a, [(c[0] + math.cos(math.radians(q)) * 11, c[1] + math.sin(math.radians(q)) * 10)], E['glow'][2] if q % 16 else E['glow'][1])
+        for q in range(0, 360, 30): setp(a, [(c[0] + math.cos(math.radians(q)) * 12.5, c[1] + math.sin(math.radians(q)) * 11.5)], E['glow'][2])
+
+TOUCH = {'hazmat': t_hazmat, 'oni': t_oni, 'frost': t_frost, 'rider': t_rider, 'gold': t_gold}
 
 def composite(P, hide=('can',)):
     """All his parts layered in ORDER (previews and the rig's base picture)."""
@@ -277,13 +452,14 @@ if __name__ == '__main__':
     import sys
     outp = sys.argv[1] if len(sys.argv) > 1 else 'limit_preview.png'
     row = []
-    for f in ('base', 'demon'):
-        FORM = f; globals()['FORM'] = f
+    for v, f in [(v, f) for v in LOOKS for f in ('base', 'demon')]:
+        globals()['VARIANT'] = v; FORM = f; globals()['FORM'] = f
         parts = draw_parts(); c = np.zeros((96, 96, 4), np.uint8)
         for n in ORDER:
             if n == 'can' or n not in parts: continue
             a = parts[n]
             if a.shape[0] == 64: b = np.zeros((96, 96, 4), np.uint8); b[KPAD:KPAD + 64, KPAD:KPAD + 64] = a; a = b
             m = a[..., 3] > 0; c[m] = a[m]
-        bg = Image.new('RGBA', (96, 96), (34, 26, 52, 255)); bg.alpha_composite(Image.fromarray(c)); row.append(bg.resize((480, 480), Image.NEAREST))
-    sheet = Image.new('RGBA', (480 * len(row), 480)); [sheet.paste(r, (i * 480, 0)) for i, r in enumerate(row)]; sheet.save(outp)
+        bg = Image.new('RGBA', (96, 96), (34, 26, 52, 255)); bg.alpha_composite(Image.fromarray(c)); row.append(bg.resize((240, 240), Image.NEAREST))
+    cols = 4; sheet = Image.new('RGBA', (240 * cols, 240 * ((len(row) + cols - 1) // cols)))
+    [sheet.paste(r, ((i % cols) * 240, (i // cols) * 240)) for i, r in enumerate(row)]; sheet.save(outp)

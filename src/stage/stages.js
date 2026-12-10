@@ -38,6 +38,8 @@ import { YggdrasilStage, drawYggdrasilPreview } from './yggdrasilStage.js';
 import { OlympusStage, drawOlympusPreview } from './olympusStage.js';
 import { owns } from '../progress.js';
 
+import { ScrapyardStage, drawScrapyardPreview } from './scrapyardStage.js';
+
 export const STAGES = [
   {id:'endless-castle',music:'bgm_endless_castle',name:'ENDLESS CASTLE',available:true,make:scene=>new LiminalCastleStage(scene),blurb:['An abandoned checkerboard castle.', 'Uneven terraces and silent balconies.'],hazard:'NO STAGE HAZARDS.\nFIXED TERRACES / TWO BALCONIES.',preview:drawLiminalCastlePreview},
   {
@@ -63,6 +65,12 @@ export const STAGES = [
     blurb: ['The control panel of a giant arcade cabinet,', 'under a synthwave sunset. Insert coin!'],
     hazard: 'RETRO MOVES: PIXEL WAVE, SPIN DASH,\nBLOCK DROP AND INVADER RAID.',
     preview: drawArcadePreview,
+  },
+  {
+    id: 'scrapyard', music: 'bgm_scrapyard', name: 'THE SCRAPYARD', available: true, make: (scene) => new ScrapyardStage(scene),
+    blurb: ['LIMIT\'s junkyard under the neon overpass:', 'a wall of crushed cars, tyres and a crane.'],
+    hazard: 'THE CRUSHER SLAMS DOWN; THE MAGNET LIFTS\nAND DROPS SCRAP; A LOOSE SAW BLADE ROLLS.',
+    preview: drawScrapyardPreview,
   },
   {
     id: 'elderwood-hollow', music: 'bgm_forest', name: 'ELDERWOOD HOLLOW', available: true, make: (scene) => new ForestStage(scene),

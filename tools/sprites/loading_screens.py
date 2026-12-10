@@ -29,6 +29,9 @@ POSES = {
     'vanta': ('vanta', 112, 104, 608),                     # IAI CUT: both blades out of the draw
     'kami': ('kami', 112, 104, 809),                       # TAUNT: the fan flung up high
     'vitrail': ('vitrail', 112, 104, 718),                 # THE ROSE OF SEVEN HOURS: both arms up to the sky
+    'limit': ('limit', 112, 104, 896),                     # FULL THROTTLE: both chainsaw hands revved overhead
+    'limit-demon': ('limit/demon', 112, 104, 866),         # THE CHAINSAW DEMON's ROAR
+    'limit-rider': ('limit/rider', 112, 104, 866),         # NIGHT RIDER: LAST GEAR's lunge, both saws out ahead
 }
 
 
@@ -431,10 +434,107 @@ def hero_roster():
     return im
 
 
+def junk_heaps(d, r, base, cols, n=9, hmin=24, hmax=60):
+    """A row of junk heaps along the ground at `base`: dark triangles with car panels, tyres and rods poking out."""
+    for i in range(n):
+        x = -20 + i * (360 // n) + r.randrange(16); w = 60 + r.randrange(50); h = hmin + r.randrange(hmax - hmin)
+        poly(d, [(x - w / 2, base), (x + w / 2, base), (x + r.randrange(-12, 12), base - h)], cols[0])
+        for k in range(5):
+            px, py = x - w / 4 + r.randrange(int(w / 2)), base - r.randrange(max(1, int(h * 0.7)))
+            d.rectangle((px, py, px + 3 + r.randrange(6), py + 2), fill=hexc(cols[1 + k % (len(cols) - 1)]))
+        d.ellipse((x - 4, base - 10, x + 6, base), fill=hexc('#0a0810'))
+
+
+def bg_limit():
+    """THE SCRAPYARD: LIMIT's yard at night - sodium-orange smog over a skyline, the Neon District's overpass with
+    its signs, a crane, floodlight cones, heaps of junk and a wall of crushed cars in front."""
+    a = bands([(0, '#0c0818'), (0.45, '#2a142c'), (0.8, '#6a2e26'), (1, '#a8502a')], y1=130)
+    glow(a, 160, 120, 120, '#ff8a3a', 0.35)
+    im = to_im(a); d = ImageDraw.Draw(im); r = random.Random(41); stars(d, 25, '#ffd8b0', 41, 40)
+    for i in range(22):                                                                     # the skyline
+        x = i * 15 - 6 + r.randrange(6); w = 12 + r.randrange(10); top = 70 + r.randrange(40)
+        d.rectangle((x, top, x + w, 130), fill=hexc('#1a1020'))
+        for wy in range(top + 4, 126, 5):
+            for wx in range(x + 2, x + w - 2, 4):
+                if r.random() < 0.2: d.point((wx, wy), fill=hexc('#ffb84a'))
+    d.rectangle((0, 96, 320, 106), fill=hexc('#221a2a')); d.line((0, 96, 320, 96), fill=hexc('#3a2e44'))   # the overpass
+    for x in range(10, 330, 70): d.rectangle((x, 106, x + 6, 140), fill=hexc('#221a2a'))
+    for x, c in ((30, '#ff2a6a'), (150, '#2ae8ff'), (250, '#ffd23f')):                  # its neon signs
+        d.rectangle((x, 82, x + 34, 94), fill=hexc('#08060c')); d.line((x + 3, 86, x + 30, 86), fill=hexc(c)); d.line((x + 3, 90, x + 20, 90), fill=hexc(c))
+    d.rectangle((228, 40, 232, 140), fill=hexc('#2a1e2a')); d.rectangle((180, 38, 300, 42), fill=hexc('#2a1e2a'))   # the crane
+    d.line((290, 42, 290, 70), fill=hexc('#4a3a4a')); d.rectangle((282, 70, 298, 78), fill=hexc('#3a2e3a'))
+    a = np.array(im.convert('RGB'))
+    for cx, ang in ((40, 0.35), (285, -0.3)):                                              # floodlight cones
+        yy, xx = np.mgrid[0:BG_H, 0:BG_W]; aa = np.arctan2(xx - cx, yy - 30)
+        dither_blend(a, (np.abs(aa - ang) < 0.16) & (yy > 30), '#fff0b0', 0.22)
+    im = to_im(a); d = ImageDraw.Draw(im)
+    junk_heaps(d, r, 150, ['#1e1420', '#c8743a', '#3a88d0', '#e8323a', '#9a4a22'])
+    cars = ['#6a2a26', '#2a4460', '#7a6630', '#34562e', '#5e5a54', '#46344e']
+    for row in range(3):                                                                    # the wall of crushed cars
+        for i in range(-1, 12):
+            x = i * 30 + (15 if row % 2 else 0); y = 150 + row * 10
+            d.rectangle((x, y, x + 29, y + 9), fill=hexc(cars[(i * 5 + row) % 6]), outline=hexc('#08060c'))
+            d.rectangle((x + 3, y + 3, x + 22, y + 4), fill=hexc('#1a2230')); d.point((x + 5 + (i * 7 + row * 3) % 18, y + 7), fill=hexc('#8a4a22'))
+    return im
+
+
+def bg_limit_demon():
+    """IGNITION: the yard on fire - a furnace-red sky, black smoke rolling, the crane a silhouette against the blaze, a
+    huge engine block glowing like a heart behind him, burning heaps and embers."""
+    a = bands([(0, '#1a0404'), (0.4, '#5a0a06'), (0.75, '#b02a08'), (1, '#ff8a2a')], y1=150)
+    rays(a, 160, 110, 14, '#ff5a1a', 0.35); glow(a, 160, 100, 90, '#ffb84a', 0.5)
+    im = to_im(a); d = ImageDraw.Draw(im); r = random.Random(47)
+    for i in range(10):                                                                     # smoke
+        x = r.randrange(320); y = r.randrange(60); w = 60 + r.randrange(80)
+        d.ellipse((x - w / 2, y, x + w / 2, y + 26), fill=hexc('#1a0a0a'))
+    d.rectangle((120, 70, 200, 130), fill=hexc('#1a0806'))                                 # the engine block, a burning heart
+    for k in range(6): d.rectangle((126, 76 + k * 8, 194, 79 + k * 8), fill=hexc('#ff6a1a' if k % 2 else '#ffd860'))
+    for x in (130, 150, 170, 190): d.rectangle((x - 3, 44, x + 3, 70), fill=hexc('#1a0806')); d.ellipse((x - 6, 30, x + 6, 46), fill=hexc('#ffb84a'))
+    d.rectangle((40, 20, 44, 150), fill=hexc('#0e0404')); d.rectangle((0, 18, 110, 22), fill=hexc('#0e0404'))   # the crane
+    a = np.array(im.convert('RGB')); glow(a, 160, 100, 50, '#fff0a0', 0.4); im = to_im(a); d = ImageDraw.Draw(im)
+    junk_heaps(d, r, 160, ['#140606', '#ff6a1a', '#ffd860', '#8a1404'], 10, 30, 70)
+    for i in range(16):                                                                    # flames on the heaps
+        x = r.randrange(320); h = 10 + r.randrange(24)
+        poly(d, [(x - 6, 162), (x + 6, 162), (x + r.randrange(-3, 4), 162 - h)], '#ff8a2a'); poly(d, [(x - 3, 162), (x + 3, 162), (x, 162 - h * 0.6)], '#ffe08a')
+    d.rectangle((0, 160, 320, 180), fill=hexc('#0e0404'))
+    for x in range(0, 320, 5): d.line((x, 160, x + 3, 160), fill=hexc('#ff6a1a'))
+    return im
+
+
+def bg_limit_rider():
+    """NIGHT RIDER: up on the overpass at midnight - a big moon, the neon city below, the road's lane lines racing
+    to a vanishing point, sparks off two saws trailing like exhausts."""
+    a = bands([(0, '#02040e'), (0.5, '#0a1430'), (0.85, '#1a2a5a'), (1, '#2a3a7a')], y1=110)
+    glow(a, 230, 44, 40, '#8ab8ff', 0.5)
+    im = to_im(a); d = ImageDraw.Draw(im); r = random.Random(53); stars(d, 60, '#d8e8ff', 53, 90)
+    d.ellipse((208, 22, 252, 66), fill=hexc('#e8f0ff')); d.ellipse((214, 22, 252, 62), fill=hexc('#d0dcf4'))
+    for i in range(30):                                                                    # the city below
+        x = i * 11 - 4 + r.randrange(5); w = 8 + r.randrange(8); top = 80 + r.randrange(30)
+        d.rectangle((x, top, x + w, 112), fill=hexc('#0a0c1e'))
+        for wy in range(top + 3, 110, 4):
+            for wx in range(x + 2, x + w - 1, 3):
+                if r.random() < 0.25: d.point((wx, wy), fill=hexc(['#2ae8ff', '#ff2a6a', '#ffd23f'][r.randrange(3)]))
+    poly(d, [(0, 112), (320, 112), (320, 180), (0, 180)], '#14141c')                       # the road
+    for k in range(10):                                                                     # lane lines racing to the vanishing point
+        t0 = k / 10; t1 = t0 + 0.04
+        y0, y1 = 112 + 68 * t0 ** 1.6, 112 + 68 * t1 ** 1.6
+        for lane in (-1, 1):
+            x0, x1 = 160 + lane * 260 * t0 ** 1.6, 160 + lane * 260 * t1 ** 1.6
+            d.line((x0, y0, x1, y1), fill=hexc('#ffd860'), width=1 + int(t0 * 3))
+    d.line((0, 112, 320, 112), fill=hexc('#3a3a4a'))
+    for x in range(0, 320, 24): d.rectangle((x, 104, x + 2, 112), fill=hexc('#3a3a4a'))   # the barrier posts
+    d.line((0, 106, 320, 106), fill=hexc('#5a5a6a'))
+    for i in range(40):                                                                    # streaks of light
+        y = 120 + r.randrange(55); x = r.randrange(320); L = 20 + r.randrange(60)
+        d.line((x, y, x + L, y), fill=hexc(['#5ab8ff', '#d8f4ff', '#ffc83a'][i % 3]))
+    return im
+
+
 SCREENS = {
     'roster': (bg_roster, hero_roster), 'soul-summoner': (bg_soul, None), 'mr-wake': (bg_wake, None),
     'hero-knight': (bg_lacy, None), 'nu': (bg_nu, None), 'aero': (bg_aero, None), 'gnash': (bg_gnash, None), 'hanz': (bg_hanz, hero_hanz),
     'lumen': (bg_lumen, None), 'vanta': (bg_vanta, None), 'kami': (bg_kami, None), 'vitrail': (bg_vitrail, None),
+    'limit': (bg_limit, None), 'limit-demon': (bg_limit_demon, None), 'limit-rider': (bg_limit_rider, None),
 }
 
 
