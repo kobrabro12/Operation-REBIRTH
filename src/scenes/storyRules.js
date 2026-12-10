@@ -6,7 +6,7 @@
 //          and purple-eyed)
 //   world  gravity (everyone), poison (the floor hurts), wind (a gale that turns), fog (only a pool of light round
 //          you), survive (seconds: last that long and you win), start (you start damaged)
-//   you    your SUPPORT spirit's perk (atk / def / speed / jump / heavy / limit / regen / float / headstart / armor),
+//   you    your MAIN spirit's perk and your PRIMARY spirits' (a tier lower; they stack) (atk / def / speed / jump / heavy / limit / regen / float / headstart / armor),
 //          and the power gap: a foe stronger than your support hits a little harder
 // The match also ends the story way: you win when every foe is out (allies may still be standing), you lose when
 // you're out. MatchScene calls `apply()` after making the fighters, `tick()` every tick, `post()` after drawing
@@ -60,18 +60,22 @@ export class StoryRules {
       if (this.S.label) { f.label = this.S.label; f.tag.setText(f.label); }
     }
     for (const a of allies) { a.label = 'ALLY'; a.tag.setText('ALLY'); }
-    const P = this.S.perk, k = Math.max(0, Math.min(4, (this.S.perkTier || 1) - 1));
     if (R.start) you.percent = R.start;
-    if (P === 'atk') you.storyDmg = PERK.atk[k];
-    if (P === 'def') you.storyTaken = PERK.def[k];
-    if (P === 'armor') { you.storyTaken = PERK.armor[k]; you.storyKb = PERK.armor[k]; }
-    if (P === 'speed') you.storySpeed = PERK.speed[k];
-    if (P === 'jump') you.storyJump = PERK.jump[k];
-    if (P === 'heavy') you.storyKb = PERK.heavy[k];
-    if (P === 'float') you.gravK = (you.gravK || 1) * PERK.float[k];
-    if (P === 'limit') you.limit = Math.max(you.limit, PERK.limit[k]);
-    if (P === 'headstart') for (const f of foes) f.percent = (f.percent || 0) + PERK.headstart[k];
-    this.regenEvery = P === 'regen' ? PERK.regen[k] : 0;
+    this.regenEvery = 0;
+    const perks = this.S.perks || (this.S.perk ? [{ perk: this.S.perk, tier: this.S.perkTier || 1 }] : []);
+    for (const { perk: P, tier } of perks) {                                // your MAIN spirit's perk, then your PRIMARY spirits' (they stack)
+      const k = Math.max(0, Math.min(4, (tier || 1) - 1));
+      if (P === 'atk') you.storyDmg = (you.storyDmg || 1) * PERK.atk[k];
+      if (P === 'def') you.storyTaken = (you.storyTaken || 1) * PERK.def[k];
+      if (P === 'armor') { you.storyTaken = (you.storyTaken || 1) * PERK.armor[k]; you.storyKb = (you.storyKb || 1) * PERK.armor[k]; }
+      if (P === 'speed') you.storySpeed = (you.storySpeed || 1) * PERK.speed[k];
+      if (P === 'jump') you.storyJump = (you.storyJump || 1) * PERK.jump[k];
+      if (P === 'heavy') you.storyKb = (you.storyKb || 1) * PERK.heavy[k];
+      if (P === 'float') you.gravK = (you.gravK || 1) * PERK.float[k];
+      if (P === 'limit') you.limit = Math.max(you.limit, PERK.limit[k]);
+      if (P === 'headstart') for (const f of foes) f.percent = (f.percent || 0) + PERK.headstart[k];
+      if (P === 'regen') this.regenEvery = this.regenEvery ? Math.min(this.regenEvery, PERK.regen[k]) : PERK.regen[k];
+    }
     this.survive = R.survive ? R.survive * 60 : 0;
     this.base = foes.map((f) => f.storyDmg || 1);
   }
