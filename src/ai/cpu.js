@@ -182,6 +182,7 @@ export class CpuController extends Controller {
     }
     if (kind === 'saw') {                                               // LIMIT: IGNITION at full REV; SAW SKID in, REV & RIP up close; as the demon DEMON RUSH and SAW STORM
       const S = me.def.show;
+      if (me.ltFatalReady() && adx < 70 && Math.abs(dy) < 30 && me.facing === Math.sign(dx)) { this.tap('limit'); return; }   // FATAL BLOW up close
       if (!me.ltDemon && (me.ltRev || 0) >= S.rev.max && me.state !== 'attack' && me.grounded) { this.y = 1; this.tap('special'); return; }
       if (me.state !== 'attack' && Math.abs(dy) < 30) {
         if (me.ltDemon) {

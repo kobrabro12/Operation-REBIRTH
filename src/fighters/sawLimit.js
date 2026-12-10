@@ -65,6 +65,9 @@ export const LIMIT = {
     // they grind through (12-28), then a last kick up of debris that pops them up. In the air: a plunging dive.
     downB: { frames: 40, show: true, landLag: 8, plungeAt: 12, grindFrom: 12, grindTo: 28, sink: 9, box: [-30, -22, 82, 24], tick: { ...TICK, angle: 70 },
       final: { dmg: 4, angle: 80, base: 4.6, growth: 3.6 } },
+    // FATAL BLOW's opening (fighterSaw.js ltFatalStep): the wind-up (armoured) and the lunge - if a foe is in `box`
+    // between `from` and `to`, the cinematic plays
+    fatal: { frames: 40, show: true, landLag: 14, from: 14, to: 26, speed: 9, box: [-6, -56, 60, 56], armor: { from: 0, to: 26, taken: 0.5 } },
     // IGNITION (down at full REV): the transformation - the engine chokes, catches, and takes him (`swapAt`): a
     // blast of fire round him (`blast`) and the DEMON cut-in (the world holds `cutLen` frames)
     ignite: { frames: 56, show: true, swapAt: 40, cutLen: 50, armor: { from: 0, to: 56, taken: 0.5 }, blast: { dmg: 6, angle: 50, base: 5.4, growth: 3.0, r: 70 } },
@@ -81,6 +84,16 @@ export const LIMIT = {
     rev: { max: 100, perHit: 7, perTick: 2.2, hurt: 0.6, gears: [34, 67], every: [6, 4, 3], bonus: [1, 1.06, 1.12], idleAfter: 240, idleDecay: 0.12 },
     fuel: { max: 100, drain: 0.16, perHit: 3.2, stall: 100, stallSpeed: 0.7 }, armour: 7,
     twin: { delay: 4, dmg: 0.45, kb: 1.0 } },
+
+  // FATAL BLOW: LAST GEAR (like a fighting game's desperation move). Ready once he's at `at`% (in stamina: `hpFrac` of
+  // his health left); O fires it instead of his Limit (the Limit gauge keeps its charge). The lunge (move `fatal`)
+  // connects -> the cinematic (`len` frames, shots starting at `shots`; the three slow cuts at `cuts`, each `cut`; the
+  // uppercut `final` when it's over) and he comes out of it as the demon with `fuel` of a tank. Lands once a match; a
+  // miss can be tried again after `retry` frames.
+  fatal: {
+    at: 100, hpFrac: 0.3, retry: 480, len: 252, shots: { rev: 34, cuts: 70, ignite: 150, finish: 196 }, cuts: [84, 104, 124], impact: 6,
+    cut: { dmg: 6, angle: 40, base: 0, growth: 0, noCut: true }, final: { dmg: 14, angle: 80, base: 9.5, growth: 6.4 }, fuel: 60,
+  },
 
   // Limit: REDLINE. He hits the rev limiter - the sky burns red - becomes the demon if he isn't one (and tops its
   // fuel up), and tears through every foe near him, lunge after lunge from one to the next (each bite holds them),
@@ -123,6 +136,9 @@ export const LIMIT_DEMON = {
     // HELL ENGINE (up): the stacks roar and it rises on a column of fire, spinning, saws out; helpless after
     upb: { frames: 46, show: true, landLag: 12, riseFrom: 6, riseTo: 34, rise: 10.4, drift: 2.6, r: 48, tick: { dmg: 1.8, angle: 82, base: 1.4, growth: 0, noCut: true },
       grindFrom: 6, grindTo: 34, every: 4, final: { dmg: 6, angle: 70, base: 5.0, growth: 4.6 } },
+    // FATAL BLOW's opening (fighterSaw.js ltFatalStep): the wind-up (armoured) and the lunge - if a foe is in `box`
+    // between `from` and `to`, the cinematic plays
+    fatal: { frames: 40, show: true, landLag: 14, from: 14, to: 26, speed: 9, box: [-6, -56, 60, 56], armor: { from: 0, to: 26, taken: 0.5 } },
     // HELL DIVE (down): both saws overhead, then down with its whole body - a slam that splits the floor (`slamAt`),
     // fire bursting up out of the crack either side (`pillars`); in the air it drops like a stone first
     downB: { frames: 42, show: true, landLag: 10, slamAt: 16, sink: 11, r: 64, slam: { dmg: 12, angle: 70, base: 6.0, growth: 5.4 },

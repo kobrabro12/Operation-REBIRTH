@@ -19,6 +19,10 @@ const FIRE = [0xfff0a0, 0xffa82a, 0xff4a0a, 0x8a1404];
 const SMOKE = [0x3a3640, 0x5a5660, 0x2a2630];
 // the IGNITION cut-in: how its band grows and its lettering
 const CUT = { band: 200, title: 'LIMIT', sub: 'CHAINSAW DEMON' };
+// FATAL BLOW's cinematic: how big the two of them are drawn in it, where they stand
+const FAT = { scale: 4, me: { x: 236, y: 300 }, foe: { x: 404, y: 300 }, face: 7 };
+// states FATAL BLOW can't start from
+const NO_FATAL = ['attack', 'limit', 'hitstun', 'grabbed', 'held', 'seized', 'dying', 'respawn', 'helpless', 'ledge', 'dizzy', 'shield', 'airdodge', 'spotdodge', 'roll'];
 
 /** LIMIT's own methods (attached to Fighter.prototype). */
 export class FighterSaw {
@@ -112,6 +116,7 @@ export class FighterSaw {
   /** Every frame of one of his specials (false = st_attack goes on with the usual hits and the end). */
   sawStep(m, c) {
     const t = this.t, n = this.moveName, F = this.facing, M = this.match, D = this.ltDemon;
+    if (n === 'fatal') return this.ltFatalLunge(m);
     if (n === 'ignite') {                                                                    // IGNITION: choke, catch, take him
       this.vx *= 0.8; if (!this.grounded) this.vy = Math.min(this.vy, 0.6);
       if (t >= 10 && t < m.swapAt && t % 6 === 0) { sfx('putt', 0.5, 0.7 + t / 60); this.ltBurst(this.x - F * 10, this.y - 50, 4, SMOKE, 0.8, 0.6, 30, 3, -0.04); }
@@ -360,6 +365,7 @@ export class FighterSaw {
   drawSaw(g) {
     if (this.state === 'respawn' || this.eliminated) return;
     const f = this.age, c = this.center ? this.center() : { x: this.x, y: this.y - 26 };
+    if (this.ltFatalReady()) { const k = 0.5 + 0.5 * Math.sin(f * 0.25); g.lineStyle(2, 0xff2a1a, 0.35 + 0.35 * k); g.strokeCircle(c.x, c.y, 30 + 3 * k); g.lineStyle(0); }   // FATAL BLOW ready: a red pulse round him
     if (this.ltDemon) {
       const k = 0.5 + 0.5 * Math.sin(f * 0.3);
       g.fillStyle(0xff4a0a, 0.08 + 0.06 * k); g.fillCircle(c.x + this.facing * 2, c.y - 2, 26 + 4 * k);
@@ -389,8 +395,9 @@ export class FighterSaw {
       g.fillStyle(0x000000, 1); for (const s of G) g.fillRect(bx + Math.round(W * s), by, 1, 8);
     }
     if (!this.ltHudText || !this.ltHudText.scene) { this.ltHudText = this.match.add.text(0, 0, '', { fontFamily: FONT, fontSize: '5px', color: '#ffffff', stroke: '#060508', strokeThickness: 2 }).setOrigin(0, 0.5).setDepth(12); this.match.addUI(this.ltHudText); }
-    const full = !D && (this.ltRev || 0) >= S.rev.max;
-    this.ltHudText.setText(D ? 'FUEL' : full ? (frame % 20 < 10 ? 'DOWN K' : 'IGNITE') : 'GEAR ' + this.ltGear()).setPosition(bx + W + 4, by + 4).setVisible(!this.eliminated);
+    const full = !D && (this.ltRev || 0) >= S.rev.max, fat = this.ltFatalReady();
+    this.ltHudText.setColor(fat && frame % 24 < 12 ? '#ff2a1a' : '#ffffff');
+    this.ltHudText.setText(fat ? (frame % 24 < 12 ? 'FATAL O' : 'BLOW!') : D ? 'FUEL' : full ? (frame % 20 < 10 ? 'DOWN K' : 'IGNITE') : 'GEAR ' + this.ltGear()).setPosition(bx + W + 4, by + 4).setVisible(!this.eliminated);
   }
 
   /** The IGNITION cut-in (MatchScene calls it in the freeze with the overlay): a black band slams in, saw teeth run
@@ -423,11 +430,185 @@ export class FighterSaw {
   /** The cut-in is over: its band and lettering away. */
   ltEndCut() { const T = this.match.ltCutSet; if (!T || !T.g.scene) return; T.g.clear(); T.a.setVisible(false); T.b.setVisible(false); }
 
+  // ------------------------------------------------------------------ FATAL BLOW: LAST GEAR
+  /** Can FATAL BLOW go now? Only LIMIT; once he's taken `fatal.at`% (stamina: down to `hpFrac` health); not after it has
+   *  landed this match, not in its retry wait, not mid-move. (Asked for every fighter by Fighter's Limit button.) */
+  ltFatalReady() {
+    const F = this.def.fatal; if (!F || this.ltFatalUsed || this.age < (this.ltFatalCd || 0) || NO_FATAL.includes(this.state) || !this.alive) return false;
+    return this.match.mode === 'stamina' ? this.hp <= this.maxHp * F.hpFrac : this.percent >= F.at;
+  }
+  /** O with FATAL BLOW ready: the lunge (move `fatal`) - a red flash on him, the engine coughing. */
+  ltStartFatal() {
+    this.startAttack('fatal'); this.ltFatalCd = this.age + this.def.fatal.retry;
+    const c = this.center(); this.ltBurst(c.x, c.y, 14, [0xff2a1a, 0xff6a3a, 0xffffff], 2.6, 0.4, 18, 2, 0);
+    sfx('putt', 0.8, 0.6); sfx('buzz', 0.4, 0.5);
+    if (!this.match.demo) this.match.popText(this, 'FATAL BLOW', '#ff2a1a');
+  }
+  /** The lunge's frames: still while it winds up (shaking, smoking), then flat out ahead from `from` to `to`; the first
+   *  foe whose body it meets is caught and the cinematic starts (`ltFatalCatch`). A whiff just ends - try again later. */
+  ltFatalLunge(m) {
+    const t = this.t, F = this.facing;
+    if (t < m.from) { this.vx *= 0.7; if (t % 3 === 0) this.ltBurst(this.x - F * 10, this.y - 52, 1, SMOKE, 0.5, 0.8, 26, 3, -0.03); return false; }
+    if (t <= m.to) {
+      this.vx = F * m.speed; if (!this.grounded) this.vy = Math.min(this.vy, 0.5);
+      if (t === m.from) { sfx('saw', 0.8, 1.2); sfx('whoosh', 0.6, 0.7); }
+      this.ltBurst(this.x - F * 12, this.y - 30, 2, FIRE, 1, 0, 12, 2, -0.02);
+      const [bx, by, bw, bh] = m.box, x1 = F > 0 ? this.x + bx : this.x - bx - bw, y1 = this.y + by;
+      for (const o of foesOf(this)) {
+        if (o.isIntangible() || o.state === 'respawn' || o.state === 'dying') continue;
+        const b = o.hurtbox(); if (b.x2 < x1 || b.x1 > x1 + bw || b.y2 < y1 || b.y1 > y1 + bh) continue;
+        this.ltFatalCatch(o); return true;
+      }
+    } else this.vx *= 0.8;
+    return false;
+  }
+  /** Caught: the world stops (MatchScene's freeze, only he steps - state 'limit' with `this.ltFat`), the victim is held
+   *  where they are, and the cinematic starts on the screen (`ltDrawFatal` through `match.psychoCut`). */
+  ltFatalCatch(o) {
+    const M = this.match, F = this.def.fatal;
+    this.ltFatalUsed = true; this.ltFat = { foe: o, x: o.x, y: o.y, ox: this.x, oy: this.y, ct: 0, impact: -99 };
+    o.vx = o.vy = o.lx = o.ly = 0; o.setState('hitstun'); o.hitstun = 999;
+    this.setState('limit'); this.vx = this.vy = 0; this.invincible = Math.max(this.invincible, F.len + 30);
+    M.frozen = F.len + 2; M.psychoCut = { f: this, t: 0, len: F.len, draw: this.ltDrawFatal, end: this.ltEndFatal };
+    sfx('bighit', 0.8, 0.5); sfx('backfire', 0.7, 0.5); M.shake(6, 8);
+  }
+  /** The cinematic's game side, a frame at a time (in the freeze): the victim held, the three cuts landing through
+   *  applyHit (`cuts`), the engine taking him at `shots.ignite`; at the end the uppercut (`final`) back in the arena
+   *  and he's left as the demon on `fuel` of a tank. */
+  ltFatalStep() {
+    const U = this.ltFat, F = this.def.fatal, M = this.match, o = U.foe, ct = ++U.ct;
+    this.vx = this.vy = 0; this.x = U.ox; this.y = U.oy;
+    if (o.alive && o.state !== 'respawn') { o.x = U.x; o.y = U.y; o.vx = o.vy = o.lx = o.ly = 0; if (o.state !== 'hitstun') o.setState('hitstun'); o.hitstun = 999; }
+    const S = F.shots;
+    if (ct === 1) { sfx('putt', 0.8, 0.5); }
+    if (ct === 20) sfx('shing', 0.5, 1.6);
+    if (ct === S.rev) { sfx('saw', 0.9, 0.8); sfx('backfire', 0.5, 0.7); }
+    if (ct > S.rev && ct < S.cuts && ct % 9 === 0) sfx('saw', 0.6, 0.9 + (ct - S.rev) / 40);
+    const ci = F.cuts.indexOf(ct);
+    if (ci >= 0 && o.alive) {
+      M.applyHit(o, { h: F.cut, owner: this, facing: this.facing, id: 'ltfat' + this.slot + ':' + ct, pillar: true, label: 'FATAL BLOW' }, this.x);
+      o.vx = o.vy = o.lx = o.ly = 0; o.setState('hitstun'); o.hitstun = 999;
+      sfx('slash', 0.9, 0.8 + ci * 0.08); sfx('bighit', 0.6, 0.7 + ci * 0.06); sfx('saw', 0.5, 1.5); U.impact = ct; U.cut = ci;
+    }
+    if (ct === S.ignite) { sfx('backfire', 1, 0.45); sfx('roar', 0.8, 1.1); sfx('saw', 0.8, 0.6); }
+    if (ct === S.finish + 10) { sfx('shing', 0.9, 0.5); sfx('bighit', 1, 0.4); U.impact = ct; U.cut = 9; }
+    if (ct === S.finish + 18) sfx('limit', 0.7, 0.6);
+    if (ct >= F.len) {
+      M.frozen = 0; this.ltFat = null;
+      if (!this.ltDemon) this.ltTransform(false);
+      this.ltFuel = this.ltS().fuel.max * F.fuel / 100;
+      if (o.alive && o.state !== 'respawn') {
+        o.hitstun = 0; o.setState('air');
+        M.applyHit(o, { h: { ...F.final, noCut: true }, owner: this, facing: this.facing, id: 'ltfatF' + this.slot + ':' + this.age, pillar: true, label: 'FATAL BLOW' }, this.x);
+        const c = o.center(); this.ltBurst(c.x, c.y, 26, FIRE, 4.6, 1, 28, 3, 0.02);
+      }
+      M.shake(14, 18); this.invincible = 40; this.setState(this.grounded ? 'idle' : 'air');
+    }
+  }
+  /** The cinematic on the screen (MatchScene calls it in the freeze with the overlay). Five shots: THE STARE (his face
+   *  huge, a glint off the goggles), THE REV (a chainsaw across the whole screen, teeth racing, sparks), THE CUTS (the two
+   *  of them big, three slow cuts - each an impact frame: white, both black, a slash through them), IGNITION (the engine
+   *  takes him: fire, LAST GEAR) and THE FINISHER (the demon's uppercut, an impact frame, them flying, FATAL BLOW). */
+  ltDrawFatal(o, C) {
+    const m = this.match, U = this.ltFat; if (!U) return;
+    if (!m.ltFatSet || !m.ltFatSet.g.scene) {
+      const g = m.add.graphics().setDepth(44), top = m.add.graphics().setDepth(45.5);
+      const me = m.add.sprite(0, 0, this.sheets.idle, 0).setDepth(45).setVisible(false), foe = m.add.sprite(0, 0, this.sheets.idle, 0).setDepth(45).setVisible(false);
+      const mk = (size, col) => { const t = m.add.text(0, 0, '', { fontFamily: FONT, fontSize: size + 'px', color: col, stroke: '#060404', strokeThickness: 6 }).setOrigin(0.5).setDepth(46).setVisible(false); m.addUI(t); return t; };
+      m.addUI(g, top, me, foe); m.ltFatSet = { g, top, me, foe, a: mk(40, '#ff2a1a'), b: mk(14, '#ffa83a') };
+    }
+    const T = m.ltFatSet, g = T.g, q = T.top, ct = U.ct, F = this.def.fatal, S = F.shots, W = 640, H = 360, R = Math.random;
+    const foe = U.foe, base = this.def.base || this.def, demon = base.demon;
+    g.clear(); q.clear(); T.me.setVisible(true).clearTint().setTintMode(Phaser.TintModes.MULTIPLY).setAngle(0).setFlipX(false); T.foe.setVisible(false).clearTint().setTintMode(Phaser.TintModes.MULTIPLY).setAngle(0);
+    T.a.setVisible(false); T.b.setVisible(false);
+    const imp = ct - U.impact >= 0 && ct - U.impact < F.impact, flash = imp && (ct - U.impact) < 3;
+    const putFoe = (x, y, k, flip = true) => {
+      const fr = foe.sprite.frame, sc = k * 62 / Math.max(56, fr.realHeight || fr.height);
+      T.foe.setTexture(foe.sprite.texture.key, fr.name).setOrigin(foe.def.originX ?? 0.5, foe.def.originY ?? 1).setScale(sc).setFlipX(flip).setPosition(x, y).setVisible(true);
+    };
+    const moveFrame = (sheetDef, name, k) => { const a = sheetDef.moveAnims[name]; return a[0] + Math.min(a[1] - 1, Math.floor(k * a[1])); };
+    if (ct < S.rev) {                                                                       // THE STARE
+      for (let i = 0; i < 12; i++) { g.fillStyle([0x1a0404, 0x2a0606, 0x3a0a08][i % 3], 1); g.fillRect(0, i * 30, W, 30); }
+      for (let i = 0; i < 14; i++) { const y = ((i * 61 + ct * 23) % 400) - 20; g.fillStyle(0xff4a0a, 0.12); g.fillRect(0, y, W, 2); }
+      const sc = FAT.face, ox = 292 - (ct - 17) * 0.4;
+      T.me.setTexture(this.sheets.idle, 0).setOrigin(base.originX ?? 0.5, base.originY).setScale(sc).setPosition(ox, 488 + Math.sin(ct * 0.9) * 2);
+      if (ct >= 18 && ct < 30) { const k = 1 - Math.abs(ct - 24) / 6, gx = ox + 49, gy = 117; q.fillStyle(0xffffff, k); q.fillTriangle(gx - 40 * k, gy, gx, gy - 3, gx + 40 * k, gy); q.fillTriangle(gx - 40 * k, gy, gx, gy + 3, gx + 40 * k, gy); q.fillTriangle(gx, gy - 24 * k, gx - 3, gy, gx, gy + 24 * k); q.fillTriangle(gx, gy - 24 * k, gx + 3, gy, gx, gy + 24 * k); }
+    } else if (ct < S.cuts) {                                                               // THE REV
+      T.me.setVisible(false);
+      g.fillStyle(0x060404, 1); g.fillRect(0, 0, W, H);
+      const k = (ct - S.rev) / (S.cuts - S.rev), sh = (ct % 2 ? 2 : -2) * (1 + k * 2), x0 = -60, y0 = 270 + sh, x1 = 720, y1 = 110 + sh;
+      const ang = Math.atan2(y1 - y0, x1 - x0), nx = -Math.sin(ang), ny = Math.cos(ang), hw = 34;
+      g.fillStyle(0x5e6474, 1); g.fillPoints([{ x: x0 + nx * hw, y: y0 + ny * hw }, { x: x1 + nx * hw, y: y1 + ny * hw }, { x: x1 - nx * hw, y: y1 - ny * hw }, { x: x0 - nx * hw, y: y0 - ny * hw }], true);
+      g.fillStyle(0xa0a6b8, 1); g.fillPoints([{ x: x0 + nx * hw, y: y0 + ny * hw }, { x: x1 + nx * hw, y: y1 + ny * hw }, { x: x1 + nx * 10, y: y1 + ny * 10 }, { x: x0 + nx * 10, y: y0 + ny * 10 }], true);
+      g.fillStyle(0x141820, 1); g.fillPoints([{ x: x0 + nx * 3, y: y0 + ny * 3 }, { x: x1 + nx * 3, y: y1 + ny * 3 }, { x: x1 - nx * 3, y: y1 - ny * 3 }, { x: x0 - nx * 3, y: y0 - ny * 3 }], true);
+      const L = Math.hypot(x1 - x0, y1 - y0), step = 22, off = (ct * (14 + 20 * k)) % step;
+      for (let d = -step + off; d < L; d += step) for (const sd of [-1, 1]) {
+        const cx = x0 + Math.cos(ang) * d + nx * sd * hw, cy = y0 + Math.sin(ang) * d + ny * sd * hw;
+        g.fillStyle(sd < 0 ? 0xd8dce6 : 0x2a2c34, 1);
+        g.fillTriangle(cx, cy, cx + Math.cos(ang) * 14, cy + Math.sin(ang) * 14, cx + Math.cos(ang) * 14 + nx * sd * 12, cy + Math.sin(ang) * 14 + ny * sd * 12);
+      }
+      g.fillStyle(0xf06a14, 1); g.fillRect(-10, 190 + sh, 150, 150); g.fillStyle(0xa03a0a, 1); for (let i = 0; i < 5; i++) g.fillRect(10, 214 + i * 22 + sh, 110, 6);
+      for (let i = 0; i < 26; i++) {                                                         // sparks off the top edge
+        const d = (R() * 0.8 + 0.15) * L, px = x0 + Math.cos(ang) * d + nx * -hw, py = y0 + Math.sin(ang) * d + ny * -hw, len = 14 + R() * 40 * (0.5 + k);
+        q.lineStyle(2, SPARK[(R() * 4) | 0], 1); q.lineBetween(px, py, px - len * 0.3 + R() * 10, py - len);
+      }
+      if (ct - S.rev < 3) { q.fillStyle(0xffffff, 0.8); q.fillRect(0, 0, W, H); }
+    } else if (ct < S.ignite) {                                                             // THE CUTS
+      for (let i = 0; i < 12; i++) { g.fillStyle([0x2a0406, 0x3a0608, 0x1a0204][i % 3], 1); g.fillRect(0, i * 30, W, 30); }
+      g.fillStyle(0x0a0202, 1); g.fillRect(0, FAT.me.y, W, H - FAT.me.y);
+      const n = U.cut ?? -1, pose = n < 0 ? 'fatal' : ['ftilt', 'fsmash', 'usmash'][Math.min(2, n)], kk = n < 0 ? 0.1 : [0.45, 0.4, 0.35][Math.min(2, n)];
+      T.me.setTexture(this.sheets.moves, moveFrame(this.def, pose, imp ? kk : kk + 0.15)).setOrigin(...this.def.movesOrigin).setScale(FAT.scale).setPosition(FAT.me.x + Math.min(0, ct - S.cuts - 10) * 3, FAT.me.y);
+      const shake = imp ? (ct % 2 ? 6 : -6) : 0;
+      putFoe(FAT.foe.x + shake, FAT.foe.y, FAT.scale);
+      if (flash) { g.fillStyle(0xffffff, 1); g.fillRect(0, 0, W, H); T.me.setTint(0x000000).setTintMode(Phaser.TintModes.FILL); T.foe.setTint(0x000000).setTintMode(Phaser.TintModes.FILL); }
+      if (imp) {                                                                             // the cut through them
+        const a = [-0.5, 0.35, -1.2][Math.min(2, n)], cx = FAT.foe.x, cy = FAT.foe.y - 120, len = 210, w = flash ? 10 : 6;
+        q.lineStyle(w + 8, 0x000000, flash ? 0 : 0.8); q.lineBetween(cx - Math.cos(a) * len, cy - Math.sin(a) * len, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+        q.lineStyle(w, flash ? 0xff2a1a : 0xffffff, 1); q.lineBetween(cx - Math.cos(a) * len, cy - Math.sin(a) * len, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+        q.lineStyle(2, 0xffa83a, 1); q.lineBetween(cx - Math.cos(a) * len * 0.8, cy - Math.sin(a) * len * 0.8 + 6, cx + Math.cos(a) * len * 0.8, cy + Math.sin(a) * len * 0.8 + 6);
+        for (let i = 0; i < 10; i++) { const r = 30 + R() * 60, b = R() * 6.28; q.fillStyle(SPARK[i % 4], 1); q.fillRect(cx + Math.cos(b) * r, cy + Math.sin(b) * r, 4, 4); }
+      }
+    } else if (ct < S.finish) {                                                             // IGNITION
+      const k = (ct - S.ignite) / (S.finish - S.ignite);
+      for (let i = 0; i < 12; i++) { g.fillStyle([0x3a0a04, 0x6a1406, 0x8a2a08][(i + (ct >> 2)) % 3], 1); g.fillRect(0, i * 30, W, 30); }
+      for (let i = 0; i < 22; i++) {                                                         // fire climbing the screen
+        const x = ((i * 37 + ct * 3) % (W + 60)) - 30, h = (80 + ((i * 53 + ct * 9) % 140)) * (0.4 + k);
+        g.fillStyle(FIRE[i % 3], 0.85); g.fillTriangle(x - 26, H, x + 26, H, x + (ct % 2 ? 6 : -6), H - h);
+      }
+      const dem = demon || base, useDemon = ct - S.ignite > 14;
+      T.me.setTexture(useDemon ? dem.sheets.idle : this.sheets.idle, 0).setOrigin(base.originX ?? 0.5, base.originY).setScale(FAT.scale + (useDemon ? 0.6 : 0)).setPosition(W / 2 + (ct % 2 ? 3 : -3), FAT.me.y + 10);
+      if (ct - S.ignite < 16 && ct % 4 < 2) T.me.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      if (ct - S.ignite > 10 && ct - S.ignite < 15) { q.fillStyle(0xffffff, 0.9); q.fillRect(0, 0, W, H); }
+      T.b.setText('LAST GEAR').setPosition(W / 2, 46).setVisible(ct - S.ignite > 14).setFontSize(24);
+    } else {                                                                                // THE FINISHER
+      const k = (ct - S.finish) / (F.len - S.finish), hit = ct - S.finish >= 10;
+      g.fillStyle(0x060404, 1); g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283 + ct * 0.01; g.lineStyle(3, 0x6a0804, 0.8); g.lineBetween(W / 2, 200, W / 2 + Math.cos(a) * 520, 200 + Math.sin(a) * 520); }
+      const dem = demon || base, dx = hit ? 0 : (10 - (ct - S.finish)) * -8;
+      T.me.setTexture(dem.sheets.moves, moveFrame(dem, 'usmash', hit ? 0.4 : 0.2)).setOrigin(...dem.movesOrigin).setScale(FAT.scale + 0.6).setPosition(250 + dx, 330);
+      const fy = hit ? 280 - Math.pow(ct - S.finish - 10, 1.3) * 7 : 290;
+      putFoe(410, fy, FAT.scale); if (hit) T.foe.setAngle((ct - S.finish - 10) * -9);
+      if (imp && flash) { g.fillStyle(0xffffff, 1); g.fillRect(0, 0, W, H); T.me.setTint(0x000000).setTintMode(Phaser.TintModes.FILL); T.foe.setTint(0x000000).setTintMode(Phaser.TintModes.FILL); }
+      if (imp) { q.lineStyle(14, flash ? 0xff2a1a : 0xffffff, 1); q.lineBetween(330, 340, 470, 60); q.lineStyle(3, 0xffa83a, 1); q.lineBetween(320, 330, 460, 50); }
+      if (ct - S.finish >= 18) {
+        const z = Math.max(1, 2.2 - (ct - S.finish - 18) * 0.12);
+        T.a.setText('FATAL BLOW').setPosition(W / 2 + (ct % 2 ? 1 : -1), 72).setScale(z).setVisible(true).setAlpha(Math.min(1, 1.5 - k * 0.6));
+      }
+    }
+    g.fillStyle(0x000000, 1); g.fillRect(0, 0, W, 30); g.fillRect(0, H - 30, W, 30);           // the letterbox
+  }
+  /** The cinematic is over: its pictures and lettering away. */
+  ltEndFatal() {
+    const T = this.match.ltFatSet; if (!T || !T.g.scene) return;
+    T.g.clear(); T.top.clear(); [T.me, T.foe, T.a, T.b].forEach((x) => x.setVisible(false).setScale(1));
+  }
+
   // ------------------------------------------------------------------ Limit: REDLINE
   /** REDLINE (Limit, `type: 'redline'`): the sky burns red, he becomes the demon if he isn't one (fuel topped up), revs
    *  at the limiter, then lunges from foe to foe in `range` (`bites` held bites a lunge), and brings both saws down on
    *  all of them at once (`final`). */
   redlineLimit(L) {
+    if (this.ltFat) return this.ltFatalStep();
     const t = this.t, M = this.match;
     if (t === 1 || !this.ltRed) {
       if (!this.ltDemon) this.ltTransform(false);
