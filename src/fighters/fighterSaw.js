@@ -331,12 +331,26 @@ export class FighterSaw {
   }
   /** His hits land harder in a higher gear. */
   sawBonus() { if (this.ltDemon) return null; const g = this.ltGear(); return g > 1 ? { dmg: this.ltS().rev.bonus[g - 1], kb: 1 } : null; }
-  /** A hit landed: REV up (a grind tick less), or - as the demon - FUEL back. */
+  /** A hit landed: REV up (a grind tick less), or - as the demon - FUEL back. A normal that lands brings the other
+   *  chainsaw hand in after it (`ltTwin`). */
   sawLanded(t, hb) {
     const S = this.ltS();
+    if (hb && hb.id === this.attackId && this.state === 'attack' && this.move && !this.move.show && !hb.grab && hb.h && hb.h.dmg) this.ltTwin(t, hb.h);
     if (this.ltDemon) { this.ltFuel = Math.min(S.fuel.max, this.ltFuel + S.fuel.perHit); return; }
     const tick = hb && typeof hb.id === 'string' && hb.id.startsWith('lt') && hb.h && hb.h.base < 2;
     this.ltAddRev(tick ? S.rev.perTick : S.rev.perHit);
+  }
+  /** TWIN SAW: his other chainsaw hand bites `twin.delay` frames after a normal lands - once per move and foe -
+   *  `twin.dmg` of its damage, the same angle, `twin.kb` of its knockback, sparks and the chain's scream. */
+  ltTwin(o, h) {
+    const T = this.ltS().twin, key = this.attackId + ':' + o.slot; if (this.ltTwinKey === key) return; this.ltTwinKey = key;
+    const id = 'lttwin' + this.slot + ':' + key;
+    this.ltLater(T.delay, () => {
+      if (!o.alive || o.state === 'respawn' || !this.alive) return;
+      const hit = { dmg: Math.max(1, Math.round(h.dmg * T.dmg)), angle: h.angle, base: (h.base || 0) * T.kb, growth: (h.growth || 0) * T.kb, noCut: true };
+      this.match.applyHit(o, { h: hit, owner: this, facing: this.facing, id, pillar: true, label: 'TWIN SAW' }, this.x);
+      const c = o.center(); this.ltBurst(c.x, c.y, 6, SPARK, 3, 0.4, 14, 1); sfx('saw', 0.22, 1.7);
+    });
   }
   /** He was hurt: the engine loses a little REV. */
   sawHurt(dmg) { if (!this.ltDemon && this.ltRev) this.ltRev = Math.max(0, this.ltRev - dmg * this.ltS().rev.hurt); }

@@ -240,7 +240,8 @@ Mason's "Final Boss" sheet, made more of a sorceress: a halo of thin light with 
 - **Her theme**: a mystical chase theme (`bgm_melodie`, "...This Is Not The End"), played when a player picks her; while CRESCENDO plays it switches to `bgm_melodie_iii` ("Crescendo").
 
 ### LIMIT (`limit`, a TEST FIGHTER - Trinkets > TEST FIGHTERS) — chainsaw rushdown with a transformation (weight 1.0; the demon 1.28)
-An original anime-style scrapyard kid: two one-handed chainsaws and a salvaged engine on his back.
+An original anime-style scrapyard kid whose HANDS are chainsaws (one built onto each forearm) and a salvaged engine on his back.
+- **Passive — TWIN SAW**: both hands are saws, so every normal that lands is followed 4 frames later by a bite from the other one (45% of its damage, the same knockback). His normals are NU's at x0.82 damage (the demon's x1.05) to make room for it.
 - **Passive — REV**: a meter on his player plate in three GEARS (34 / 67 / 100). Saw hits rev it (7 a hit, 2.2 a grind bite), holding REV & RIP revs it, being hit costs a little (0.6 x the damage), and it idles down after 4 s without revving. Every saw special GRINDS - bites over and over that hold the foe on the chain - every 6 / 4 / 3 frames by gear, and his hits land 1 / 1.06 / 1.12x harder.
 - **Neutral special**: REV & RIP - saws raised and revved (hold to keep revving; hold too long at full REV and the engine OVERHEATS: 8% to him, a blast round him, REV to 0), then a thrust that grinds and throws.
 - **Side special**: SAW SKID - a low skid along the floor, saws dragging sparks (grinding), into a rising X-cut that launches. Once in the air.
