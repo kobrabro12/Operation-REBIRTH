@@ -1265,6 +1265,24 @@ const NLG = {
 // WEB WARRIOR (test fighter): one drawn look so far
 SKINS['webw'] = [
   { name: 'DEFAULT', swatch: 0x9a6aff, vfx: { hit: { shape: 'spark', colors: [0xffffff, 0xd8c6ff, 0x9a6aff], n: 10, ring: 0x5a2ad0 }, trail: 0x9a6aff } },
+  // DIAL-UP 98 (webw_draw.py 'retro'): a beige computer kid - teal desktop on the screen, an hourglass; classic orange fire
+  { name: 'DIAL-UP 98', sheetSet: 'retro', swatch: 0xd8c8a2, fx: 0x2ac8c8,
+    lore: 'He found the old beige machine in a skip, still warm. It took eleven minutes to boot and screamed down the phone line the whole time, and when the noise stopped he was looking out through its screen. He does not mind the wait. Good things buffer.',
+    pal: { outline: 0x2a2414, deep: 0x065a5a, mid: 0x2ac8c8, light: 0xb8fff8, core: 0xffffff, shade: 0x9a8a64, void: 0x0a0806, accent: 0xff9a2a },
+    wwFx: { deep: 0x108a8a, mid: 0x2ac8c8, light: 0xc8fff8, green: 0xff9a2a, dark: 0x062a2a, ink: 0x2a2414, fire: [0xfff8d0, 0xffd84a, 0xff8a1a, 0xc83a08] },
+    vfx: { hit: { shape: 'spark', colors: [0xffffff, 0x2ac8c8, 0xffd84a], n: 10, ring: 0x108a8a }, trail: 0x2ac8c8 } },
+  // VAPOR DREAM (webw_draw.py 'vapor'): pastel pink and cyan, a sunset on the screen; pink-to-cyan fire
+  { name: 'VAPOR DREAM', sheetSet: 'vapor', swatch: 0xff8ac8, fx: 0x7ae8f0,
+    lore: 'Somewhere on the web there is a mall that closed in 1996 and never stopped playing its music. He lives there now, mostly. The fountain still works. The sun on his screen has been setting for thirty years and it is in no hurry.',
+    pal: { outline: 0x3a1430, deep: 0xd85aa8, mid: 0xff8ac8, light: 0xffd8ec, core: 0xffffff, shade: 0x3ac0c8, void: 0x10042a, accent: 0x7ae8f0 },
+    wwFx: { deep: 0xd85aa8, mid: 0xff8ac8, light: 0xb8fff8, green: 0x7affff, dark: 0x220a48, ink: 0x3a1430, fire: [0xffffff, 0xb8fff8, 0xff8ac8, 0x7a3ad0] },
+    vfx: { hit: { shape: 'spark', colors: [0xffffff, 0xff8ac8, 0x7ae8f0], n: 10, ring: 0xd85aa8 }, trail: 0xff8ac8, aura: { motes: { colors: [0xff8ac8, 0x7ae8f0], rate: 7 } } } },
+  // LIVE STREAMER (webw_draw.py 'stream'): black with RGB light strips, a headset, a grin on the screen; rainbow fire
+  { name: 'LIVE STREAMER', sheetSet: 'stream', swatch: 0x3affd8, fx: 0xff3a7a,
+    lore: 'He has been live for nine hundred days straight. The chat never sleeps, so neither does he. Every fight is content, every KO gets clipped, and the grin on his screen is the one thing that never lags. Like and subscribe. Or else.',
+    pal: { outline: 0x040406, deep: 0x8a5aff, mid: 0x3affd8, light: 0xb8fff0, core: 0xffffff, shade: 0x26262e, void: 0x020204, accent: 0xff3a7a },
+    wwFx: { deep: 0x26262e, mid: 0x3affd8, light: 0xb8fff0, green: 0xff3a7a, dark: 0x0e0e1a, ink: 0x040406, fire: [0xffffff, 0xfff0a0, 0xff3a7a, 0x8a5aff], rgb: true },
+    vfx: { hit: { shape: 'spark', colors: [0xff3a7a, 0x3affd8, 0xfff03a], n: 12, ring: 0x8a5aff }, trail: 0x3affd8 } },
 ];
 SKINS['limit'] = [
   { name: 'DEFAULT', swatch: 0xf06a14, vfx: { hit: { shape: 'spark', colors: [0xfff0a0, 0xffa83a, 0xf06a14], n: 10, ring: 0xa03a0a }, trail: 0xf06a14 } },

@@ -195,11 +195,12 @@ export class CpuController extends Controller {
         }
       }
     }
-    if (kind === 'web') {                                               // WEB WARRIOR: FIREWALL when someone swings close, WEB SHOT / BLAST from range, HYPERLINK home
+    if (kind === 'web') {                                               // WEB WARRIOR: FIREWALL when someone swings close, a CHARGE running in, LAG SPIKE / BLAST from range
       const swinging = this.match.fighters.some((o) => o !== me && o.state === 'attack' && Math.abs(o.x - me.x) < 70 && Math.abs(o.y - me.y) < 50);
-      if (swinging && me.state !== 'attack' && Math.random() < 0.1 * L.aggression) { this.y = 1; this.tap('special'); return; }
+      if (swinging && me.state !== 'attack' && me.facing === Math.sign(dx) && Math.random() < 0.1 * L.aggression) { me.wwCpuWall = 20 + Math.floor(Math.random() * 50); this.y = 1; this.tap('special'); return; }
+      if (me.state === 'run' && adx > 50 && adx < 140 && me.facing === Math.sign(dx) && Math.abs(dy) < 30 && Math.random() < 0.05 * L.aggression) { this.y = 1; this.tap('special'); return; }
       if (me.state !== 'attack' && Math.abs(dy) < 30) {
-        if (adx > 90 && adx < 220 && !(me.wwWebUsed && !me.grounded) && Math.random() < 0.04 * L.aggression) { this.x = Math.sign(dx) || me.facing; this.tap('special'); return; }
+        if (adx > 60 && adx < 180 && !(me.wwDashUsed && !me.grounded) && Math.random() < 0.04 * L.aggression) { this.x = Math.sign(dx) || me.facing; this.tap('special'); return; }
         if (adx >= 220 && me.grounded && Math.random() < 0.03 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
       }
     }

@@ -3,65 +3,90 @@
 //   SIGNAL     `this.wwSig` - his hits fill it (the Wi-Fi bars on his player plate); full = BROADBAND (`wwBroad`): the
 //              next special comes out upgraded (`show.broad`) and the bars start again.
 //   INTERNET BLAST (neutral) - frame `chargeAt` is held while special is held (LOADING: `wwCh`), then a globe ShowShot.
-//   WEB SHOT (side) - a net ShowShot; whoever it catches is STUCK (the hit's `stun`, a web drawn over them `o.wwStuck`).
+//   LAG SPIKE (side) - a glitching dash through people (intangible for `ghost`); each one hit is LAGGED (`o.wwLag`:
+//              a frozen frame every `lag.every`) - with BROADBAND also STUCK in a web (`o.wwStuck`).
 //   HYPERLINK (up) - a cursor `wwLink`, he's hidden and intangible from `goAt` and comes out at it at `outAt`.
-//   FIREWALL (down) - a pop-up window; a hit in `counterWin` is BLOCKED (`webCounter`): projectiles come back as his,
-//              punches get move `swat`.
+//   FIREWALL (down) - a wall of fire he carries while special is held (move `wall`, looping; `wwWall`); hits from the
+//              front are BLOCKED (`webCounter`): projectiles come back as his fireballs, punches get move `swat`; from
+//              behind they land. The flames burn whoever touches them. Pressed while moving: FIREWALL CHARGE (`bash`).
 //   GO VIRAL (Limit, `viralLimit`) - pop-ups rain on every foe, then a giant globe on each.
 //   SOUND BYTES - `def.soundBytes` (Mason's clips, `webByte(event)`), falling back to the built-in sounds.
 import { sfx } from '../audio/sfx.js';
 import { settings } from '../settings.js';
 import { spawnShot, burstHit, foesOf, skyLayer } from './showShot.js';
+import { skinInfo } from './skins.js';
 
-// colours: purple ramp (deep, mid, light, white) and the status-light green
-const C = { deep: 0x5a2ad0, mid: 0x9a6aff, light: 0xd8c6ff, white: 0xffffff, dark: 0x160a38, green: 0x7aff9a, ink: 0x1a1030 };
+// colours (DEFAULT): purple ramp (deep, mid, light, white), the status-light green, and his FIREWALL's flames (hot to
+// cool); each costume's `wwFx` in skins.js swaps any of them (`wwC()`); `rgb: true` = flames that cycle the rainbow
+const C = { deep: 0x5a2ad0, mid: 0x9a6aff, light: 0xd8c6ff, white: 0xffffff, dark: 0x160a38, green: 0x7aff9a, ink: 0x1a1030,
+  fire: [0xffffff, 0xe0c8ff, 0xa06aff, 0x6a2ad0] };
+// the rainbow LIVE STREAMER's flames cycle through
+const RGB = [0xff3a7a, 0xffb83a, 0xfff03a, 0x3aff7a, 0x3ad8ff, 0x8a5aff];
 // the pop-up windows he throws about: title-bar colours, and their little texts
 const POP_TEXT = ['ERROR', 'LOL', '404', 'OK', 'LAG', 'GG', 'BRB', 'WIN', 'FAIL', '!!!'];
 
 /** Draws a little pop-up window at (x, y), `w` x `h`, its title bar in `bar`, alpha `a`. */
-function popWindow(g, x, y, w, h, bar, a = 1) {
+function popWindow(g, x, y, w, h, bar, a = 1, P = C) {
   x = Math.round(x - w / 2); y = Math.round(y - h / 2);
-  g.fillStyle(C.ink, a); g.fillRect(x - 1, y - 1, w + 2, h + 2);
+  g.fillStyle(P.ink, a); g.fillRect(x - 1, y - 1, w + 2, h + 2);
   g.fillStyle(0xf4f0ff, a); g.fillRect(x, y, w, h);
   g.fillStyle(bar, a); g.fillRect(x, y, w, 4);
   g.fillStyle(0xffffff, a); g.fillRect(x + w - 4, y + 1, 2, 2);                          // its close box
-  g.fillStyle(C.deep, a * 0.7); g.fillRect(x + 3, y + 7, w - 8, 1); if (h > 12) g.fillRect(x + 3, y + 10, w - 12, 1);
+  g.fillStyle(P.deep, a * 0.7); g.fillRect(x + 3, y + 7, w - 8, 1); if (h > 12) g.fillRect(x + 3, y + 10, w - 12, 1);
 }
 
 /** Draws the web's globe at (x, y), radius r: a glow, the disc, its grid lines, a shine. */
-function globeAt(g, x, y, r, t, a = 1) {
-  g.fillStyle(C.mid, 0.25 * a); g.fillCircle(x, y, r * 1.6);
-  g.fillStyle(C.deep, a); g.fillCircle(x, y, r);
-  g.lineStyle(1, C.light, a); g.strokeCircle(x, y, r); g.lineBetween(x - r, y, x + r, y); g.lineBetween(x, y - r, x, y + r);
+function globeAt(g, x, y, r, t, a = 1, P = C) {
+  g.fillStyle(P.mid, 0.25 * a); g.fillCircle(x, y, r * 1.6);
+  g.fillStyle(P.deep, a); g.fillCircle(x, y, r);
+  g.lineStyle(1, P.light, a); g.strokeCircle(x, y, r); g.lineBetween(x - r, y, x + r, y); g.lineBetween(x, y - r, x, y + r);
   const k = Math.cos(t * 0.15) * r * 0.55; g.strokeEllipse(x, y, Math.abs(k) * 2 + 1, r * 2);
   g.lineBetween(x - r * 0.85, y - r * 0.5, x + r * 0.85, y - r * 0.5); g.lineBetween(x - r * 0.85, y + r * 0.5, x + r * 0.85, y + r * 0.5); g.lineStyle(0);
-  g.fillStyle(C.white, a); g.fillRect(Math.round(x - r * 0.5), Math.round(y - r * 0.6), 2, 2);
+  g.fillStyle(P.white, a); g.fillRect(Math.round(x - r * 0.5), Math.round(y - r * 0.6), 2, 2);
 }
 
 /** Draws a web of links centred at (x, y), `s` across: rings and spokes with bright nodes where they cross. */
-function webNet(g, x, y, s, a = 1, spin = 0) {
+function webNet(g, x, y, s, a = 1, spin = 0, P = C) {
   const R = s / 2;
-  g.lineStyle(1, C.light, a);
+  g.lineStyle(1, P.light, a);
   for (let i = 0; i < 8; i++) { const q = spin + (i / 8) * Math.PI * 2; g.lineBetween(x, y, x + Math.cos(q) * R, y + Math.sin(q) * R); }
   for (const f of [0.35, 0.7, 1]) {
     const pts = []; for (let i = 0; i <= 8; i++) { const q = spin + (i / 8) * Math.PI * 2; pts.push({ x: x + Math.cos(q) * R * f, y: y + Math.sin(q) * R * f }); }
     for (let i = 0; i < 8; i++) g.lineBetween(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
-    g.fillStyle(C.white, a); for (let i = 0; i < 8; i += 2) g.fillRect(Math.round(pts[i].x) - 1, Math.round(pts[i].y) - 1, 2, 2);
+    g.fillStyle(P.white, a); for (let i = 0; i < 8; i += 2) g.fillRect(Math.round(pts[i].x) - 1, Math.round(pts[i].y) - 1, 2, 2);
   }
   g.lineStyle(0);
 }
 
 /** Draws the mouse cursor (an arrow) with its tip at (x, y), `k` = 1 normal, more = bigger; `click` flashes it. */
-function cursorAt(g, x, y, k, click, a = 1) {
+function cursorAt(g, x, y, k, click, a = 1, P = C) {
   const p = (dx, dy) => ({ x: x + dx * k, y: y + dy * k });
   const pts = [p(0, 0), p(0, 12), p(3, 9), p(6, 14), p(8, 13), p(5, 8), p(9, 8)];
-  g.fillStyle(C.ink, a); g.fillPoints(pts.map((q) => ({ x: q.x + 1, y: q.y + 1 })), true);
-  g.fillStyle(click ? C.green : C.white, a); g.fillPoints(pts, true);
-  if (click) { g.lineStyle(1, C.green, a); g.strokeCircle(x, y, 10 * k); g.lineStyle(0); }
+  g.fillStyle(P.ink, a); g.fillPoints(pts.map((q) => ({ x: q.x + 1, y: q.y + 1 })), true);
+  g.fillStyle(click ? P.green : P.white, a); g.fillPoints(pts, true);
+  if (click) { g.lineStyle(1, P.green, a); g.strokeCircle(x, y, 10 * k); g.lineStyle(0); }
 }
 
-/** WEB WARRIOR's mixin: his specials, SIGNAL / BROADBAND, FIREWALL's block, his drawing, HUD bars and GO VIRAL. */
+/** Draws a wall of fire standing on (x, y), `w` wide and `h` tall, flickering with time `t`: tongues of flame in its
+ *  four colours (`fire`: hot core to cool edge; `rgb` = each tongue a colour of the rainbow, cycling), `a` alpha. */
+function fireWall(g, x, y, w, h, t, fire, a = 1, rgb = false) {
+  const n = Math.max(3, Math.round(w / 4));
+  for (let i = 0; i < n; i++) {
+    const fx = x - w / 2 + (i + 0.5) * (w / n), ph = t * 0.35 + i * 1.7;
+    const th = h * (0.7 + 0.3 * Math.sin(ph) * Math.sin(ph * 0.53 + 1)), tw = w / n + 3;
+    const cool = rgb ? RGB[(i + Math.floor(t / 4)) % RGB.length] : fire[3];
+    g.fillStyle(cool, 0.55 * a); g.fillTriangle(fx - tw, y, fx + tw, y, fx + Math.sin(ph * 1.3) * 3, y - th);
+    g.fillStyle(rgb ? RGB[(i + 2 + Math.floor(t / 4)) % RGB.length] : fire[2], 0.8 * a); g.fillTriangle(fx - tw * 0.7, y, fx + tw * 0.7, y, fx + Math.sin(ph * 1.6) * 2, y - th * 0.75);
+    g.fillStyle(fire[1], 0.9 * a); g.fillTriangle(fx - tw * 0.4, y, fx + tw * 0.4, y, fx, y - th * 0.45);
+  }
+  g.fillStyle(fire[0], 0.9 * a); g.fillRect(Math.round(x - w / 2), Math.round(y - 3), Math.round(w), 3);
+}
+
+/** WEB WARRIOR's mixin: his specials, SIGNAL / BROADBAND, the FIREWALL, his drawing, HUD bars and GO VIRAL. */
 export class FighterWeb {
+  /** His colours in the costume he's wearing (C with its `wwFx` over it; cached per costume). */
+  wwC() { const k = 'ww' + (this.skin || 0); if (this.wwCKey !== k) { this.wwCKey = k; this.wwCv = { ...C, ...(skinInfo('webw', this.skin || 0).wwFx || {}) }; } return this.wwCv; }
+
   /** His tunables (`def.show`). */
   wwS() { return this.def.show; }
 
@@ -101,11 +126,15 @@ export class FighterWeb {
       sfx('menu', 0.5, 1.4); return true;
     }
     this.wwBoosted = null;
-    if (c.down) { this.startAttack('downB'); if (this.wwBroad) this.wwUseBroad(); sfx('popup', 0.5, 1); return true; }
+    if (c.down) {
+      const D = this.def.moves.downB, moving = Math.abs(this.vx) >= D.moving || this.state === 'run' || this.state === 'dash';
+      this.startAttack(moving ? 'bash' : 'downB'); if (this.wwBroad) this.wwUseBroad(); this.wwWallT = 0; this.wwBurnAt = 0;
+      sfx('flame', 0.6, moving ? 0.8 : 1.1); return true;
+    }
     if (Math.abs(c.x) > 0.5) {
-      if (!this.grounded && this.wwWebUsed) return false;
-      if (!this.grounded) this.wwWebUsed = true;
-      this.facing = Math.sign(c.x); this.startAttack('sideB'); if (this.wwBroad) this.wwUseBroad(); sfx('whoosh', 0.4, 1.4); return true;
+      if (!this.grounded && this.wwDashUsed) return false;
+      if (!this.grounded) this.wwDashUsed = true;
+      this.facing = Math.sign(c.x); this.startAttack('sideB'); if (this.wwBroad) this.wwUseBroad(); sfx('glitch', 0.5, 1.3); return true;
     }
     this.wwCh = 0; this.wwCpuCh = this.isCpu ? Math.floor(Math.random() * 70) : 0;
     this.startAttack('neutralB'); if (this.wwBroad) this.wwUseBroad(); sfx('dialup', 0.25, 1.6); return true;
@@ -127,12 +156,14 @@ export class FighterWeb {
       if (t === m.fireAt) this.wwBlast(m, B ? 1 : this.wwCh / m.maxCharge, B);
       return false;
     }
-    if (n === 'sideB') {                                                                     // WEB SHOT
-      if (t === m.fireAt) {
-        const W = this.wwS().broad, angles = B ? Array.from({ length: W.fan }, (_, i) => (i - (W.fan - 1) / 2) * W.spread) : [0];
-        angles.forEach((deg, i) => this.wwWeb(m, deg, i));
-        sfx('whoosh', 0.5, 1.8); if (B) sfx('mail', 0.4, 1.5);
-      }
+    if (n === 'sideB') {                                                                     // LAG SPIKE
+      if (t >= m.dashFrom && t <= m.dashTo) {
+        this.vx = F * m.speed * (t > m.dashTo - 6 ? (m.dashTo - t + 1) / 7 : 1); if (!this.grounded) this.vy = Math.min(this.vy, 0.4);
+        if (t >= m.ghost[0] && t <= m.ghost[1]) this.invincible = Math.max(this.invincible, 2);
+        if (t % 2 === 0) this.wwGhosts.push({ x: this.x, y: this.y, f: this.facing, at: this.age });
+        this.wwLagHit(m, B);
+      } else if (t > m.dashTo) this.vx *= 0.8;
+      if (t === m.dashFrom) { sfx('glitch', 0.6, 0.9); sfx('whoosh', 0.5, 1.6); }
       return false;
     }
     if (n === 'upb') {                                                                       // HYPERLINK
@@ -153,7 +184,29 @@ export class FighterWeb {
       if (t >= m.frames) { this.setState(this.grounded ? 'idle' : 'helpless'); return true; }
       return false;
     }
-    if (n === 'downB') { this.vx *= 0.7; if (!this.grounded) this.vy = Math.min(this.vy, 1); return false; }
+    if (n === 'downB' || n === 'wall') {                                                      // FIREWALL: up, then carried
+      const D = this.def.moves.downB, held = this.isCpu ? this.wwWallT < (this.wwCpuWall || 60) : !!(c && c.held('special'));
+      this.wwWallT = (this.wwWallT || 0) + 1;
+      if (!this.grounded) this.vy = Math.min(this.vy, 1.2);
+      const x = c ? c.x : 0; this.vx = Math.abs(x) > 0.3 && this.grounded ? Math.sign(x) * D.walk : this.vx * 0.6;
+      if (n === 'wall') { if (Math.abs(this.vx) < 0.2) this.t = 0; else if (t >= m.frames - 1) this.t = 0; }
+      this.wwBurn(D, B);
+      if (n === 'downB' && t >= m.frames - 1) { if (held) { this.startAttack('wall'); this.wwWallT = m.frames; } return held; }
+      if (n === 'wall' && (!held || this.wwWallT >= D.hold)) { sfx('smoke', 0.4, 1.2); this.setState(this.grounded ? 'idle' : 'air'); return true; }
+      if (this.wwWallT % 20 === 0) sfx('flame', 0.25, 1 + Math.random() * 0.2);
+      return n === 'wall';
+    }
+    if (n === 'swat') { this.facing = this.wwSwatF || F; return false; }                    // (the swat goes back at whoever hit the wall)
+    if (n === 'bash') {                                                                      // FIREWALL CHARGE
+      if (t >= m.rushFrom && t <= m.rushTo && !this.wwRammed) {
+        this.vx = F * m.speed * (1 - (t - m.rushFrom) / 50); if (!this.grounded) this.vy = Math.min(this.vy, 0.6);
+        const mult = B ? this.wwS().broad.mult : 1, h = { ...m.hit, dmg: Math.round(m.hit.dmg * mult), base: m.hit.base * (B ? 1.15 : 1) };
+        if (this.wwBox(m.box, h, 'wwram' + this.slot + ':' + this.attackId, 'FIREWALL CHARGE')) { this.wwRammed = true; this.t = m.rushTo + 1; this.vx = -F * 1.5; M.shake(8, 10); sfx('bighit', 0.7, 0.9); sfx('flame', 0.7, 0.7); }
+        if (t % 4 === 0) sfx('flame', 0.3, 0.9);
+      } else this.vx *= 0.82;
+      if (t === 1) this.wwRammed = false;
+      return false;
+    }
     return false;
   }
 
@@ -165,7 +218,7 @@ export class FighterWeb {
     const r = lerp(S.r, L.r), hit = { dmg: Math.round(lerp(S.hit.dmg, L.hit.dmg)), angle: lerp(S.hit.angle, L.hit.angle), base: lerp(S.hit.base, L.hit.base), growth: lerp(S.hit.growth, L.hit.growth) };
     const fire = (vy, rr, h, persist) => spawnShot(M, this, { name: 'INTERNET BLAST', x: this.x + F * 22, y: this.y - 30, vx: F * lerp(S.speed, L.speed), vy, life: Math.round(lerp(S.life, L.life)),
       w: rr * 2, h: rr * 2, hit: h, persist,
-      draw: (g, q) => { globeAt(g, q.x, q.y, rr, q.t); g.fillStyle(C.mid, 0.3); g.fillCircle(q.x - q.vx * 2, q.y, rr * 0.7); },
+      draw: (g, q) => { globeAt(g, q.x, q.y, rr, q.t, 1, me.wwC()); g.fillStyle(me.wwC().mid, 0.3); g.fillCircle(q.x - q.vx * 2, q.y, rr * 0.7); },
       onKill: (q) => me.wwSparks(q.x, q.y, Math.round(rr)) });
     const big = fire(0, r, hit, k >= 0.99);
     big.hitId = 'wwblast' + this.slot + ':' + this.attackId;
@@ -175,45 +228,65 @@ export class FighterWeb {
     sfx('laser', 0.4 + 0.3 * k, 1.4 - 0.5 * k); if (k > 0.8) M.shake(3, 5);
   }
 
-  /** WEB SHOT: one net, `deg` up/down off straight ahead (`i` = its number, for its own hit id). Catches the first foe
-   *  it touches (not one stuck in the last `immune` frames). */
-  wwWeb(m, deg, i) {
-    const F = this.facing, M = this.match, q0 = (deg * Math.PI) / 180, me = this;
-    const s = spawnShot(M, this, { name: 'WEB SHOT', x: this.x + F * 20, y: this.y - 32, vx: F * m.speed * Math.cos(q0), vy: m.speed * Math.sin(q0), life: m.life, w: m.size, h: m.size, hit: m.hit,
-      step: (q) => { q.vx *= 0.985; q.vy *= 0.985; return true; },
-      draw: (g, q) => webNet(g, q.x, q.y, m.size * Math.min(1, 0.4 + q.t / 8), 0.95, q.t * 0.05 * F) });
-    s.hitId = 'wwweb' + this.slot + ':' + this.attackId + ':' + i;
-    s.wwWeb = m;
+  /** Hits every foe whose body is in `box` ([x, y, w, h] from his feet, facing his way) with `h`, each once per `id`.
+   *  Returns how many it hit. */
+  wwBox(box, h, id, label) {
+    const M = this.match, [bx, by, bw, bh] = box, x1 = this.facing > 0 ? this.x + bx : this.x - bx - bw, x2 = x1 + bw, y1 = this.y + by, y2 = y1 + bh; let n = 0;
+    for (const o of foesOf(this)) {
+      if (o.isIntangible()) continue;
+      const b = o.hurtbox(); if (b.x2 < x1 || b.x1 > x2 || b.y2 < y1 || b.y1 > y2) continue;
+      const key = id + ':' + o.slot; if (M.hits.has(key)) continue; M.hits.add(key);
+      M.applyHit(o, { h, owner: this, facing: this.facing, id, pillar: true, label }, this.x); n++;
+      const c = o.center(); this.wwSparks(c.x, c.y, 6);
+    }
+    return n;
+  }
+  /** LAG SPIKE's hit this frame: anyone in the dash's box is hit once and LAGGED (with BROADBAND, STUCK in a web too). */
+  wwLagHit(m, B) {
+    const M = this.match, id = 'wwlag' + this.slot + ':' + this.attackId, before = new Set(M.hits);
+    if (!this.wwBox(m.box, m.hit, id, 'LAG SPIKE')) return;
+    const W = this.wwS().broad;
+    for (const o of foesOf(this)) {
+      if (before.has(id + ':' + o.slot) || !M.hits.has(id + ':' + o.slot)) continue;
+      o.wwLag = { until: this.age + m.lag.len, every: m.lag.every, by: this };
+      if (B && !(o.wwImmune && this.age < o.wwImmune)) { o.wwStuck = { at: M.frame, len: W.stuck }; o.wwImmune = this.age + W.immune; o.hitstun = Math.max(o.hitstun || 0, W.stuck); if (!M.demo) M.popText(o, 'STUCK!', '#d8c6ff'); }
+      else if (!M.demo) M.popText(o, 'LAG!', '#ff5a7a');
+    }
+  }
+  /** FIREWALL's flames this frame: whoever touches them is burned every `burnEvery` frames (harder with BROADBAND). */
+  wwBurn(D, B) {
+    if (this.age - (this.wwBurnAt || 0) < D.burnEvery) return;
+    const mult = B ? this.wwS().broad.mult : 1;
+    if (this.wwBox(D.burnBox, { ...D.burn, dmg: Math.round(D.burn.dmg * mult * 10) / 10 }, 'wwburn' + this.slot + ':' + this.age, 'FIREWALL')) { this.wwBurnAt = this.age; sfx('flame', 0.4, 1.3); }
   }
 
   /** A little burst of pixels in his colours at (x, y). */
   wwSparks(x, y, n) {
     const P = this.match.particles; if (!P) return;
-    for (let i = 0; i < n; i++) P.push({ x, y, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4 - 0.6, life: 14 + Math.random() * 10, color: [C.mid, C.light, C.white, C.green][i % 4], grav: 0.06, size: 2 });
+    for (let i = 0; i < n; i++) P.push({ x, y, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4 - 0.6, life: 14 + Math.random() * 10, color: [this.wwC().mid, this.wwC().light, C.white, this.wwC().green][i % 4], grav: 0.06, size: 2 });
   }
 
   // ------------------------------------------------------------------ hooks
-  /** Every frame: SIGNAL fading when idle, the stuck foes' webs ageing, air limits reset, sound bytes on a taunt. */
+  /** Every frame: SIGNAL fading when idle, LAG SPIKE's lag on whoever it hit (a frozen frame every `every`), his
+   *  dash ghosts ageing, air limits reset, sound bytes on a taunt. */
   webTick() {
-    const S = this.wwS().signal;
-    if (this.grounded) this.wwWebUsed = false;
+    const S = this.wwS().signal, M = this.match;
+    if (!this.wwGhosts) this.wwGhosts = [];
+    this.wwGhosts = this.wwGhosts.filter((q) => this.age - q.at < 14);
+    if (this.grounded) this.wwDashUsed = false;
     if (this.wwHid > 0) this.wwHid--;
     if (this.state === 'respawn') { this.wwLink = null; this.wwHid = 0; }
     if (!this.wwBroad && (this.wwSig || 0) > 0 && this.age - (this.wwSigAt || 0) > S.idleAfter) this.wwSig = Math.max(0, this.wwSig - S.decay);
     if (this.state === 'taunt' && this.t === 2) this.webByte('taunt');
     if (this.state === 'attack' && this.moveName !== 'upb') this.wwLink = null;
-  }
-  /** A hit landed: SIGNAL up; a WEB SHOT sticks them (and marks them so they can't be stuck again straight away). */
-  webLanded(o, hb) {
-    const S = this.wwS().signal;
-    this.wwAddSig(hb && hb.projectile ? S.perShot : S.perHit);
-    const W = hb && hb.projectile && hb.projectile.wwWeb;
-    if (W && o) {
-      if (o.wwImmune && this.age < o.wwImmune) { o.hitstun = Math.min(o.hitstun || 0, 6); return; }
-      o.wwStuck = { at: this.match.frame, len: W.hit.stun }; o.wwImmune = this.age + W.immune;
-      if (!this.match.demo) this.match.popText(o, 'STUCK!', '#d8c6ff');
+    for (const o of M.fighters) {
+      const L = o.wwLag; if (!L || L.by !== this) continue;
+      if (this.age >= L.until || !o.alive || o.state === 'respawn') { o.wwLag = null; continue; }
+      if (this.age % L.every === 0) o.hitstop = Math.max(o.hitstop || 0, 2);
     }
   }
+  /** A hit landed: SIGNAL up. */
+  webLanded(o, hb) { const S = this.wwS().signal; this.wwAddSig(hb && hb.projectile ? S.perShot : S.perHit); }
   /** FIREWALL's swat hits as hard as `webCounter` worked out (null: everything else as normal). */
   webBonus() {
     if (this.state !== 'attack' || this.moveName !== 'swat' || !this.wwSwat) return null;
@@ -224,85 +297,102 @@ export class FighterWeb {
   /** He KO'd someone (or was KO'd). */
   webKO(victim) { if (victim !== this) this.webByte('ko'); }
 
-  /** FIREWALL caught a hit (from counterHit): BLOCKED - no damage. A projectile is sent back as his own (faster);
-   *  someone up close gets the window swatted into them (move `swat`, harder with BROADBAND). */
+  /** The FIREWALL (or its CHARGE) caught a hit (from counterHit). From BEHIND it lands as usual (the wall only
+   *  covers his front). From the front it's BLOCKED - no damage: a projectile comes back as his own fireball; a punch
+   *  gets the wall swatted into them (move `swat`; during the CHARGE he just keeps going). */
   webCounter(hb) {
-    const M = this.match, D = this.def.moves.downB, src = hb.owner, B = this.wwBoosted === 'downB';
-    const tx = hb.projectile ? hb.projectile.x : src ? src.x : this.x;
-    this.facing = Math.sign(tx - this.x) || this.facing;
+    const M = this.match, D = this.def.moves.downB, src = hb.owner, P = this.wwC(), B = this.wwBoosted === this.moveName;
+    const tx = hb.projectile ? hb.projectile.x : src ? src.x : (hb.x1 + hb.x2) / 2;
+    if ((tx - this.x) * this.facing < -4) { M.applyHit(this, hb, tx); return; }
     if (!M.demo) M.popText(this, 'BLOCKED!', '#7aff9a');
-    sfx('shield', 0.8, 1.6); sfx('popup', 0.6, 0.8); M.shake(4, 4);
-    this.wwBlocked = { at: this.age }; this.invincible = Math.max(this.invincible, 10);
-    if (hb.projectile) {                                                                     // sent back: a globe of his own, the way it came
+    sfx('shield', 0.8, 1.6); sfx('flame', 0.6, 0.8); M.shake(4, 4);
+    this.wwBlocked = { at: this.age };
+    if (hb.projectile) {                                                                     // sent back: a fireball of his own, the way it came
       const p = hb.projectile, h = hb.h || { dmg: 6, angle: 30, base: 3, growth: 3 }, sp = Math.max(5, Math.abs(p.vx || 0) * D.sendBack), F = this.facing;
       const back = spawnShot(M, this, { name: 'FIREWALL', x: this.x + F * 22, y: this.y - 32, vx: F * sp, vy: 0, life: 70, w: 18, h: 18,
-        hit: { ...h, dmg: Math.round((h.dmg || 6) * D.sendBack), stun: 0 }, draw: (g, q) => globeAt(g, q.x, q.y, 8, q.t) });
+        hit: { ...h, dmg: Math.round((h.dmg || 6) * D.sendBack), stun: 0 },
+        draw: (g, q) => { fireWall(g, q.x, q.y + 8, 14, 22, q.t, P.fire, 1, P.rgb); globeAt(g, q.x, q.y, 6, q.t, 1, P); } });
       back.hitId = 'wwrefl' + this.slot + ':' + M.frame;
       return;
     }
+    if (this.moveName === 'bash') return;
     const inDmg = (hb.h && hb.h.dmg) || 6, mult = B ? this.wwS().broad.mult : 1;
     const base = this.def.moves.swat.hits[0];
     this.wwSwat = { ...base, dmg: Math.round(Math.max(D.minDmg, inDmg * D.mult) * mult) };
-    if (src && src !== this && !hb.projectile) { src.hitstop = Math.max(src.hitstop || 0, 16); }
-    this.startAttack('swat'); this.hitstop = 6;
+    if (src && src !== this) { src.hitstop = Math.max(src.hitstop || 0, 16); }
+    this.wwSwatF = Math.sign(tx - this.x) || this.facing;
+    this.invincible = Math.max(this.invincible, 10); this.startAttack('swat'); this.facing = this.wwSwatF; this.hitstop = 6;
   }
 
   // ------------------------------------------------------------------ drawing
   /** Everything round him: the BLAST loading over his hands, the cursor and the link line, the FIREWALL window,
    *  BROADBAND's glow, and the webs on whoever he's stuck. */
   drawWeb(g, spr) {
-    const t = this.age, M = this.match, F = this.facing, n = this.state === 'attack' ? this.moveName : null, m = this.move;
+    const t = this.age, M = this.match, F = this.facing, n = this.state === 'attack' ? this.moveName : null, m = this.move, P = this.wwC();
     for (const o of M.fighters) {                                                            // the web on anyone stuck
       if (!o.wwStuck) continue;
       const k = (M.frame - o.wwStuck.at) / o.wwStuck.len;
       if (k >= 1 || !o.alive || o.state === 'respawn') { o.wwStuck = null; continue; }
       const c = o.center ? o.center() : { x: o.x, y: o.y - 26 };
-      webNet(g, c.x, c.y, 46, 0.9 * (1 - k * k), 0);
+      webNet(g, c.x, c.y, 46, 0.9 * (1 - k * k), 0, P);
+    }
+    for (const o of M.fighters) if (o.wwLag && o.wwLag.by === this && o.alive && t % 6 < 3) {   // LAGGED: a glitchy colour split on them
+      const c = o.center ? o.center() : { x: o.x, y: o.y - 26 };
+      g.fillStyle(0xff2a5a, 0.35); g.fillRect(c.x - 12, c.y - 20 + (t * 7) % 30, 24, 3); g.fillStyle(0x2ad8ff, 0.35); g.fillRect(c.x - 10, c.y - 6 + (t * 5) % 24, 20, 2);
+    }
+    for (const q of this.wwGhosts || []) {                                                   // LAG SPIKE's ghost trail: offset colour slivers
+      const k = 1 - (this.age - q.at) / 14;
+      g.fillStyle(P.mid, 0.35 * k); g.fillRect(q.x - 9, q.y - 54, 18, 54); g.fillStyle(0xff2a5a, 0.25 * k); g.fillRect(q.x - 11, q.y - 40 + (q.at % 3) * 8, 22, 4);
     }
     if (spr && this.wwHid > 0) spr.setAlpha(0);
     if (this.state === 'respawn' || !this.alive) return;
     const c = this.center ? this.center() : { x: this.x, y: this.y - 26 };
     if (this.wwBroad) {                                                                      // BROADBAND: a soft green pulse and three rising arcs
       const p = 0.5 + 0.5 * Math.sin(t * 0.25);
-      g.fillStyle(C.green, 0.08 + 0.06 * p); g.fillCircle(c.x, c.y, 28 + 3 * p);
-      g.lineStyle(1, C.green, 0.6); for (let i = 0; i < 3; i++) g.beginPath(), g.arc(c.x, this.y - 62, 4 + i * 4, Math.PI * 1.2, Math.PI * 1.8), g.strokePath(); g.lineStyle(0);
+      g.fillStyle(P.green, 0.08 + 0.06 * p); g.fillCircle(c.x, c.y, 28 + 3 * p);
+      g.lineStyle(1, P.green, 0.6); for (let i = 0; i < 3; i++) g.beginPath(), g.arc(c.x, this.y - 62, 4 + i * 4, Math.PI * 1.2, Math.PI * 1.8), g.strokePath(); g.lineStyle(0);
     }
     if (n === 'neutralB' && this.t <= m.fireAt) {                                            // INTERNET BLAST gathering / LOADING
       const k = this.wwBoosted === 'neutralB' ? 1 : (this.wwCh || 0) / m.maxCharge, x = this.x + F * 18, y = this.y - 30;
-      globeAt(g, x, y, 4 + 9 * k, t, Math.min(1, this.t / 6));
+      globeAt(g, x, y, 4 + 9 * k, t, Math.min(1, this.t / 6), P);
       if (this.t >= m.chargeAt - 1) {
-        g.fillStyle(C.ink, 0.9); g.fillRect(x - 14, y - 26, 28, 6); g.fillStyle(C.dark, 1); g.fillRect(x - 13, y - 25, 26, 4);
-        g.fillStyle(k >= 1 ? C.green : C.mid, 1); g.fillRect(x - 13, y - 25, Math.round(26 * k), 4);
+        g.fillStyle(P.ink, 0.9); g.fillRect(x - 14, y - 26, 28, 6); g.fillStyle(P.dark, 1); g.fillRect(x - 13, y - 25, 26, 4);
+        g.fillStyle(k >= 1 ? P.green : P.mid, 1); g.fillRect(x - 13, y - 25, Math.round(26 * k), 4);
       }
     }
     if (n === 'upb' && this.wwLink) {                                                        // HYPERLINK: the cursor and the link
       const L = this.wwLink, click = this.t >= m.goAt - 2 && this.t <= m.goAt + 2;
-      g.lineStyle(1, C.light, 0.5); for (let i = 0; i < 10; i++) { const a = i / 10, b = (i + 0.5) / 10; g.lineBetween(L.from.x + (L.x - L.from.x) * a, L.from.y - 30 + (L.y - L.from.y) * a, L.from.x + (L.x - L.from.x) * b, L.from.y - 30 + (L.y - L.from.y) * b); } g.lineStyle(0);
-      cursorAt(g, L.x, L.y - 30, 1.2, click);
+      g.lineStyle(1, P.light, 0.5); for (let i = 0; i < 10; i++) { const a = i / 10, b = (i + 0.5) / 10; g.lineBetween(L.from.x + (L.x - L.from.x) * a, L.from.y - 30 + (L.y - L.from.y) * a, L.from.x + (L.x - L.from.x) * b, L.from.y - 30 + (L.y - L.from.y) * b); } g.lineStyle(0);
+      cursorAt(g, L.x, L.y - 30, 1.2, click, 1, P);
     }
-    if ((n === 'downB' && this.t <= (m.counterWin || [0, 30])[1] + 6) || (this.wwBlocked && this.age - this.wwBlocked.at < 10)) {   // FIREWALL: the window
-      const a = n === 'downB' ? Math.min(1, this.t / 4) : 1 - (this.age - this.wwBlocked.at) / 10;
-      const x = this.x + F * 22, y = this.y - 34;
-      popWindow(g, x, y, 22, 40, this.wwBlocked && this.age - this.wwBlocked.at < 10 ? C.green : C.deep, a);
-      g.lineStyle(1, C.mid, a * 0.8); g.strokeRect(x - 9, y - 4, 18, 18); g.lineStyle(0);
+    const fw = n === 'downB' || n === 'wall' || n === 'bash' || (n === 'swat' && this.t < 8);
+    if (fw || (this.wwBlocked && this.age - this.wwBlocked.at < 10)) {                        // FIREWALL: the wall of fire in front of him
+      const a = n === 'downB' ? Math.min(1, this.t / 6) : fw ? 1 : 1 - (this.age - this.wwBlocked.at) / 10;
+      const hot = this.wwBlocked && this.age - this.wwBlocked.at < 8, B = this.wwBoosted === n;
+      const x = this.x + F * (n === 'bash' ? 26 : 22), h = (n === 'bash' ? 58 : 62) * (hot ? 1.15 : 1) * (B ? 1.1 : 1);
+      g.fillStyle(P.fire[2], 0.12 * a); g.fillEllipse(x, this.y - 28, 40, 76);
+      fireWall(g, x, this.y, B ? 30 : 26, h, t, P.fire, a, P.rgb);
+      if (t % 3 === 0 && M.particles) M.particles.push({ x: x + (Math.random() - 0.5) * 16, y: this.y - Math.random() * 50, vx: (Math.random() - 0.5) * 0.8, vy: -1 - Math.random(), life: 18, color: P.rgb ? RGB[t % 6] : P.fire[1], grav: -0.02, size: 2 });
     }
   }
 
   /** His meter on the player plate: four Wi-Fi bars (SIGNAL), all lit green and blinking BROADBAND when full. */
   drawWebHud(g, x, y, frame) {
+    const P = this.wwC();
     const S = this.wwS().signal, bx = x + 66, by = y + 10, k = this.wwBroad ? 1 : (this.wwSig || 0) / S.max, lit = this.wwBroad ? 4 : Math.floor(k * 4 + 0.001);
     g.fillStyle(0x000000, 0.7); g.fillRect(bx - 2, by - 12, 30, 14);
     for (let i = 0; i < 4; i++) {
       const h = 3 + i * 3, on = i < lit;
-      g.fillStyle(on ? (this.wwBroad ? (frame % 20 < 10 ? C.green : C.white) : C.light) : 0x3a2e5a, 1); g.fillRect(bx + i * 7, by - h, 5, h);
+      g.fillStyle(on ? (this.wwBroad ? (frame % 20 < 10 ? P.green : P.white) : P.light) : 0x3a2e5a, 1); g.fillRect(bx + i * 7, by - h, 5, h);
     }
-    if (!this.wwBroad && lit < 4) { const part = k * 4 - lit; g.fillStyle(C.mid, 1); g.fillRect(bx + lit * 7, by - Math.round((3 + lit * 3) * part), 5, Math.round((3 + lit * 3) * part)); }
+    if (!this.wwBroad && lit < 4) { const part = k * 4 - lit; g.fillStyle(P.mid, 1); g.fillRect(bx + lit * 7, by - Math.round((3 + lit * 3) * part), 5, Math.round((3 + lit * 3) * part)); }
   }
 
   // ------------------------------------------------------------------ the Limit
   /** GO VIRAL (`type: 'viral'`): the sky turns to a web of links, pop-up windows rain on every foe, then a giant globe
    *  comes down on each. Ends after `frames`. */
   viralLimit(L) {
+    const P = this.wwC();
     const t = this.t, M = this.match, me = this;
     if (t === 1 || !this.wwUlt) { this.wwUlt = { globes: [] }; this.webByte('limit'); sfx('dialup', 0.6, 1); }
     const U = this.wwUlt; this.invincible = Math.max(this.invincible, 2); this.vx = 0; this.vy = this.grounded ? 0 : Math.max(-1, this.vy - 0.2);
@@ -311,7 +401,7 @@ export class FighterWeb {
       for (const o of foesOf(this)) {
         const tx = o.x + (Math.random() - 0.5) * L.spread * 2, word = POP_TEXT[Math.floor(Math.random() * POP_TEXT.length)];
         const s = spawnShot(M, this, { name: 'POP-UP', x: tx, y: o.y - 260, vx: 0, vy: 7.5, life: 60, w: 22, h: 16, hit: L.popup, solid: true,
-          draw: (g, q) => { popWindow(g, q.x, q.y, 22, 16, [C.deep, 0xff4a8a, 0x3a8aff, C.green][Math.floor(q.x) & 3]); },
+          draw: (g, q) => { popWindow(g, q.x, q.y, 22, 16, [P.deep, 0xff4a8a, 0x3a8aff, P.green][Math.floor(q.x) & 3], 1, P); },
           onKill: (q) => me.wwSparks(q.x, q.y, 5) });
         s.hitId = 'wwpop' + this.slot + ':' + t + ':' + o.slot; s.word = word;
       }
@@ -327,20 +417,21 @@ export class FighterWeb {
 
   /** GO VIRAL's look: the sky darkens to purple with a grid of links and loading text, the falling globes. */
   wwDrawViral(L, U) {
+    const P = this.wwC();
     const t = this.t, sky = skyLayer(this), M = this.match;
     const dark = Math.min(1, t / 20) * (t > L.frames - 14 ? (L.frames - t) / 14 : 1);
     sky.clear(); sky.fillStyle(0x0e0428, 0.75 * dark); sky.fillRect(0, 0, 640, 360);
-    sky.lineStyle(1, C.deep, 0.5 * dark);
+    sky.lineStyle(1, P.deep, 0.5 * dark);
     for (let x = (t * 2) % 40; x < 640; x += 40) sky.lineBetween(x, 0, x, 360);
     for (let y = (t) % 40; y < 360; y += 40) sky.lineBetween(0, y, 640, y);
     sky.lineStyle(0);
-    for (let i = 0; i < 16; i++) { const x = (i * 131 + t * (1 + (i % 3))) % 680 - 20, y = (i * 71) % 300 + 20; sky.fillStyle(C.light, 0.25 * dark); sky.fillRect(x, y, 2, 2); }
+    for (let i = 0; i < 16; i++) { const x = (i * 131 + t * (1 + (i % 3))) % 680 - 20, y = (i * 71) % 300 + 20; sky.fillStyle(P.light, 0.25 * dark); sky.fillRect(x, y, 2, 2); }
     if (!this.wwUltG || !this.wwUltG.scene) { this.wwUltG = M.add.graphics().setDepth(30); if (M.addWorld) M.addWorld(this.wwUltG); }
     const g = this.wwUltG; g.clear();
     for (const p of U.globes) {                                                              // the giant globe coming down
       const k = Math.min(1, (t - (L.globeAt - 20)) / 20);
-      if (t < L.globeAt) { g.fillStyle(C.mid, 0.15 + 0.2 * k); g.fillRect(p.x - 30, p.y - 400, 60, 400); globeAt(g, p.x, p.y - 26 - 320 * (1 - k * k), 26, t); }
-      else if (t < L.globeAt + 18) { const q = (t - L.globeAt) / 18; g.lineStyle(4 * (1 - q) + 1, C.light, 1 - q); g.strokeCircle(p.x, p.y - 26, 20 + 80 * q); g.lineStyle(0); g.fillStyle(C.white, 0.5 * (1 - q)); g.fillCircle(p.x, p.y - 26, 40 * (1 - q)); }
+      if (t < L.globeAt) { g.fillStyle(P.mid, 0.15 + 0.2 * k); g.fillRect(p.x - 30, p.y - 400, 60, 400); globeAt(g, p.x, p.y - 26 - 320 * (1 - k * k), 26, t, 1, P); }
+      else if (t < L.globeAt + 18) { const q = (t - L.globeAt) / 18; g.lineStyle(4 * (1 - q) + 1, P.light, 1 - q); g.strokeCircle(p.x, p.y - 26, 20 + 80 * q); g.lineStyle(0); g.fillStyle(P.white, 0.5 * (1 - q)); g.fillCircle(p.x, p.y - 26, 40 * (1 - q)); }
     }
   }
 }
