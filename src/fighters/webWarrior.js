@@ -46,7 +46,8 @@ export const WEB_WARRIOR = {
   // (`<name>.ogg`; BootScene loads them, fighterWeb.js `webByte` plays one at random). Empty = the built-in sounds.
   //   taunt - he taunts            hurt - he takes a big hit (`bigHit`% or more)    ko - he KOs someone
   //   koed  - he gets KO'd         limit - he fires GO VIRAL                           win - he wins (results screen)
-  soundBytes: { taunt: [], hurt: [], ko: [], koed: [], limit: [], win: [] },
+  //   crit  - he lands a CRITICAL hit (the critical zoom, critZoom.js) - in place of the usual crit sound
+  soundBytes: { taunt: [], hurt: [], ko: [], koed: [], limit: [], win: [], crit: [] },
   bigHit: 12,
 
   moves: {
