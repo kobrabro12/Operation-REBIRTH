@@ -15,6 +15,7 @@ import { SETS as ML_SETS } from '../fighters/melodie.js';
 import { SETS as KM_SETS } from '../fighters/kami.js';
 import { SETS as VR_SETS } from '../fighters/vitrail.js';
 import { SETS as LT_SETS } from '../fighters/sawLimit.js';
+import { WEB_WARRIOR } from '../fighters/webWarrior.js';
 import { initSfx } from '../audio/sfx.js';
 import { makeItemTextures, SOUL_HEART } from '../items/items.js';
 import flagEmblemUrl from './flag_emblem.png?inline';
@@ -90,7 +91,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('aero_king_n64_moves', 'assets/fighters/aero/n64/king/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     this.load.spritesheet('nu_moves', 'assets/fighters/nu/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     // LUMEN / VANTA / KAMI / VITRAIL / NULL / MELODIE (tools/sprites/trio_moves.py, NU's rig): base sheets + their drawn costumes (those load per match - lazySheets.js)
-    for (const [pre, dir, sets] of [['lm', 'lumen', LM_SETS], ['vt', 'vanta', VT_SETS], ['km', 'kami', KM_SETS], ['vr', 'vitrail', VR_SETS], ['nl', 'null', NL_SETS], ['ml', 'melodie', ML_SETS], ['ml_spear', 'melodie/spear', ML_SETS], ['lt', 'limit', LT_SETS], ['lt_demon', 'limit/demon', LT_SETS]]) {   // (+ MELODIE's SPEAR FORM, LIMIT and his CHAINSAW DEMON)
+    for (const [pre, dir, sets] of [['lm', 'lumen', LM_SETS], ['vt', 'vanta', VT_SETS], ['km', 'kami', KM_SETS], ['vr', 'vitrail', VR_SETS], ['nl', 'null', NL_SETS], ['ml', 'melodie', ML_SETS], ['ml_spear', 'melodie/spear', ML_SETS], ['lt', 'limit', LT_SETS], ['lt_demon', 'limit/demon', LT_SETS], ['ww', 'webw', []]]) {   // (+ MELODIE's SPEAR FORM, LIMIT and his CHAINSAW DEMON)
       const tall = pre.startsWith('ml') ? 80 : 64;                                // (MELODIE's strips are 64x80: room for her halo)
       for (const set of ['', ...sets]) {
         const key = pre + '_' + (set ? set + '_' : ''), path = 'assets/fighters/' + dir + '/' + (set ? set + '/' : '');
@@ -175,6 +176,7 @@ export class BootScene extends Phaser.Scene {
     for (const id of ['soul-summoner', 'mr-wake', 'hero-knight', 'nu', 'aero', 'new-challenger', 'random', 'unlock', 'sky-sanctum', 'verdant-spires', 'gravemoon-bridge', 'neon-arcade', 'elderwood-hollow', 'underground']) if(CHARACTER_NAME_CALLS||!FIGHTER_ANNOUNCER_IDS.has(id))this.load.audio('voice_' + id, ['assets/audio/voice/' + id + '.ogg', 'assets/audio/voice/' + id + '.mp3']);   // announcer
     // Music (bgm_*) isn't loaded here: each track streams when it's played - its name goes in TRACKS in src/audio/music.js
     loadVoiceLines(this.load);   // Mason's voice lines (VOICE STUDIO -> src/data/voiceLines.js)
+    for (const n of new Set(Object.values(WEB_WARRIOR.soundBytes).flat())) this.load.audio('wwb_' + n, ['assets/audio/webw/' + n + '.ogg', 'assets/audio/webw/' + n + '.mp3']);   // WEB WARRIOR's sound bytes (Mason's clips)
     this.load.image('shop_fragment', 'assets/shop/fragment.png');
     this.load.image('shop_crown', 'assets/shop/crown.png');
     // the code PAPERSPLEASE (tools/sprites/soviet_art.py): the OUR VICTORY poster, the VODKA bottle (unlocks STALINGRAD), the nesting dolls

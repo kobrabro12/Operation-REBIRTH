@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import nu_moves as N
 from nu_moves import P, k, mix, legs, REST, DEEP, CROUCH, TUCK, STANCE, LIFT, SLAM, HORN_UP, POINT, SHOVE, TOSS, FALL, HOLD
 from show_moves import build
-import lumen_draw, vanta_draw, kami_draw, vitrail_draw, null_draw, melodie_draw, limit_draw
+import lumen_draw, vanta_draw, kami_draw, vitrail_draw, null_draw, melodie_draw, limit_draw, webw_draw
 
 def move(t, keys, step=1, smear=(), loop=False):
     """One of the fighter's own moves, in show_moves' format (ticks, keys, step, smear parts, loops, centre)."""
@@ -1052,6 +1052,46 @@ LIMIT_DEMON = {
                       k(38, D_ROAR, 'out'), k(60, mix(D_ROAR, head=(-40, 0, 0)), 'linear'), k(70, D_READY, 'back')], step=2),
 }
 
+# ======================================================================= WEB WARRIOR
+# Mason's "Web Surfer" (webw_draw.py): a monitor for a head, long jacket tails and cables streaming behind (`coat` /
+# `hair`), nothing in his hands - the game draws the web, the globe, the cursor and the pop-up windows.
+W_POINT = P(torso=(6, 1, 0), head=(-8, 0, 0), hair=(6, 0, 0), fupper=(-86, 0, 0), ffore=(-4, 0, 0), bupper=(30, 0, 0), bfore=(-40, 0, 0), root=(0, 2, 0, 1.03, 0.98), **legs(16, -6, -18, 14, 0, -8))
+W_CLICK = mix(W_POINT, ffore=(-30, 0, 0), root=(0, 3, 1, 1.05, 0.96))
+W_DAB = P(torso=(-6, 0, 0), head=(24, 0, 1), hair=(-6, 0, 0), fupper=(-150, 0, -1), ffore=(-40, 0, 0), bupper=(-120, 0, 0), bfore=(-140, 0, 0), root=(0, 0, 0, 1, 1), **legs(10, -4, -12, 10, 0, -6))
+W_SHRUG = P(torso=(-4, 0, 0), head=(-14, 0, 0), hair=(4, 0, 0), fupper=(-40, 0, 0), ffore=(-110, 0, 0), bupper=(-30, 0, 0), bfore=(-100, 0, 0), root=(0, 0, -1, 0.98, 1.03), **legs(8, -2, -8, 6))
+
+def webw_idle():
+    """IDLING: an easy bounce on his heels, the monitor bobbing a beat behind, the cables and tails swaying; once a
+    loop his head tilts like a buffering wheel and snaps back."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 24; q = max(0.0, min(1.0, (i - 136) / 12)) * max(0.0, min(1.0, (176 - i) / 12))
+        out.append(k(i, P(root=(0, 0, round(math.sin(ph) * 1.2), 1 + 0.02 * math.sin(ph), 1 - 0.02 * math.sin(ph)), torso=(4 + 2 * math.sin(ph), 0, 0),
+                          head=(-4 + 3 * math.sin(ph - 0.8) + 18 * q, 0, 0), hair=(6 * math.sin(ph - 1.2), 0, 0),
+                          fupper=(-14 + 5 * math.sin(ph), 0, 0), ffore=(-60 + 8 * math.sin(ph + 0.5), 0, 0),
+                          bupper=(18 + 5 * math.sin(ph + 1), 0, 0), bfore=(-50 + 8 * math.sin(ph + 1.5), 0, 0), **legs(14, -8, -16, 12, 2, -6)), 'linear'))
+    return out
+
+WEBW = {
+    # INTERNET BLAST (neutral): both hands drawn back to his chest gathering the globe (frame 10 is held while special
+    # is held - LOADING), then both palms thrust out and it flies (14)
+    'neutralB': move(40, [k(0, REST), k(6, GATHER, 'out'), k(10, mix(GATHER, root=(0, -1, 1, 1.05, 0.95)), 'linear'), k(14, PUSH, 'snap'), k(24, mix(PUSH, root=(0, 4, 0, 1.06, 0.95)), 'linear'), k(40, REST, 'back')]),
+    # WEB SHOT (side): a flick of the wrist, the web of links flung ahead (8)
+    'sideB': move(30, [k(0, REST), k(5, mix(W_POINT, fupper=(-20, 0, 0), ffore=(-120, 0, 0)), 'out'), k(8, W_POINT, 'snap'), k(18, W_CLICK, 'linear'), k(30, REST, 'back')]),
+    # HYPERLINK (up): he points where he's going and CLICKS (10) - the game hides him while he travels down the link,
+    # then he drops out of it
+    'upb': move(36, [k(0, CROUCH), k(6, mix(W_POINT, fupper=(-150, 0, -1), ffore=(-20, 0, 0)), 'out'), k(10, mix(W_CLICK, fupper=(-150, 0, -1)), 'snap'), k(26, mix(RAISE, root=(0, 0, -4, 0.9, 1.12))), k(36, FALL)]),
+    # FIREWALL (down): a pop-up window slammed up in front of him (4) and held (4-26)
+    'downB': move(40, [k(0, REST), k(4, PUSH, 'snap'), k(16, mix(PUSH, root=(0, 2, 0, 1.04, 0.97)), 'linear'), k(26, PUSH, 'linear'), k(40, REST, 'back')]),
+    # BLOCKED! (the FIREWALL's counter): the window swatted into whoever hit it
+    'swat': move(24, [k(0, PUSH), k(4, mix(CROUCH, fupper=(40, 0, 0), ffore=(-40, 0, 0)), 'out'), k(8, PALM, 'snap'), k(16, mix(PALM, torso=(24, 4, 1)), 'linear'), k(24, REST, 'back')]),
+    # GO VIRAL (Limit): both arms to the sky while the pop-ups rain, then the globe brought down
+    'limit': move(150, [k(0, REST), k(14, RAISE, 'out'), k(60, mix(RAISE, head=(-26, 0, 0))), k(110, mix(RAISE, root=(0, 0, -6, 0.92, 1.1))), k(118, CAST, 'snap'),
+                        k(136, KNEEL, 'snap'), k(150, REST, 'back')], step=2),
+    # TAUNT: a shrug, a head-tilt like a loading wheel, then a dab
+    'taunt': move(70, [k(0, REST), k(10, W_SHRUG, 'out'), k(26, mix(W_SHRUG, head=(20, 0, 0))), k(34, mix(W_SHRUG, head=(-20, 0, 0))), k(44, W_DAB, 'snap'), k(62, W_DAB), k(70, REST, 'back')], step=2),
+}
+
 FIGHTERS = {
     'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder', 'phoenix'], (190, 150, 255)),
     'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom', 'chrome'], (80, 240, 255)),
@@ -1063,6 +1103,8 @@ FIGHTERS = {
     # LIMIT (a test fighter) and THE CHAINSAW DEMON he turns into (limit_draw.FORM 'demon') into limit/demon/
     'limit': (limit_draw, LIMIT, limit_idle, 'limit', 'ltMoves.js', 'LT_MOVES', ['default', 'hazmat', 'oni', 'frost', 'rider', 'gold'], (255, 150, 60)),
     'limit_demon': (limit_draw, LIMIT_DEMON, demon_idle, 'limit/demon', 'ltDemonMoves.js', 'LT_DEMON_MOVES', ['default', 'hazmat', 'oni', 'frost', 'rider', 'gold'], (255, 90, 30)),
+    # WEB WARRIOR (a test fighter, Mason's "Web Surfer" sheet)
+    'webw': (webw_draw, WEBW, webw_idle, 'webw', 'wwMoves.js', 'WW_MOVES', ['default'], (180, 140, 255)),
     'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen', 'slugger', 'reaper'], (180, 130, 255)),
 }
 
@@ -1100,7 +1142,7 @@ if __name__ == '__main__':
         draw, own, idle, folder, js, const, sets, ghost = FIGHTERS[n]
         if draw is melodie_draw: melodie_draw.WEAPON = 'spear' if n == 'melodie_spear' else 'blade'
         if draw is limit_draw: limit_draw.FORM = 'demon' if n == 'limit_demon' else 'base'
-        follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {}), **({'coat': (0.25, 0.5), 'bsaw': (0.25, 0.2)} if n.startswith('limit') else {}),
+        follow = {**N.FOLLOW, 'mic': (0.25, 0.2), **({'coat': (0.6, 1.2)} if n == 'null' else {}), **({'coat': (0.25, 0.5), 'bsaw': (0.25, 0.2)} if n.startswith('limit') else {}), **({'coat': (0.6, 1.2), 'hair': (0.5, 1.4)} if n == 'webw' else {}),
                   **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0), 'wingu': (0.3, 0.6), 'wingm': (0.3, 0.8), 'wingl': (0.3, 0.6), 'wings': (0.05, 0)} if n.startswith('melodie') else {})}
         N.run_keys = {'limit': limit_run_keys, 'limit_demon': demon_run_keys, 'null': null_run_keys, 'melodie': melodie_run_keys, 'melodie_spear': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
         only = os.environ.get('SETS')                                         # (SETS=a,b builds just those costumes - the frame table is the same)

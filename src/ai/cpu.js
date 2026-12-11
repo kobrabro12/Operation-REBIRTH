@@ -195,6 +195,14 @@ export class CpuController extends Controller {
         }
       }
     }
+    if (kind === 'web') {                                               // WEB WARRIOR: FIREWALL when someone swings close, WEB SHOT / BLAST from range, HYPERLINK home
+      const swinging = this.match.fighters.some((o) => o !== me && o.state === 'attack' && Math.abs(o.x - me.x) < 70 && Math.abs(o.y - me.y) < 50);
+      if (swinging && me.state !== 'attack' && Math.random() < 0.1 * L.aggression) { this.y = 1; this.tap('special'); return; }
+      if (me.state !== 'attack' && Math.abs(dy) < 30) {
+        if (adx > 90 && adx < 220 && !(me.wwWebUsed && !me.grounded) && Math.random() < 0.04 * L.aggression) { this.x = Math.sign(dx) || me.facing; this.tap('special'); return; }
+        if (adx >= 220 && me.grounded && Math.random() < 0.03 * L.aggression) { if (me.facing !== Math.sign(dx)) { this.x = Math.sign(dx); return; } this.tap('special'); return; }
+      }
+    }
     if (kind === 'kami') {
       if (me.grounded && adx > 160 && Math.random() < 0.01 * L.aggression) { this.y = 1; this.tap('special'); return; }
       if (adx > 50 && adx < 130 && Math.abs(dy) < 30 && !(me.usedCut && !me.grounded) && Math.random() < 0.2 * L.aggression) { this.x = Math.sign(dx); this.tap('special'); return; }

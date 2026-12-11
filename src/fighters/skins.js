@@ -1262,6 +1262,10 @@ const NLG = {
   violet: { h: [255, 295], s: [0.3, 1], v: [0.3, 1], center: 270 },
 };
 // LIMIT (sawLimit.js / limit_draw.py, a test fighter): one look for now - engine orange on black; his demon wears it too
+// WEB WARRIOR (test fighter): one drawn look so far
+SKINS['webw'] = [
+  { name: 'DEFAULT', swatch: 0x9a6aff, vfx: { hit: { shape: 'spark', colors: [0xffffff, 0xd8c6ff, 0x9a6aff], n: 10, ring: 0x5a2ad0 }, trail: 0x9a6aff } },
+];
 SKINS['limit'] = [
   { name: 'DEFAULT', swatch: 0xf06a14, vfx: { hit: { shape: 'spark', colors: [0xfff0a0, 0xffa83a, 0xf06a14], n: 10, ring: 0xa03a0a }, trail: 0xf06a14 } },
   // HAZMAT (limit_draw.py 'hazmat'): yellow hazard suit, gas mask, a toxic barrel for an engine; green fire and sparks
