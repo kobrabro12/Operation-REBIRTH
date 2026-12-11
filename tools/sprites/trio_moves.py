@@ -1058,6 +1058,9 @@ LIMIT_DEMON = {
 W_POINT = P(torso=(6, 1, 0), head=(-8, 0, 0), hair=(6, 0, 0), fupper=(-86, 0, 0), ffore=(-4, 0, 0), bupper=(30, 0, 0), bfore=(-40, 0, 0), root=(0, 2, 0, 1.03, 0.98), **legs(16, -6, -18, 14, 0, -8))
 W_CLICK = mix(W_POINT, ffore=(-30, 0, 0), root=(0, 3, 1, 1.05, 0.96))
 W_DAB = P(torso=(-6, 0, 0), head=(24, 0, 1), hair=(-6, 0, 0), fupper=(-150, 0, -1), ffore=(-40, 0, 0), bupper=(-120, 0, 0), bfore=(-140, 0, 0), root=(0, 0, 0, 1, 1), **legs(10, -4, -12, 10, 0, -6))
+W_DASH = P(torso=(46, 4, 4), head=(-36, 2, 0), hair=(-20, 0, 0), fupper=(-80, 0, 0), ffore=(-10, 0, 0), bupper=(70, 0, 0), bfore=(-20, 0, 0), root=(0, 6, 6, 1.14, 0.86), **lg(250, 260, 110, 150))
+W_HOLD = P(torso=(10, 2, 0), head=(-6, 0, 0), hair=(4, 0, 0), fupper=(-84, 0, 0), ffore=(0, 0, 0), bupper=(-74, 0, 0), bfore=(-4, 0, 0), root=(0, 2, 1, 1.03, 0.97), **legs(16, -8, -18, 14, 2, -8))
+W_RAM = P(torso=(36, 3, 3), head=(-20, 1, 0), hair=(-14, 0, 0), fupper=(-60, 0, 0), ffore=(-30, 0, 0), bupper=(-50, 0, 0), bfore=(-30, 0, 0), root=(0, 6, 4, 1.12, 0.88), **lg(240, 250, 120, 160))
 W_SHRUG = P(torso=(-4, 0, 0), head=(-14, 0, 0), hair=(4, 0, 0), fupper=(-40, 0, 0), ffore=(-110, 0, 0), bupper=(-30, 0, 0), bfore=(-100, 0, 0), root=(0, 0, -1, 0.98, 1.03), **legs(8, -2, -8, 6))
 
 def webw_idle():
@@ -1076,15 +1079,24 @@ WEBW = {
     # INTERNET BLAST (neutral): both hands drawn back to his chest gathering the globe (frame 10 is held while special
     # is held - LOADING), then both palms thrust out and it flies (14)
     'neutralB': move(40, [k(0, REST), k(6, GATHER, 'out'), k(10, mix(GATHER, root=(0, -1, 1, 1.05, 0.95)), 'linear'), k(14, PUSH, 'snap'), k(24, mix(PUSH, root=(0, 4, 0, 1.06, 0.95)), 'linear'), k(40, REST, 'back')]),
-    # WEB SHOT (side): a flick of the wrist, the web of links flung ahead (8)
-    'sideB': move(30, [k(0, REST), k(5, mix(W_POINT, fupper=(-20, 0, 0), ffore=(-120, 0, 0)), 'out'), k(8, W_POINT, 'snap'), k(18, W_CLICK, 'linear'), k(30, REST, 'back')]),
+    # LAG SPIKE (side): a crouch, then a glitching dash flat out ahead, low, one arm leading (6-22), skidding out of it
+    'sideB': move(34, [k(0, REST), k(4, mix(CROUCH, torso=(20, 2, 2), fupper=(40, 0, 0), ffore=(-40, 0, 0)), 'out'), k(6, W_DASH, 'snap'), k(14, mix(W_DASH, root=(0, 8, 2, 1.12, 0.9)), 'linear'),
+                      k(22, W_DASH, 'linear'), k(26, mix(W_DASH, torso=(10, 1, 0)), 'out'), k(34, REST, 'back')]),
     # HYPERLINK (up): he points where he's going and CLICKS (10) - the game hides him while he travels down the link,
     # then he drops out of it
     'upb': move(36, [k(0, CROUCH), k(6, mix(W_POINT, fupper=(-150, 0, -1), ffore=(-20, 0, 0)), 'out'), k(10, mix(W_CLICK, fupper=(-150, 0, -1)), 'snap'), k(26, mix(RAISE, root=(0, 0, -4, 0.9, 1.12))), k(36, FALL)]),
-    # FIREWALL (down): a pop-up window slammed up in front of him (4) and held (4-26)
-    'downB': move(40, [k(0, REST), k(4, PUSH, 'snap'), k(16, mix(PUSH, root=(0, 2, 0, 1.04, 0.97)), 'linear'), k(26, PUSH, 'linear'), k(40, REST, 'back')]),
-    # BLOCKED! (the FIREWALL's counter): the window swatted into whoever hit it
-    'swat': move(24, [k(0, PUSH), k(4, mix(CROUCH, fupper=(40, 0, 0), ffore=(-40, 0, 0)), 'out'), k(8, PALM, 'snap'), k(16, mix(PALM, torso=(24, 4, 1)), 'linear'), k(24, REST, 'back')]),
+    # FIREWALL (down): both hands thrown out and the wall of fire goes up in front of him (8); the game then plays
+    # `wall` for as long as special is held
+    'downB': move(16, [k(0, REST), k(5, GATHER, 'out'), k(8, W_HOLD, 'snap'), k(16, W_HOLD)]),
+    # carrying the FIREWALL: a braced walk behind it, both palms out (loops; the game holds frame 0 when he stands still)
+    'wall': move(48, [k(0, mix(W_HOLD, **legs(14, -8, -16, 12, 2, -6))), k(12, mix(W_HOLD, root=(0, 2, 1, 1.03, 0.97), **legs(30, 10, -30, 20, 0, -10)), 'linear'),
+                      k(24, mix(W_HOLD, **legs(-10, 24, 16, 30, -6, 0))), k(36, mix(W_HOLD, root=(0, 2, 1, 1.03, 0.97), **legs(-14, 20, 30, 10, 0, -8)), 'linear'),
+                      k(48, mix(W_HOLD, **legs(14, -8, -16, 12, 2, -6)))], loop=True),
+    # FIREWALL CHARGE (down while moving): shoulder down behind the wall, a flat-out rush (4-30), the shove at the end
+    'bash': move(44, [k(0, W_HOLD), k(4, W_RAM, 'snap'), k(12, mix(W_RAM, root=(0, 8, 3, 1.12, 0.9)), 'linear'), k(20, W_RAM, 'linear'), k(28, mix(W_RAM, root=(0, 8, 3, 1.12, 0.9)), 'linear'),
+                      k(32, PALM, 'snap'), k(38, mix(PALM, torso=(24, 4, 1)), 'linear'), k(44, REST, 'back')]),
+    # BLOCKED! (the FIREWALL's counter): the wall swatted into whoever hit it
+    'swat': move(24, [k(0, W_HOLD), k(4, mix(CROUCH, fupper=(40, 0, 0), ffore=(-40, 0, 0)), 'out'), k(8, PALM, 'snap'), k(16, mix(PALM, torso=(24, 4, 1)), 'linear'), k(24, REST, 'back')]),
     # GO VIRAL (Limit): both arms to the sky while the pop-ups rain, then the globe brought down
     'limit': move(150, [k(0, REST), k(14, RAISE, 'out'), k(60, mix(RAISE, head=(-26, 0, 0))), k(110, mix(RAISE, root=(0, 0, -6, 0.92, 1.1))), k(118, CAST, 'snap'),
                         k(136, KNEEL, 'snap'), k(150, REST, 'back')], step=2),
@@ -1104,7 +1116,7 @@ FIGHTERS = {
     'limit': (limit_draw, LIMIT, limit_idle, 'limit', 'ltMoves.js', 'LT_MOVES', ['default', 'hazmat', 'oni', 'frost', 'rider', 'gold'], (255, 150, 60)),
     'limit_demon': (limit_draw, LIMIT_DEMON, demon_idle, 'limit/demon', 'ltDemonMoves.js', 'LT_DEMON_MOVES', ['default', 'hazmat', 'oni', 'frost', 'rider', 'gold'], (255, 90, 30)),
     # WEB WARRIOR (a test fighter, Mason's "Web Surfer" sheet)
-    'webw': (webw_draw, WEBW, webw_idle, 'webw', 'wwMoves.js', 'WW_MOVES', ['default'], (180, 140, 255)),
+    'webw': (webw_draw, WEBW, webw_idle, 'webw', 'wwMoves.js', 'WW_MOVES', ['default', 'retro', 'vapor', 'stream'], (180, 140, 255)),
     'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen', 'slugger', 'reaper'], (180, 130, 255)),
 }
 

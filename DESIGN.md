@@ -244,9 +244,10 @@ Mason's "Final Boss" sheet, made more of a sorceress: a halo of thin light with 
 Mason's "Web Surfer": a kid with an old monitor for a head. Built to be fun and easy to pick up.
 - **SIGNAL**: every hit he lands fills four Wi-Fi bars on his player plate (14 a hit, 10 a projectile hit, out of 100; fades if he lands nothing for 5 s). Full = **BROADBAND**: his next special comes out upgraded, then the bars start again.
 - **INTERNET BLAST** (neutral): hold to LOAD a globe (1 s to full), let go to throw it. Tapped 5%, fully loaded 15% and it goes through people. BROADBAND: full at once, plus four little globes.
-- **WEB SHOT** (side): a web of links that STICKS the first foe it catches (44 frames) for a free hit; 4%. A foe can't be stuck again for 2.5 s. Once in the air. BROADBAND: three webs in a fan.
+- **LAG SPIKE** (side): a glitching dash straight through people (he can't be hit mid-glitch), 7% to each, and they're LAGGED - frozen for a frame every 6 for about a second. Once in the air. BROADBAND: everyone it passes is also STUCK in a web.
 - **HYPERLINK** (up): point and CLICK - he vanishes and comes out 120 px away the way the stick is held (up by default), with a little pop (4%). Helpless after. BROADBAND: 1.45x as far and a 9% pop.
-- **FIREWALL** (down): a pop-up window; a hit in frames 4-26 is BLOCKED - a projectile comes back as his globe (1.3x), a punch gets the window swatted into them (1.2x its damage, at least 8%; BROADBAND 1.5x more).
+- **FIREWALL** (down): a WALL OF FIRE in front of him; hold special to keep it up (up to 5 s) and walk behind it. Hits from the front are BLOCKED - a projectile comes back as his fireball (1.3x), a punch gets the wall swatted into them (1.2x its damage, at least 8%); hits from behind land. Anyone touching the flames burns (2% every 14 frames, pushed back). Pressed while moving: **FIREWALL CHARGE** - a rush behind the wall that LAUNCHES the first foe it meets (13%). BROADBAND: hotter fire, a harder swat and charge (1.5x).
+- **Costumes**: DEFAULT, DIAL-UP 98 (beige computer, teal desktop, orange fire), VAPOR DREAM (pastel sunset, pink-cyan fire), LIVE STREAMER (RGB strips, a headset, rainbow fire).
 - **Limit: GO VIRAL** - the sky turns into a purple grid; pop-up windows rain on every foe (3% each), then a giant globe lands on each (18%, launches).
 - **Taunt**: BUFFERING... (a shrug, a loading-wheel head tilt, a dab). Mason's own sound bytes go in `soundBytes` (taunt / big hit / KO / Limit).
 

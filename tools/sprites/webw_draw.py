@@ -28,7 +28,35 @@ LOOKS = {
         sole=0x7a52e0, bezel=(0xffffff, 0xe6defc, 0xbcaeea, 0x7c6ab8, 0x1a1030), screen=(0x2a1660, 0x160a38, 0x0a0420),
         globe=(0xffffff, 0xd8c6ff, 0x9a6aff), cable=(0x9a7ae8, 0x7454c8, 0x52369c, 0x30205e, 0x0c0622),
         glove=(0xffffff, 0xf2eefc, 0xd2c8ea, 0x948ab4, 0x201a32), tie=(0xd8b8ff, 0xa070ff, 0x6a3ad0, 0x3a1a80, 0x10062a),
-        light=0x7aff9a),
+        light=0x7aff9a, screen_kind='globe'),
+    # DIAL-UP 98: a beige tower-era computer kid - a chunky beige CRT with a floppy slot and an orange power light, a
+    # teal desktop on the screen with a little window and an hourglass, a grey bevelled jacket, a navy tie, a grey
+    # ribbon-cable ponytail, beige sneakers
+    'retro': dict(
+        jacket=(0xffffff, 0xd8d8d0, 0xb8b8b0, 0x808078, 0x202018), shirt=(0x4a5a7a, 0x34405a, 0x222c40, 0x141a28, 0x04060c),
+        pants=(0x6a6a72, 0x50505a, 0x3a3a42, 0x24242a, 0x0a0a0e), shoe=(0xfff8e8, 0xf0e4c8, 0xd8c8a0, 0x9a8a62, 0x2a2414),
+        sole=0x8a7a58, bezel=(0xfffaf0, 0xf0e6cc, 0xd8c8a2, 0x9a8a64, 0x2a2414), screen=(0x2ac8c8, 0x108a8a, 0x065a5a),
+        globe=(0xffffff, 0xd0d0d0, 0x2a2aa0), cable=(0xd8d8d8, 0xb0b0b0, 0x8a8a8a, 0x5a5a5a, 0x1a1a1a),
+        glove=(0xffffff, 0xf2f0e8, 0xd2ccc0, 0x948a7a, 0x201a12), tie=(0x7a8ad8, 0x3a4ab0, 0x202a80, 0x101850, 0x04061a),
+        light=0xff9a2a, screen_kind='desktop', touch='retro'),
+    # VAPOR DREAM: a pastel sunset kid - pink jacket, cyan trousers, the monitor's case fading pink to cyan, a striped
+    # sunset over a grid on the screen, a checkerboard tie, pink and cyan cables, white sneakers with pink soles
+    'vapor': dict(
+        jacket=(0xffffff, 0xffd8ec, 0xffa8d4, 0xd86aa8, 0x3a1430), shirt=(0x4a3a8a, 0x3a2a6a, 0x281c4a, 0x170f30, 0x06040e),
+        pants=(0xb8fff8, 0x7ae8e8, 0x3ac0c8, 0x1a7a8a, 0x062a30), shoe=(0xffffff, 0xf8f0ff, 0xe0d0f0, 0xa08ac0, 0x2a1a3a),
+        sole=0xff7ac8, bezel=(0xffffff, 0xffe0f0, 0xf0b8e0, 0xa878c0, 0x2a1a3a), screen=(0x3a1a6a, 0x220a48, 0x10042a),
+        globe=(0xfff0a0, 0xff9ad0, 0xff5aa8), cable=(0xffb8e0, 0xff8ac8, 0xd85aa8, 0x8a2a6a, 0x2a0a20),
+        glove=(0xffffff, 0xfff0f8, 0xf0d0e8, 0xa88aa8, 0x2a1a2a), tie=(0xffffff, 0xf0f0f0, 0x2a2a3a, 0x1a1a24, 0x06060a),
+        light=0x7affff, screen_kind='sunset', touch='vapor'),
+    # LIVE STREAMER: always on air - a black jacket with RGB light strips down its edges, a gaming headset over the
+    # monitor (mic boom out front), a big pixel grin on the screen with a red LIVE dot, black sneakers with glowing soles
+    'stream': dict(
+        jacket=(0x5a5a66, 0x3a3a44, 0x26262e, 0x16161c, 0x040406), shirt=(0x2a2a32, 0x1e1e26, 0x141418, 0x0c0c10, 0x020204),
+        pants=(0x4a4a56, 0x36363e, 0x24242a, 0x16161a, 0x040406), shoe=(0x5a5a66, 0x3a3a44, 0x26262e, 0x16161c, 0x040406),
+        sole=0x3affd8, bezel=(0x6a6a78, 0x4a4a56, 0x32323c, 0x1c1c24, 0x060608), screen=(0x1a1a2a, 0x0e0e1a, 0x06060c),
+        globe=(0xffffff, 0x7affd8, 0xff3a7a), cable=(0x6a6a78, 0x4a4a56, 0x32323c, 0x1c1c24, 0x060608),
+        glove=(0x5a5a66, 0x3a3a44, 0x26262e, 0x16161c, 0x040406), tie=(0xff8ab8, 0xff3a7a, 0xc81a5a, 0x6a0a2a, 0x200410),
+        light=0xff2a3a, screen_kind='live', touch='stream'),
 }
 VARIANTS = {k: {} for k in LOOKS}
 
@@ -79,6 +107,97 @@ def globe(a, cx, cy, r, G):
     line(a, (cx - r, cy), (cx + r, cy), G[2]); line(a, (cx, cy - r), (cx, cy + r), G[2])
     for s in (-1, 1): setp(a, [(cx + s * r * 0.5, cy + dy) for dy in (-r * 0.7, -r * 0.3, 0, r * 0.3, r * 0.7)], G[2])
     setp(a, [(cx - r * 0.6, cy - r * 0.6)], G[0])
+
+
+def scr_globe(a, lk): globe(a, 37, 11.5, 3.6, lk['globe'])
+
+
+def scr_desktop(a, lk):
+    """DIAL-UP 98's screen: a teal desktop, a little window with a blue title bar, an hourglass, a taskbar."""
+    for x in range(32, 43): setp(a, [(x, 15)], 0xc0c0c0)                                       # the taskbar
+    setp(a, [(32, 15), (33, 15)], 0x2a8a2a)
+    for y in range(9, 14):
+        for x in range(33, 41): setp(a, [(x, y)], 0xe8e8e8 if y > 9 else 0x2a2aa0)              # a window
+    setp(a, [(40, 9)], 0xffffff); setp(a, [(34, 11), (35, 11), (36, 11), (34, 12), (35, 12)], 0x808080)
+    for (x, y) in ((39, 11), (38, 12), (39, 12), (40, 12), (39, 13)): setp(a, [(x, y)], 0xd8a040)   # the hourglass
+
+
+def scr_sunset(a, lk):
+    """VAPOR DREAM's screen: a striped sun setting over a purple grid."""
+    G = lk['globe']
+    for y in range(8, 13):
+        w = [2, 3, 4, 4, 4][y - 8]
+        if y in (10, 12): continue                                                              # the sun's stripes
+        for x in range(37 - w, 38 + w): setp(a, [(x, y)], G[0] if y < 10 else G[1] if y < 12 else G[2])
+    for x in range(32, 43): setp(a, [(x, 13)], 0xff5aa8)                                        # the horizon
+    for x in range(32, 43, 3): setp(a, [(x, 14), (x + (1 if x > 37 else -1), 15)], 0x7a3ad0)   # the grid
+    for x in range(32, 43): setp(a, [(x, 15)], 0x7a3ad0)
+
+
+def scr_live(a, lk):
+    """LIVE STREAMER's screen: a big pixel grin (two eyes, a wide smile) and a red LIVE dot in the corner."""
+    for (x, y) in ((35, 10), (35, 11), (39, 10), (39, 11)): setp(a, [(x, y)], 0x7affd8)       # eyes
+    for (x, y) in ((34, 13), (35, 14), (36, 14), (37, 14), (38, 14), (39, 14), (40, 13)): setp(a, [(x, y)], 0x7affd8)   # the grin
+    setp(a, [(32, 8), (33, 8)], 0xff2a3a); setp(a, [(32, 9)], 0xff2a3a)                        # LIVE
+
+
+SCREEN = {'globe': scr_globe, 'desktop': scr_desktop, 'sunset': scr_sunset, 'live': scr_live}
+
+
+def t_retro(P, lk):
+    """DIAL-UP 98: a floppy slot and a badge on the case, bevel lines on the jacket, a striped ribbon cable."""
+    a = P['head']
+    for x in range(31, 37): setp(a, [(x, 18)], 0x4a4232)                                       # the floppy slot under the screen
+    setp(a, [(38, 18), (39, 18)], 0x9a8a64)
+    t = P['torso']
+    line(t, (26, 19), (26, 40), 0xffffff, only=True); line(t, (41, 19), (41, 40), 0x404040, only=True)   # bevels
+    h = P['hair']
+    for y in range(64):
+        for x in range(64):
+            if h[y, x, 3] and (x + y) % 3 == 0: h[y, x] = (0x6a, 0x8a, 0xd8, 255)                  # the ribbon cable's coloured wires
+
+
+def t_vapor(P, lk):
+    """VAPOR DREAM: the case fading pink at the top to cyan at the bottom, a checkerboard tie, a palm leaf pin."""
+    a = P['head']
+    for y in range(4, 20):
+        for x in range(25, 47):
+            if a[y, x, 3] and not (31 <= x <= 43 and 7 <= y <= 16):
+                k = (y - 4) / 15; r, g, b = (int(0xff * (1 - k) + 0x9a * k), int(0xb8 * (1 - k) + 0xf0 * k), int(0xe0 * (1 - k) + 0xf8 * k))
+                if a[y, x, 0] > 120: a[y, x] = (r, g, b, 255)
+    t = P['torso']
+    for y in range(20, 34):
+        for x in range(31, 36):
+            if t[y, x, 3] and t[y, x, 2] < 80 and t[y, x, 0] < 80: pass
+    for (x, y) in ((32, 23), (33, 24), (32, 25), (33, 26), (32, 27), (33, 28), (32, 29), (33, 30)): put(t, [(x, y)], 0xffffff)   # checkerboard
+    for (x, y) in ((38, 24), (39, 23), (40, 24), (39, 25)): setp(t, [(x, y)], 0x3ad88a)         # a palm-leaf pin
+    h = P['hair']
+    for y in range(64):
+        for x in range(64):
+            if h[y, x, 3] and x < 20 and h[y, x, 0] > 100: h[y, x] = (0x7a, 0xe8, 0xf0, 255)        # cables fading cyan at the ends
+
+
+def t_stream(P, lk):
+    """LIVE STREAMER: a gaming headset over the monitor (band, ear cup, mic boom), RGB strips down the jacket's
+    edges, glowing plugs."""
+    a = P['head']
+    for x in range(28, 46): setp(a, [(x, 2)], 0x1a1a22); setp(a, [(x, 3)], 0x3a3a44)          # the headband over the top
+    setp(a, [(27, 3), (46, 3), (27, 4), (46, 4)], 0x1a1a22)
+    h = P['hair']
+    for y in range(6, 16):
+        for x in range(25, 31): setp(h, [(x, y)], 0x111118 if (x in (25, 30) or y in (6, 15)) else 0x3a3a44)   # the ear cup (in the cables' layer, so it sits over them)
+    for y in range(9, 13): setp(h, [(27, y), (28, y)], 0x3affd8)                                # its light strip
+    line(a, (30, 14), (33, 19), 0x111118); setp(a, [(34, 19), (34, 20), (35, 20)], 0x3affd8)   # the mic boom
+    t = P['torso']; RGB = [0xff3a7a, 0xffb83a, 0xfff03a, 0x3aff7a, 0x3ad8ff, 0x8a5aff]
+    for i, y in enumerate(range(19, 41)):
+        put(t, [(30 if y < 30 else 29, y)], RGB[i % 6]); put(t, [(37 if y < 29 else 38, y)], RGB[(i + 3) % 6])
+    h = P['hair']
+    for y in range(64):
+        for x in range(64):
+            if h[y, x, 3] and x < 14: h[y, x] = (0x3a, 0xff, 0xd8, 255)                             # glowing plugs
+
+
+TOUCH = {'retro': t_retro, 'vapor': t_vapor, 'stream': t_stream}
 
 
 def draw_parts():
@@ -143,7 +262,7 @@ def draw_parts():
         for x in range(31, 44):
             edge = y in (7, 16) or x in (31, 43)
             setp(a, [(x, y)], SC[2] if edge else SC[1] if (x + y) % 5 else SC[0])                   # the screen, faint scanlines
-    globe(a, 37, 11.5, 3.6, GL)
+    SCREEN[lk.get('screen_kind', 'globe')](a, lk)
     setp(a, [(44, 17), (43, 17)], lk['light']); setp(a, [(29, 17)], BZ[3])                          # status light, a vent
     for y in range(8, 16, 2): setp(a, [(26, y), (27, y)], BZ[3])                                    # vents in its back
     over(a, poly([(35, 4), (36, 4), (37, 1), (36, 0)], BZ)); setp(a, [(36, 0)], lk['light'])       # an antenna stub
@@ -158,6 +277,7 @@ def draw_parts():
     im = blank(); ImageDraw.Draw(im).ellipse([42, 23, 47, 28], fill=hx(GV[2])); a = shade5(im, GV)
     put(a, [(43, 25), (44, 25), (45, 25)], GV[3]); P['ffist'] = a
     P['can'] = blank_arr()
+    if lk.get('touch'): TOUCH[lk['touch']](P, lk)
     return P
 
 
