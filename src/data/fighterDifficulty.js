@@ -48,7 +48,7 @@ export const HOW_HARD = {
   // the lab's test fighters
   webw: { play: 1, learn: 2,
     hard: 'Made to be easy: four specials that each do one clear thing, and one meter - SIGNAL - that fills just by hitting things.',
-    tips: 'Load INTERNET BLAST from far away. LAG SPIKE straight through them, then hit them while they stutter. Hold FIREWALL and walk them into a corner - or run and press it to CHARGE. Save BROADBAND for a LAG SPIKE that webs them.' },
+    tips: 'Load INTERNET BLAST from far away. COPY someone, then PASTE them in front of you when you are ready to swing. Hold FIREWALL and walk them into a corner - or run and press it to CHARGE. PIXEL SWARM gets you home from anywhere. Save BROADBAND for a PASTE that webs them.' },
   limit: { play: 2, learn: 3,
     hard: 'A rushdown that has to manage its engine: REV up through three gears by landing saw hits, transform at full REV, then keep the demon fed with hits or it stalls and leaves you slow and open.',
     tips: 'Hold REV & RIP to top up REV from a distance - but let go before it overheats. SAW SKID is your approach. As the demon, chain DEMON RUSH twice and keep hitting: every hit is fuel.' },

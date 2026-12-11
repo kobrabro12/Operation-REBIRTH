@@ -2,7 +2,7 @@
 // screen, a long jacket and cables streaming behind. A TEST FIGHTER for now, made to be fun and easy: four simple
 // specials that each do one clear thing, and one meter you don't have to think about - SIGNAL. Every hit he lands adds
 // to it (the Wi-Fi bars on his player plate); at four bars he has BROADBAND, and his next special comes out upgraded
-// (a full-size blast at once, a dash that webs everyone it passes, a longer link that hits where he lands, hotter fire).
+// (a full-size blast at once, a paste that webs them, a faster swarm, hotter fire).
 // Data only - stats, sheets, every move's numbers. Boxes are [x, y, w, h] from his feet facing right (negative y = up).
 // Art: tools/sprites/webw_draw.py + tools/sprites/trio_moves.py ('webw'); code: fighterWeb.js.
 import { DEFAULT_GRAB } from './common.js';
@@ -59,17 +59,20 @@ export const WEB_WARRIOR = {
     neutralB: { frames: 40, show: true, landLag: 6, chargeAt: 10, maxCharge: 60, fireAt: 14,
       shot: { r: 7, speed: 6.4, life: 70, hit: { dmg: 5, angle: 30, base: 3.2, growth: 3.0 } },
       full: { r: 15, speed: 4.6, life: 90, hit: { dmg: 15, angle: 38, base: 5.6, growth: 5.4 } } },
-    // LAG SPIKE (side): a glitching dash flat out ahead (`dashFrom`..`dashTo` at `speed`, slowing after) that he
-    // passes straight through people on - he can't be hit while he's mid-glitch (`ghost` frames of it) - hitting each
-    // once (`hit`, in `box`) and leaving them LAGGED: frozen for a frame every `lag.every` frames for `lag.len`. Once in
-    // the air.
-    sideB: { frames: 34, show: true, landLag: 10, dashFrom: 6, dashTo: 22, speed: 9.4, ghost: [6, 16], box: [-8, -52, 44, 52],
-      hit: { dmg: 7, angle: 35, base: 4.6, growth: 4.2 }, lag: { len: 70, every: 6 } },
-    // HYPERLINK (up): he points and CLICKS - a cursor appears `dist` px away the way the stick is held (straight up if
-    // it isn't), and at `goAt` he's gone down the link (can't be hit) and comes out at the cursor at `outAt` with a
-    // little pop round him (`pop`). Helpless after, in the air.
-    upb: { frames: 36, show: true, landLag: 10, goAt: 10, outAt: 16, dist: 120, pop: { r: 30, hit: { dmg: 4, angle: 80, base: 4.2, growth: 2.4 } } },
-    // FIREWALL (down): a WALL OF FIRE thrown up in front of him that he CARRIES - hold special to keep it up (`wall`
+    // COPY (side): he drags a selection box out at them (a dashed marquee sent ahead at `sendAt`, `speed`, `life`,
+    // `w` x `h`) - the first foe it touches is COPIED for `copyFor` frames (no damage; a marquee stays round them).
+    // Once in the air.
+    sideB: { frames: 28, show: true, landLag: 8, sendAt: 6, speed: 7.5, life: 26, w: 34, h: 50, copyFor: 180 },
+    // PASTE (side again while someone is COPIED): CTRL+V - at `at` they're cut from where they are and pasted `gap` px
+    // in front of him, straight into the slap (`hit`). With BROADBAND it hits `broad.mult` x harder and STUCKs them.
+    paste: { frames: 32, show: true, landLag: 8, at: 8, gap: 34, hit: { dmg: 8, angle: 72, base: 5.2, growth: 3.8 } },
+    // PIXEL SWARM (up): he GLITCHES (`glitchTo` frames, shaking), BREAKS INTO PIXELS (can't be hit) and the swarm
+    // flies where the stick points at `speed` - always drifting up `rise` a frame - until `swarmTo`, nibbling anyone it
+    // passes through (`nibble` every `every` frames in `r`), then the pixels pull back together into him. Helpless
+    // after, in the air. BROADBAND: `broad.swarm` x faster and the nibbles hit twice as hard.
+    upb: { frames: 64, show: true, landLag: 10, glitchTo: 12, swarmTo: 50, speed: 3.4, rise: 1.1, every: 8, r: 24,
+      nibble: { dmg: 1.5, angle: 80, base: 2.2, growth: 0, noCut: true } },
+    // FIREWALL (down): he pulls out a PIXELATED FIRE SHIELD - blocks of fire - and CARRIES it - hold special to keep it up (`wall`
     // loops, up to `hold` frames), walking behind it at `walk` px a frame (he keeps facing the same way). Hits from the
     // front are BLOCKED (`webCounter`: a projectile comes back as his own fireball at `sendBack` x, a punch gets the
     // wall swatted into them - `swat`: at least `minDmg`, `mult` x its damage); from behind they land as usual. Anyone
@@ -88,12 +91,12 @@ export const WEB_WARRIOR = {
   // SIGNAL: `max`; a landed hit adds `perHit`, a projectile hit `perShot`; nothing landed for `idleAfter` frames and it
   // fades `decay` a frame. Full = BROADBAND: the next special is upgraded (`broad`), then SIGNAL starts again.
   //   blast: comes out fully loaded at once, with `extra` little globes either side
-  //   lag:   everyone LAG SPIKE passes through is also STUCK in a web (`stuck` frames; not again for `immune`)
-  //   link:  `dist` x the distance, and the pop at the far end is `pop`
+  //   paste: hits `mult` x harder and STUCKs them in a web (`stuck` frames; not again for `immune`)
+  //   swarm: `swarm` x faster, nibbles twice as hard
   //   wall:  the flames burn `mult` x harder, the swat and the CHARGE hit `mult` x harder
   show: { kind: 'web',
     signal: { max: 100, perHit: 14, perShot: 10, idleAfter: 300, decay: 0.15 },
-    broad: { extra: 2, stuck: 50, immune: 150, dist: 1.45, pop: { r: 46, hit: { dmg: 9, angle: 75, base: 6.0, growth: 4.4 } }, mult: 1.5 } },
+    broad: { extra: 2, stuck: 50, immune: 150, swarm: 1.35, mult: 1.5 } },
 
   // Limit: GO VIRAL. The sky turns to a web of purple links; pop-up windows rain down on every foe (`rainFrom` ..
   // `rainTo`, one each every `rainEvery`, `popup` a hit), then a giant globe comes down on each of them (`globeAt`).
