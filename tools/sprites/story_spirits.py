@@ -899,6 +899,61 @@ def np_contract(p):
     p.line([(74, 70), (88, 50)], 2, '#e8e0d0'); p.circle(74, 71, 2, '#c81e2a', shade=False)
 
 
+def np_sawmill(p):
+    """THE SAWMILL WIDOW: a tall thin demon whose spine is a stack of round mill blades, long bony arms, one amber eye,
+    sawdust drifting."""
+    p.glow(48, 46, 44, '#ff8a2a', 70)
+    for (x, y) in ((40, 88), (60, 88)): p.line([(48, 70), (x, y)], 3, '#3a2a2a')                  # stilt legs
+    for i, y in enumerate(range(70, 22, -11)):                                                     # the spine of blades
+        r = 9 - i // 2
+        p.circle(48, y, r + 2, '#9aa0a8', lit=1.4)
+        for k in range(10):
+            import math
+            a = k * math.pi / 5 + i * 0.3; p.px(int(48 + math.cos(a) * (r + 3)), int(y + math.sin(a) * (r + 3)), '#d8dce0')
+        p.circle(48, y, 2, '#2a1a1a', shade=False)
+    p.line([(44, 40), (26, 54), (18, 74)], 2, '#3a2a2a'); p.line([(52, 40), (72, 50), (82, 70)], 2, '#3a2a2a')   # long arms
+    p.poly([(14, 74), (22, 74), (18, 82)], '#c8ccd0'); p.poly([(78, 70), (86, 70), (82, 78)], '#c8ccd0')         # hooked fingers
+    p.ellipse((40, 8, 56, 22), '#2a1a1a'); p.circle(48, 15, 3, '#ffb030', shade=False); p.px(48, 14, '#ffffff')
+    for (x, y) in ((20, 30), (76, 24), (30, 60), (70, 84), (12, 46)): p.px(x, y, '#e8c890')
+
+
+def np_redline(p):
+    """THE REDLINE TWINS: two little engine imps with exhaust-pipe horns, one red one gold, joined by a drive belt."""
+    p.glow(48, 56, 44, '#ff3a3a', 60)
+    p.ellipse((14, 64, 82, 82), '#1a1a1e', shade=False); p.ellipse((18, 67, 78, 79), '#0b0b10', shade=False)   # the belt
+    for cx, body, trim in ((30, '#b8282a', '#ff8a5a'), (66, '#c8a030', '#fff0a0')):
+        p.rrect((cx - 13, 42, cx + 13, 72), 5, body)
+        for y in (48, 54, 60): p.rect((cx - 11, y, cx + 11, y + 1), trim, shade=False)                       # cooling fins
+        p.rect((cx - 10, 20, cx - 7, 42), '#6a6a72'); p.rect((cx + 7, 22, cx + 10, 42), '#6a6a72')            # pipe horns
+        p.circle(cx - 8, 16, 4, '#8a8a92', lit=1.1); p.circle(cx + 9, 16, 3, '#8a8a92', lit=1.1)              # smoke
+        p.rect((cx - 7, 32, cx + 7, 40), '#1a1418'); p.px(cx - 3, 35, '#ffe060'); p.px(cx + 3, 35, '#ffe060')
+        p.rect((cx - 4, 38, cx + 4, 39), '#ff5a2a', shade=False)                                             # grin
+        p.line([(cx - 6, 72), (cx - 8, 84)], 2, '#2a2a30'); p.line([(cx + 6, 72), (cx + 8, 84)], 2, '#2a2a30')
+    p.spark(48, 26, '#ffd060', 2)
+
+
+def np_bodyguard(p):
+    """THE IRONCLAD BODYGUARD: a riveted furnace on legs, its fire showing through a grate in its chest, a small horned
+    iron head, broken chains round its arms, a great cleaver blade."""
+    p.glow(48, 50, 46, '#ff5a1a', 80)
+    p.rect((30, 72, 42, 92), '#2a2226'); p.rect((54, 72, 66, 92), '#2a2226')                              # legs
+    p.rrect((20, 28, 76, 76), 8, '#6a2a26')                                                               # the furnace body
+    for x in (24, 72):
+        for y in (34, 46, 58, 70): p.px(x, y, '#c8a080')                                                  # rivets
+    p.rect((32, 44, 64, 64), '#1a0806'); 
+    for x in range(34, 64, 6): p.rect((x, 44, x + 2, 64), '#3a2a26', shade=False)                         # the grate
+    p.rect((34, 54, 62, 63), '#ff6a1a', shade=False); p.rect((36, 58, 60, 62), '#ffd060', shade=False)   # the fire
+    p.poly([(40, 30), (36, 10), (44, 24)], '#3a2a2a'); p.poly([(56, 30), (60, 10), (52, 24)], '#3a2a2a')   # horns
+    p.rrect((38, 16, 58, 32), 4, '#4a4048'); p.rect((41, 22, 55, 24), '#0b0808', shade=False)
+    p.px(44, 23, '#ff4a1a'); p.px(52, 23, '#ff4a1a')
+    p.line([(20, 36), (10, 60)], 6, '#6a2a26'); p.line([(76, 36), (84, 58)], 6, '#6a2a26')               # arms
+    for (x, y) in ((12, 50), (15, 44), (80, 46), (82, 52)): p.ellipse((x - 3, y - 2, x + 3, y + 2), '#8a8a90', lit=1.2)   # chains
+    p.line([(10, 60), (6, 70)], 1, '#8a8a90', shade=False); p.line([(84, 58), (90, 66)], 1, '#8a8a90', shade=False)
+    p.poly([(82, 60), (92, 30), (96, 34), (88, 64)], '#b8bcc4', lit=1.4)                                  # the cleaver
+    p.circle(30, 40, 3, '#3a2622', shade=False); p.circle(66, 68, 2, '#3a2622', shade=False)              # dents
+    p.spark(48, 58, '#ffe08a', 2)
+
+
 def bc_sketch(p):
     """THE FIRST SKETCH: a few loose pencil lines of a figure on cream paper, the pencil still on it."""
     p.rect((10, 8, 86, 88), '#f0ead8'); p.rect((10, 84, 86, 88), '#d8d0b8', shade=False)
@@ -1131,7 +1186,7 @@ def bf_twins(p):
     p.spark(48, 30, '#ffd060', 3); p.spark(86, 22, '#ffd060', 2); p.spark(10, 50, '#ffd060', 2)
 
 
-ART += [np_lantern, np_umbrella, np_fox, np_oni, np_noface, np_tengu, np_chain, np_snow, np_eyes, np_contract,
+ART += [np_lantern, np_umbrella, np_fox, np_oni, np_noface, np_tengu, np_chain, np_snow, np_eyes, np_contract, np_sawmill, np_redline, np_bodyguard,
         bc_sketch, bc_palette, bc_spill, bc_frame, bc_masterpiece, bc_stilllife, bc_portrait, bc_statue, bc_ink, bc_selfportrait,
         bf_cog, bf_whistle, bf_furnace, bf_workers, bf_foreman, bf_canary, bf_golem, bf_airship, bf_engine, bf_twins]
 

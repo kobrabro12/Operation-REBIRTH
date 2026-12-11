@@ -3,7 +3,7 @@
 //   foes   giant / tiny (sizeK), metal (heavy, hard to launch, grey), atk / def / speed / jump multipliers, rage
 //          (hits harder as it's hurt), heal (mends its damage), invisible (only a shimmer until it hits or is hit),
 //          limitFull (its Limit ready from the start), foeStart (starts damaged), foeStocks, hollow (a rescue: dark
-//          and purple-eyed)
+//          and purple-eyed), ignite (a LIMIT foe starts every life as THE CHAINSAW DEMON - `igniteFoes`)
 //   world  gravity (everyone), poison (the floor hurts), wind (a gale that turns), fog (only a pool of light round
 //          you), survive (seconds: last that long and you win), start (you start damaged)
 //   you    your MAIN spirit's perk and your PRIMARY spirits' (a tier lower; they stack) (atk / def / speed / jump / heavy / limit / regen / float / headstart / armor),
@@ -84,10 +84,21 @@ export class StoryRules {
   foes() { const you = this.m.fighters[0]; return this.m.fighters.filter((f) => f !== you && !f.storyAlly); }
 
   /** One tick of the rules (after the countdown). */
+  /** Rule `ignite`: every LIMIT foe turns into THE CHAINSAW DEMON once per life, as soon as it's standing in the
+   *  fight (fuel full; when the fuel runs out he stalls back to himself as usual until his next life). */
+  igniteFoes(foes) {
+    for (const f of foes) {
+      if (!f.alive || f.ltDemon || !f.ltTransform || !(f.def.demon || (f.def.base && f.def.base.demon)) || f.storyIgnLife === f.stocks) continue;
+      if (f.state === 'respawn' || f.state === 'dead' || f.state === 'hit' || f.state === 'limit') continue;
+      f.storyIgnLife = f.stocks; f.ltTransform(false);
+    }
+  }
+
   tick() {
     const m = this.m, R = this.R, you = m.fighters[0]; if (m.countdown > 0 || m.over) return;
     this.t++;
     const foes = this.foes();
+    if (R.ignite) this.igniteFoes(foes);
     if (R.rage) foes.forEach((f, i) => { f.storyDmg = this.base[i] * (1 + Math.min(0.6, (m.mode === 'stamina' ? (1 - f.hp / f.maxHp) * 100 : f.percent) / 200)); });
     if (R.heal && this.t % EVERY.heal === 0) for (const f of foes) if (f.alive && f.percent > 0 && m.mode !== 'stamina') { f.percent = Math.max(0, f.percent - 1); if (this.t % (EVERY.heal * 4) === 0) m.popText(f, '+HEAL', '#7dffc4'); }
     if (R.heal && m.mode === 'stamina' && this.t % EVERY.heal === 0) for (const f of foes) if (f.alive) f.hp = Math.min(f.maxHp, f.hp + 1);

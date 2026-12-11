@@ -110,6 +110,7 @@ const JOIN = {
   null: [['NULL', 'A SECOND THAT NEVER ENDED. YOU BROKE IT.'], ['NULL', 'I OWE YOU ONE.']],
   melodie: [['MELODIE', 'THE SONG STOPPED. YOU STARTED IT AGAIN.'], ['MELODIE', 'WHAT SHALL WE PLAY NEXT?']],
   aero: [['AERO', 'IS THE GOLDFISH OKAY? THE GOLDFISH IS OKAY. COOL. HI.']],
+  limit: [['LIMIT', '...THE ENGINE WENT QUIET. FIRST TIME SINCE I WAS A KID.'], ['LIMIT', 'DON\'T GET USED TO IT. WHO ARE WE CUTTING?']],
   'hero-knight': [['LACY', 'I SWORE AN OATH TO GUARD THE SANCTUM. I MEAN TO KEEP IT.'], ['LACY', 'LEAD ON.']],
 };
 // a warden's cutscene before its fight (`warden:<boss id>`): the Archivist, then the warden

@@ -200,6 +200,13 @@ export const SPIRITS = [
     lore: 'A demon made of nothing but eyes, all of them open, all of them on you. When the lights go out, you can still see every one of them blinking.' },
   { id: 'np-contract', name: 'THE CONTRACT DEVIL', tier: 4, power: 12600, region: 'parade', foes: [['nu', 'INFERNO'], ['gnash', 'NEON LEGEND']], stage: 'infected', rules: { limitFull: true, atk: 1.25, foeStocks: 2 }, perk: 'limit',
     lore: 'The devil every hunter in the city has made a deal with at least once. It keeps the contracts in its chest, signed in blood. KAGARI\'s is on top.' },
+  // LIMIT's side road off the parade: the engine demons that broke out of THE SCRAPYARD with him, and guard him now he's HOLLOW (`ignite`: each foe starts every life as THE CHAINSAW DEMON)
+  { id: 'np-sawmill', name: 'THE SAWMILL WIDOW', tier: 3, power: 8200, region: 'parade', foes: [['limit', 'HAZMAT']], stage: 'scrapyard', rules: { ignite: true, speed: 1.15, jump: 1.15 }, perk: 'speed',
+    lore: 'A tall, thin demon whose spine is a stack of old mill blades, spinning one against the next. She lived in the sawmill at the edge of the yard until the night the sky went out. Now she lives wherever the screaming is.' },
+  { id: 'np-redline', name: 'THE REDLINE TWINS', tier: 3, power: 8700, region: 'parade', foes: [['limit', 'NIGHT RIDER'], ['limit', 'GOLDEN GEAR']], stage: 'scrapyard', rules: { tiny: true, speed: 1.25, atk: 1.1 }, perk: 'atk',
+    lore: 'Two little engine imps with exhaust pipes for horns, joined at the hip by one long drive belt. When one revs, the other has to run. They have never once agreed which way.' },
+  { id: 'np-bodyguard', name: 'THE IRONCLAD BODYGUARD', tier: 4, power: 12900, region: 'parade', foes: [['limit', 'ONI LACQUER']], stage: 'scrapyard', rules: { ignite: true, giant: true, rage: true, atk: 1.2, foeStocks: 2 }, perk: 'armor',
+    lore: 'A furnace on legs, wrapped in the chains it broke to get out of the crusher, red to the elbows and dented all over. It stands at the gate of the scrapyard where LIMIT sleeps, and it has not sat down since.' },
   // ---------------------------------------------------------------- THE BLANK CANVAS: the road to SMUDGE
   { id: 'bc-sketch', name: 'THE FIRST SKETCH', tier: 2, power: 4300, region: 'canvas', foes: [['kami', 'INKWASH']], stage: 'starlight-fountain', rules: { speed: 1.15, jump: 1.2 }, perk: 'jump',
     lore: 'A few quick pencil lines in the corner of the canvas - the start of something. It has been waiting to be finished so long it has decided to finish itself.' },
@@ -283,6 +290,7 @@ export const SPIRITS = [
 // possessed are kept): stage, CPU level, and the line when they join
 export const RESCUES = {
   vitrail: { stage: 'the-take', cpu: 0, line: 'THE WINDOW REMEMBERS ITSELF.' },
+  limit: { stage: 'the-take', cpu: 2, line: 'THE ENGINE TURNS OVER.' },
   'mr-wake': { stage: 'the-take', cpu: 1, line: 'A GENTLEMAN ALWAYS RETURNS.' },
   'soul-summoner': { stage: 'the-take', cpu: 1, line: 'THE GATE HOLDS AGAIN.' },
   nu: { stage: 'the-take', cpu: 1, line: 'THE CITY CAN HEAR AGAIN.' },
@@ -379,7 +387,7 @@ export const NODES = [
   { id: 'hollow-self', kind: 'spirit', ref: 'hollow-self', region: 'edge', x: 1595, y: 95, links: [], side: true },
   { id: 'eclipse-choir', kind: 'spirit', ref: 'eclipse-choir', region: 'edge', x: 1495, y: 125, links: ['final'] },
   // THE NIGHT PARADE: KAGARI's land, below the Neon District (anime demons)
-  { id: 'np-lantern', kind: 'spirit', ref: 'np-lantern', region: 'parade', x: 560, y: 1075, links: ['np-umbrella'], need: ['f-nu', 'f-gnash', 'f-vanta'] },
+  { id: 'np-lantern', kind: 'spirit', ref: 'np-lantern', region: 'parade', x: 560, y: 1075, links: ['np-umbrella', 'np-sawmill'], need: ['f-nu', 'f-gnash', 'f-vanta'] },
   { id: 'np-umbrella', kind: 'spirit', ref: 'np-umbrella', region: 'parade', x: 450, y: 1085, links: ['np-fox'] },
   { id: 'np-fox', kind: 'spirit', ref: 'np-fox', region: 'parade', x: 340, y: 1075, links: ['np-oni'] },
   { id: 'np-oni', kind: 'spirit', ref: 'np-oni', region: 'parade', x: 230, y: 1090, links: ['np-noface'] },
@@ -390,6 +398,11 @@ export const NODES = [
   { id: 'np-eyes', kind: 'spirit', ref: 'np-eyes', region: 'parade', x: 400, y: 1270, links: ['np-contract'] },
   { id: 'np-contract', kind: 'spirit', ref: 'np-contract', region: 'parade', x: 525, y: 1225, links: ['b-kagari'], need: ['np-snow', 'np-eyes'] },
   { id: 'b-kagari', kind: 'boss', ref: 'kagari', region: 'parade', x: 655, y: 1250, links: ['meadow-bees'], need: ['np-contract'] },
+  // LIMIT's side road: off the head of the parade, through his three guards, to the yard where he sleeps HOLLOW
+  { id: 'np-sawmill', kind: 'spirit', ref: 'np-sawmill', region: 'parade', x: 640, y: 1100, links: ['np-redline'], side: true },
+  { id: 'np-redline', kind: 'spirit', ref: 'np-redline', region: 'parade', x: 620, y: 1170, links: ['np-bodyguard'], side: true },
+  { id: 'np-bodyguard', kind: 'spirit', ref: 'np-bodyguard', region: 'parade', x: 545, y: 1150, links: ['f-limit'], side: true },
+  { id: 'f-limit', kind: 'fighter', ref: 'limit', region: 'parade', x: 465, y: 1150, links: [], side: true },
   // THE BLANK CANVAS: SMUDGE's land, below the Burning Wilds (art)
   { id: 'bc-sketch', kind: 'spirit', ref: 'bc-sketch', region: 'canvas', x: 1230, y: 1085, links: ['bc-palette', 'bc-spill'] },
   { id: 'bc-palette', kind: 'spirit', ref: 'bc-palette', region: 'canvas', x: 1340, y: 1110, links: ['bc-stilllife'] },
@@ -596,7 +609,7 @@ export function skinIndex(id, name) { const i = skinsFor(id).findIndex((k) => k.
 const RULE_TEXT = {
   giant: 'THE ENEMY IS GIANT', tiny: 'THE ENEMY IS TINY', metal: 'THE ENEMY IS METAL', invisible: 'THE ENEMY IS INVISIBLE',
   heal: 'THE ENEMY HEALS OVER TIME', poison: 'THE FLOOR IS POISON', fog: 'A THICK DARKNESS', wind: 'A GALE BLOWS ACROSS THE STAGE',
-  rage: 'THE ENEMY GROWS STRONGER AS IT IS HURT', limitFull: 'THE ENEMY\'S LIMIT IS CHARGED', items: 'ITEMS FALL FROM THE SKY',
+  rage: 'THE ENEMY GROWS STRONGER AS IT IS HURT', ignite: 'THE ENEMY STARTS AS THE DEMON', limitFull: 'THE ENEMY\'S LIMIT IS CHARGED', items: 'ITEMS FALL FROM THE SKY',
 };
 /** A battle's rules as lines of text (for the panel and the banner). */
 export function ruleLines(R, foes = 1) {
