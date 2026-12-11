@@ -87,7 +87,7 @@ export const FILES = {
   },
   webw: {
     no: 'T-09', alias: 'WEB SURFER', cls: 'ALL-ROUNDER (EASY TO PICK UP)', weapon: 'THE WHOLE INTERNET, MORE OR LESS',
-    origin: 'A BEDROOM WITH THE CURTAINS SHUT, SOMEWHERE IN THE NEON DISTRICT', moves: 'INTERNET BLAST - LAG SPIKE - HYPERLINK - FIREWALL (CHARGE)', limit: 'GO VIRAL',
+    origin: 'A BEDROOM WITH THE CURTAINS SHUT, SOMEWHERE IN THE NEON DISTRICT', moves: 'INTERNET BLAST - COPY / PASTE - PIXEL SWARM - FIREWALL (CHARGE)', limit: 'GO VIRAL',
     lore: 'Nobody remembers his face, because he has not shown it in years: the night the purple star fell he was online, as always, and a shard of it came down the line and into the old monitor he was staring at. When he stood up, the monitor came with him. Now the globe on his screen spins when he is thinking, the cables trail after him like hair, and every fight is a stream with an audience of one. He says the signal is better out here. He means it.',
   },
   limit: {

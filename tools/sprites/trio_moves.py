@@ -1079,12 +1079,18 @@ WEBW = {
     # INTERNET BLAST (neutral): both hands drawn back to his chest gathering the globe (frame 10 is held while special
     # is held - LOADING), then both palms thrust out and it flies (14)
     'neutralB': move(40, [k(0, REST), k(6, GATHER, 'out'), k(10, mix(GATHER, root=(0, -1, 1, 1.05, 0.95)), 'linear'), k(14, PUSH, 'snap'), k(24, mix(PUSH, root=(0, 4, 0, 1.06, 0.95)), 'linear'), k(40, REST, 'back')]),
-    # LAG SPIKE (side): a crouch, then a glitching dash flat out ahead, low, one arm leading (6-22), skidding out of it
-    'sideB': move(34, [k(0, REST), k(4, mix(CROUCH, torso=(20, 2, 2), fupper=(40, 0, 0), ffore=(-40, 0, 0)), 'out'), k(6, W_DASH, 'snap'), k(14, mix(W_DASH, root=(0, 8, 2, 1.12, 0.9)), 'linear'),
-                      k(22, W_DASH, 'linear'), k(26, mix(W_DASH, torso=(10, 1, 0)), 'out'), k(34, REST, 'back')]),
-    # HYPERLINK (up): he points where he's going and CLICKS (10) - the game hides him while he travels down the link,
-    # then he drops out of it
-    'upb': move(36, [k(0, CROUCH), k(6, mix(W_POINT, fupper=(-150, 0, -1), ffore=(-20, 0, 0)), 'out'), k(10, mix(W_CLICK, fupper=(-150, 0, -1)), 'snap'), k(26, mix(RAISE, root=(0, 0, -4, 0.9, 1.12))), k(36, FALL)]),
+    # COPY (side): he draws a selection box at them - the front hand points and drags across (the game sends the
+    # marquee out at 6)
+    'sideB': move(28, [k(0, REST), k(4, mix(W_POINT, fupper=(-60, 0, 0), ffore=(-60, 0, 0)), 'out'), k(6, W_POINT, 'snap'), k(14, mix(W_POINT, fupper=(-100, 0, 0), ffore=(10, 0, 0)), 'linear'),
+                      k(20, W_CLICK, 'snap'), k(28, REST, 'back')]),
+    # PASTE (side again, with someone COPIED): a slap of the palm forward - CTRL+V - and they land right in front of
+    # him into the hit (8)
+    'paste': move(32, [k(0, REST), k(5, mix(GATHER, torso=(-6, 0, 0)), 'out'), k(8, PALM, 'snap'), k(18, mix(PALM, torso=(24, 4, 1)), 'linear'), k(32, REST, 'back')]),
+    # PIXEL SWARM (up): he glitches (0-12, shaking), then he's pixels - the game hides him (12-50) - and he rebuilds
+    # himself out of them, arms out, then falls (50-64)
+    'upb': move(64, [k(0, CROUCH), k(3, mix(W_SHRUG, root=(0, 2, 0, 1.04, 0.96)), 'snap'), k(6, mix(CROUCH, torso=(-10, 0, 0), root=(0, -2, 0, 0.96, 1.06)), 'snap'),
+                     k(9, mix(W_SHRUG, head=(30, 0, 0)), 'snap'), k(12, mix(RAISE, root=(0, 0, -2, 0.9, 1.12)), 'snap'), k(50, mix(RAISE, root=(0, 0, -2, 0.9, 1.12))),
+                     k(56, ARMS_WIDE, 'out'), k(64, FALL)]),
     # FIREWALL (down): both hands thrown out and the wall of fire goes up in front of him (8); the game then plays
     # `wall` for as long as special is held
     'downB': move(16, [k(0, REST), k(5, GATHER, 'out'), k(8, W_HOLD, 'snap'), k(16, W_HOLD)]),
