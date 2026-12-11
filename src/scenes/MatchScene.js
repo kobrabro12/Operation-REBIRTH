@@ -11,6 +11,7 @@ import {particleBudget} from '../performance.js';
 import { hasWinCutscene } from './WinScene.js';
 import { addKO, matchCoins, addCoins, getCoins, equippedMusic, owns, extraOn, equippedStageFx } from '../progress.js';
 import { queueHanz } from '../stage/hanzBossStage.js';
+import { queueWiper } from '../stage/wiperwareBossStage.js';
 import { queueDrawn } from './lostDrawnRoom.js';
 import { SHOP } from '../data/shop.js';
 // SUPERS ON BOSSES: how much of a boss's health a Limit takes (stepBossSupers)
@@ -105,6 +106,7 @@ export class MatchScene extends Phaser.Scene {
     queueSheets(this, matchPicks(S, { demo, shopPreview: !!data.shopPreview, soulSkin: soul ? soul.skin || 0 : undefined }), { evict: true });
     if (!demo && extraOn('ext-opinion') && !this.textures.exists('lost_heads')) this.load.spritesheet('lost_heads', 'assets/shop/lost/heads.png', { frameWidth: 124, frameHeight: 124 });   // (SECOND OPINION's heads)
     if (data.boss?.id === 'hanz' || S.stage === 'hanz-desk') queueHanz(this, data.boss?.id === 'hanz');   // (HANZ & $@L: his animations and all three of his worlds)
+    if (data.boss?.id === 'wiperware' || S.stage === 'sector-zero') queueWiper(this);   // (WIPERWARE: his renders and SECTOR ZERO's pieces)
     if ((data.boss?.id === 'hopple' || S.stage === 'happy-hills') && !this.textures.exists('hopple_missing')) this.load.spritesheet('hopple_missing', 'assets/stages/hopple/missing.png', { frameWidth: 200, frameHeight: 272 });   // (HOPPLE's MISSING poster)
     if ((data.boss?.id === 'hopple' || S.stage === 'happy-hills') && !this.textures.exists('hopple_scare')) this.load.image('hopple_scare', 'assets/stages/hopple/scare.png');   // (and his jumpscare)
     if (!demo && S.stage === 'underground') for (const [k, f] of [['ug_door', 'sfx/ug_door'], ['ug_crowd', 'sfx/ug_crowd'], ['voice_ug-welcome', 'voice/ug-welcome'], ['voice_ug-noise', 'voice/ug-noise']])   // (THE UNDERGROUND's opening)
@@ -155,8 +157,9 @@ export class MatchScene extends Phaser.Scene {
     this.aeroStage = { k: 0, on: false, t: 0 };
     // stage music (stages without a track of their own play silence for now)
     if (this.demo) setSfxMuted(true);
-    // a stage with its own opening (THE UNDERGROUND) starts its music when the opening reaches the act (startMusic)
-    this.stageIntro = !this.bossFight && !!this.stage.startIntro && !this.demo && !this.recorder && !this.shopPreview && S.mode !== 'training';
+    // a stage with its own opening (THE UNDERGROUND) starts its music when the opening reaches the act (startMusic); a boss
+    // arena's intro (bossBase.startIntro) is its boss's entrance, so out of a boss fight it has none
+    this.stageIntro = !this.bossFight && !!this.stage.startIntro && !this.stage.startBoss && !this.demo && !this.recorder && !this.shopPreview && S.mode !== 'training';
     this.fxG = this.add.graphics().setDepth(5); this.addWorld(this.fxG);
     this.extras = new MatchExtras(this);              // stage effects and extras bought in the shop (matchExtras.js)
     this.crit = new CritZoom(this);                   // the CRITICAL ZOOM on huge / KO hits (critZoom.js)

@@ -41,7 +41,7 @@ const bossTier = (s, id) => (s.bosses && s.bosses[id]) || 0;
 const MAIN = ['soul-summoner', 'mr-wake', 'hero-knight', 'nu', 'aero'];
 const TESTS = ['young-link', 'what-once-was', 'last-seen'];
 // every boss in BOSS FIGHTS (src/data/bosses.js - listed here because bosses.js imports this file)
-const BOSS_IDS = ['colossus', 'polygon', 'demon', 'knight', 'machine', 'smudge', 'maestro', 'stareater', 'hopple', 'kagari'];
+const BOSS_IDS = ['colossus', 'polygon', 'demon', 'knight', 'machine', 'smudge', 'maestro', 'stareater', 'hopple', 'kagari', 'wiperware'];
 const totalKOs = () => [...MAIN, ...TESTS].reduce((n, id) => n + getKOs(id), 0);
 const shopItems = () => SHOP.filter((t) => t.name !== 'GAMBLING').flatMap((t) => t.items).filter((i) => !i.hidden);   // (secret items don't count)
 const ownedCount = (kind) => shopItems().filter((i) => (!kind || i.kind === kind) && owns(i.id)).length;

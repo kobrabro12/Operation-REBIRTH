@@ -34,6 +34,11 @@
             huge choir and pipe organ, timpani, a sub-bass that swallows everything, a heroic brass theme; a hushed
             "void" in the middle - only the glass arp, a slow heartbeat and the choir in the dark - then the theme comes
             back an octave up with everything at full force.
+  wiperware "Full System Wipe" - WIPERWARE, THE LAST PROCESS (the final boss: a corrupted old computer with a human
+            heart): 156 BPM in C minor. A human heartbeat and a dial-up screech open it; a bitcrushed square-wave lead
+            over a racing supersaw arp, a sub that swallows everything, a choir and pipe organ for the end of the world;
+            a GLITCH break where the beat stutters and skips like a dying hard drive; a hushed middle with only the
+            heartbeat, the choir and a music-box version of his theme; then the theme an octave up at full force.
 
 Run:  python3 tools/audio/boss_music.py [colossus polygon demon knight machine hum]  -> public/assets/audio/music/boss_<name>.ogg (bgm_boss_<name>)
 """
@@ -397,6 +402,63 @@ def stareater():
     R = reverb(out, 3.2, 2.4, 0.38)
     R[:len(out)] += drive(len(out), b, bars, [p[0] for p in prog], 0.5, quiet=tuple(intro) + tuple(void), saw=False)[:len(R)]
     save(R, 'stareater', bars * 4 * b)
+
+
+def crush(x, bits=5, hold=3):
+    """Bitcrush: fewer levels and a held sample rate - the old sound card dying."""
+    y = np.round(x * (2 ** bits)) / (2 ** bits)
+    return np.repeat(y[::hold], hold)[:len(x)]
+
+
+def beat_heart(vel=1.0):
+    """A human heartbeat: lub (low, round) then dub (a little higher), close together."""
+    return np.concatenate([timpani(31, 0.22, vel), timpani(33, 0.5, vel * 0.7)[:secs(0.5)]])
+
+
+def wiperware():
+    b = 60 / 156; bars = 32; out = np.zeros(secs(bars * 4 * b + 4))
+    # C minor: i - VI - III - VII, then i - iv - VI - V (the dread turn)
+    prog = [(36, [60, 63, 67]), (32, [60, 63, 68]), (39, [63, 67, 70]), (34, [62, 65, 70]), (36, [60, 63, 67]), (41, [60, 65, 68]), (32, [60, 63, 68]), (31, [59, 62, 67])]
+    intro, glitch, void = range(0, 4), range(12, 16), range(16, 20)
+    theme = [(0, 72, 1), (1, 75, 1), (2, 79, 1.5), (3.5, 78, .5), (4, 79, 1), (5, 82, 1), (6, 80, 2), (8, 79, 1), (9, 77, 1), (10, 75, 1.5), (11.5, 74, .5),
+             (12, 72, 2), (14, 71, 2), (16, 72, 1), (17, 75, 1), (18, 79, 1), (19, 84, 1), (20, 82, 1.5), (21.5, 80, .5), (22, 79, 2), (24, 77, 1), (25, 75, 1), (26, 74, 1), (27, 71, 1), (28, 72, 4)]
+    for bar in range(bars):
+        root, ch = prog[bar % 8]; t0 = bar * 4 * b
+        arp = [ch[0], ch[2], ch[1] + 12, ch[0] + 12, ch[2], ch[1] + 12, ch[2] + 12, ch[1]]
+        add(out, sub(root - 12, 4 * b * 0.98, 0.5 if bar not in intro else 0.3), t0)
+        if bar in intro or bar in void:
+            for i in (0, 2): add(out, beat_heart(0.9 if bar in void else 0.7), t0 + i * b)
+            add(out, choir([m - 12 for m in ch], 4 * b, 0.4 if bar in void else 0.25), t0)
+            if bar in intro and bar % 2 == 1:                                                   # dial-up chirps
+                n = secs(0.6); t = np.arange(n) / SR
+                add(out, crush(np.sign(np.sin(2 * np.pi * (1200 + 900 * np.sin(t * 40)) * t)) * np.exp(-t * 3) * 0.08, 4, 4), t0 + 3 * b)
+            if bar in void:                                                                    # a music-box theme in the dark
+                for beat, m, d in theme[:14]:
+                    if beat < 16 and (bar - 16) * 4 <= beat < (bar - 15) * 4: add(out, glass(m + 12, d * b, 0.16), t0 + (beat - (bar - 16) * 4) * b)
+            continue
+        for i in range(16):                                                                     # the racing arp
+            add(out, supersaw(arp[i % 8], b / 4 * 0.95, 0.24 if bar < 20 else 0.3, 2400 + 1600 * (i % 4 == 0)), t0 + i * b / 4)
+        add(out, sum(organ(m - 12, 4 * b, 0.13) for m in ch), t0)
+        if bar >= 20: add(out, choir([m for m in ch], 4 * b, 0.3), t0)
+        for i in (0, 1.5, 2.5): add(out, ohit([m + 12 for m in ch], 0.5) * 0.5, t0 + i * b) if bar % 2 == 0 else None
+    for start, up, end in ((4, 0, 12), (20, 12, 32)):                                          # the bitcrushed lead
+        for beat, m, d in theme:
+            at = start * 4 * b + beat * b
+            if at >= end * 4 * b: break
+            add(out, crush(sq(m + up - 12, d * b * 0.9, 0.22, 0.25, 0.3), 5, 3), at)
+            if up: add(out, brass(m - 12, d * b * 0.95, 0.22, 1.1), at)
+    for bar in glitch:                                                                          # the stutter: a beat cut up and repeated
+        t0 = bar * 4 * b; src0 = secs((bar - 4) * 4 * b); L = secs(b / 2)
+        seg = out[src0:src0 + L].copy()
+        for i in range(8):
+            piece = seg[: L // (1 + (i % 4))] if i % 3 else seg
+            add(out, crush(piece, 4 + (i % 3), 2 + i % 4) * 0.9, t0 + i * b / 2)
+    R = reverb(out, 2.2, 2.8, 0.3)
+    R[:len(out)] += drive(len(out), b, bars, [p[0] for p in prog], 0.7, quiet=tuple(intro) + tuple(void))[:len(R)]
+    for bar in glitch:                                                                          # (and the drums skip too)
+        t0 = secs(bar * 4 * b)
+        for i in range(0, 16, 3): R[t0 + secs(i * b / 4): t0 + secs(i * b / 4) + secs(b / 8)] *= 0.15
+    save(R, 'wiperware', bars * 4 * b)
 
 
 if __name__ == '__main__':

@@ -39,7 +39,7 @@ const BOSS_ALIASES = {
   colossus: ['COLOSSUS', 'CLOCKWORKCOLOSSUS', 'THECOLOSSUS'], polygon: ['POLYGON', 'KINGPOLYGON', 'KING'],
   demon: ['KARNAX', 'DEMON', 'MADBLADE'], knight: ['THORNWARD', 'ROOTBOUNDKNIGHT'], machine: ['BEIGE', 'BEIGEEXE', 'MACHINE', 'COMPUTER'],
   smudge: ['SMUDGE', 'LITTLEMASTER'], maestro: ['PHANTOM', 'MAESTRO', 'PHANTOMMAESTRO', 'THEPHANTOM'],
-  stareater: ['VESPERION', 'STAREATER', 'STARKING'], hopple: ['HOPPLE', 'RABBIT', 'BUNNY'], kagari: ['KAGARI', 'MASKHUNTER', 'MASKS', 'KAIJU'], hanz: ['HANZ', '$@L', 'SAL', 'SHOPKEEPER', 'HANZ$@L', 'HANZANDSAL'],
+  stareater: ['VESPERION', 'STAREATER', 'STARKING'], hopple: ['HOPPLE', 'RABBIT', 'BUNNY'], kagari: ['KAGARI', 'MASKHUNTER', 'MASKS', 'KAIJU'], wiperware: ['WIPERWARE', 'WIPER', 'THELASTPROCESS', 'SECTORZERO'], hanz: ['HANZ', '$@L', 'SAL', 'SHOPKEEPER', 'HANZ$@L', 'HANZANDSAL'],
 };
 // the boss's own document in THE ARCHIVE (sealed until that boss is beaten once)
 const BOSS_DOC = { colossus: 'b-colossus', polygon: 'b-polygon', demon: 'b-demon', knight: 'b-knight', machine: 'b-machine', smudge: 'b-smudge', maestro: 'b-maestro', stareater: 'b-star', hopple: 'h-transcript', kagari: 'b-kagari', hanz: 'b-hanz' };
