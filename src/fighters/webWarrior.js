@@ -47,7 +47,10 @@ export const WEB_WARRIOR = {
   //   taunt - he taunts            hurt - he takes a big hit (`bigHit`% or more)    ko - he KOs someone
   //   koed  - he gets KO'd         limit - he fires GO VIRAL                           win - he wins (results screen)
   //   crit  - he lands a CRITICAL hit (the critical zoom, critZoom.js) - in place of the usual crit sound
-  soundBytes: { taunt: [], hurt: [], ko: [], koed: [], limit: [], win: [], crit: [] },
+  //   idle  - he's stood still for `idleAfter` frames (then again every `idleEvery` while he stays put)
+  //   falloff - he's KO'd off the edge of the stage (a blast-zone KO, not a stamina one)
+  soundBytes: { taunt: [], hurt: [], ko: [], koed: [], limit: [], win: [], crit: [], idle: ['idle'], falloff: ['falloff'] },
+  idleAfter: 240, idleEvery: 720,
   bigHit: 12,
 
   moves: {

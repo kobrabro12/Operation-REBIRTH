@@ -324,6 +324,10 @@ export class FighterWeb {
     if (this.state === 'respawn' || !(this.state === 'attack' && this.moveName === 'upb')) this.wwSwarm = null;
     if (!this.wwBroad && (this.wwSig || 0) > 0 && this.age - (this.wwSigAt || 0) > S.idleAfter) this.wwSig = Math.max(0, this.wwSig - S.decay);
     if (this.state === 'taunt' && this.t === 2) this.webByte('taunt');
+    if (this.state === 'idle' && this.grounded) {                                           // standing around: his idle sound byte
+      this.wwIdleT = (this.wwIdleT || 0) + 1;
+      const D = this.def; if (this.wwIdleT === D.idleAfter || (this.wwIdleT > D.idleAfter && (this.wwIdleT - D.idleAfter) % D.idleEvery === 0)) this.webByte('idle');
+    } else this.wwIdleT = 0;
   }
   /** A hit landed: SIGNAL up. */
   webLanded(o, hb) { const S = this.wwS().signal; this.wwAddSig(hb && hb.projectile ? S.perShot : S.perHit); }

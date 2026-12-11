@@ -582,6 +582,7 @@ export class MatchScene extends Phaser.Scene {
   onKO(f) {
     if (!f.alive) return;
     sfx('ko', 1); this.shake(14, 5); voiceLine(this, f.def.id, 'ko');
+    if (f.webByte && !(this.mode === 'stamina' && f.hp <= 0)) f.webByte('falloff');   // (WEB WARRIOR's sound byte for flying off the stage)
     // burst on the edge of the screen where they flew out
     const v = this.worldCam.worldView;
     const bx = Phaser.Math.Clamp(f.x, v.x + 10, v.right - 10), by = Phaser.Math.Clamp(f.y - 25, v.y + 10, v.bottom - 10);

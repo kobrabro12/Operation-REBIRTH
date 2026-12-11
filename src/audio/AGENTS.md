@@ -4,7 +4,7 @@ Sound effects, music, announcer and Mason's own voice lines.
 The root `AGENTS.md` (rules, stack, map) applies too. Keep this file up to date when you change what it describes.
 
 ## WEB WARRIOR's sound bytes
-Mason's own clips for WEB WARRIOR go in `public/assets/audio/webw/<name>.ogg` and their names in `soundBytes` in `src/fighters/webWarrior.js` (by moment: taunt / hurt / ko / koed / limit / win / crit - the critical-hit zoom). BootScene loads every listed name as `wwb_<name>`; `webByte(event)` in fighterWeb.js plays one at random (one at a time, at the sound-effects volume; not in the title demo). They're sound effects, not character speech, so `CHARACTER_SPEECH` doesn't turn them off. Mason picks and supplies the clips.
+Mason's own clips for WEB WARRIOR go in `public/assets/audio/webw/<name>.ogg` and their names in `soundBytes` in `src/fighters/webWarrior.js` (by moment: taunt / hurt / ko / koed / limit / win / crit - the critical-hit zoom / idle - standing still 4 s, then every 12 s / falloff - KO'd off the stage). So far: `idle.ogg`, `falloff.ogg` (from Mason's uploads, converted to OGG). BootScene loads every listed name as `wwb_<name>`; `webByte(event)` in fighterWeb.js plays one at random (one at a time, at the sound-effects volume; not in the title demo). They're sound effects, not character speech, so `CHARACTER_SPEECH` doesn't turn them off. Mason picks and supplies the clips.
 
 ## Voice lines
 Files: `src/data/voiceLines.js` (the list), `src/audio/voiceLines.js` (`voiceLine(scene, fighterId, event)`), files `public/assets/audio/voice/custom/`
