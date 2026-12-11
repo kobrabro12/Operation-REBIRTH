@@ -33,6 +33,7 @@ import { StarBossStage, drawObservatoryPreview } from './starBossStage.js';
 import { UndergroundStage, drawUndergroundPreview } from './undergroundStage.js';
 import { KingdomStage, drawKingdomPreview } from './kingdomStage.js';
 import { HanzBossStage, drawHanzPreview } from './hanzBossStage.js';
+import { WiperwareBossStage, drawWiperPreview } from './wiperwareBossStage.js';
 import { AtlantisStage, drawAtlantisPreview } from './atlantisStage.js';
 import { YggdrasilStage, drawYggdrasilPreview } from './yggdrasilStage.js';
 import { OlympusStage, drawOlympusPreview } from './olympusStage.js';
@@ -225,6 +226,9 @@ export const STAGES = [
   { id: 'neon-rooftop', music: 'bgm_boss_kagari', name: 'THE NEON ROOFTOP', available: true, bossArena: 'kagari', make: (scene) => new KagariBossStage(scene),
     blurb: ['A rooftop in the rain, high over a neon city,', 'a dead kaiju lying across the skyline.'],
     hazard: 'NEON SIGN: A SIGN TEARS LOOSE AND FALLS ON THE MARK.\nSTEAM VENT: A ROOF VENT BLASTS A COLUMN OF STEAM.', preview: drawNeonRooftopPreview },
+  { id: 'sector-zero', music: 'bgm_boss_wiperware', name: 'SECTOR ZERO', available: true, bossArena: 'wiperware', make: (scene) => new WiperwareBossStage(scene),
+    blurb: ['The inside of a dying computer, hanging in', 'a red void. Something in it is still beating.'],
+    hazard: 'POP-UP STORM: ERROR WINDOWS FALL, THEN LIE AS LEDGES.\nSCANNING: A RED SCAN LINE FIRES ACROSS THE FLOOR.', preview: drawWiperPreview },
   // a SECRET boss's arena (src/data/bosses.js SECRET_BOSSES): opens for VS once HANZ & $@L is beaten on HARD or NIGHTMARE
   { id: 'hanz-desk', music: 'bgm_boss_hanz', name: 'HIS DESK', available: true, bossArena: 'hanz', make: (scene) => new HanzBossStage(scene),
     blurb: ['His counter in his polygon world - you, shrunk', 'to the size of his things. He watches.'], hazard: 'NO HAZARDS.\nHE JUST WATCHES.', preview: drawHanzPreview },

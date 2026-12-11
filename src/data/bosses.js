@@ -3,7 +3,7 @@
 // on three difficulties. The higher the difficulty, the bigger the rewards (src/scenes/BossRewardScene.js shows
 // them). The bosses themselves live in their arenas: src/stage/bossBase.js + steamBossStage.js / polyBossStage.js /
 // demonBossStage.js / knightBossStage.js / machineBossStage.js / smudgeBossStage.js /
-// maestroBossStage.js / starBossStage.js / hoppleBossStage.js / kagariBossStage.js.
+// maestroBossStage.js / starBossStage.js / hoppleBossStage.js / kagariBossStage.js / wiperwareBossStage.js (the final boss).
 import { addCoins } from '../progress.js';
 import { recordBoss } from '../achievements.js';
 
@@ -100,6 +100,13 @@ export const BOSSES = [
       kaiju: 'I PUT ON THE FOURTH MASK FOR YOU. FEW PEOPLE EVER SEE IT. NOBODY SEES IT TWICE.' } },
     tip: 'WATCH HIS MASK: FOX = HIT THE WISPS, SHARK = KEEP MOVING OFF THE FIN, DEMON / SPIDER = GET OUT FROM UNDER HIM, CROW = DON\'T GET DRAGGED INTO THE WIND, CURSED = MOVE OFF THE PURPLE MARKS AND JUMP OR DUCK THE GAZE. THUNDER = GET OFF THE YELLOW MARKS. POISON = STAY OUT OF THE GREEN. VOID = RUN FROM THE HOLE. HLB IS SLOW - WAIT OUT THE WIND-UP, THEN PUNISH HIM WHILE HIS BLADE IS STUCK IN THE ROOF. HIT HIS FACE WHILE HE SWAPS. AS THE KAIJU, HIT THE CORE - HARDEST WHILE IT CHARGES.',
     hazards: 'NEON SIGNS / STEAM VENTS' },
+  { id: 'wiperware', name: 'WIPERWARE, THE LAST PROCESS', short: 'WIPERWARE', title: 'THE LAST PROCESS', stage: 'sector-zero', arena: 'SECTOR ZERO', hp: 820, coins: 1200, color: 0xff2a2a, final: true,
+    blurb: 'THE FINAL BOSS. A DYING COMPUTER WITH A\nHUMAN HEART. HE DELETES WHATEVER HE\nTOUCHES - AND AT THE END, EVERYTHING.',
+    taunts: ['YOUR FILES HAVE BEEN DELETED. ALL OF THEM. :)', 'SPACE FREED UP: ONE USER.', 'HOPE IT WASN\'T ANYTHING IMPORTANT.'],
+    // the death card when you lose (src/ui/deathCard.js): its quote by the phase it beat you in, and the phase marks on the progress line
+    card: { marks: [[0.35, 'FORMAT C:'], [0.7, 'FULL SYSTEM WIPE']], quotes: { base: 'YOU WERE TAKING UP A LITTLE TOO MUCH SPACE. I TIDIED.', format: 'I SHOWED YOU MY HEART. YOU STILL MISSED IT. HOW EMBARRASSING.', wipe: 'WIPE COMPLETE. 0 FILES REMAINING. 0 USERS REMAINING. :)' } },
+    tip: 'HIT HIS SCREEN - HARDEST WHEN HIS FIST IS STUCK AND HE LEANS IN. FROM FORMAT C: ON HIT HIS HEART. CLOSE POP-UPS BY HITTING THEM; GET OFF THE BAR BEFORE IT DELETES THE BOARD. IN THE WIPE, BEAT HIM BEFORE THE BAR HITS 100%.',
+    hazards: 'POP-UPS / SCAN LINES' },
 ];
 // SECRET BOSSES: never on the BOSS FIGHTS screen, in BOSS RUSH, CLASSIC or MONSTER HUNTER - you find them.
 // HANZ & $@L: poke him enough in the LOST shop (LostScene.settle) and he fights you on his own desk
