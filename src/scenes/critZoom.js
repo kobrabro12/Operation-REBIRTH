@@ -57,7 +57,8 @@ export class CritZoom {
     this.on = { t: 0, f: t, x: c.x, y: c.y, col, col2, ko, ang: Math.atan2(t.ly, t.lx), seed: Math.random() * 100,
       sparks: Array.from({ length: 18 }, (_, i) => ({ a: (i / 18) * Math.PI * 2 + Math.random() * 0.3, d: 14 + Math.random() * 10, v: 3 + Math.random() * 4 })) };
     this.cool = CRIT.cooldown;
-    sfx('crit', 1, ko ? 0.9 : 1.05); sfx('bighit', 0.8, 0.6);
+    if (!(owner.webByte && owner.webByte('crit'))) sfx('crit', 1, ko ? 0.9 : 1.05);   // (WEB WARRIOR plays his own `crit` sound byte when he has one)
+    sfx('bighit', 0.8, 0.6);
     m.shake(10, 6);
   }
 
