@@ -85,6 +85,11 @@ export const FILES = {
     origin: 'THE LAST ROOM OF A GAME NOBODY FINISHED', moves: 'RESONANCE - REFLECTION - VEIL - FERMATA', limit: 'SYMPHONY NO. 0',
     lore: 'Every game has a final boss, and every final boss has a song. When the purple star broke, one shard fell into the last room of a game nobody ever finished - where the boss music had been looping for years, waiting for a player. It woke the song, not the boss. The song took the boss\'s shape - the halo, the coat, the blade - and named itself MELODIE. Every special she plays is a note, and three notes in the right order are a song - a lullaby, a hymn, a requiem - the five songs the boss\'s theme was built from. Her eyes are the audience: everyone who reached that room and quit. "...this is not the end." The boss said it before every phase. She says it because she means it.',
   },
+  webw: {
+    no: 'T-09', alias: 'WEB SURFER', cls: 'ALL-ROUNDER (EASY TO PICK UP)', weapon: 'THE WHOLE INTERNET, MORE OR LESS',
+    origin: 'A BEDROOM WITH THE CURTAINS SHUT, SOMEWHERE IN THE NEON DISTRICT', moves: 'INTERNET BLAST - WEB SHOT - HYPERLINK - FIREWALL', limit: 'GO VIRAL',
+    lore: 'Nobody remembers his face, because he has not shown it in years: the night the purple star fell he was online, as always, and a shard of it came down the line and into the old monitor he was staring at. When he stood up, the monitor came with him. Now the globe on his screen spins when he is thinking, the cables trail after him like hair, and every fight is a stream with an audience of one. He says the signal is better out here. He means it.',
+  },
   limit: {
     no: 'T-08', alias: 'THE CHAINSAW DEMON', cls: 'RUSHDOWN (ENGINE / TRANSFORMATION)', weapon: 'TWO SALVAGED CHAINSAWS AND THE ENGINE ON HIS BACK',
     origin: 'THE SCRAPYARD UNDER THE NEON DISTRICT\'S OVERPASS', moves: 'REV & RIP - SAW SKID - EXHAUST ROCKET - GROUND SAW - IGNITION', limit: 'REDLINE',
