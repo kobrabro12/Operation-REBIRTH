@@ -55,7 +55,7 @@ const KNOWN = new Set(TRACKS.map((n) => 'bgm_' + n));
 // tracks whose file name isn't simply the key without 'bgm_'
 const FILES = { endless_castle: 'endless-castle' };
 // tracks played louder than the volume asked for (Web Audio only - a plain <audio> element stops at 1)
-const GAIN = { bgm_boss_kagari: 1.25 };
+const GAIN = { bgm_boss_kagari: 1.25, bgm_boss_wiperware: 0.6 };   // (WIPERWARE's: Mason's own track, mastered much louder than the rest)
 export function musicExists(key) { return KNOWN.has(key); }
 /** The key of the music playing now (null if none) - MELODIE switches her theme's layer by it. */
 export function nowPlaying() { return currentKey; }

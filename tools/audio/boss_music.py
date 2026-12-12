@@ -45,7 +45,7 @@
             breathing in backwards, far-off screams (swept noise), metal scraping; a crushing half-time industrial beat
             comes in, then a corrupted stutter where the whole thing tears; the music box alone in the dark at the end.
 
-Run:  python3 tools/audio/boss_music.py [colossus polygon demon knight machine hum]  -> public/assets/audio/music/boss_<name>.ogg (bgm_boss_<name>)
+Run:  python3 tools/audio/boss_music.py [colossus polygon demon knight machine hum]  (NOT wiperware: his boss_wiperware.ogg is now Mason's own track)  -> public/assets/audio/music/boss_<name>.ogg (bgm_boss_<name>)
 """
 import os, sys
 import numpy as np

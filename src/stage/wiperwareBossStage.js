@@ -184,7 +184,7 @@ export class WiperwareBossStage extends BossArena {
   /** His face before DECAY MODE's mapping (faceNow). */
   faceRaw() {
     if (this.faceLock) return this.faceLock;
-    if (this.subT > 0) return 'dk_sub';                                   // (DECAY MODE: a subliminal frame)
+    if (this.subT > 0) return this.subFace || 'dk_sub';                   // (a subliminal frame - DECAY MODE's, or THE CREEP's before it)
     if (this.distortT > 0) return 'corrupted';                              // (after the eye roll his face distorts back)
     const v = this.voiceSnd;
     if (v && v.isPlaying) {
@@ -305,6 +305,7 @@ export class WiperwareBossStage extends BossArena {
     const B = this.boss;
     this.bossStep(match, out);
     if (B.atk && !B.dying && !match.over) this.watchSame(match, B.atk);
+    this.creep(match);
     if (!B.atk && B.wait > this.sp(110 * WAIT[this.ph])) B.wait = this.sp(110 * WAIT[this.ph]);   // (shorter pauses in the later phases)
     if (!B.dying && !match.over) {
       if (this.ph === 2 && B.hp <= B.max * PHASE.wipe && !B.atk && !this.cut) this.startWipe(match);
