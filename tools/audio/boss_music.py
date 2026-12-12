@@ -39,6 +39,11 @@
             over a racing supersaw arp, a sub that swallows everything, a choir and pipe organ for the end of the world;
             a GLITCH break where the beat stutters and skips like a dying hard drive; a hushed middle with only the
             heartbeat, the choir and a music-box version of his theme; then the theme an octave up at full force.
+  decay     "Hollow Choir" - WIPERWARE in DECAY MODE (his true final form, possessed by every file anyone ever
+            deleted): 84 BPM, nowhere near a key. A wall of detuned drones beating against each other, a heartbeat that
+            skips, a music box playing his theme out of tune and slowing like it's running down, a choir of clusters
+            breathing in backwards, far-off screams (swept noise), metal scraping; a crushing half-time industrial beat
+            comes in, then a corrupted stutter where the whole thing tears; the music box alone in the dark at the end.
 
 Run:  python3 tools/audio/boss_music.py [colossus polygon demon knight machine hum]  -> public/assets/audio/music/boss_<name>.ogg (bgm_boss_<name>)
 """
@@ -460,6 +465,69 @@ def wiperware():
         for i in range(0, 16, 3): R[t0 + secs(i * b / 4): t0 + secs(i * b / 4) + secs(b / 8)] *= 0.15
     save(R, 'wiperware', bars * 4 * b)
 
+
+def scream(dur, vel=1.0, f0=900, f1=2600):
+    """A far-off scream: noise through a band that sweeps up and wavers (a throat), fading in and out."""
+    n = secs(dur); t = np.arange(n) / SR; x = noise(n)
+    f = f0 + (f1 - f0) * np.clip(t / dur * 1.6, 0, 1) + 140 * np.sin(t * 34)
+    y = np.zeros(n); step = secs(0.02)
+    for i in range(0, n, step): y[i:i + step] = bp(x[i:i + step + 400], max(200, f[i] * 0.85), f[i] * 1.15)[:len(y[i:i + step])]
+    env = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 1.5
+    return y * env * 0.5 * vel
+
+
+def scrape(dur, vel=1.0):
+    """Metal scraping metal: a resonant band of noise, gliding down."""
+    n = secs(dur); t = np.arange(n) / SR
+    y = noise(n) * (0.5 + 0.5 * np.sin(t * 70) ** 2)
+    out = bp(y, 1800, 3400) * 0.6 + bp(y, 600, 900) * 0.3
+    return out * np.exp(-t * 1.4) * vel
+
+
+def drone(midi, dur, vel=1.0):
+    """The wall: three detuned saws (beating against each other), low-passed dark."""
+    n = secs(dur); t = np.arange(n) / SR; f = hz(midi)
+    x = sum(2 * ((t * f * (1 + c) + o) % 1) - 1 for c, o in ((0, 0), (0.007, 0.3), (-0.011, 0.6)))
+    env = np.minimum(1, t / 1.2) * np.minimum(1, (dur - t) / 1.2)
+    return lp(x, 460) * env * (0.8 + 0.2 * np.sin(t * 0.7)) * 0.18 * vel
+
+
+def decay():
+    b = 60 / 84; bars = 24; out = np.zeros(secs(bars * 4 * b + 5))
+    # no key - a root that slides between C# and a tritone away, clusters of seconds on top
+    roots = [25, 25, 26, 31, 25, 24, 30, 25]
+    dark, beat_in, tear, last = range(0, 6), range(6, 18), range(14, 16), range(20, 24)
+    theme = [(0, 72, 1), (1, 75, 1), (2, 79, 1.5), (3.5, 78, .5), (4, 79, 1), (5, 82, 1), (6, 80, 2), (8, 79, 1), (9, 77, 1), (10, 75, 1.5), (11.5, 74, .5), (12, 72, 2), (14, 71, 2)]
+    rr = np.random.default_rng(66)
+    for bar in range(bars):
+        r = roots[bar % 8]; t0 = bar * 4 * b
+        add(out, drone(r, 4 * b + 0.6, 1.0) + drone(r + 6, 4 * b + 0.6, 0.6) + drone(r + 13, 4 * b + 0.6, 0.5), t0)   # root, tritone, a minor ninth
+        add(out, sub(r, 4 * b * 0.98, 0.35), t0)
+        for i in (0, 2):                                                                          # the heartbeat, and it skips
+            if not (bar % 5 == 3 and i == 2): add(out, beat_heart(0.8), t0 + i * b + (0.18 * b if bar % 3 == 1 else 0))
+        rev = choir([r + 36, r + 37, r + 42], 4 * b, 0.32)[::-1]                                # a choir breathing in backwards
+        add(out, rev * np.linspace(0, 1, len(rev)) ** 2, t0)
+        if bar % 2 == 1: add(out, scream(rr.uniform(1.4, 2.4), 0.28, rr.uniform(700, 1100), rr.uniform(2200, 3200)), t0 + rr.uniform(0.5, 2.5) * b)
+        if bar % 4 == 2: add(out, scrape(2.2, 0.35), t0 + 1.5 * b)
+        if bar in beat_in:                                                                          # the crushing half-time beat
+            add(out, drum_kick(1.2), t0); add(out, drum_kick(1.0), t0 + 1.5 * b); add(out, drum_kick(1.1), t0 + 2.75 * b)
+            for at in (1, 3): add(out, crush(drum_snare(1.3), 4, 3) * 0.9, t0 + at * b); add(out, anvil(0.5), t0 + at * b)
+            for i in range(8): add(out, drum_hat(0.35 + 0.2 * (i % 2)), t0 + i * b / 2)
+            add(out, sum(organ(m, 4 * b, 0.1) for m in (r + 24, r + 25, r + 30)), t0)
+        if bar in dark or bar in last or bar in range(8, 14):                                     # the music box, out of tune and running down
+            off = (bar % 4) * 4; slow = 1 + (0.12 * (bar - 20) if bar in last else 0)
+            for beat, m, d in theme:
+                if off <= beat < off + 4:
+                    det = 0.35 * np.sin(beat * 1.7)
+                    add(out, glass(m + 12 + det, d * b * slow, 0.2), t0 + (beat - off) * b * slow)
+    for bar in tear:                                                                               # the tear: cut up, crushed, repeated
+        t0 = bar * 4 * b; src0 = secs((bar - 6) * 4 * b); L = secs(b / 2)
+        seg = out[src0:src0 + L].copy()
+        for i in range(8):
+            piece = seg[: L // (1 + (i % 3))] if i % 2 else seg[::-1]
+            add(out, crush(piece, 3 + (i % 3), 2 + i % 5) * 0.45, t0 + i * b / 2)
+    R = reverb(out, 3.4, 3.0, 0.42)
+    save(R, 'wiperware_decay', bars * 4 * b)
 
 if __name__ == '__main__':
     which = sys.argv[1:] or ['colossus', 'polygon', 'demon', 'knight', 'machine', 'smudge', 'maestro', 'stareater']
