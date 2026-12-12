@@ -68,6 +68,7 @@ export class Fighter {
     this.age = 0; this.tapX = -99; this.tapUp = -99; this.tapDown = -99; this.slow = 0;
     this.ledge = null; this.ledgeCooldown = 0; this.ledgeGrabs = 0;
     this.possessed = 0; this.possessMax = 1; this.possessImmune = 0; this.possessDir = 1; this.forced = new Controller();
+    this.reversed = 0; this.mirror = new Controller();   // (WIPERWARE's REVERSE.DLL: left and right swapped for this many frames)
     this.stats = { damageDealt: 0, damageTaken: 0 };
 
     const s = this.scene;
@@ -147,6 +148,7 @@ export class Fighter {
     if (this.def.show && this.alive) this.showTick();         // GNASH (fighterShow.js forwards to fighterGnash.js)
     if (this.def.devoted && this.alive) this.devotedTick();   // THE DEVOTED: his symbol, sludge stages and stains
     if (this.possessed > 0) c = this.possessedInput(c);
+    if (this.reversed > 0) { this.reversed--; c = this.reversedInput(c); }
     // remember presses so they fire as soon as the fighter can act
     for (const b of Object.keys(this.buffer)) {
       if (c.pressed(b)) this.buffer[b] = BUFFER; else if (this.buffer[b] > 0) this.buffer[b]--;
@@ -233,6 +235,14 @@ export class Fighter {
     if (this.grounded && this.platform && !this.platform.solid) { f.x = 0; f.y = f.py > 0.5 ? 0 : 1; }   // drop through clouds
     else { f.x = this.possessDir; f.y = 0; }
     return f;
+  }
+
+  /** REVERSE.DLL (WIPERWARE's virus): the controller as the fighter sees it, with left and right swapped. */
+  reversedInput(real) {
+    const m = this.mirror;
+    for (const b in real.cur) { m.cur[b] = real.cur[b]; m.prev[b] = real.prev[b]; }
+    m.x = -real.x; m.px = -real.px; m.y = real.y; m.py = real.py;
+    return m;
   }
 
   // ------------------------------------------------------------------ states

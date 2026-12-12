@@ -8,6 +8,8 @@ Files: `fighterSpecials.js` (K moves), `fighterDefense.js` (shield/dodge/hitstun
 
 Each is a class whose methods get attached to `Fighter.prototype`. A method name may only exist once across them (it throws on load if not).
 
+Input overrides in `Fighter.step` (core): `possessed` (Soul Hex: `possessedInput` walks you to the edge) and `reversed` (frames of WIPERWARE's REVERSE.DLL: `reversedInput` hands the fighter a mirror Controller with left and right swapped).
+
 ## Milestone costumes
 Every fighter has four (25/50/75/100 KOs scored with them by a human - `addKO` in progress.js). Soul Summoner, Mr Wake and Lacy's are hand-tuned in their SKINS lists; everyone else's are at the end of `skins.js` (`ms(name, tier, swatch, lore, groups, rules, shape, colours, more)`, effects from `mvfx(tier, ...)`: more aura per tier); colour groups `FIG` (FISTS), `YLG` (Young Link), `GNG` (GNASH). Full stories in `MILESTONE_LORE` (src/data/lore.js); shown on THE MILESTONE ROAD (src/scenes/AGENTS.md).
 

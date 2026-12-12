@@ -107,6 +107,7 @@ export class WiperCinema {
   clearFx(match) {
     this.wins = []; this.temps = []; this.waves = []; this.shots = []; this.bands = []; this.webs = []; this.rings = []; this.marks = [];
     if (this.dels.length) { this.dels = []; this.rebuildFloor(match || this.match); }
+    if (this.clearVirus) this.clearVirus();
   }
   /** PHASE II at PHASE.format (bossBase's rage): FORMAT C:. */
   onRage(match) { this.startCut(match, 'format', FMT.n, () => this.formatNow(match)); }
