@@ -39,7 +39,7 @@ export const PHASE = { format: 0.65, wipe: 0.3 };
 // FULL SYSTEM WIPE: seconds on each difficulty; when the board's ends break off ([progress, half-width left])
 export const WIPE = { secs: [95, 85, 75], crumble: [[0.4, 222], [0.7, 168]] };
 // his faces (the order of faces.png)
-export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11, snob: 12, snob1: 13, snob2: 14 };
+export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11, snob: 12, snob1: 13, snob2: 14, roll0: 15, roll1: 16, roll2: 17, roll3: 18, bored1: 19, bored2: 20 };
 // the attacks' tunables ([dmg, [angle, base, growth]] = a hit)
 const SWIPE = { warn: 52, v: 15, hit: [12, [40, 6, 0.9]] };
 const CLICK = { track: 64, drop: 16, stuck: 70, hit: [14, [80, 6.4, 0.9]], wave: [7, [60, 4.5, 0.5]], waveV: 6 };
@@ -63,8 +63,11 @@ const WAIT = { 1: 1, 2: 0.8, 3: 0.6 };
 // his WIN SCREEN's lines (WiperLossScene), Mason's clips assets/audio/wiperware/<name>.ogg - add new ones here (and rerun
 // tools/audio/wiperware_voice.py for his mouth)
 export const WIN_LINES = ['win_1338', 'win_1339'];
-// Mason's clips for him (assets/audio/wiperware/): `gap` = the least frames between two MISTAKE clips (it runs 5.4 s)
-const VOICE = { gap: 600 };
+// Mason's clips for him (assets/audio/wiperware/): `gap` = the least frames between two of a kind (MISTAKE 5.4 s, BORED 2.9 s)
+const VOICE = { gap: { mistake: 600, bored: 1200 } };
+// BORED (his eye roll): how many of your hits in a row from the SAME attack set it off; the eye roll's length (s) at the
+// start of the clip, and how long his face distorts back after (frames)
+const BORED = { hits: 3, roll: 0.8, distort: 28 };
 
 const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -76,8 +79,8 @@ export function queueWiper(scene) {
   for (const k of ['open', 'fist', 'claw']) L('ww_hand_' + k, 'hand_' + k + '.png');
   S('ww_orb', 'orb.png', WF.orb.size[0], WF.orb.size[1]);
   S('ww_faces', 'faces.png', 64, 64);
-  for (const k of ['heart', 'board', 'ram', 'bg']) L('ww_' + k, k + '.png');
-  for (const k of ['mistake', 'death', ...WIN_LINES]) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
+  for (const k of ['heart', 'board', 'ram', 'bg', 'throne']) L('ww_' + k, k + '.png');   // (throne: his win screen)
+  for (const k of ['mistake', 'death', 'bored', ...WIN_LINES]) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
 }
 
 /** SECTOR ZERO and WIPERWARE (the fight; the cinema is in wiperwareCinema.js). */
@@ -169,8 +172,13 @@ export class WiperwareBossStage extends BossArena {
    *  plays (its mouth following the clip - wiperwareVoice.js), else his face. */
   faceNow() {
     if (this.faceLock) return this.faceLock;
+    if (this.distortT > 0) return 'corrupted';                              // (after the eye roll his face distorts back)
     const v = this.voiceSnd;
-    if (v && v.isPlaying) { const m = VOICE_MOUTH[v.key.slice(4)]; if (m) return 'talk' + (m[Math.floor(v.seek * VOICE_RATE)] || '0'); }
+    if (v && v.isPlaying) {
+      const m = VOICE_MOUTH[v.key.slice(4)], lv = m ? +(m[Math.floor(v.seek * VOICE_RATE)] || 0) : 0;
+      if (v.key === 'wwv_bored') return v.seek < BORED.roll ? 'roll' + Math.min(3, Math.floor(v.seek / BORED.roll * 4)) : lv ? 'bored' + lv : 'roll2';   // THE EYE ROLL, then bored talking
+      if (m) return 'talk' + lv;
+    }
     return this.face;
   }
   /** His resting face: the skull; FURIOUS once his chest is open; LAUGHING while the wipe runs; FEAR under 10% health. */
@@ -185,6 +193,7 @@ export class WiperwareBossStage extends BossArena {
     this.t++; this.stepAnim();
     this.beat += 0.05 * this.beatV * (this.ph === 3 ? 1.6 : this.ph === 2 ? 1.25 : 1);
     if (this.faceT > 0 && --this.faceT === 0) this.face = this.restFace();
+    if (this.distortT > 0 && --this.distortT === 0) this.glitchK = 0;
     if (this.flashK > 0) this.flashK = Math.max(0, this.flashK - 0.05);
     for (const h of this.hands) {
       if (!h.busy) {                                                    // resting: hovering over the board's ends, claws up, bobbing
@@ -254,10 +263,20 @@ export class WiperwareBossStage extends BossArena {
   voice(kind) {
     const M = this.match, key = 'wwv_' + kind, B = this.boss;
     if (!M || !B || !M.cache.audio.exists(key) || settings.sfxVolume <= 0) return;
-    if (kind === 'mistake') { if (this.cut || B.dying || M.over || this.t - (this.mistakeAt ?? -1e9) < VOICE.gap) return; this.mistakeAt = this.t; }
+    if (VOICE.gap[kind]) { this.gapAt = this.gapAt || {}; if (this.cut || B.dying || M.over || this.t - (this.gapAt[kind] ?? -1e9) < VOICE.gap[kind]) return; this.gapAt[kind] = this.t; }
     this.hush();
     const snd = this.voiceSnd = M.sound.add(key, { volume: Math.min(1, settings.sfxVolume) });
-    snd.once('complete', () => { if (this.voiceSnd === snd) this.voiceSnd = null; snd.destroy(); }); snd.play();
+    snd.once('complete', () => { if (this.voiceSnd === snd) this.voiceSnd = null; snd.destroy(); if (kind === 'bored') { this.distortT = BORED.distort; this.glitchK = 1; sfx('glitch', 0.7, 0.8); } }); snd.play();
+  }
+  /** BORED: watches for your hits from his current attack; the same attack landing on you `BORED.hits` times running
+   *  (one count per use of it) sets off his eye roll and Mason's clip. */
+  watchSame(match, a) {
+    let hit = false;
+    for (const f of match.fighters) { const d = f.stats.damageTaken; if (f.wwSeen !== undefined && d > f.wwSeen) hit = true; f.wwSeen = d; }
+    if (!hit || this.landId === a.id) return;
+    this.landId = a.id;
+    if (a.name === this.sameName) this.same++; else { this.sameName = a.name; this.same = 1; }
+    if (this.same >= BORED.hits) { this.same = 0; this.voice('bored'); }
   }
   /** Stops his clip if one's playing (a cutscene starts, he dies, the match ends). */
   hush() { if (this.voiceSnd) { this.voiceSnd.stop(); this.voiceSnd.destroy(); this.voiceSnd = null; } }
@@ -271,6 +290,7 @@ export class WiperwareBossStage extends BossArena {
     if (!this.boss) { this.cycle.run(match, out); this.stepFx(match, out); this.layout(match); return out; }
     const B = this.boss;
     this.bossStep(match, out);
+    if (B.atk && !B.dying && !match.over) this.watchSame(match, B.atk);
     if (!B.atk && B.wait > this.sp(110 * WAIT[this.ph])) B.wait = this.sp(110 * WAIT[this.ph]);   // (shorter pauses in the later phases)
     if (!B.dying && !match.over) {
       if (this.ph === 2 && B.hp <= B.max * PHASE.wipe && !B.atk && !this.cut) this.startWipe(match);

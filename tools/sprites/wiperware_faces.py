@@ -15,6 +15,7 @@ GLYPHS = {
     '.': ['000', '000', '000', '000', '010'], 'X': ['101', '101', '010', '101', '101'], ' ': ['000'] * 5,
     'I': ['111', '010', '010', '010', '111'], 'G': ['011', '100', '101', '101', '011'], 'L': ['100', '100', '100', '100', '111'],
     '0': ['111', '101', '101', '101', '111'], '%': ['101', '001', '010', '100', '101'],
+    '_': ['000', '000', '000', '000', '111'], '-': ['000', '000', '111', '000', '000'],
     'l': ['100', '100', '100', '100', '110'], 'o': ['000', '010', '101', '101', '010'],
 }
 
@@ -209,9 +210,31 @@ def snob(open_k=None):
     return im
 
 
+def roll(k, open_k=0):
+    """THE EYE ROLL (when he lands the same attack on you again and again): heavy half-lids, the pupils sliding up and
+    round over `k` (0 middle, 1 up-left, 2 up - only the whites below them, 3 up-right), a flat sideways 'ugh' mouth;
+    `open_k` 1 / 2 = talking (bored, eyes still up), with '-_-' in the corner."""
+    im, d = backdrop(seed=51)
+    px, py = ((0, 0), (-3, -3), (0, -4), (3, -3))[k]
+    for ex in (20, 44):
+        d.rectangle((ex - 9, 22, ex + 9, 32), fill=W)
+        d.rectangle((ex - 10, 17, ex + 10, 24 + (1 if k == 2 else 0)), fill=RED)       # the heavy lids
+        d.line((ex - 10, 24, ex + 10, 24), fill=K, width=2)
+        if k == 2: d.rectangle((ex - 3 + px, 25, ex + 3 + px, 26), fill=K)               # (pupils almost gone up under the lids)
+        else: d.rectangle((ex - 3 + px, 26 + py + 2, ex + 3 + px, 31 + py), fill=K)
+    d.line((11, 16, 28, 18), fill=W, width=2); d.line((36, 18, 53, 16), fill=W, width=2)
+    if not open_k: d.line([(22, 46), (34, 46), (42, 44)], fill=W, width=2)
+    else:
+        h = (0, 4, 7)[open_k]
+        d.ellipse((26, 42, 38, 44 + h), fill=K); d.ellipse((26, 42, 38, 44 + h), outline=W)
+    word(d, 46, 55, '-_-' if open_k else '...', W)
+    return im
+
+
 FACES = {'smug': smug, 'furious': furious, 'laughing': laughing, 'scanning': scanning, 'corrupted': corrupted,
          'talk0': lambda: talk(0), 'talk1': lambda: talk(1), 'talk2': lambda: talk(2), 'fear': fear, 'flatline': flatline,
-         'snob': lambda: snob(), 'snob1': lambda: snob(1), 'snob2': lambda: snob(2)}
+         'snob': lambda: snob(), 'snob1': lambda: snob(1), 'snob2': lambda: snob(2),
+         'roll0': lambda: roll(0), 'roll1': lambda: roll(1), 'roll2': lambda: roll(2), 'roll3': lambda: roll(3), 'bored1': lambda: roll(2, 1), 'bored2': lambda: roll(2, 2)}
 
 if __name__ == '__main__':
     import sys
