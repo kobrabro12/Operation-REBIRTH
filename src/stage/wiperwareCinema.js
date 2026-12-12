@@ -95,6 +95,7 @@ export class WiperCinema {
   // ------------------------------------------------------------------ the cutscenes
   /** Starts a cutscene (watched) - else runs `now` at once (the sim). */
   startCut(match, kind, n, now) {
+    if (this.hush) this.hush();
     const B = this.boss; B.atk = null; B.wait = 70; this.clearFx(match);
     for (const h of this.hands) h.busy = false; this.orb.tx = null;
     if (!this.watched || !this.introParts) { now(); return; }
@@ -185,7 +186,7 @@ export class WiperCinema {
    */
   stepDeath(match) {
     const d = this.boss.dying; this.ambient(); this.stepSay();
-    if (d === 2) { this.clearFx(match); this.wipe = null; this.cut = null; this.face = 'corrupted'; this.glitchK = 1; this.play('slump', { hold: true }); this.beatV = 2.5; this.say('NO. NO NO NO-', 30); sfx('glitch', 1, 0.5); for (const h of this.hands) h.busy = false; this.orb.tx = null; }
+    if (d === 2) { this.voice('death'); this.clearFx(match); this.wipe = null; this.cut = null; this.face = 'corrupted'; this.glitchK = 1; this.play('slump', { hold: true }); this.beatV = 2.5; this.say('NO. NO NO NO-', 30); sfx('glitch', 1, 0.5); for (const h of this.hands) h.busy = false; this.orb.tx = null; }
     if (d === DEATH.ask) { this.ask = { t: 0 }; this.glitchK = 0; sfx('popup', 1, 0.7); }
     if (this.ask) this.ask.t++;
     if (d === DEATH.click) { this.ask.click = true; sfx('menu', 1, 1.2); sfx('ding', 0.8, 1.0); }
@@ -216,7 +217,7 @@ export class WiperCinema {
 
   /** You lost: he laughs, his screen laughing, arms up; his taunt is up on the screen (bossBase). */
   onGloat(match, t) {
-    if (t === 1) { this.face = 'laughing'; this.faceT = 0; this.play('roar', { hold: true }); for (const h of this.hands) h.busy = false; }
+    if (t === 1) { this.hush(); this.face = 'laughing'; this.faceT = 0; this.play('roar', { hold: true }); for (const h of this.hands) h.busy = false; }
     if (t % 120 === 1) sfx('laugh', 0.6, 0.55);
     this.ambient(); this.stepSay();
   }

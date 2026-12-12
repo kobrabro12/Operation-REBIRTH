@@ -12,6 +12,7 @@
 // edges, and if it gets there everything is deleted: the fight is lost.
 // Cinema, his death and the dialogue pop-ups are in wiperwareCinema.js (copied onto the class at the bottom).
 import { FONT, VIEW_W } from '../config.js';
+import { settings } from '../settings.js';
 import { sfx } from '../audio/sfx.js';
 import { BossArena } from './bossBase.js';
 import { HazardCycle } from './hazardCycle.js';
@@ -57,6 +58,8 @@ const PATTERN = {
 };
 // the longest pause between attacks by phase (x110 frames), divided by the difficulty's speed
 const WAIT = { 1: 1, 2: 0.8, 3: 0.6 };
+// Mason's clips for him (assets/audio/wiperware/): `gap` = the least frames between two MISTAKE clips (it runs 12 s)
+const VOICE = { gap: 900 };
 
 const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -69,6 +72,7 @@ export function queueWiper(scene) {
   S('ww_orb', 'orb.png', WF.orb.size[0], WF.orb.size[1]);
   S('ww_faces', 'faces.png', 64, 64);
   for (const k of ['heart', 'board', 'ram', 'bg']) L('ww_' + k, k + '.png');
+  for (const k of ['mistake', 'death']) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
 }
 
 /** SECTOR ZERO and WIPERWARE (the fight; the cinema is in wiperwareCinema.js). */
@@ -228,8 +232,22 @@ export class WiperwareBossStage extends BossArena {
   nid(tag) { this.idN = (this.idN || 0) + 1; return 'ww-' + tag + '-' + this.idN; }
   /** A random living fighter (or null). */
   victim(match) { const L = match.fighters.filter((f) => f.alive && f.state !== 'respawn'); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
-  /** A hit he takes: his face glitches when it's big, his heart flinches. */
-  onHurt(match, r, d) { if (d >= 8 || r.heart || r.super) this.setFace('corrupted', 18); if (r.heart) this.beatV = 2.4; }
+  /** A hit he takes: his face glitches when it's big, his heart flinches; caught leaning in (DOUBLE CLICK stuck) is a MISTAKE. */
+  onHurt(match, r, d) { if (d >= 8 || r.heart || r.super) this.setFace('corrupted', 18); if (r.heart) this.beatV = 2.4; if (r.screen && this.an.name === 'lean' && this.an.f > 4) this.voice('mistake'); }
+  /**
+   * Plays one of Mason's clips for him: 'mistake' (one of his tricks backfires - at most every VOICE.gap frames, never
+   * in a cutscene or his death) or 'death' (his deletion). A new clip cuts off the one playing.
+   */
+  voice(kind) {
+    const M = this.match, key = 'wwv_' + kind, B = this.boss;
+    if (!M || !B || !M.cache.audio.exists(key) || settings.sfxVolume <= 0) return;
+    if (kind === 'mistake') { if (this.cut || B.dying || M.over || this.t - (this.mistakeAt ?? -1e9) < VOICE.gap) return; this.mistakeAt = this.t; }
+    this.hush();
+    const snd = this.voiceSnd = M.sound.add(key, { volume: Math.min(1, settings.sfxVolume) });
+    snd.once('complete', () => { if (this.voiceSnd === snd) this.voiceSnd = null; snd.destroy(); }); snd.play();
+  }
+  /** Stops his clip if one's playing (a cutscene starts, he dies, the match ends). */
+  hush() { if (this.voiceSnd) { this.voiceSnd.stop(); this.voiceSnd.destroy(); this.voiceSnd = null; } }
 
   /** Every frame: him, the fight (the phases changing, the wipe), every effect; out of a boss fight his hazards. */
   step(match) {
