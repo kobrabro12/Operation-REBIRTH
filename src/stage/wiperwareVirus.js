@@ -119,7 +119,7 @@ export class WiperVirus {
       if (a.t >= AIM) {
         a.ph = 'snap'; a.t0 = a.t; sfx('clang', 1, 1.3); match.shake(4, 4);
         for (const f of match.fighters) if (this.fair(f) && Math.hypot(f.x - a.x, f.y - 24 - a.y) < RANSOM.r) { this.encrypt(match, f); a.caught++; }
-        if (!a.caught) { match.popText({ x: a.x, y: a.y - 30 }, 'ACCESS DENIED', '#ffffff'); this.setFace('furious', 60); }
+        if (!a.caught) { match.popText({ x: a.x, y: a.y - 30 }, 'ACCESS DENIED', '#ffffff'); this.setFace('furious', 60); this.voice('mistake'); }
       }
       return false;
     }
@@ -242,7 +242,7 @@ export class WiperVirus {
       I.t++;
       if (I.st === 'install') {
         if (f.state === 'shield') { I.t -= 1 + INSTALL.clean; if (I.t % 10 === 0) sfx('menu', 0.3, 2); }
-        if (I.t <= 0) { I.done = true; match.popText(f, 'QUARANTINED!', '#7dffc4'); sfx('select', 0.8, 1.2); this.setFace('furious', 50); }
+        if (I.t <= 0) { I.done = true; match.popText(f, 'QUARANTINED!', '#7dffc4'); this.voice('mistake'); sfx('select', 0.8, 1.2); this.setFace('furious', 50); }
         else if (I.t >= I.n) this.payload(match, I, out);
         continue;
       }
@@ -259,7 +259,7 @@ export class WiperVirus {
       const c = f.ctrl;
       if (c) { let n = 0; for (const b of ['jump', 'attack', 'special', 'shield', 'grab']) if (c.pressed(b)) n++; if (c.tappedSide() || c.tappedDown()) n++; if (n) { L.cracks += n; L.shake = 4; sfx('menu', 0.4, 1.2 + L.cracks * 0.08); } }
       if (L.shake) L.shake--;
-      if (L.cracks >= RANSOM.cracks) { this.unlock(L); match.popText(f, 'DECRYPTED!', '#7dffc4'); sfx('select', 1, 1.1); sfx('glass', 0.6, 1.4); f.invincible = Math.max(f.invincible || 0, 30); this.setFace('furious', 60); continue; }
+      if (L.cracks >= RANSOM.cracks) { this.unlock(L); match.popText(f, 'DECRYPTED!', '#7dffc4'); this.voice('mistake'); sfx('select', 1, 1.1); sfx('glass', 0.6, 1.4); f.invincible = Math.max(f.invincible || 0, 30); this.setFace('furious', 60); continue; }
       if (L.t >= this.sp(RANSOM.hold)) {
         this.unlock(L);
         L.h.tx = f.x; L.h.ty = f.y - 30; L.h.k = 0.6;

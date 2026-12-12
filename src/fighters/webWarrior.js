@@ -48,9 +48,9 @@ export const WEB_WARRIOR = {
   //   koed  - he gets KO'd         limit - he fires GO VIRAL                           win - he wins (results screen)
   //   crit  - he lands a CRITICAL hit (the critical zoom, critZoom.js) - in place of the usual crit sound
   //   idle  - he's stood still for `idleAfter` frames (then again every `idleEvery` while he stays put)
-  //   falloff - he falls off the stage on his own (a blast-zone KO with nobody's hit on him) - otherwise a KO is `koed`
+  //   falloff - he's KO'd off the edge of the stage (a blast-zone KO, not a stamina one; `koed` plays instead if it has a clip)
   //   mistake - he messes up: his shield breaks, or his GO VIRAL hits nobody
-  soundBytes: { taunt: [], hurt: [], ko: [], koed: ['misinput'], limit: [], win: [], crit: [], idle: ['idle'], falloff: ['falloff'], mistake: ['glitched'] },
+  soundBytes: { taunt: [], hurt: [], ko: [], koed: [], limit: [], win: [], crit: [], idle: ['idle'], falloff: ['falloff'], mistake: [] },
   // the least frames between two plays of one moment's sound byte (long clips don't stack)
   byteGap: { mistake: 900 },
   idleAfter: 240, idleEvery: 720,
