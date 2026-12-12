@@ -299,6 +299,7 @@ export class WiperVirus {
       if (G.kind === 'flip' && G.t === G.n - GLITCH.turn) this.camRotT = 0;
       if (G.t >= G.n || over || this.cut) this.endGlitch();
     }
+    if (over) this.clearToxic(); else this.stepToxic(match, out);
   }
   /** The screen comes back: the glitch is gone and the cameras turn back upright. */
   endGlitch() { this.glitch = null; this.camRotT = 0; }
@@ -307,11 +308,12 @@ export class WiperVirus {
     if (!this.infections) return;
     for (const L of this.locks) this.unlock(L);
     for (const I of this.infections) I.f.reversed = 0;
-    this.packets = []; this.infections = []; this.locks = []; this.gifts = []; this.endGlitch();
+    this.packets = []; this.infections = []; this.locks = []; this.gifts = []; this.endGlitch(); this.clearToxic();
   }
   /** Players' hits on his virus things: a download is deleted, a gift is deleted (real or not). */
   strikeVirus(match, hb) {
     if (!this.packets) return;
+    this.strikeToxic(match, hb);
     for (const p of this.packets) if (!p.dead && hb.x1 < p.x + INSTALL.r && hb.x2 > p.x - INSTALL.r && hb.y1 < p.y + INSTALL.r && hb.y2 > p.y - INSTALL.r) { p.dead = true; match.popText({ x: p.x, y: p.y - 20 }, 'DOWNLOAD CANCELLED', '#ffffff'); sfx('menu', 0.6, 1.5); }
     for (const G of this.gifts) if (!G.dead && G.st === 'lie' && hb.x1 < G.x + GIFT.r && hb.x2 > G.x - GIFT.r && hb.y1 < G.y && hb.y2 > G.y - GIFT.r * 2) {
       G.dead = true; match.popText({ x: G.x, y: -50 }, G.real ? 'DELETED (IT WAS REAL...)' : 'VIRUS DELETED', G.real ? '#aaaaaa' : '#7dffc4'); sfx('glass', 0.6, 1.3);
@@ -375,6 +377,7 @@ export class WiperVirus {
       if (tell) { g.fillStyle(0xffffff, 1); g.fillCircle(x, y - r - 2, 6); g.fillStyle(0x0b0306, 1); g.fillCircle(x - 2, y - r - 3, 1.5); g.fillCircle(x + 2, y - r - 3, 1.5); }
       if (G.st === 'lie') this.tag(G.name, x, y - r * 2 - 18, tell ? '#ff3a3a' : '#ffffff', 6);
     }
+    this.drawToxic(g); for (const m of this.marks) if (m.kind === 'ban') this.drawBan(g, m);   // (TOXIC CHAT - wiperwareToxic.js)
     for (let i = this.tagN; i < this.tags.length; i++) this.tags[i].setVisible(false);
     this.drawGlitch(match);
   }

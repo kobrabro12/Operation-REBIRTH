@@ -51,7 +51,7 @@ ARMS = {
 }
 # the animations: frames, and the pose at 0..1 (lean / head pitch degrees, arms, bob)
 ANIMS = {'idle': 24, 'lean': 10, 'roar': 8, 'slump': 8}
-FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline']
+FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline', 'snob', 'snob1', 'snob2']
 
 
 def save_pal(arr, path):
@@ -217,6 +217,73 @@ def body_frames(ribs):
                                'heart': rel(waist @ Vector(W.HEART_AT)), 'head': rel(headM @ Vector((0, 0, 262))), 'chest': rel(waist @ Vector((0, -16, 175)))})
             frames[anim].append(img)
             print('body', 'ribs' if ribs else 'open', anim, f, flush=True)
+    return frames, data, origin
+
+
+# ------------------------------------------------------------------ THE THINKER (his win screen: he sits and thinks)
+# frames of his sitting loop; his arms (elbow, wrist) by side in the torso's rest frame: one up under his screen (the
+# thinker's fist - the game puts a hand there), the other draped over his knee
+SIT_N = 24
+SIT_ARMS = {-1: ((-46, -44, 158), (-14, -50, 212)), 1: ((66, -24, 158), (52, -60, 126))}
+
+
+def sit_legs(m):
+    """His legs SITTING (hips on a toppled server tower): disc-drive thighs pointing at you, rack-rail shins hanging,
+    printer feet on the floor - and the tower he sits on."""
+    B = lambda c, n: W.BEIGE3 if abs(n[0]) > 0.6 else W.BEIGE2 if n[2] < -0.5 else W.BEIGE
+    for s in (-1, 1):
+        lx = s * 21
+        for i in range(3): m.box((lx, -4 - i * 15, 110), (26, 13, 24), B); m.box((lx + 8, -4 - i * 15, 122.6), (1.6, 8, 1), W.CASE)   # thighs
+        sphere(m, (lx, -50, 106), 7, W.STEEL2, n=5)                                                                       # knee
+        for k in (-1, 1): m.limb((lx + k * 7, -52, 100), (lx + k * 8, -56, 50), 2.6, 2.6, W.STEEL, sides=4)              # rails
+        m.limb((lx, -53, 98), (lx, -56, 54), 3.4, 3.0, W.STEEL2, sides=6)
+        m.hull([(x, y, z) for x in (lx - 19, lx + 19) for y in (-80, -42) for z in (24, 46)], B)                           # printer feet
+        m.box((lx, -80.6, 34), (28, 1.4, 3), W.CASE)
+    m.box((0, 8, 70), (100, 64, 92), lambda c, n: W.CASE2 if n[2] > 0.5 else W.CASE)                                     # the toppled tower
+    for r in range(3):
+        m.box((0, -24.6, 92 - r * 18), (84, 1.2, 6), W.STEEL2)
+        for k in range(5): m.box((-34 + k * 7, -25.2, 92 - r * 18), (2, 1, 2), W.LED)
+    m.box((0, -24.6, 40), (40, 1.2, 14), W.FAN)
+
+
+def sit_frames():
+    """Renders THE THINKER loop: sitting on the tower, leaning in, fist under his screen, head tilting as he thinks.
+    Returns (frames, frame data) like body_frames."""
+    root = Matrix.Rotation(math.radians(YAW), 4, 'Z'); center = root @ Vector((0, 0, 160))
+    frames, data = [], []
+    for f in range(SIT_N):
+        sc, cam, mats = scene_base(); ortho(cam, center, BH / PX, pitch=-4, w=BW, h=BH)
+        origin = to_px(cam, root @ HIP, BW, BH)
+        q = 2 * math.pi * f / SIT_N
+        stat = {}; W.body(stat, ribs=True); W.head(stat); lg = Mesh(); sit_legs(lg)
+        rootM = Matrix.Translation((0, 0, 0.8 * math.sin(q))) @ root
+        waist = rootM @ piv(WAIST, Matrix.Rotation(math.radians(18 + 1.5 * math.sin(q)), 4, 'X'))
+        headM = waist @ piv(NECK, Matrix.Rotation(math.radians(6 + 3 * math.sin(q + 0.8)), 4, 'X') @ Matrix.Rotation(math.radians(-10 + 4 * math.sin(q * 0.5 * 2)), 4, 'Y'))
+        objs = []
+        for nm, m in list(stat.items()) + [('legs', lg)]:
+            if not m.f: continue
+            if nm == 'legs' and m is not lg: continue
+            ob = H.to_object(nm + '_s%d' % f, m, mats, face_box=(-38, 38, 231, 289) if nm == 'screen' else None)
+            ob.matrix_world = rootM if nm == 'legs' else headM if nm in ('head', 'spike', 'screen', 'hair', 'halo') else waist
+            if nm == 'halo': ob.matrix_world = headM @ piv(Vector((0, 14, 322)), Matrix.Rotation(q * 0.25, 4, 'Z'))
+            objs.append(ob)
+        ob = H.to_object('cape_s%d' % f, cape_mesh(q), mats); ob.matrix_world = waist; objs.append(ob)
+        wr = {}
+        for sd in (-1, 1):
+            el, w0 = (Vector(v) for v in SIT_ARMS[sd])
+            if sd == -1: w0 = w0 + Vector((0, 0, 2.5 * math.sin(q * 2)))                            # (tapping his chin)
+            parts = {}; W.arm(parts, 'a', tuple(SH[sd]), tuple(el), tuple(w0), 'open')
+            am, jm = parts['a'], parts['a_joint']; wrist_socket(am, el, w0)
+            for nm, mm in (('arm', am), ('joint', jm)):
+                o2 = H.to_object('%s%d_s%d' % (nm, sd, f), mm, mats); o2.matrix_world = waist; objs.append(o2)
+            d_ = (w0 - el).normalized(); wr[sd] = (waist @ (w0 + d_ * 10), (waist.to_3x3() @ d_).normalized())
+        for o in objs: H.light_up(o, cam, snap=False)
+        img = render(os.path.join(TMP, 's_%d.png' % f))
+        def rel(p): x, y = to_px(cam, p, BW, BH); return [round(x - origin[0], 1), round(y - origin[1], 1)]
+        scr = [rel(headM @ Vector(p)) for p in ((-38, -33, 289), (38, -33, 289), (38, -33, 231), (-38, -33, 231))]
+        data.append({'screen': scr, 'wl': rel(wr[-1][0]), 'wr': rel(wr[1][0]), 'dl': rel(wr[-1][0] + wr[-1][1] * 10), 'dr': rel(wr[1][0] + wr[1][1] * 10),
+                     'head': rel(headM @ Vector((0, 0, 262)))})
+        frames.append(img); print('sit', f, flush=True)
     return frames, data, origin
 
 
@@ -404,6 +471,10 @@ def main():
             P = pack([fr[an][i] for an, i in order], 'body_%s.png' % key)
             data['body_' + key] = {**P, 'origin': [round(origin[0], 1), round(origin[1], 1)], 'anims': {an: [order.index((an, i)) for i in range(ANIMS[an])] for an in ANIMS},
                                    'frames': [fd[an][i] for an, i in order]}
+    if want('sit'):
+        fr, fd, origin = sit_frames()
+        P = pack(fr, 'body_sit.png')
+        data['body_sit'] = {**P, 'origin': [round(origin[0], 1), round(origin[1], 1)], 'anims': {'think': list(range(SIT_N))}, 'frames': fd}
     if want('hands'):
         for k in ('open', 'fist', 'claw'): data['hand'] = small('hand_' + k, lambda f, k=k: {'h': hand_mesh(k)}, (84, 84), 84 / 1.0, center=(0, 0, 22))
     if want('orb'):
