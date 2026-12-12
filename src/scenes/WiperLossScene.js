@@ -9,7 +9,8 @@
 import { VIEW_W, VIEW_H, FONT } from '../config.js';
 import { stopMusic } from '../audio/music.js';
 import { sfx } from '../audio/sfx.js';
-import { settings } from '../settings.js';
+import { settings, saveOptions } from '../settings.js';
+import { infectMenus } from '../ui/arcade.js';
 import { MenuInput } from './menuInput.js';
 import { BOSSES, TIERS, bossById } from '../data/bosses.js';
 import { RUSH } from './BossFightsScene.js';
@@ -124,6 +125,15 @@ export class WiperLossScene extends Phaser.Scene {
   /** A line in the chat (scrolls the old ones up). */
   say(line) { this.chat.push(line); if (this.chat.length > CHAT.max) this.chat.shift(); }
 
+  /** LEAVE: WIPERWARE installs himself on your way out - INSTALLING WIPERWARE THEME..., then every menu is his
+   *  MALWARE (arcade.js infectMenus) until you beat him. */
+  infectAndGo(to) {
+    infectMenus(); saveOptions();
+    const g = this.add.graphics().setDepth(90), txt = this.add.text(VIEW_W / 2, VIEW_H / 2 - 10, '', { fontFamily: FONT, fontSize: '9px', color: '#ff4a4a', stroke: '#000000', strokeThickness: 4 }).setOrigin(0.5).setDepth(91);
+    const o = { k: 0 }; sfx('dialup', 0.6, 0.9);
+    this.tweens.add({ targets: o, k: 1, duration: 1100, onUpdate: () => { g.clear(); g.fillStyle(0x000000, 0.85); g.fillRect(0, 0, VIEW_W, VIEW_H); g.fillStyle(0x3a0006, 1); g.fillRect(VIEW_W / 2 - 120, VIEW_H / 2 + 6, 240, 10); g.fillStyle(0xff2020, 1); g.fillRect(VIEW_W / 2 - 118, VIEW_H / 2 + 8, 236 * o.k, 6); txt.setText('INSTALLING WIPERWARE THEME... ' + Math.floor(o.k * 100) + '%'); },
+      onComplete: () => { sfx('glitch', 1, 0.5); this.scene.start(to); } });
+  }
   /** STAY = the same fight again (or, in BOSS RUSH, a fresh run - like BossReward's RETRY); LEAVE = back to BOSS FIGHTS. */
   pick(i) {
     if (this.t < LOCK || this.leaving) return;
@@ -136,7 +146,7 @@ export class WiperLossScene extends Phaser.Scene {
         this.scene.start('Match', { boss: { id: nx.id, tier: R.tier, setup, rush: { i: 0, time: 0 } } }); return;
       }
       if (i === 0 && R.setup) this.scene.start('Match', { boss: { id: R.id, tier: R.tier, setup: { ...R.setup, skins: [R.skin] }, from: R.from || undefined } });
-      else this.scene.start(R.from || 'BossFights');
+      else this.infectAndGo(R.from || 'BossFights');
     });
   }
 
@@ -156,7 +166,7 @@ export class WiperLossScene extends Phaser.Scene {
     // the error box with your numbers
     this.win(u, 222, 82, 172, 84, 'YOUR_RESULTS.LOG');
     // the chat window
-    if (t >= this.chatAt) { this.say(CHAT.lines[Math.floor(t / CHAT.every) % CHAT.lines.length]); this.chatAt = t + CHAT.every; if (this.chat[this.chat.length - 1][0] === 'WIPERWARE') sfx('menu', 0.15, 1.7); }
+    if (t >= this.chatAt) { this.say(CHAT.lines[Math.floor(t / CHAT.every) % CHAT.lines.length]); this.chatAt = t + CHAT.every; }   // (silent: no beep under his clips)
     this.win(u, 404, 74, 226, 196, 'LIVE CHAT - 1,337 WATCHING');
     this.chatT.forEach((tx, i) => { const m = this.chat[i]; tx.setText(m ? (m[0] + ': ' + m[1]).slice(0, 36) : '').setColor(m ? (m[0] === 'WIPERWARE' ? TOX.redS : m[0] === 'SYSTEM' ? '#b8b8c0' : TOX.acidS) : '#fff'); });
     // THE THRONE: its screens, the glitch, the internet floating off it

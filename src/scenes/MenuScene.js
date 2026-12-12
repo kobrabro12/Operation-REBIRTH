@@ -14,7 +14,7 @@ import { MenuInput } from './menuInput.js';
 import { sfx } from '../audio/sfx.js';
 import { makeButton } from '../ui/button.js';
 import { addFullscreenButton } from '../ui/fullscreen.js';
-import { ArcadeBg, slant, hintBar, ARC, shade, tileDeco } from '../ui/arcade.js';
+import { ArcadeBg, slant, hintBar, ARC, shade, tileDeco, menuStyle } from '../ui/arcade.js';
 
 const SECTORS = [
   { id: 'fight', name: 'FIGHT', sub: 'BATTLE FRIENDS OR CPUS', color: 0xc8283c, dark: 0x3a0a14, lit: 0xff6a72, scene: 'Setup' },
@@ -24,6 +24,9 @@ const SECTORS = [
   { id: 'other', name: 'OTHER', sub: 'TRAINING & HELP', color: 0x2fa070, dark: 0x0c2a1e, lit: 0x6fe3a8, scene: 'Other' },
   { id: 'options', name: 'OPTIONS', sub: 'SOUND, DISPLAY & CONTROLS', color: 0x2f6fd0, dark: 0x0e1e3e, lit: 0x78a0ff, scene: 'Options' },
 ];
+// the tiles' own colours, kept; WIPERWARE's MALWARE paints them all red and black (menuStyle 'malware')
+const SECTOR_COL = SECTORS.map(({ color, dark, lit }) => ({ color, dark, lit }));
+const MALWARE_COL = [{ color: 0xb01020, dark: 0x200004, lit: 0xff5a4a }, { color: 0x8a0a14, dark: 0x140002, lit: 0xff3a3a }];
 const PAD = 22, TOP = 62, GAP = 10, SK = 16;   // tile layout; SK = how far the tiles lean
 const ROWS = 3, W = (VIEW_W - PAD * 2 - GAP) / 2, H = (VIEW_H - TOP - 30 - GAP * (ROWS - 1)) / ROWS;
 // the centre tile (STORY): its width; the tiles beside it share what's left
@@ -59,6 +62,8 @@ export class MenuScene extends Phaser.Scene {
     this.t = 0; this.menu = new MenuInput(this); this.intro = null;
     this.sel = this.registry.get('menuSel') ?? SECTORS.findIndex((q) => q.id === 'story');
     playMusic(this, 'bgm_title');
+    this.infected = menuStyle().id === 'malware';
+    SECTORS.forEach((q, i) => Object.assign(q, this.infected ? MALWARE_COL[i % 2] : SECTOR_COL[i]));   // (red and black while WIPERWARE's MALWARE is on)
     this.bgFx = new ArcadeBg(this, SECTORS[this.sel].color);
     this.bg = this.add.graphics();
     // logo
@@ -155,7 +160,7 @@ export class MenuScene extends Phaser.Scene {
     if (m.back || m.pads.some((p) => p.button === 'b')) { this.back(); return; }
     if (this.toastT && --this.toastT <= 0) this.toast.setVisible(false);
     this.letters.forEach((l, i) => {                   // the logo keeps its rainbow
-      const c = Phaser.Display.Color.HSVToRGB(((this.t * 6 + i * 38) % 360) / 360, 0.8, 1);
+      const c = this.infected ? Phaser.Display.Color.HSVToRGB(0, 0.9, (this.t + i * 5) % 40 < 3 ? 0.3 : 1) : Phaser.Display.Color.HSVToRGB(((this.t * 6 + i * 38) % 360) / 360, 0.8, 1);   // (red and flickering when infected)
       l.setColor(Phaser.Display.Color.RGBToString(c.r, c.g, c.b));
     });
     this.draw();

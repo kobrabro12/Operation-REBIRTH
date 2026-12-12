@@ -19,7 +19,7 @@ const BOSS_SUPER = 0.1;
 const SHOP_MUSIC = SHOP.find((t) => t.name === 'MUSIC').items;
 import { MatchExtras } from './matchExtras.js';
 import { CritZoom } from './critZoom.js';
-import { plainSlant as slant, ARC } from '../ui/arcade.js';   // (the match keeps the BOLD ARCADE shape whatever the menu style)
+import { plainSlant as slant, ARC, cleanMenus } from '../ui/arcade.js';   // (the match keeps the BOLD ARCADE shape whatever the menu style)
 import { FighterIntros } from './fighterIntros.js';
 import { recordChallenge, CHALLENGE_REWARD } from '../challenges.js';
 import { recordMatch, stat } from '../achievements.js';
@@ -54,7 +54,7 @@ import { playMusic, playPlaylist, stopMusic, musicExists } from '../audio/music.
 import { resolveSkins, skinUnlocked, skinInfo } from '../fighters/skins.js';
 import { queueSheets, matchPicks, needsLoading } from '../fighters/lazySheets.js';
 import { VIEW_W, VIEW_H, STEP_MS, FONT, PHYS, LIMIT_MAX, DIFFICULTY } from '../config.js';
-import { settings, MODE_NAMES, demoRequest } from '../settings.js';
+import { settings, MODE_NAMES, demoRequest, saveOptions } from '../settings.js';
 import { KeyboardController, GamepadController, MergedController, readPad } from '../input/controllers.js';
 import { CpuController } from '../ai/cpu.js';
 import { Fighter } from '../fighters/Fighter.js';
@@ -676,6 +676,7 @@ export class MatchScene extends Phaser.Scene {
     if (this.bossOutcome === 'lose') this.paintBossCard();
     const F = this.bossFight, f = this.fighters[0], won = this.bossOutcome === 'win', time = this.stage.boss ? this.stage.boss.time : 0;
     const rewards = won ? claimBossRewards(F.id, F.tier, time) : [];
+    if (won && F.id === 'wiperware' && cleanMenus()) saveOptions();   // (beating WIPERWARE cleans his MALWARE off your menus)
     if (F.classic) { this.scene.start('Classic', { classic: { won } }); return; }
     if (F.story) { this.scene.start('Story', { story: { node: F.story, won } }); return; }   // STORY MODE's bosses: back to the map   // CLASSIC MODE's last fight: back to the run (the ending, or CONTINUE?)
     this.scene.start(!won && F.id === 'wiperware' ? 'WiperLoss' : 'BossReward', { boss: { id: F.id, tier: F.tier, won, time,   // (losing to WIPERWARE: his toxic win screen)

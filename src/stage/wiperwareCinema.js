@@ -321,7 +321,7 @@ export class WiperCinema {
     }
     if (this.cut || this.dyingBars) { const b = this.cut ? Math.min(28, this.cut.t * 2) : 28; g.fillStyle(0x000000, 1); g.fillRect(0, 0, VIEW_W, b); g.fillRect(0, VIEW_H - b, VIEW_W, b); }
     if (this.blackout > 0) { g.fillStyle(0x000000, 1); g.fillRect(0, 0, VIEW_W, VIEW_H); if (this.blackout % 6 < 3) { g.fillStyle(0xff2020, 0.6); g.fillRect(0, VIEW_H / 2 - 1, VIEW_W, 2); } }   // (the picture dropped out)
-    if (this.glitchK > 0) for (let i = 0; i < 6; i++) { g.fillStyle([0xff2a2a, 0x000000, 0x30e0ff][i % 3], 0.35); g.fillRect(Math.random() * 40 - 20, Math.random() * VIEW_H, VIEW_W, 2 + Math.random() * 8); }
+    if (this.glitchK > 0) for (let i = 0; i < 6; i++) { g.fillStyle([0xff2a2a, 0x000000, this.decayed ? 0x6a0008 : 0x30e0ff][i % 3], 0.35); g.fillRect(Math.random() * 40 - 20, Math.random() * VIEW_H, VIEW_W, 2 + Math.random() * 8); }
     const BB = this.bigBar;
     if (BB) {                                                            // a big progress pop-up in the middle
       const w = 300, h = 66, x = (VIEW_W - w) / 2, y = this.boss && this.boss.dying ? 30 : 96, k = Math.min(1, BB.t / BB.n);   // (at the top during his death: the camera's on his head)

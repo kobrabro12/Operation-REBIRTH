@@ -77,17 +77,44 @@ export const MENU_STYLES = [
   { id: 'slick', btn: { base: 0x141c2e, lit: 0x3b8bff, stroke: '#05070c' },  name: 'SLICK!', shape: 'sleek', titleColor: '#ffffff', titleStroke: '#05070c', titleShadow: '#05070c',
     pal: { ink: 0x05070c, deep: 0x0a0e18, panel: 0x0c1220, panel2: 0x141c2e, line: 0x24304a, edge: 0xffffff, dim: 0x7c8aa8 } },
   // a broken terminal: green code rain, torn scan lines, red/cyan ghosts, blocks with slipped slices
-  { id: 'corrupt', btn: { base: 0x021008, lit: 0x0a5a24, stroke: '#000000', color: '#7aff9a' },  name: 'CORRUPTED CODE', shape: 'glitch', titleColor: '#7aff9a', titleStroke: '#000000', titleShadow: '#002a10',
+  { id: 'corrupt', code: { hi: 0x2aff6a, lit: 0x7aff9a, pale: 0xc8ffd8, dim: 0x003a10, mid: 0x5aff8a, c1: 0xff2a4a, c2: 0x2ae0ff }, btn: { base: 0x021008, lit: 0x0a5a24, stroke: '#000000', color: '#7aff9a' },  name: 'CORRUPTED CODE', shape: 'glitch', titleColor: '#7aff9a', titleStroke: '#000000', titleShadow: '#002a10',
     pal: { ink: 0x000000, deep: 0x020a04, panel: 0x031008, panel2: 0x082014, line: 0x0a3a1a, edge: 0xc8ffd8, dim: 0x5aa070 } },
+  // WIPERWARE'S MALWARE (hidden: never picked in OPTIONS) - losing to him and leaving his win screen INFECTS your menus
+  // with it until you beat him (infectMenus / cleanMenus): red and black, his red binary rain, error pop-ups, his skull
+  { id: 'malware', hidden: true, code: { hi: 0xff2a2a, lit: 0xff7a7a, pale: 0xffd0d0, dim: 0x3a0006, mid: 0xff5a5a, c1: 0xff0000, c2: 0x3a0000 }, btn: { base: 0x1a0003, lit: 0x8a0010, stroke: '#000000', color: '#ff6a6a' },
+    name: 'MALWARE', shape: 'glitch', gold: 0xff5a4a,
+    sections: { fight: 0xff2020, options: 0xc0101c, other: 0xe02a2a, trinkets: 0x9a0a14, shop: 0xff4a3a, files: 0xd01830, test: 0xff3030, achievements: 0xff5a4a, stage: 0xb01020, title: 0xff2a2a }, titleColor: '#ff3030', titleStroke: '#000000', titleShadow: '#4a0008',
+    pal: { ink: 0x000000, deep: 0x0a0002, panel: 0x100003, panel2: 0x200008, line: 0x4a0010, edge: 0xffc8c8, dim: 0xa05a5a } },
 ];
+// the glitchy look's colours (CORRUPTED CODE's greens, MALWARE's reds), and whether a style uses that look
+const K = () => STYLE.code || MENU_STYLES.find((m) => m.id === 'corrupt').code;
+const isCode = (id) => id === 'corrupt' || id === 'malware';
+// where the style you had before WIPERWARE's MALWARE is remembered (its presence = your menus are infected)
+const INFECT_KEY = 'rebirth.malware';
+/** Whether WIPERWARE's MALWARE has infected the menus (you lost to him and left his win screen; beating him cleans it). */
+export function menusInfected() { try { return localStorage.getItem(INFECT_KEY) !== null; } catch (e) { return false; } }
+/** WIPERWARE infects the menus: MALWARE until you beat him (your own style is kept to come back to). */
+export function infectMenus() {
+  try { if (!menusInfected()) localStorage.setItem(INFECT_KEY, settings.menuStyle === 'malware' ? 'arcade' : settings.menuStyle); } catch (e) { /* ignore */ }
+  setMenuStyle('malware');
+}
+/** You beat WIPERWARE: the menus go back to the style you had. Returns true if they were infected. */
+export function cleanMenus() {
+  if (!menusInfected()) return false;
+  let prev = 'arcade'; try { prev = localStorage.getItem(INFECT_KEY) || 'arcade'; localStorage.removeItem(INFECT_KEY); } catch (e) { /* ignore */ }
+  setMenuStyle(prev); return true;
+}
 let STYLE = MENU_STYLES[0];
+// every section's own colour and the gold, as they are (a style like MALWARE can override them, the others put them back)
+const SECTIONS0 = { ...ARC.sections }, GOLD0 = ARC.gold;
 /** The menu style in use (one of MENU_STYLES). */
 export const menuStyle = () => STYLE;
 /** Switches the menu style: recolours ARC (the kit's colours every menu reads) and remembers the choice in settings. */
 export function setMenuStyle(id) {
   STYLE = MENU_STYLES.find((m) => m.id === id) || MENU_STYLES[0];
   settings.menuStyle = STYLE.id;
-  Object.assign(ARC, STYLE.pal);
+  Object.assign(ARC, STYLE.pal); ARC.gold = STYLE.gold ?? GOLD0;
+  Object.assign(ARC.sections, SECTIONS0, STYLE.sections || {});   // (MALWARE turns every section red)
 }
 
 /**
@@ -104,13 +131,13 @@ export function panel(g, x, y, w, h, accent, { sk = ARC.skew, fill = ARC.panel, 
     g.fillStyle(ARC.edge, 0.06); g.fillRect(x + 3, y + 1, w - 4, Math.floor(h / 3));
     return;
   }
-  if (id === 'corrupt') {
+  if (isCode(id)) {
     slant(g, x, y, w, h, fill, alpha, sk);
-    g.lineStyle(1, 0xff2a4a, 0.5); g.strokeRect(x - 1.5, y + 0.5, w, h);
-    g.lineStyle(1, 0x2ae0ff, 0.5); g.strokeRect(x + 2.5, y - 0.5, w, h);
-    g.lineStyle(1, lit ? accent : 0x2aff6a, 0.9); g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    g.lineStyle(1, K().c1, 0.5); g.strokeRect(x - 1.5, y + 0.5, w, h);
+    g.lineStyle(1, K().c2, 0.5); g.strokeRect(x + 2.5, y - 0.5, w, h);
+    g.lineStyle(1, lit ? accent : K().hi, 0.9); g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     g.fillStyle(accent, 1); g.fillRect(x + 1, y + h - 3, w - 2, 2);
-    for (let i = 0; i < 5; i++) { const n = hash(x + i, y + w); g.fillStyle(i % 2 ? 0x2aff6a : accent, 0.5); g.fillRect(x + (n % Math.max(1, w - 30)), y + ((n >> 8) % Math.max(1, h)), 6 + (n % 24), 1); }
+    for (let i = 0; i < 5; i++) { const n = hash(x + i, y + w); g.fillStyle(i % 2 ? K().hi : accent, 0.5); g.fillRect(x + (n % Math.max(1, w - 30)), y + ((n >> 8) % Math.max(1, h)), 6 + (n % 24), 1); }
     return;
   }
   slant(g, x + 5, y + 5, w, h, 0x000000, 0.55, sk);
@@ -174,12 +201,12 @@ export function rowBar(g, x, y, w, h, accent, t, grow = 1) {
     g.fillStyle(0xffffff, 0.9); g.fillRect(x - 10 + Math.round(Math.sin(t * 0.2) * 2), y + h / 2, 6, 1);
     return;
   }
-  if (id === 'corrupt') {
+  if (isCode(id)) {
     const n = hash(Math.floor(t / 3), y), jit = (t % 50) < 4 ? (n % 7) - 3 : 0;
-    g.fillStyle(0xff2a4a, 0.5); g.fillRect(x - 2 + jit, y, ww, h); g.fillStyle(0x2ae0ff, 0.5); g.fillRect(x + 2 - jit, y, ww, h);
+    g.fillStyle(K().c1, 0.5); g.fillRect(x - 2 + jit, y, ww, h); g.fillStyle(K().c2, 0.5); g.fillRect(x + 2 - jit, y, ww, h);
     slant(g, x, y, ww, h, accent, 1, 6);
     g.fillStyle(0x000000, 0.25); for (let yy = y + 1; yy < y + h; yy += 2) g.fillRect(x, yy, ww, 1);
-    if ((t >> 4) % 2) { g.fillStyle(0x7aff9a, 1); g.fillRect(x - 10, y + 2, 5, h - 4); }
+    if ((t >> 4) % 2) { g.fillStyle(K().lit, 1); g.fillRect(x - 10, y + 2, 5, h - 4); }
     return;
   }
   slant(g, x + 3, y + 3, ww, h, id === 'retro' ? 0xff3bd0 : 0x000000, id === 'retro' ? 0.5 : 0.45, 6);
@@ -244,14 +271,14 @@ export function buttonFace(g, x, y, w, h, base, lit, hover, press, t = 0) {
     if (hover) { g.fillStyle(lit, 0.2); g.fillRect(x + 1, y + 1, w - 2, h - 3); }
     return;
   }
-  if (id === 'corrupt') {           // a terminal box: green frame, red / cyan ghosts, it tears while hovered
+  if (isCode(id)) {           // a terminal box: green frame, red / cyan ghosts, it tears while hovered
     const jit = hover && (t % 20) < 3 ? (hash(t, w) % 5) - 2 : 0;
     g.fillStyle(0x000000, 0.9); g.fillRect(x, y, w, h);
-    if (hover) { g.fillStyle(0x2aff6a, 0.22); g.fillRect(x, y, w, h); }
-    g.lineStyle(1, 0xff2a4a, 0.6); g.strokeRect(x - 1.5 + jit, y + 0.5, w, h - 1);
-    g.lineStyle(1, 0x2ae0ff, 0.6); g.strokeRect(x + 1.5 - jit, y + 0.5, w, h - 1);
-    g.lineStyle(1, hover ? 0x7aff9a : c === base ? 0x2aff6a : c, 1); g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    if (hover && (t >> 3) % 2) { g.fillStyle(0x7aff9a, 1); g.fillRect(x + w - 4, y + 3, 2, h - 6); }
+    if (hover) { g.fillStyle(K().hi, 0.22); g.fillRect(x, y, w, h); }
+    g.lineStyle(1, K().c1, 0.6); g.strokeRect(x - 1.5 + jit, y + 0.5, w, h - 1);
+    g.lineStyle(1, K().c2, 0.6); g.strokeRect(x + 1.5 - jit, y + 0.5, w, h - 1);
+    g.lineStyle(1, hover ? K().lit : c === base ? K().hi : c, 1); g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    if (hover && (t >> 3) % 2) { g.fillStyle(K().lit, 1); g.fillRect(x + w - 4, y + 3, 2, h - 6); }
     return;
   }
   const lift = hover && !press ? 1 : 0; y -= lift;   // (BOLD ARCADE: it lifts off its shadow under the pointer)
@@ -295,13 +322,13 @@ export function tileDeco(g, x, y, w, h, color, on, t) {
   } else if (id === 'slick') {
     g.fillStyle(ARC.ink, 0.55); g.fillRect(x + 4, y + 4, w - 8, h - 8);
     g.fillStyle(color, 1); g.fillRect(x + 4, y + 4, 3, h - 8); g.fillRect(x + 4, y + h - 5, on ? w - 8 : 30, 1);
-  } else if (id === 'corrupt') {
+  } else if (isCode(id)) {
     const n = hash(Math.floor(t / 4), x), tear = on && (t % 60) < 5;
-    g.lineStyle(1, 0xff2a4a, 0.6); g.strokeRect(x - 1.5 + (tear ? n % 5 : 0), y + 0.5, w, h);
-    g.lineStyle(1, 0x2ae0ff, 0.6); g.strokeRect(x + 2.5, y - 0.5, w, h);
+    g.lineStyle(1, K().c1, 0.6); g.strokeRect(x - 1.5 + (tear ? n % 5 : 0), y + 0.5, w, h);
+    g.lineStyle(1, K().c2, 0.6); g.strokeRect(x + 2.5, y - 0.5, w, h);
     g.fillStyle(0x000000, 0.3); for (let yy = y + 2; yy < y + h; yy += 2) g.fillRect(x + 2, yy, w - 4, 1);
     if (tear) { g.fillStyle(color, 0.6); g.fillRect(x + (n % 20) - 10, y + (n >> 5) % (h - 6), w, 3); }
-    g.fillStyle(0x2aff6a, on && (t >> 4) % 2 ? 1 : 0.3); g.fillRect(x + w - 16, y + h - 12, 6, 8);
+    g.fillStyle(K().hi, on && (t >> 4) % 2 ? 1 : 0.3); g.fillRect(x + w - 16, y + h - 12, 6, 8);
   }
 }
 
@@ -363,6 +390,7 @@ export class ArcadeBg {
     else if (id === 'bubble') this.bubble(g, t);
     else if (id === 'graffiti') this.graffiti(g, t);
     else if (id === 'slick') this.slick(g, t);
+    else if (id === 'malware') this.malware(g, t);
     else if (id === 'corrupt') this.corrupt(g, t);
     else this.arcade(g, t);
   }
@@ -470,7 +498,7 @@ export class ArcadeBg {
     const W = VIEW_W, H = VIEW_H, bands = [0x081838, 0x0a2048, 0x0e2858, 0x123068, 0x163878, 0x1a4088];
     bands.forEach((c, i) => { g.fillStyle(c, 1); g.fillRect(0, i * H / bands.length, W, H / bands.length + 1); });
     for (let y = 10; y < H; y += 24) for (let x = (y / 24 % 2) * 12 + 6; x < W; x += 24) { g.fillStyle(0xffffff, 0.035); g.fillCircle(x, y, 3); }
-    const cols = [this.accent, 0x5ad0ff, 0xff6ad5, 0xffd23f, 0x7aff9a];
+    const cols = [this.accent, 0x5ad0ff, 0xff6ad5, 0xffd23f, K().lit];
     for (let i = 0; i < this.sparks.length; i++) {
       const s = this.sparks[i], r = 4 + s[2] * 18, speed = 0.3 + s[2] * 0.5, span = H + r * 2 + 40;
       const y = H + r - ((s[1] * span + t * speed) % span), x = s[0] * W + Math.sin(t * 0.03 + i) * 8;
@@ -512,6 +540,42 @@ export class ArcadeBg {
     }
     g.fillStyle(this.accent, 0.8); g.fillRect(0, H - 2, W * (0.5 + 0.5 * Math.sin(t * 0.01)), 1);
   }
+  /** WIPERWARE'S MALWARE: black with a red wash, his red binary raining down, a giant faint skull and crossbones,
+   *  error pop-ups drifting and blinking shut, an INSTALLING bar that never finishes, scan lines, and the screen
+   *  tearing red now and then. */
+  malware(g, t) {
+    const W = VIEW_W, H = VIEW_H;
+    g.fillStyle(0x000000, 1); g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 6; i++) { g.fillStyle(0x3a0006, 0.12); g.fillCircle(W / 2, H * 0.45, 260 - i * 38); }
+    const sx = W / 2, sy = H * 0.42, a = 0.1 + 0.04 * Math.sin(t * 0.03);           // his skull, faint, breathing
+    g.fillStyle(0xff1a1a, a); g.fillCircle(sx, sy, 62); g.fillRect(sx - 34, sy + 30, 68, 34);
+    g.fillStyle(0x000000, 1); g.fillCircle(sx - 22, sy + 2, 15); g.fillCircle(sx + 22, sy + 2, 15); g.fillTriangle(sx, sy + 16, sx - 7, sy + 30, sx + 7, sy + 30);
+    for (let k = 0; k < 5; k++) g.fillRect(sx - 26 + k * 13, sy + 46, 5, 18);
+    g.lineStyle(10, 0xff1a1a, a); g.lineBetween(sx - 100, sy + 50, sx + 100, sy + 110); g.lineBetween(sx + 100, sy + 50, sx - 100, sy + 110);
+    for (let c = 0; c < 46; c++) {                                                    // red binary rain: 1s and 0s
+      const x = c * 14 + 3, sp = 1 + (hash(c, 3) % 3), head = (hash(c, 4) % H + t * sp) % (H + 140);
+      for (let k = 0; k < 12; k++) {
+        const y = Math.floor((head - k * 10) / 10) * 10; if (y < 0 || y > H) continue;
+        const one = hash(c * 17 + k, Math.floor((t + c * 5) / 10)) % 2;
+        g.fillStyle(k === 0 ? 0xffb0b0 : 0xff2020, k === 0 ? 0.8 : 0.42 - k * 0.032);
+        if (one) g.fillRect(x + 2, y, 1, 6); else { g.fillRect(x, y, 4, 1); g.fillRect(x, y + 5, 4, 1); g.fillRect(x, y, 1, 6); g.fillRect(x + 3, y, 1, 6); }
+      }
+    }
+    for (let i = 0; i < 7; i++) {                                                     // error pop-ups drifting, blinking shut
+      const n = hash(i * 41, 9), cyc = 260 + (n % 200), k = ((t + n) % cyc) / cyc; if (k > 0.85) continue;
+      const pw = 70 + (n % 50), ph = 34 + ((n >> 6) % 16), x = ((n >> 3) % (W - pw)) + Math.sin(t * 0.01 + i) * 12, y = ((n >> 11) % (H - ph - 30)) + 10 - k * 14, al = Math.min(1, k * 8, (0.85 - k) * 8) * 0.6;
+      g.fillStyle(0x000000, al); g.fillRect(x - 1, y - 1, pw + 2, ph + 2); g.fillStyle(0x1a1a1e, al); g.fillRect(x, y, pw, ph);
+      g.fillStyle(0xd6161e, al); g.fillRect(x + 2, y + 2, pw - 4, 7); g.fillStyle(0x1a1a1e, al); g.fillRect(x + pw - 9, y + 3, 5, 5);
+      g.fillStyle(0xff2020, al); g.fillCircle(x + 10, y + 19, 4); g.fillRect(x + 7, y + 22, 6, 3);
+      for (let r = 0; r < 2; r++) g.fillRect(x + 20, y + 15 + r * 7, pw - 30 - r * 14, 2);
+    }
+    const bk = (t % 600) / 600, bw = 220;                                             // INSTALLING... it never finishes
+    g.fillStyle(0x000000, 0.8); g.fillRect(W / 2 - bw / 2 - 2, H - 22, bw + 4, 8); g.fillStyle(0xff2020, 0.8); g.fillRect(W / 2 - bw / 2, H - 20, bw * Math.min(0.99, bk * 1.4), 4);
+    for (let y = 0; y < H; y += 2) { g.fillStyle(0x000000, 0.25); g.fillRect(0, y, W, 1); }
+    const burst = (t % 150) < 10;
+    for (let i = 0; i < (burst ? 10 : 2); i++) { const n = hash(i, Math.floor(t / 4)); g.fillStyle(i % 2 ? 0xff0000 : 0x000000, burst ? 0.4 : 0.15); g.fillRect(((n >> 9) % W) - 40, n % H, 40 + ((n >> 3) % 260), 1 + (n >> 5) % (burst ? 12 : 3)); }
+    for (let i = 0; i < 5; i++) { g.fillStyle(0x3a0000, 0.22); g.fillRect(0, i * 4, W, 4); g.fillRect(0, H - (i + 1) * 4, W, 4); g.fillRect(i * 4, 0, 4, H); g.fillRect(W - (i + 1) * 4, 0, 4, H); }
+  }
   /** CORRUPTED CODE: black, falling columns of green code, torn scan lines, red/cyan glitch blocks now and then. */
   corrupt(g, t) {
     const W = VIEW_W, H = VIEW_H;
@@ -521,7 +585,7 @@ export class ArcadeBg {
       for (let k = 0; k < 14; k++) {
         const y = Math.floor((head - k * 9) / 9) * 9; if (y < 0 || y > H) continue;
         const n = hash(c * 31 + k, Math.floor((t + c * 7) / 8));
-        g.fillStyle(k === 0 ? 0xc8ffd8 : 0x2aff6a, k === 0 ? 0.8 : 0.4 - k * 0.025);
+        g.fillStyle(k === 0 ? K().pale : K().hi, k === 0 ? 0.8 : 0.4 - k * 0.025);
         for (let b = 0; b < 6; b++) if ((n >> b) & 1) g.fillRect(x + (b % 3) * 2, y + Math.floor(b / 3) * 3, 2, 2);
       }
     }
@@ -530,9 +594,9 @@ export class ArcadeBg {
     const nb = burst ? 9 : 3;
     for (let i = 0; i < nb; i++) {
       const n = hash(i, Math.floor(t / 4)), y = n % H, h = 1 + (n >> 5) % (burst ? 14 : 4);
-      g.fillStyle([0xff2a4a, 0x2ae0ff, 0x2aff6a, this.accent][i % 4], burst ? 0.35 : 0.15); g.fillRect(((n >> 9) % W) - 40, y, 40 + ((n >> 3) % 220), h);
+      g.fillStyle([K().c1, K().c2, K().hi, this.accent][i % 4], burst ? 0.35 : 0.15); g.fillRect(((n >> 9) % W) - 40, y, 40 + ((n >> 3) % 220), h);
     }
-    for (let i = 0; i < 4; i++) { g.fillStyle(0x003a10, 0.2); g.fillRect(0, i * 4, W, 4); g.fillRect(0, H - (i + 1) * 4, W, 4); }
+    for (let i = 0; i < 4; i++) { g.fillStyle(K().dim, 0.2); g.fillRect(0, i * 4, W, 4); g.fillRect(0, H - (i + 1) * 4, W, 4); }
   }
 }
 
@@ -547,9 +611,9 @@ export function titleBanner(scene, text, accent, { crumb = '', x = 70, y = 5, si
     shadow: st.titleShadow && !['#07060e', '#000000', '#05070c'].includes(st.titleShadow)   // a coloured shadow: just under the letters, or it smears them
       ? { offsetX: 2, offsetY: 2, color: st.titleShadow, fill: true, stroke: false }
       : { offsetX: 3, offsetY: 3, color: st.titleShadow || '#07060e', fill: true, stroke: true } };
-  const ghosts = id === 'corrupt' ? ['#ff2a4a', '#2ae0ff'].map((c) => scene.add.text(0, 0, text, { ...look, color: c, stroke: c, strokeThickness: 1, shadow: undefined }).setDepth(25.5).setAlpha(0.6)) : [];
+  const ghosts = isCode(id) ? [hex(K().c1), hex(K().c2)].map((c) => scene.add.text(0, 0, text, { ...look, color: c, stroke: c, strokeThickness: 1, shadow: undefined }).setDepth(25.5).setAlpha(0.6)) : [];
   const t = scene.add.text(0, 0, text, look).setDepth(26);
-  const c = crumb ? scene.add.text(0, 0, crumb, { fontFamily: FONT, fontSize: '5px', color: hex(id === 'corrupt' ? 0x5aff8a : shade(accent, 0.9)) }).setDepth(26) : null;
+  const c = crumb ? scene.add.text(0, 0, crumb, { fontFamily: FONT, fontSize: '5px', color: hex(isCode(id) ? K().mid : shade(accent, 0.9)) }).setDepth(26) : null;
   const w = t.width + 50, h = size + 16;   // (room for the two stripes after the text)
   let ox0 = 0;
   const draw = (ox) => {
@@ -559,10 +623,10 @@ export function titleBanner(scene, text, accent, { crumb = '', x = 70, y = 5, si
       slant(g, X, y, w, h, ARC.panel, 0.85, 12);
       g.fillStyle(accent, 1); g.fillRect(X, y + h - 2, w + 30, 2); g.fillRect(X - 8, y, 4, h);
       g.fillStyle(0xffffff, 0.7); g.fillRect(X + w + 34, y + h - 2, 8, 2);
-    } else if (id === 'corrupt') {
+    } else if (isCode(id)) {
       slant(g, X, y, w, h, 0x000000, 0.9, 12);
-      g.lineStyle(1, 0x2aff6a, 1); g.strokeRect(X + 0.5, y + 0.5, w - 1, h - 1);
-      g.fillStyle(accent, 1); g.fillRect(X + w - 22, y + 3, 6, h - 6); g.fillStyle(0x2aff6a, 1); g.fillRect(X + w - 13, y + 3, 3, h - 6);
+      g.lineStyle(1, K().hi, 1); g.strokeRect(X + 0.5, y + 0.5, w - 1, h - 1);
+      g.fillStyle(accent, 1); g.fillRect(X + w - 22, y + 3, 6, h - 6); g.fillStyle(K().hi, 1); g.fillRect(X + w - 13, y + 3, 3, h - 6);
     } else {
       slant(g, X + 6, y + 6, w, h, 0x000000, 0.6, 12);
       slant(g, X, y, w, h, accent, 1, 12);
@@ -580,7 +644,7 @@ export function titleBanner(scene, text, accent, { crumb = '', x = 70, y = 5, si
   scene.tweens.add({ targets: o, k: 0, duration: 260, ease: 'Back.Out', onUpdate: () => draw(o.k * (w + 40)) });
   // PERSONALITY: the title lands with a squash, a shine sweeps across the plate every few seconds, and a little
   // spinning star sticker sits on its corner (not SLICK! / CORRUPTED CODE, which keep their own cool)
-  if (id !== 'slick' && id !== 'corrupt') {
+  if (id !== 'slick' && !isCode(id)) {
     t.setScale(1.25, 0.8); scene.tweens.add({ targets: t, scaleX: 1, scaleY: 1, duration: 380, delay: 200, ease: 'Elastic.Out', easeParams: [1.2, 0.5] });
     const fx = scene.add.graphics().setDepth(26.5); let f = 0;
     const shine = () => {

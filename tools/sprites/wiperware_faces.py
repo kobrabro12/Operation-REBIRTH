@@ -233,7 +233,7 @@ def roll(k, open_k=0):
 
 
 # ------------------------------------------------------------------ DECAY MODE (his true final form): everything turns on his BLEEDING EYES
-VK = (6, 3, 8); VD = (30, 14, 36); VT = (60, 240, 216); VV = (176, 112, 255); VW = (236, 232, 222); VR = (255, 60, 110)
+VK = (4, 0, 0); VD = (40, 0, 4); VT = (255, 40, 40); VV = (150, 0, 14); VW = (255, 120, 110); VR = (255, 30, 30)   # (SOLID RED AND BLACK)
 BL = (150, 6, 18); BL2 = (220, 24, 36); BLK = (70, 0, 8)                # blood: dark, bright, nearly black
 
 
@@ -241,8 +241,8 @@ def dk_backdrop(seed=61, hot=False):
     """DECAY MODE's screen: near-black, teal static, scanlines, a crack through the glass (`hot`: it flares)."""
     import math
     im = Image.new('RGB', (64, 64), VK); d = ImageDraw.Draw(im); rr = random.Random(seed)
-    for _ in range(80): d.point((rr.randint(0, 63), rr.randint(0, 63)), fill=rr.choice((VD, VD, (18, 56, 52))))
-    for y in range(0, 64, 2): d.line((0, y, 63, y), fill=(12, 6, 16))
+    for _ in range(80): d.point((rr.randint(0, 63), rr.randint(0, 63)), fill=rr.choice((VD, VD, (70, 0, 8))))
+    for y in range(0, 64, 2): d.line((0, y, 63, y), fill=(14, 0, 2))
     x, y, a = 63, 3, 2.5; pts = [(x, y)]
     for _ in range(6): a += rr.uniform(-0.6, 0.6); x += 5 * math.cos(a); y += 5 * math.sin(a); pts.append((x, y))
     d.line(pts, fill=VW if hot else VT)
@@ -265,7 +265,7 @@ def hollow(d, x, y, rx, ry, pin=(0, 0)):
     """A hollow eye: a black ragged socket with a red rim and a tiny white pinprick for a pupil (off-centre by `pin`)."""
     d.ellipse((x - rx - 1, y - ry - 1, x + rx + 1, y + ry + 1), fill=BL)
     d.ellipse((x - rx, y - ry, x + rx, y + ry), fill=(0, 0, 0))
-    d.point((x + pin[0], y + pin[1]), fill=(255, 255, 255))
+    d.point((x + pin[0], y + pin[1]), fill=(255, 90, 80))
 
 
 def bloodshot(d, x, y, r, pupil=1):
@@ -286,7 +286,7 @@ def dk_idle():
     bleed(d, 20, 28, 1); bleed(d, 44, 28, 2, 0.9)
     hollow(d, 20, 22, 7, 8, (2, 1)); hollow(d, 44, 22, 7, 8, (-2, 1))
     d.line([(14, 47), (24, 50), (36, 50), (46, 47)], fill=VW); d.line([(46, 47), (52, 42)], fill=BL2)
-    for x in range(16, 46, 4): d.line((x, 46, x + 1, 52), fill=(120, 110, 100))
+    for x in range(16, 46, 4): d.line((x, 46, x + 1, 52), fill=(130, 0, 10))
     return im
 
 
@@ -368,12 +368,20 @@ def dk_fear():
     d.line([(16, 49), (22, 47), (28, 49), (34, 47), (40, 49), (46, 47)], fill=VW)
     return im
 
+
+def dk_void():
+    """DECAY (the bouncing eye): his screen emptied to black and red static - the game bounces his loose eye around on
+    it (wiperwareDecay.js, THE DRAGON NEST)."""
+    im, d = dk_backdrop(seed=69, hot=True); rr = random.Random(70)
+    for _ in range(140): d.point((rr.randint(0, 63), rr.randint(0, 63)), fill=rr.choice(((90, 0, 8), (160, 0, 14), (30, 0, 2))))
+    return im
+
 FACES = {'smug': smug, 'furious': furious, 'laughing': laughing, 'scanning': scanning, 'corrupted': corrupted,
          'talk0': lambda: talk(0), 'talk1': lambda: talk(1), 'talk2': lambda: talk(2), 'fear': fear, 'flatline': flatline,
          'snob': lambda: snob(), 'snob1': lambda: snob(1), 'snob2': lambda: snob(2),
          'roll0': lambda: roll(0), 'roll1': lambda: roll(1), 'roll2': lambda: roll(2), 'roll3': lambda: roll(3), 'bored1': lambda: roll(2, 1), 'bored2': lambda: roll(2, 2),
          'dk_idle': dk_idle, 'dk_rage': dk_rage, 'dk_laugh': dk_laugh, 'dk_talk0': lambda: dk_talk(0), 'dk_talk1': lambda: dk_talk(1), 'dk_talk2': lambda: dk_talk(2),
-         'dk_scream': dk_scream, 'dk_hurt': dk_hurt, 'dk_boot': dk_boot, 'dk_fear': dk_fear}
+         'dk_scream': dk_scream, 'dk_hurt': dk_hurt, 'dk_boot': dk_boot, 'dk_fear': dk_fear, 'dk_void': dk_void}
 
 if __name__ == '__main__':
     import sys

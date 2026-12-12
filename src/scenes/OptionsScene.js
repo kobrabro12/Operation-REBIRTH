@@ -9,7 +9,7 @@ import { MenuInput } from './menuInput.js';
 import { sfx } from '../audio/sfx.js';
 import { makeButton } from '../ui/button.js';
 import { addFullscreenButton, toggleFullscreen } from '../ui/fullscreen.js';
-import { ArcadeBg, titleBanner, hintBar, panel, rowBar, slant, pixIcon, ARC, shade, MENU_STYLES, menuStyle, setMenuStyle } from '../ui/arcade.js';
+import { ArcadeBg, titleBanner, hintBar, panel, rowBar, slant, pixIcon, ARC, shade, MENU_STYLES, menuStyle, setMenuStyle, menusInfected } from '../ui/arcade.js';
 
 const ACC = ARC.sections.options;
 const ICON = ['speaker', 'speaker', 'star', 'screen', 'crt', 'touch', 'screen', 'back'];
@@ -52,7 +52,7 @@ export class OptionsScene extends Phaser.Scene {
     return [
       vol('musicVolume', 'MUSIC VOLUME', updateMusicVolume),
       vol('sfxVolume', 'SFX + VOICE VOLUME'),
-      { label: 'MENU STYLE', value: menuStyle().name, change: (d) => this.cycleStyle(d) },
+      { label: 'MENU STYLE', value: menusInfected() ? 'MALWARE - BEAT WIPERWARE' : menuStyle().name, change: (d) => this.cycleStyle(d) },
       {label:'PERFORMANCE',value:s.performance==='auto'?'AUTO - '+(PHONE_DEVICE?'PHONE':'FULL'):s.performance.toUpperCase(),change:d=>{const a=['auto','low','full'];s.performance=a[(a.indexOf(s.performance)+d+3)%3];saveOptions();}},
       { label: 'CRT FILTER', value: s.crt ? 'ON' : 'OFF', change: () => { s.crt = !s.crt; saveOptions(); } },
       { label: 'ARCHIVIST\'S TAPES', value: s.recordsTapes ? 'ON' : 'OFF', change: () => { s.recordsTapes = !s.recordsTapes; saveOptions(); } },
@@ -66,8 +66,9 @@ export class OptionsScene extends Phaser.Scene {
 
   /** MENU STYLE: steps to the next / previous look (MENU_STYLES), saves it and rebuilds this screen in it. */
   cycleStyle(d) {
-    const i = MENU_STYLES.indexOf(menuStyle()), n = MENU_STYLES.length;
-    setMenuStyle(MENU_STYLES[(i + d + n) % n].id); saveOptions();
+    if (menusInfected()) { sfx('glitch', 0.8, 0.6); return; }   // (WIPERWARE's MALWARE: only beating him cleans it)
+    const L = MENU_STYLES.filter((m) => !m.hidden), i = Math.max(0, L.indexOf(menuStyle())), n = L.length;
+    setMenuStyle(L[(i + d + n) % n].id); saveOptions();
     this.restyle = true;
   }
 
