@@ -124,6 +124,7 @@ export class WiperCinema {
     this.wins = []; this.temps = []; this.waves = []; this.shots = []; this.bands = []; this.webs = []; this.rings = []; this.marks = [];
     if (this.dels.length) { this.dels = []; this.rebuildFloor(match || this.match); }
     if (this.clearVirus) this.clearVirus();
+    if (this.clearDecay) this.clearDecay();
   }
   /** PHASE II at PHASE.format (bossBase's rage): FORMAT C:. */
   onRage(match) { this.startCut(match, 'format', FMT.n, () => this.formatNow(match)); }
@@ -164,6 +165,8 @@ export class WiperCinema {
         this.hands.forEach((h) => this.aimHand(h, h.s * 230, -150, h.s > 0 ? -0.4 : Math.PI + 0.4, 'claw', 0.1));
       });
       once('see', FMT.see, () => { this.hands.forEach((h) => { h.busy = false; }); this.face = 'laughing'; this.say('THERE. NOW YOU CAN SEE IT. GO ON. TRY.', 50); sfx('laugh', 0.7, 0.6); });
+    } else if (C.kind === 'decay') {
+      this.decayCut(match, C, t, once);
     } else if (C.kind === 'wipe') {
       C.shot = t < WIPECUT.joke ? { x: s.x, y: s.y + 30, zoom: 2.0 } : t < WIPECUT.start + 40 ? { x: 0, y: -140, zoom: 0.9 } : { x: s.x, y: s.y + 60, zoom: 1.5 };
       once('crash', 1, () => { this.play('slump', { hold: true }); this.face = 'corrupted'; this.glitchK = 1; this.say('CRITICAL ERROR.', 30); sfx('glitch', 1, 0.4); sfx('bighit', 0.8, 0.4); match.shake(10, 12); });
@@ -188,7 +191,7 @@ export class WiperCinema {
     this.cut = null; this.glitchK = 0; this.bigBar = null; this.ramGrab = false; this.sayD = null; C.now();
     for (const h of this.hands) h.busy = false;
     this.play('idle');
-    this.startCard(match, C.kind === 'format' ? { name: 'WIPERWARE', title: 'FORMAT C:', tag: '-  PHASE II  -' } : { name: 'WIPERWARE', title: 'FULL SYSTEM WIPE', tag: '-  FINAL PHASE  -' });
+    this.startCard(match, C.kind === 'format' ? { name: 'WIPERWARE', title: 'FORMAT C:', tag: '-  PHASE II  -' } : C.kind === 'decay' ? { name: 'WIPERWARE', title: 'DECAY MODE', tag: '-  TRUE FINAL FORM  -' } : { name: 'WIPERWARE', title: 'FULL SYSTEM WIPE', tag: '-  FINAL PHASE  -' });
   }
 
   // ------------------------------------------------------------------ his death
@@ -230,7 +233,7 @@ export class WiperCinema {
     if (d > D.del[0] && d <= D.headGo + D.headLen) {                        // erased from the feet up
       const k = d <= D.del[1] ? (d - D.del[0]) / (D.del[1] - D.del[0]) : 1;
       this.shown = d < D.headGo ? lerp(1, D.head, k) : lerp(D.head, 0, (d - D.headGo) / D.headLen);
-      const B = this.open ? WF.body_open : WF.body_ribs, row = B.cell[1] * this.shown, y = this.by + (row - (B.origin[1] - B.off[1])) * 2;
+      const B = WF['body_' + this.bodyKey()], row = B.cell[1] * this.shown, y = this.by + (row - (B.origin[1] - B.off[1])) * 2;
       for (let i = 0; i < (d >= D.headGo ? 10 : 4); i++) this.pix.push({ x: (Math.random() - 0.5) * (d >= D.headGo ? 130 : 230), y, vx: (Math.random() - 0.5) * 2.5, vy: -1 - Math.random() * 2.5, life: 50 + Math.random() * 40, s: 3 + Math.random() * 5, c: [0x9e1018, 0xff3a3a, 0xd9ccaa, 0x141416][i % 4] });
       if (d % 6 === 0) sfx('glitch', 0.3 + lvl * 0.1, 0.6 + Math.random() * 0.8);
       if (d < D.heart) shot(0, -110 - k * 30, 0.95 + k * 0.2);
