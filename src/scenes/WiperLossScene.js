@@ -19,7 +19,7 @@ import { FACE, WIN_LINES, queueWiper } from '../stage/wiperwareBossStage.js';
 
 // him in the corner: his sitting render's scale, where its top-left goes, how far his clips are apart (frames) and
 // when the first one comes
-const HIM = { sc: 0.92, x: -18, y: 96, gap: 130, first: 50 };
+const HIM = { sc: 0.78, x: 12, y: 127, gap: 130, first: 50 };
 // frames buttons are ignored when the screen opens (the attack you were mashing as you lost)
 const LOCK = 70;
 // TOXIC colours: acid green, his reds, the pop-up greys
@@ -32,6 +32,13 @@ const CHAT = {
     ['clip_farmer', 'CLIPPED IT'], ['WIPERWARE', 'have you tried... being better?'], ['SYSTEM', 'TIP: DON\'T LOSE.'], ['WIPERWARE', 'uninstall? (y/y)'],
     ['xX_ViewerXx', 'he is SO mad rn'], ['WIPERWARE', 'that was my warm-up.'], ['l33tbot', 'L + ratio + deleted'], ['WIPERWARE', 'lol.']],
   stay: ['WIPERWARE', 'oh you\'re STAYING? cute.'], leave: ['WIPERWARE', 'rage quit? lmao'],
+};
+// THE THRONE: what its screens show (switching every `every`+ frames), the words floating up off it, how often the
+// whole thing glitches (frames) and for how long
+const THRONE = {
+  every: 40, glitch: [150, 10],
+  words: ['www', '404', 'LOL', '@', '#', '<3', 'LIKE', 'SUBSCRIBE', '://', 'http', 'XD', '+1', 'gg', 'ERROR', '.exe', 'ping 999', 'LAG', 'L'],
+  tv: ['404', 'LOL', 'GG', 'ERR', 'www', 'NO SIGNAL', 'L', ':)'],
 };
 // the toxic remarks under the title, in turn
 const REMARKS = ['WIPERWARE WINS. AS EXPECTED.', 'SKILL ISSUE DETECTED.', 'YOUR FILES HAVE BEEN... ADJUSTED.', 'HAVE YOU CONSIDERED A DIFFERENT HOBBY?'];
@@ -49,12 +56,23 @@ export class WiperLossScene extends Phaser.Scene {
     const bg = this.add.image(VIEW_W / 2, VIEW_H / 2, 'ww_bg'); bg.setScale(Math.max(VIEW_W / bg.width, VIEW_H / bg.height) * 1.05).setTint(0x6a5a4a);
     this.bgIm = bg; this.fx = this.add.graphics(); this.ui = this.add.graphics();
     // him: sitting, his face on his screen, a fist under it, the other hand draped, the orb idling
-    const S = WF.body_sit;
+    const S = WF.body_sit, TH = WF.throne, tx0 = HIM.x + (TH.off[0] - S.off[0]) * HIM.sc, ty0 = HIM.y + (TH.off[1] - S.off[1]) * HIM.sc;
+    // THE THRONE behind him (its own render), red / cyan copies of it for its glitch, then what's on its screens
+    this.ghosts = [0xff2a2a, 0x30e0ff].map((c) => this.add.image(tx0, ty0, 'ww_throne').setOrigin(0).setScale(HIM.sc).setTint(c).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD));
+    this.throneIm = this.add.image(tx0, ty0, 'ww_throne').setOrigin(0).setScale(HIM.sc); this.throneAt = { x: tx0, y: ty0 };
+    this.tvs = S.frames[0].tv.map(() => ({ mode: 'face', at: 0, face: 'skull', txt: '' }));
+    this.tvIm = this.tvs.map(() => this.add.image(0, 0, 'ww_faces', FACE.skull).setVisible(false));
+    this.tvG = this.add.graphics();
+    this.tvT = this.tvs.map(() => this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '6px', color: '#ffffff' }).setOrigin(0.5));
+    // the internet drifting up off the throne (behind him, so it never covers his face)
+    this.net = []; this.netG = this.add.graphics();
+    this.netT = Array.from({ length: 16 }, () => this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '7px', color: '#9dff2a', stroke: '#0b0306', strokeThickness: 2 }).setOrigin(0.5));
     this.body = this.add.image(HIM.x, HIM.y, 'ww_body_sit', 0).setOrigin(0).setScale(HIM.sc);
     this.face = this.add.image(0, 0, 'ww_faces', FACE.snob);
     this.fist = this.add.image(0, 0, 'ww_hand_fist').setScale(0.725 * HIM.sc);
     this.drape = this.add.image(0, 0, 'ww_hand_open').setScale(0.725 * HIM.sc).setFlipX(true);
     this.orb = this.add.image(0, 0, 'ww_orb', 0).setScale(0.8);
+
     this.hip = { x: S.origin[0] - S.off[0], y: S.origin[1] - S.off[1] };
     this.top = this.add.graphics();
     // words
@@ -141,6 +159,8 @@ export class WiperLossScene extends Phaser.Scene {
     if (t >= this.chatAt) { this.say(CHAT.lines[Math.floor(t / CHAT.every) % CHAT.lines.length]); this.chatAt = t + CHAT.every; if (this.chat[this.chat.length - 1][0] === 'WIPERWARE') sfx('menu', 0.15, 1.7); }
     this.win(u, 404, 74, 226, 196, 'LIVE CHAT - 1,337 WATCHING');
     this.chatT.forEach((tx, i) => { const m = this.chat[i]; tx.setText(m ? (m[0] + ': ' + m[1]).slice(0, 36) : '').setColor(m ? (m[0] === 'WIPERWARE' ? TOX.redS : m[0] === 'SYSTEM' ? '#b8b8c0' : TOX.acidS) : '#fff'); });
+    // THE THRONE: its screens, the glitch, the internet floating off it
+    this.drawThrone(t);
     // him: the sitting loop, his face, hands and orb
     const S = WF.body_sit, fi = Math.floor(t / 5) % S.frames.length, F = S.frames[fi], sc = HIM.sc;
     this.body.setFrame(fi);
@@ -178,6 +198,47 @@ export class WiperLossScene extends Phaser.Scene {
     if (m.left) this.point(0); if (m.right) this.point(1);
     if (m.ok || m.pads.some((p) => p.button === 'a')) this.pick(this.choice);
     else if (m.back || m.pads.some((p) => p.button === 'b')) this.pick(1);
+  }
+
+  /** THE THRONE every frame: what's on its screens, its glitch (him and it split into red / cyan copies, jittering),
+   *  and the internet drifting up off it (words, Wi-Fi bars, cursors, little pop-ups, hearts). */
+  drawThrone(t) {
+    const S = WF.body_sit, F = S.frames[Math.floor(t / 5) % S.frames.length], sc = HIM.sc, g = this.tvG; g.clear();
+    const P = (p) => ({ x: HIM.x + (this.hip.x + p[0]) * sc, y: HIM.y + (this.hip.y + p[1]) * sc });
+    const FACES = ['skull', 'laughing', 'smug', 'snob', 'corrupted', 'scanning', 'furious'];
+    F.tv.forEach((q, i) => {
+      const V = this.tvs[i], C = q.map(P), x = C[0].x, y = C[0].y, w = C[1].x - C[0].x, h = C[3].y - C[0].y, im = this.tvIm[i], tx = this.tvT[i];
+      if (t >= V.at) { V.at = t + THRONE.every + Math.floor(Math.random() * 70); V.mode = ['face', 'face', 'static', 'text', 'bar'][Math.floor(Math.random() * 5)]; V.face = FACES[Math.floor(Math.random() * FACES.length)]; V.txt = THRONE.tv[Math.floor(Math.random() * THRONE.tv.length)]; }
+      im.setVisible(V.mode === 'face'); tx.setVisible(V.mode === 'text');
+      if (V.mode === 'face') im.setFrame(FACE[V.face]).setPosition(x + w / 2, y + h / 2).setDisplaySize(w, h);
+      if (V.mode === 'static') for (let k = 0; k < 26; k++) { g.fillStyle([0xffffff, 0x888888, 0x222222, 0xff3a3a][k % 4], 1); g.fillRect(x + Math.random() * (w - 2), y + Math.random() * (h - 2), 2, 2); }
+      if (V.mode === 'text') { g.fillStyle(0x0b0306, 1); g.fillRect(x, y, w, h); tx.setText(V.txt).setPosition(x + w / 2, y + h / 2).setColor(t % 30 < 15 ? '#ff4a4a' : '#9dff2a').setFontSize(Math.max(5, Math.round(h / 2.2))); }
+      if (V.mode === 'bar') { g.fillStyle(0x0b0306, 1); g.fillRect(x, y, w, h); g.lineStyle(1, 0xffffff, 1); g.strokeRect(x + 3, y + h / 2 - 3, w - 6, 6); g.fillStyle(0xd6161e, 1); g.fillRect(x + 4, y + h / 2 - 2, (w - 8) * ((t % 90) / 90), 4); }
+      if (Math.random() < 0.04) { g.fillStyle(0xffffff, 0.5); g.fillRect(x, y + Math.random() * h, w, 1); }   // (a scanline rolling)
+    });
+    // the glitch: every so often the throne tears into red / cyan copies
+    const gl = (t % THRONE.glitch[0]) < THRONE.glitch[1] || Math.random() < 0.01;
+    const A = this.throneAt, TW = WF.throne.cell[0] * sc, TH = WF.throne.cell[1] * sc;
+    this.ghosts.forEach((gh, i) => gh.setPosition(A.x + (gl ? (i ? 5 : -5) + (Math.random() - 0.5) * 6 : 0), A.y + (gl ? (Math.random() - 0.5) * 3 : 0)).setAlpha(gl ? 0.5 : 0));
+    this.throneIm.setX(A.x + (gl ? (Math.random() - 0.5) * 4 : 0));
+    if (gl) for (let k = 0; k < 5; k++) { g.fillStyle([0xff2a2a, 0x30e0ff, 0x000000][k % 3], 0.5); g.fillRect(A.x + (Math.random() - 0.5) * 10, A.y + Math.random() * TH, TW, 2 + Math.random() * 6); }
+    // the internet drifting up off it
+    if (t % 9 === 0 && this.net.length < 16) {
+      const kinds = ['word', 'word', 'word', 'wifi', 'cursor', 'popup', 'heart'];
+      this.net.push({ k: kinds[Math.floor(Math.random() * kinds.length)], x: this.throneAt.x + 10 + Math.random() * WF.throne.cell[0] * sc, y: this.throneAt.y + WF.throne.cell[1] * sc * (0.15 + Math.random() * 0.7), vx: (Math.random() - 0.5) * 0.4, vy: -0.35 - Math.random() * 0.5, life: 160 + Math.random() * 80, t: 0,
+        w: THRONE.words[Math.floor(Math.random() * THRONE.words.length)], c: ['#9dff2a', '#ffffff', '#ff4a4a'][Math.floor(Math.random() * 3)] });
+    }
+    const n = this.netG; n.clear(); this.netT.forEach((tx) => tx.setVisible(false));
+    this.net = this.net.filter((o) => ++o.t < o.life);
+    this.net.forEach((o, i) => {
+      o.x += o.vx + Math.sin((o.t + i * 20) * 0.05) * 0.3; o.y += o.vy;
+      const a = Math.min(1, o.t / 15, (o.life - o.t) / 30), x = o.x, y = o.y;
+      if (o.k === 'word') { const tx = this.netT[i]; if (tx) tx.setVisible(true).setText(o.w).setPosition(x, y).setColor(o.c).setAlpha(a); }
+      if (o.k === 'wifi') { n.lineStyle(2, 0x9dff2a, a); for (let r = 1; r <= 3; r++) { n.beginPath(); n.arc(x, y, r * 4, -2.4, -0.74); n.strokePath(); } n.fillStyle(0x9dff2a, a); n.fillCircle(x, y, 1.5); }
+      if (o.k === 'cursor') { const pts = [[0, 0], [0, 11], [3, 8], [5, 13], [7, 12], [5, 7], [9, 7]].map(([px, py]) => ({ x: x + px, y: y + py })); n.fillStyle(0xffffff, a); n.fillPoints(pts, true); n.lineStyle(1, 0x000000, a); n.strokePoints(pts, true); }
+      if (o.k === 'popup') { n.fillStyle(0xd4d2ce, a); n.fillRect(x - 12, y - 8, 24, 16); n.fillStyle(0xd6161e, a); n.fillRect(x - 11, y - 7, 22, 4); n.fillStyle(0x141418, a); n.fillRect(x - 8, y - 1, 16, 2); n.fillRect(x - 8, y + 3, 10, 2); }
+      if (o.k === 'heart') { n.fillStyle(0xff4a6a, a); n.fillCircle(x - 2.5, y, 3); n.fillCircle(x + 2.5, y, 3); n.fillTriangle(x - 5.5, y + 1, x + 5.5, y + 1, x, y + 7); }
+    });
   }
 
   /** A pop-up window in his style: border, grey body, red title bar with ? and X, its title. */

@@ -51,7 +51,7 @@ ARMS = {
 }
 # the animations: frames, and the pose at 0..1 (lean / head pitch degrees, arms, bob)
 ANIMS = {'idle': 24, 'lean': 10, 'roar': 8, 'slump': 8}
-FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline', 'snob', 'snob1', 'snob2']
+FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline', 'snob', 'snob1', 'snob2', 'roll0', 'roll1', 'roll2', 'roll3', 'bored1', 'bored2']
 
 
 def save_pal(arr, path):
@@ -224,12 +224,14 @@ def body_frames(ribs):
 # frames of his sitting loop; his arms (elbow, wrist) by side in the torso's rest frame: one up under his screen (the
 # thinker's fist - the game puts a hand there), the other draped over his knee
 SIT_N = 24
+# the throne's render frame (px): taller than the fight's, for the backrest
+TW, TH = 360, 470
 SIT_ARMS = {-1: ((-46, -44, 158), (-14, -50, 212)), 1: ((66, -24, 158), (52, -60, 126))}
 
 
 def sit_legs(m):
-    """His legs SITTING (hips on a toppled server tower): disc-drive thighs pointing at you, rack-rail shins hanging,
-    printer feet on the floor - and the tower he sits on."""
+    """His legs SITTING (on his throne - rendered as its own layer, `throne_frame`): disc-drive thighs pointing at you,
+    rack-rail shins hanging, printer feet on the floor."""
     B = lambda c, n: W.BEIGE3 if abs(n[0]) > 0.6 else W.BEIGE2 if n[2] < -0.5 else W.BEIGE
     for s in (-1, 1):
         lx = s * 21
@@ -239,21 +241,77 @@ def sit_legs(m):
         m.limb((lx, -53, 98), (lx, -56, 54), 3.4, 3.0, W.STEEL2, sides=6)
         m.hull([(x, y, z) for x in (lx - 19, lx + 19) for y in (-80, -42) for z in (24, 46)], B)                           # printer feet
         m.box((lx, -80.6, 34), (28, 1.4, 3), W.CASE)
-    m.box((0, 8, 70), (100, 64, 92), lambda c, n: W.CASE2 if n[2] > 0.5 else W.CASE)                                     # the toppled tower
-    for r in range(3):
-        m.box((0, -24.6, 92 - r * 18), (84, 1.2, 6), W.STEEL2)
-        for k in range(5): m.box((-34 + k * 7, -25.2, 92 - r * 18), (2, 1, 2), W.LED)
-    m.box((0, -24.6, 40), (40, 1.2, 14), W.FAN)
+
+
+# THE THRONE's monitors: (x, z) of each CRT on the backrest and the armrests (model units), their size, and how far
+# back the backrest stands
+THRONE_TV = [(-50, 236), (50, 236), (-50, 290), (50, 290), (-50, 344), (50, 344), (0, 398), (-76, 166), (76, 166)]
+TV_SIZE, BACK_Y = (50, 30, 40), 74
+
+
+def tv_front(x, z, arm=False):
+    """The four corners (TL TR BR BL) of a throne monitor's glass, in the model."""
+    y = (-34 if arm else BACK_Y) - TV_SIZE[1] / 2 - 0.6; w, h = TV_SIZE[0] * 0.78 / 2, TV_SIZE[2] * 0.7 / 2
+    return [(x - w, y, z + h), (x + w, y, z + h), (x + w, y, z - h), (x - w, y, z - h)]
+
+
+def tv_glass(m, x, z, arm, col):
+    """A throne monitor's glowing glass: a thin slab just in front of its case."""
+    c = tv_front(x, z, arm); m.box((x, c[0][1] + 0.2, z), (c[1][0] - c[0][0], 1.0, c[0][2] - c[3][2]), col)
+
+
+def throne(m):
+    """HIS THRONE, built out of the internet's junk: a circuit-board dais, a seat of server racks, server-tower armrests
+    with a CRT on each, a tall backrest of stacked CRTs between two black pillars, a router crowned with antennas and
+    spikes on top, and hazard cables hanging off it all. The screens glow; the game draws what's on them."""
+    B = lambda c, n: W.BEIGE3 if abs(n[0]) > 0.6 else W.BEIGE2 if n[2] < -0.5 else W.BEIGE
+    m.box((0, 10, 10), (230, 150, 20), lambda c, n: W.GOLD if n[2] < 0.5 else W.PCB)                    # the dais
+    for k in range(6): m.box((-100 + k * 40, -65.6, 10), (20, 1.2, 3), W.GOLD)
+    m.box((0, 10, 74), (124, 84, 108), lambda c, n: W.CASE2 if n[2] > 0.5 else W.CASE)                 # the seat: racks
+    for r in range(4):
+        m.box((0, -32.6, 112 - r * 22), (104, 1.2, 4), W.STEEL2)
+        for k in range(7): m.box((-42 + k * 14, -33.2, 106 - r * 22), (3, 1, 2.4), W.LED if (k + r) % 3 else W.ORB_LINE)
+    for s_ in (-1, 1):                                                                                     # armrests
+        m.box((s_ * 76, -4, 92), (34, 66, 140), lambda c, n: W.CASE2 if n[2] > 0.5 else W.CASE)
+        m.box((s_ * 76, -37.6, 120), (20, 1.2, 20), W.FAN)
+        m.box((s_ * 76, -34, 166), TV_SIZE, B)                                                          # a CRT on each
+        tv_glass(m, s_ * 76, 166, True, W.ORB_LINE)
+    for s_ in (-1, 1):                                                                                     # the backrest's pillars
+        m.box((s_ * 92, BACK_Y, 260), (22, 26, 330), lambda c, n: W.CASE2 if abs(n[0]) > 0.5 else W.CASE)
+        for z in range(130, 420, 26): m.box((s_ * 92, BACK_Y - 13.6, z), (12, 1, 3), W.LED)
+        m.limb((s_ * 92, BACK_Y, 425), (s_ * 110, BACK_Y - 6, 476), 7, 0.5, W.SPIKE, sides=5)              # spikes
+    for (x, z) in THRONE_TV[:7]:                                                                          # the wall of CRTs
+        m.box((x, BACK_Y, z), TV_SIZE, B); tv_glass(m, x, z, False, W.FAN if (x + z) % 3 else W.ORB_LINE)
+    m.box((0, BACK_Y, 430), (90, 30, 14), W.CASE)                                                          # the router crown
+    for k in (-2, -1, 0, 1, 2):
+        m.limb((k * 18, BACK_Y, 436), (k * 30, BACK_Y - 4, 500 - abs(k) * 14), 1.6, 1.2, W.STEEL, sides=4)
+        sphere(m, (k * 30, BACK_Y - 4, 500 - abs(k) * 14), 3, W.LED, n=4)
+    for x in (-36, -12, 12, 36): m.box((x, BACK_Y - 15.6, 430), (5, 1, 3), W.LED)
+    for i, (x0, x1) in enumerate(((-100, -112), (100, 116), (-60, -70), (60, 74))):                       # hanging hazard cables
+        z0 = 400 - i * 40
+        for k in range(8):
+            t0, t1 = k / 8, (k + 1) / 8
+            p0 = (x0 + (x1 - x0) * t0, BACK_Y - 18, z0 - t0 * (z0 - 24)); p1 = (x0 + (x1 - x0) * t1, BACK_Y - 18, z0 - t1 * (z0 - 24))
+            m.limb(p0, p1, 3, 3, W.STRIPE_R if k % 2 else W.STRIPE_K, sides=5)
+
+
+def throne_frame():
+    """Renders HIS THRONE alone, once, through the same camera as the sitting loop (the game draws it behind him, the
+    screen content on its monitors, then him on top). Returns (rgba, origin)."""
+    root = Matrix.Rotation(math.radians(YAW), 4, 'Z'); center = root @ Vector((0, 0, 225))
+    sc, cam, mats = scene_base(); ortho(cam, center, TH / PX, pitch=-4, w=TW, h=TH)
+    m = Mesh(); throne(m); ob = H.to_object('throne', m, mats); ob.matrix_world = root; H.light_up(ob, cam, snap=False)
+    return render(os.path.join(TMP, 'throne.png')), to_px(cam, root @ HIP, TW, TH)
 
 
 def sit_frames():
     """Renders THE THINKER loop: sitting on the tower, leaning in, fist under his screen, head tilting as he thinks.
     Returns (frames, frame data) like body_frames."""
-    root = Matrix.Rotation(math.radians(YAW), 4, 'Z'); center = root @ Vector((0, 0, 160))
+    root = Matrix.Rotation(math.radians(YAW), 4, 'Z'); center = root @ Vector((0, 0, 225))
     frames, data = [], []
     for f in range(SIT_N):
-        sc, cam, mats = scene_base(); ortho(cam, center, BH / PX, pitch=-4, w=BW, h=BH)
-        origin = to_px(cam, root @ HIP, BW, BH)
+        sc, cam, mats = scene_base(); ortho(cam, center, TH / PX, pitch=-4, w=TW, h=TH)
+        origin = to_px(cam, root @ HIP, TW, TH)
         q = 2 * math.pi * f / SIT_N
         stat = {}; W.body(stat, ribs=True); W.head(stat); lg = Mesh(); sit_legs(lg)
         rootM = Matrix.Translation((0, 0, 0.8 * math.sin(q))) @ root
@@ -279,10 +337,11 @@ def sit_frames():
             d_ = (w0 - el).normalized(); wr[sd] = (waist @ (w0 + d_ * 10), (waist.to_3x3() @ d_).normalized())
         for o in objs: H.light_up(o, cam, snap=False)
         img = render(os.path.join(TMP, 's_%d.png' % f))
-        def rel(p): x, y = to_px(cam, p, BW, BH); return [round(x - origin[0], 1), round(y - origin[1], 1)]
+        def rel(p): x, y = to_px(cam, p, TW, TH); return [round(x - origin[0], 1), round(y - origin[1], 1)]
         scr = [rel(headM @ Vector(p)) for p in ((-38, -33, 289), (38, -33, 289), (38, -33, 231), (-38, -33, 231))]
         data.append({'screen': scr, 'wl': rel(wr[-1][0]), 'wr': rel(wr[1][0]), 'dl': rel(wr[-1][0] + wr[-1][1] * 10), 'dr': rel(wr[1][0] + wr[1][1] * 10),
-                     'head': rel(headM @ Vector((0, 0, 262)))})
+                     'head': rel(headM @ Vector((0, 0, 262))),
+                     'tv': [[rel(rootM @ Vector(p)) for p in tv_front(x, z, k >= 7)] for k, (x, z) in enumerate(THRONE_TV)]})
         frames.append(img); print('sit', f, flush=True)
     return frames, data, origin
 
@@ -475,6 +534,8 @@ def main():
         fr, fd, origin = sit_frames()
         P = pack(fr, 'body_sit.png')
         data['body_sit'] = {**P, 'origin': [round(origin[0], 1), round(origin[1], 1)], 'anims': {'think': list(range(SIT_N))}, 'frames': fd}
+        img, o2 = throne_frame(); T = pack([img], 'throne.png')
+        data['throne'] = {**T, 'origin': [round(o2[0], 1), round(o2[1], 1)]}
     if want('hands'):
         for k in ('open', 'fist', 'claw'): data['hand'] = small('hand_' + k, lambda f, k=k: {'h': hand_mesh(k)}, (84, 84), 84 / 1.0, center=(0, 0, 22))
     if want('orb'):
