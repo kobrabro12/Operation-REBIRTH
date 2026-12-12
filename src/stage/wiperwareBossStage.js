@@ -58,8 +58,8 @@ const PATTERN = {
 };
 // the longest pause between attacks by phase (x110 frames), divided by the difficulty's speed
 const WAIT = { 1: 1, 2: 0.8, 3: 0.6 };
-// Mason's clips for him (assets/audio/wiperware/): `gap` = the least frames between two MISTAKE clips (it runs 12 s)
-const VOICE = { gap: 900 };
+// Mason's clips for him (assets/audio/wiperware/): `gap` = the least frames between two MISTAKE clips (it runs 5.4 s)
+const VOICE = { gap: 600 };
 
 const lerp = (a, b, k) => a + (b - a) * k;
 

@@ -6,6 +6,7 @@
 // Cutscenes only play with a player watching (`watched`, set by startIntro); the sim jumps to their end states.
 import { FONT, VIEW_W, VIEW_H } from '../config.js';
 import { sfx } from '../audio/sfx.js';
+import { duckMusic } from '../audio/music.js';
 import { BossArena } from './bossBase.js';
 import { WIPE } from './wiperwareBossStage.js';
 
@@ -17,7 +18,8 @@ const FMT = { n: 450, angry: 70, reach: 150, grab: 190, crush: 256, rip: 300, se
 // FULL SYSTEM WIPE (frames)
 const WIPECUT = { n: 470, freeze: 50, quiet: 150, joke: 196, start: 270, last: 360 };
 // his death (frames): the question, the click, the deleting, his heart's last beats, the last lines
-const DEATH = { n: 640, ask: 90, click: 178, del: [190, 430], heart: 330, gone: 470, clean: 560 };
+// (n is long enough for Mason's 12.4 s death clip to play out whole before the results - it starts at frame 2)
+const DEATH = { n: 760, ask: 90, click: 178, del: [190, 430], heart: 330, gone: 560, clean: 690 };
 // the dialogue pop-up: typing speed (frames a letter), where it sits, its size
 const BOX = { per: 1.3, y: VIEW_H - 74, w: 380, h: 50 };
 
@@ -186,7 +188,7 @@ export class WiperCinema {
    */
   stepDeath(match) {
     const d = this.boss.dying; this.ambient(); this.stepSay();
-    if (d === 2) { this.voice('death'); this.clearFx(match); this.wipe = null; this.cut = null; this.face = 'corrupted'; this.glitchK = 1; this.play('slump', { hold: true }); this.beatV = 2.5; this.say('NO. NO NO NO-', 30); sfx('glitch', 1, 0.5); for (const h of this.hands) h.busy = false; this.orb.tx = null; }
+    if (d === 2) { this.voice('death'); duckMusic(0.25); this.clearFx(match); this.wipe = null; this.cut = null; this.face = 'corrupted'; this.glitchK = 1; this.play('slump', { hold: true }); this.beatV = 2.5; this.say('NO. NO NO NO-', 30); sfx('glitch', 1, 0.5); for (const h of this.hands) h.busy = false; this.orb.tx = null; }
     if (d === DEATH.ask) { this.ask = { t: 0 }; this.glitchK = 0; sfx('popup', 1, 0.7); }
     if (this.ask) this.ask.t++;
     if (d === DEATH.click) { this.ask.click = true; sfx('menu', 1, 1.2); sfx('ding', 0.8, 1.0); }
@@ -212,6 +214,7 @@ export class WiperCinema {
     }
     if (d === DEATH.del[1] + 1) { this.bigBar = null; this.shown = 0; }
     if (d === DEATH.gone) this.say('WIPERWARE HAS BEEN REMOVED.', 50);
+    if (d >= DEATH.n - 4) duckMusic(1);                                    // (the music back up as the results come)
     if (d === DEATH.clean) { this.say('YOUR SYSTEM IS CLEAN.', 60); this.flash(0xffffff, 0.8); sfx('ding', 1, 0.8); }
   }
 
