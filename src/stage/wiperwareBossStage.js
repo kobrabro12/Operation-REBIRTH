@@ -59,7 +59,7 @@ const PATTERN = {
   1: ['swipe', 'click', 'ping', 'popups', 'scan', 'install', 'glitch'],
   2: ['swipe', 'click', 'ping', 'popups', 'delete', 'web', 'pulse', 'dive', 'install', 'ransom', 'gift', 'glitch', 'toxic'],
   3: ['click', 'ping', 'delete', 'web', 'pulse', 'dive', 'storm', 'format', 'swipe', 'install', 'ransom', 'gift', 'glitch', 'toxic', 'toxic'],   // (TOXIC CHAT twice: his signature)
-  4: ['choir', 'choir', 'choir', 'dive', 'pulse', 'storm', 'format', 'ping', 'click', 'swipe', 'delete', 'glitch', 'toxic', 'install'],   // DECAY MODE (wiperwareDecay.js): THE HOLLOW CHOIR is his signature now
+  4: ['choir', 'choir', 'choir', 'smash', 'smash', 'dive', 'pulse', 'storm', 'format', 'ping', 'click', 'swipe', 'delete', 'glitch', 'toxic', 'install'],   // DECAY MODE (wiperwareDecay.js): THE HOLLOW CHOIR is his signature now
 };
 // the longest pause between attacks by phase (x110 frames), divided by the difficulty's speed
 const WAIT = { 1: 1, 2: 0.8, 3: 0.6, 4: 0.5 };
@@ -204,6 +204,7 @@ export class WiperwareBossStage extends BossArena {
     this.beat += 0.05 * this.beatV * (this.ph >= 3 ? 1.6 : this.ph === 2 ? 1.25 : 1);
     if (this.faceT > 0 && --this.faceT === 0) this.face = this.restFace();
     if (this.distortT > 0 && --this.distortT === 0) this.glitchK = 0;
+    this.bleedDrip();
     if (this.flashK > 0) this.flashK = Math.max(0, this.flashK - 0.05);
     for (const h of this.hands) {
       if (!h.busy) {                                                    // resting: hovering over the board's ends, claws up, bobbing

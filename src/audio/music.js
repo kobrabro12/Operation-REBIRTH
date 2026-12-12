@@ -23,6 +23,8 @@ export const TRACKS = [
   'atlantis', 'yggdrasil', 'olympus',
   // HANZ & $@L's secret boss theme (tools/audio/hanz_boss_music.py)
   'boss_hanz',
+  // WIPERWARE's DECAY MODE (tools/audio/boss_music.py decay)
+  'boss_wiperware_decay',
   // STORY MODE: the map, the cutscenes, the ending (tools/audio/story_music.py)
   'story_map', 'story_cut', 'story_dawn', 'story_demon', 'story_steam', 'story_paint', 'the_take', 'scrapyard',
   // the BOSS FIGHTS themes (tools/audio/boss_music.py)

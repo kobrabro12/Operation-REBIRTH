@@ -13,18 +13,25 @@
 // half the board, then the other half.
 // Without a player watching (the sim) the cutscene is skipped to its end state (`decayNow`).
 import { sfx } from '../audio/sfx.js';
-import { duckMusic } from '../audio/music.js';
+import { duckMusic, playMusic, stopMusic } from '../audio/music.js';
 import { BossArena } from './bossBase.js';
+import { WIPER_FRAMES as WF } from './wiperwareFrames.js';
 
 // DECAY MODE: it starts at this much health (or when he'd die before it); his health after the reboot; his board's
-// tint; the lost files orbiting him (how many, how far out)
-export const DECAY = { at: 0.1, hp: 0.4, tint: 0xb8a8e0, orbit: 5, orbitR: [92, 40] };
+// tint; the lost files orbiting him (how many, how far out); his theme ("Hollow Choir"); blood dripping off the
+// bottom of his screen under each eye (every `drip` frames)
+export const DECAY = { at: 0.1, hp: 0.4, tint: 0xb8a8e0, orbit: 5, orbitR: [92, 40], music: 'bgm_boss_wiperware_decay', drip: 7 };
 // THE CUTSCENE (frames): the fatal error, the topple (12 render frames x 5), the thud, dark, the camera to the sky, the
 // files coming in (from / to), the last one in, the reboot, the screen righting, the flash into DECAY MODE, his lines
-const DCUT = { n: 930, topple: 50, thud: 112, dark: 140, sky: 170, come: [200, 530], files: 28, black: 560, boot: 600, right: 650, flash: 690, l1: 720, l2: 800, l3: 870 };
+// (`files` lost files in all; `wide` = the camera pulls out wide over the sky to see them all pour in, from come[0] +
+// wide[0] to come[1] - wide[1], its zoom `wideZoom`)
+const DCUT = { n: 1000, topple: 50, thud: 112, dark: 140, sky: 170, come: [200, 600], files: 340, wide: [70, 70], wideZoom: 0.42, black: 630, boot: 670, right: 720, flash: 760, l1: 790, l2: 870, l3: 940 };
 // THE HOLLOW CHOIR: files by difficulty; bursting out (frames); the ring (start / end radius, frames to close, the gap
 // (radians), how fast it turns); the loose orbit; the dives (aim frames, speed, gap between them); the scream (warning
 // and live frames of each of the two waves); the hits
+// THE HEAD SMASH: smashes (wind-up / slam / pause frames), the shockwaves off each smash, the ghosts that burst out of
+// his broken screen by difficulty, hovering (frames), their aim, speed, how many charge at a time and how often
+const SMASH = { n: 3, wind: 20, slam: 8, rest: 14, wave: [7, [60, 4.6, 0.5]], waveV: 6.5, ghosts: [8, 10, 12], hover: 54, aim: 26, v: 12.5, pair: 2, every: 20, hit: [10, [55, 5.4, 0.7]] };
 const CHOIR = {
   n: [12, 14, 16], out: 56, ring: { r0: 260, r1: 38, t: 190, gap: 1.05, spin: 0.011 }, loose: 150,
   dive: { aim: 30, v: 13, every: 16 }, scream: { warn: 64, live: 28 },
@@ -35,6 +42,8 @@ const DK = { skull: 'dk_idle', smug: 'dk_idle', scanning: 'dk_idle', blank: 'dk_
   talk0: 'dk_talk0', talk1: 'dk_talk1', talk2: 'dk_talk2', bored1: 'dk_talk1', bored2: 'dk_talk2', snob: 'dk_idle', snob1: 'dk_talk1', snob2: 'dk_talk2' };
 
 const lerp = (a, b, k) => a + (b - a) * k;
+// how many frames an animation has on the body sheet showing now
+const WF_LEN = (st, name) => { const A = WF['body_' + st.bodyKey()].anims; return (A[name] || A[Object.keys(A)[0]]).length; };
 const ease = (q) => 1 - Math.pow(1 - Math.max(0, Math.min(1, q)), 3);
 
 /** DECAY MODE: its cutscene, the phase, THE HOLLOW CHOIR, the lost files and their drawing. */
@@ -67,7 +76,15 @@ export class WiperDecay {
     this.heartTint = 0xc0a0ff; this.orbGone = false; this.orb.tx = null; this.souls = [];
     for (const h of this.hands) { h.busy = false; h.gone = false; }
     this.face = this.restFace(); this.faceLock = null; this.glitchK = 0; this.blackout = 0;
-    this.play('idle'); duckMusic(1);
+    this.play('idle');
+    if (this.watched && match) playMusic(match, DECAY.music, 0.55);   // ("Hollow Choir" - playMusic leaves it alone if it's already on)
+    duckMusic(1);
+  }
+  /** Blood running off the bottom of his screen under each eye in DECAY MODE (from ambient). */
+  bleedDrip() {
+    if (!this.decayed || this.shown < 0.5 || !this.body || this.t % DECAY.drip) return;
+    const S = this.screenAt(), [, , c, d] = S.pts, u = Math.random() < 0.5 ? 0.31 : 0.69;
+    this.pix.push({ x: lerp(d.x, c.x, u) + (Math.random() - 0.5) * 6, y: lerp(d.y, c.y, u) + 2, vx: (Math.random() - 0.5) * 0.3, vy: 0.4, g: 0.16, life: 70, s: 2 + Math.random() * 2, c: Math.random() < 0.6 ? 0x9a0612 : 0xdc1824 });
   }
 
   // ------------------------------------------------------------------ the cutscene
@@ -80,39 +97,44 @@ export class WiperDecay {
    */
   decayCut(match, C, t, once) {
     const s = this.screenAt();
+    const w0 = DCUT.come[0] + DCUT.wide[0], w1 = DCUT.come[1] - DCUT.wide[1], W = { x: 0, y: -250, zoom: DCUT.wideZoom };
     C.shot = t < DCUT.dark ? { x: s.x, y: s.y + 20, zoom: 1.9 }
       : t < DCUT.come[0] ? { x: 0, y: -330, zoom: 0.72 }
-        : t < DCUT.black ? { x: lerp(0, s.x, ease((t - DCUT.come[0]) / (DCUT.black - DCUT.come[0]))), y: lerp(-330, s.y + 10, ease((t - DCUT.come[0]) / (DCUT.black - DCUT.come[0]))), zoom: lerp(0.72, 1.7, ease((t - DCUT.come[0]) / (DCUT.black - DCUT.come[0]))) }
-          : t < DCUT.l1 ? { x: s.x, y: s.y + 30, zoom: 1.7 } : { x: 0, y: -150, zoom: 1.05 };
+        : t < w0 ? { x: 0, y: lerp(-330, W.y, ease((t - DCUT.come[0]) / DCUT.wide[0])), zoom: lerp(0.72, W.zoom, ease((t - DCUT.come[0]) / DCUT.wide[0])) }   // pulling out over the sky...
+          : t < w1 ? { x: Math.sin(t * 0.01) * 30, y: W.y + Math.sin(t * 0.013) * 12, zoom: W.zoom + (t - w0) * 0.0002 }                                         // ...hundreds of them pouring in
+            : t < DCUT.black ? { x: lerp(0, s.x, ease((t - w1) / (DCUT.black - w1))), y: lerp(W.y, s.y + 10, ease((t - w1) / (DCUT.black - w1))), zoom: lerp(W.zoom, 1.7, ease((t - w1) / (DCUT.black - w1))) }
+              : t < DCUT.l1 ? { x: s.x, y: s.y + 30, zoom: 1.7 } : { x: 0, y: -150, zoom: 1.05 };
     once('fatal', 1, () => { this.face = 'corrupted'; this.glitchK = 1; this.say('FATAL EXCEPTION.', 30); sfx('glitch', 1, 0.35); sfx('bighit', 0.8, 0.4); match.shake(10, 14); duckMusic(0.12); });
     once('topple', DCUT.topple, () => { this.glitchK = 0; this.face = 'blank'; this.set = 'topple'; this.play('topple', { hold: true }); sfx('servo', 1, 0.4); sfx('buzz', 0.5, 0.4); for (const h of this.hands) this.aimHand(h, h.s * 210, -34, Math.PI / 2 + h.s * 0.4, 'open', 0.05); this.orb.tx = 130; this.orb.ty = -16; this.orb.k = 0.05; });
     once('thud', DCUT.thud, () => { this.face = 'flatline'; sfx('bighit', 1, 0.35); sfx('clang', 0.7, 0.4); match.shake(14, 16); this.impact(match, s.x, s.y + 30); this.beatV = 0.2; });
-    once('dark', DCUT.dark, () => { this.face = 'blank'; sfx('buzz', 0.3, 0.3); });
-    once('come', DCUT.come[0], () => { this.bigBar = { text: 'RECEIVING LOST FILES...', t: 0, n: DCUT.black - DCUT.come[0] }; sfx('dialup', 0.5, 0.5); });
-    if (t >= DCUT.come[0] && t < DCUT.come[1]) {                            // the lost files come down out of the sky
-      const every = (DCUT.come[1] - DCUT.come[0]) / DCUT.files, i = Math.floor((t - DCUT.come[0]) / every);
-      if ((t - DCUT.come[0]) % Math.round(every) === 0 && i < DCUT.files) {
-        const x = (Math.random() - 0.5) * 900;
-        this.souls.push({ x, y: -640 - Math.random() * 80, vx: -Math.sign(x) * (1 + Math.random() * 2), vy: 3, kind: i % 4, t: 0, st: 'fall', spin: Math.random() < 0.5 ? -1 : 1, trail: [] });
-        if (i % 3 === 0) sfx('whoosh', 0.4, 1.4 + Math.random() * 0.5);
+    once('dark', DCUT.dark, () => { this.face = 'blank'; sfx('buzz', 0.3, 0.3); stopMusic(); });
+    once('come', DCUT.come[0], () => { this.bigBar = { text: 'RECEIVING LOST FILES...', t: 0, n: DCUT.black - DCUT.come[0] }; this.soulsIn = 0; this.soulsOut = 0; sfx('dialup', 0.5, 0.5); });
+    if (t >= DCUT.come[0] && t < DCUT.come[1]) {                            // HUNDREDS of lost files come down out of the sky
+      const want = Math.floor(DCUT.files * Math.min(1, Math.pow((t - DCUT.come[0]) / (DCUT.come[1] - DCUT.come[0] - 110), 0.6)));   // (the last ones leave the sky 110 frames before the end, so they all get in)
+      while (this.soulsOut < want) {
+        const i = this.soulsOut++, x = (Math.random() - 0.5) * 2200;
+        this.souls.push({ i, x, y: -760 - Math.random() * 380, vx: -Math.sign(x) * (1 + Math.random() * 3), vy: 2 + Math.random() * 2, kind: Math.floor(Math.random() * 4), t: 0, st: 'fall', spin: Math.random() < 0.5 ? -1 : 1, trail: [], lite: i % 4 !== 0, sc: 0.8 + Math.random() * 0.6 });
       }
+      if (t % 9 === 0) sfx('whoosh', 0.35, 1.2 + Math.random() * 0.7);
+      if (t % 30 === 0) sfx('laugh', 0.12, 1.8 + Math.random() * 0.6);        // (whispers in the crowd)
     }
+    if (this.bigBar && t < DCUT.black) this.bigBar.text = 'RECEIVING LOST FILES... ' + (this.soulsIn || 0);
     for (const q of this.souls) if (q.st === 'fall') {                     // ...swirling in toward his screen
-      q.t++; const dx = s.x - q.x, dy = s.y - q.y, d = Math.hypot(dx, dy) || 1, v = Math.min(9, 3 + q.t * 0.04);
+      q.t++; const dx = s.x - q.x, dy = s.y - q.y, d = Math.hypot(dx, dy) || 1, v = Math.min(17, 4 + q.t * 0.09); q.d = d;
       const ux = dx / d, uy = dy / d, sw = Math.min(1, d / 260) * 0.9;
       q.vx = lerp(q.vx, (ux - uy * sw * q.spin) * v, 0.08); q.vy = lerp(q.vy, (uy + ux * sw * q.spin) * v, 0.08);
       q.x += q.vx; q.y += q.vy;
-      if (d < 16) { q.st = 'in'; this.glitchK = 0.6; this.inT = 6; this.face = ['corrupted', 'blank', 'flatline'][Math.floor(Math.random() * 3)]; sfx('glitch', 0.5, 1.2 + Math.random() * 0.6); match.shake(3, 3); }
+      if (d < 16 + v) { q.st = 'in'; this.soulsIn = (this.soulsIn || 0) + 1; this.glitchK = 0.6; this.inT = 6; this.face = ['corrupted', 'blank', 'flatline'][Math.floor(Math.random() * 3)]; if (this.soulsIn % 3 === 0) sfx('glitch', 0.4, 1.2 + Math.random() * 0.6); if (this.soulsIn % 5 === 0) match.shake(3, 3); }
     }
     this.souls = this.souls.filter((q) => q.st !== 'in');
     if (this.inT > 0 && --this.inT === 0) { this.glitchK = 0; this.face = 'blank'; }
-    once('black', DCUT.black, () => { this.souls = []; this.bigBar = null; this.blackout = DCUT.boot - DCUT.black; sfx('bighit', 0.6, 0.3); });
+    once('black', DCUT.black, () => { this.souls = []; this.bigBar = null; this.soulsIn = 0; this.blackout = DCUT.boot - DCUT.black; sfx('bighit', 0.6, 0.3); });
     if (t > DCUT.black && t < DCUT.boot && (t - DCUT.black) % 24 === 0) sfx('bighit', 0.5, 0.35);   // (a heartbeat in the dark)
     once('boot', DCUT.boot, () => { this.decayed = true; this.face = 'dk_boot'; sfx('ding', 0.8, 0.45); });
     once('right', DCUT.right, () => { this.play('topple', { rev: true }); sfx('servo', 1, 0.6); });
     once('flash', DCUT.flash, () => {
       this.decayNow(match); this.ph = 4; this.flash(0xffffff, 1); this.play('roar', { hold: true }); this.face = 'dk_scream';
-      sfx('roar', 1, 0.45); sfx('bighit', 1, 0.4); sfx('glitch', 1, 0.6); match.shake(18, 30); duckMusic(0.5);
+      sfx('roar', 1, 0.45); sfx('bighit', 1, 0.4); sfx('glitch', 1, 0.6); match.shake(18, 30); playMusic(match, DECAY.music, 0.55); duckMusic(0.5);
       for (let i = 0; i < 18; i++) { const q = i / 18 * Math.PI * 2; this.souls.push({ x: s.x, y: s.y, vx: Math.cos(q) * 6, vy: Math.sin(q) * 6, kind: i % 4, t: 0, st: 'burst', trail: [] }); }
     });
     for (const q of this.souls) if (q.st === 'burst') { q.t++; q.x += q.vx; q.y += q.vy; q.vx *= 0.97; q.vy *= 0.97; if (q.t > 70) q.st = 'in'; }
@@ -200,14 +222,19 @@ export class WiperDecay {
     if (this.cut && this.cut.kind === 'decay') this.decayK = Math.max(this.decayK || 0, Math.min(1, (this.cut.t - DCUT.flash) / 20));
     const list = [], t = this.t, B = this.boss;
     const add = (q, alpha = 1, scale = 1.2) => {
+      if (q.sc) scale *= q.sc;
+      if (q.st === 'fall' && q.d < 90) { scale *= Math.max(0.25, q.d / 90); alpha *= Math.max(0.3, q.d / 90); }   // (shrinking into the screen)
       list.push({ x: q.x, y: q.y, fr: q.kind * 4 + Math.floor((t + (q.i || 0) * 3) / 6) % 4, alpha, scale });
+      if (q.lite) return;                                                   // (the crowd in the cutscene: no trails, there are hundreds)
       if (t % 2 === 0) { q.trail.unshift({ x: q.x, y: q.y }); if (q.trail.length > 4) q.trail.pop(); }
       q.trail.forEach((p, k) => list.push({ x: p.x, y: p.y, fr: q.kind * 4 + Math.floor(t / 6) % 4, alpha: alpha * (0.4 - k * 0.09), scale: scale * (1 - k * 0.08) }));
     };
     for (const q of this.souls || []) add(q, q.st === 'burst' ? Math.max(0, 1 - q.t / 70) : 1);
     const C = this.choir && B && B.atk === this.choir ? this.choir : null;
     if (C) for (const q of C.souls) if (q.st !== 'gone') add(q, q.st === 'ring' && C.ph === 'loose' ? 0.7 : 1, q.st === 'dive' ? 1.4 : 1.25);
-    if (this.decayed && this.shown > 0 && !(C && C.ph !== 'end')) {        // the lost files orbiting his head (they fly free when he dies)
+    const H = this.smash && B && B.atk === this.smash ? this.smash : null;
+    if (H && H.ghosts) for (const q of H.ghosts) if (q.st !== 'gone') add(q, 1, q.st === 'charge' ? 1.6 : 1.4);
+    if (this.decayed && this.shown > 0 && !(C && C.ph !== 'end') && !(H && H.ghosts)) {        // the lost files orbiting his head (they fly free when he dies)
       const s = this.screenAt(), up = B && B.dying ? B.dying * 1.6 : 0, fade = B && B.dying ? Math.max(0, 1 - B.dying / 200) : 0.8;
       this.orbitQ = this.orbitQ || Array.from({ length: DECAY.orbit }, (_, i) => ({ i, kind: i % 4, trail: [] }));
       for (const q of this.orbitQ) { const a = t * 0.02 + q.i / DECAY.orbit * Math.PI * 2; q.x = s.x + Math.cos(a) * DECAY.orbitR[0]; q.y = s.y - 10 + Math.sin(a) * DECAY.orbitR[1] - up; add(q, fade, 0.9); }
@@ -219,6 +246,7 @@ export class WiperDecay {
     this.soulPool = this.soulPool || [];
     while (this.soulPool.length < list.length) { const im = sc.add.image(0, 0, 'ww_spirits', 0).setBlendMode(Phaser.BlendModes.ADD); if (sc.addWorld) sc.addWorld(im); this.soulPool.push(im); }
     this.soulPool.forEach((im, i) => { const L = list[i]; if (!L) { im.setVisible(false); return; } im.setVisible(L.alpha > 0.02).setPosition(L.x, L.y).setFrame(L.fr).setAlpha(Math.max(0, L.alpha)).setScale(L.scale); });
+    if (this.topG) this.drawSmash(H);
     if (!C || !this.topG) return;
     const T = this.topG, GL = this.glowG;
     if (C.ph === 'ring') {                                                  // the ring's path, the gap's edges bright
@@ -235,6 +263,96 @@ export class WiperDecay {
       }
     }
   }
+  // ------------------------------------------------------------------ THE HEAD SMASH
+  /** THE HEAD SMASH: he throws his head back, then smashes his own screen - fists into its sides, face first - three
+   *  times, shockwaves off the board every time; the glass cracks wider and bleeds; then ghosts burst out of the cracks,
+   *  hang in the air shrieking, and charge at you two at a time (starts it) */
+  start_smash(match, a) {
+    a.ph = 'wind'; a.k = 0; a.t0 = 0; this.smash = a; this.crackK = 0; this.setFace('dk_rage', 99999);
+    if (this.say && !this.smashSaid) { this.smashSaid = true; this.say('GET. OUT. OF. MY. HEAD.', 30); }
+  }
+  /** Poses him on a frame of one of his animations by hand (the smash is faster than the renders' own timing). */
+  poseAt(name, k) { const n = WF_LEN(this, name); this.an = { name, f: Math.max(0, Math.min(n - 1, Math.round(k * (n - 1)))), tick: 0, hold: true, rev: false }; }
+  /** One frame of THE HEAD SMASH: returns true when it's over. */
+  atk_smash(match, a, out) {
+    const t = a.t - a.t0, s = this.screenAt();
+    if (a.ph === 'wind') {                                                  // head thrown back, fists drawn back by his screen
+      this.poseAt('roar', t / this.sp(SMASH.wind));
+      for (const h of this.hands) this.aimHand(h, s.x + h.s * 120, s.y - 30, Math.atan2(0, -h.s), 'fist', 0.25);
+      if (t === 1) sfx('servo', 0.8, 0.5);
+      if (t >= this.sp(SMASH.wind)) { a.ph = 'slam'; a.t0 = a.t; sfx('whoosh', 0.9, 0.6); }
+      return false;
+    }
+    if (a.ph === 'slam') {                                                  // face first, fists into the sides of the screen
+      this.poseAt('lean', t / SMASH.slam);
+      for (const h of this.hands) this.aimHand(h, s.x + h.s * 54, s.y, Math.atan2(0, -h.s), 'fist', 0.6);
+      if (t >= SMASH.slam) {
+        a.k++; this.crackK = a.k; a.ph = 'rest'; a.t0 = a.t;
+        sfx('bighit', 1, 0.5); sfx('glass', 1, 0.7 - a.k * 0.08); sfx('clang', 0.7, 0.5); match.shake(12 + a.k * 3, 14); this.flash(0xffffff, 0.25 + a.k * 0.1);
+        this.setFace('dk_hurt', SMASH.rest + 6); this.glitchK = 1;
+        for (let i = 0; i < 26; i++) { const q = Math.random() * Math.PI * 2, v = 1 + Math.random() * 5; this.pix.push({ x: s.x, y: s.y, vx: Math.cos(q) * v, vy: Math.sin(q) * v - 1.5, g: 0.2, life: 50 + Math.random() * 30, s: 2 + Math.random() * 3, c: [0x9a0612, 0xdc1824, 0xe8ecdc, 0x3cf0d8][i % 4] }); }
+        const x = Math.max(-this.half + 20, Math.min(this.half - 20, s.x));
+        this.impact(match, x, 0);
+        for (const d of [-1, 1]) this.waves.push({ x, dir: d, id: this.nid('sw'), v: SMASH.waveV });
+      }
+      return false;
+    }
+    if (a.ph === 'rest') {
+      if (t === 6) this.glitchK = 0;
+      if (t >= this.sp(SMASH.rest)) {
+        if (a.k < SMASH.n) { a.ph = 'wind'; a.t0 = a.t; this.setFace('dk_rage', 99999); }
+        else {                                                              // the ghosts burst out of the cracks
+          const T = this.boss ? this.boss.cfg.tier : 0, n = SMASH.ghosts[Math.max(0, Math.min(2, T))];
+          a.ghosts = Array.from({ length: n }, (_, i) => { const q = -Math.PI * (0.1 + 0.8 * i / Math.max(1, n - 1)); return { i, kind: i % 4, x: s.x, y: s.y, vx: Math.cos(q) * 9, vy: Math.sin(q) * 9, hx: -250 + 500 * i / Math.max(1, n - 1), hy: -250 - 40 * Math.sin(i / Math.max(1, n - 1) * Math.PI), st: 'hover', trail: [] }; });
+          a.ph = 'hover'; a.t0 = a.t; this.play('roar', { hold: true }); this.setFace('dk_scream', 99999); this.flash(0x60f0e0, 0.4);
+          sfx('roar', 1, 0.4); sfx('glitch', 1, 0.5); sfx('bighit', 0.8, 0.4); match.shake(16, 22);
+          for (const h of this.hands) this.freeHand(h);
+        }
+      }
+      return false;
+    }
+    if (a.ph === 'hover' || a.ph === 'charge') {
+      for (const q of a.ghosts) {
+        if (q.st === 'hover') { q.x = lerp(q.x + q.vx, q.hx + Math.sin(this.t * 0.07 + q.i) * 8, 0.08); q.y = lerp(q.y + q.vy, q.hy + Math.cos(this.t * 0.09 + q.i) * 8, 0.08); q.vx *= 0.9; q.vy *= 0.9; continue; }
+        if (q.st === 'aim') {
+          if (q.f && q.f.alive) { q.tx = q.f.x; q.ty = q.f.y - 26; }
+          q.k = (a.t - q.t0) / this.sp(SMASH.aim); q.x += Math.sin(this.t * 0.9 + q.i) * 1.5;   // (shaking with rage before it goes)
+          if (q.k >= 1) { const dx = q.tx - q.x, dy = q.ty - q.y, d = Math.hypot(dx, dy) || 1; q.vx = dx / d * SMASH.v; q.vy = dy / d * SMASH.v; q.st = 'charge'; q.id = this.nid('sg'); sfx('whoosh', 0.8, 1.1); }
+          continue;
+        }
+        if (q.st === 'charge') {
+          q.x += q.vx; q.y += q.vy;
+          out.push(this.bhit(q.id, q.x - 15, q.y - 16, q.x + 15, q.y + 16, ...SMASH.hit, { dirX: Math.sign(q.vx) || 1 }));
+          if (Math.abs(q.x) > 720 || q.y > 240 || q.y < -760) q.st = 'gone';
+        }
+      }
+      if (a.ph === 'hover' && t >= this.sp(SMASH.hover)) { a.ph = 'charge'; a.t0 = a.t; a.next = 0; this.setFace('dk_laugh', 99999); sfx('laugh', 0.8, 0.45); }
+      if (a.ph === 'charge' && t >= a.next) {
+        for (let k = 0; k < SMASH.pair; k++) { const q = a.ghosts.find((o) => o.st === 'hover'); if (q) { q.st = 'aim'; q.t0 = a.t; q.f = this.victim(match); q.tx = q.f ? q.f.x : 0; q.ty = q.f ? q.f.y - 26 : -30; sfx('buzz', 0.3, 1.6); } }
+        a.next = t + this.sp(SMASH.every);
+      }
+      if (a.ph === 'charge' && a.ghosts.every((o) => o.st === 'gone')) { a.ph = 'end'; a.t0 = a.t; this.play('roar', { rev: true }); }
+      return false;
+    }
+    if (t > 40) { this.smash = null; this.crackK = 0; this.setFace(this.restFace(), 1); return true; }
+    return false;
+  }
+  /** THE HEAD SMASH's pictures: the cracks spreading over his screen (more each smash, bleeding), the ghosts' aim lines. */
+  drawSmash(H) {
+    const T = this.topG, GL = this.glowG;
+    if (this.crackK > 0 && this.shown > 0.3) {
+      const [p0, p1, p2, p3] = this.screenAt().pts, P = (u, v) => ({ x: lerp(lerp(p0.x, p1.x, u), lerp(p3.x, p2.x, u), v), y: lerp(lerp(p0.y, p1.y, u), lerp(p3.y, p2.y, u), v) });
+      let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      for (let c = 0; c < this.crackK * 5; c++) {
+        let u = 0.5 + (rnd() - 0.5) * 0.2, v = 0.45 + (rnd() - 0.5) * 0.2; const ang = rnd() * Math.PI * 2, pts = [P(u, v)];
+        for (let k = 0; k < 5; k++) { u = Math.max(0, Math.min(1, u + Math.cos(ang + (rnd() - 0.5)) * 0.12)); v = Math.max(0, Math.min(1, v + Math.sin(ang + (rnd() - 0.5)) * 0.12)); pts.push(P(u, v)); }
+        T.lineStyle(2, 0x0b0306, 0.9); T.strokePoints(pts); T.lineStyle(1, c % 3 ? 0xe8ecdc : 0xdc1824, 0.95); T.strokePoints(pts);
+      }
+    }
+    if (!H || !H.ghosts) return;
+    for (const q of H.ghosts) if (q.st === 'aim') { T.lineStyle(1 + q.k * 2, 0xdc1824, 0.4 + 0.5 * q.k); T.lineBetween(q.x, q.y, q.tx, q.ty); GL.lineStyle(2, 0x60f0e0, 0.6 * q.k); GL.strokeCircle(q.tx, q.ty, 18 - q.k * 9); }
+  }
+
   /** Drops the choir's files (a cutscene, his death). */
-  clearDecay() { this.choir = null; if (!this.cut || this.cut.kind !== 'decay') this.souls = []; }
+  clearDecay() { this.smash = null; this.crackK = 0; this.choir = null; if (!this.cut || this.cut.kind !== 'decay') this.souls = []; }
 }
