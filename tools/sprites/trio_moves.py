@@ -1110,6 +1110,68 @@ WEBW = {
     'taunt': move(70, [k(0, REST), k(10, W_SHRUG, 'out'), k(26, mix(W_SHRUG, head=(20, 0, 0))), k(34, mix(W_SHRUG, head=(-20, 0, 0))), k(44, W_DAB, 'snap'), k(62, W_DAB), k(70, REST, 'back')], step=2),
 }
 
+# ---- WIPERWARE (WEB WARRIOR's costume 'wiper'): he moves like the final boss - hunched, claws out, stalking, his
+# head jerking like a corrupted process, a ROAR with his arms flung wide. Same lengths as WEBW's moves.
+WP_HUNCH = P(torso=(20, 2, 1), head=(-8, 0, 0), hair=(-6, 0, 0), fupper=(-30, 0, 0), ffore=(-44, 0, 0), bupper=(-6, 0, 0), bfore=(-50, 0, 0),
+             root=(0, 2, 2, 1.04, 0.96), **legs(22, -14, -22, 20, 4, -8))
+WP_CLAWS = mix(WP_HUNCH, torso=(26, 3, 1), head=(-12, 0, 0), fupper=(-70, 0, 0), ffore=(-60, 0, 0), bupper=(-50, 0, 0), bfore=(-70, 0, 0))
+WP_ROAR = P(torso=(-14, -1, -2), head=(-34, 0, 0), hair=(20, 0, 0), fupper=(-130, 0, -1), ffore=(-40, 0, 0), bupper=(-140, 0, -1), bfore=(-40, 0, 0),
+            root=(0, 0, -3, 0.94, 1.08), **legs(26, -10, -26, 18, 2, -10))
+WP_COIL = mix(WP_HUNCH, torso=(36, 3, 3), head=(-4, 0, 0), fupper=(10, 0, 0), ffore=(-110, 0, 0), bupper=(20, 0, 0), bfore=(-110, 0, 0), root=(0, 1, 5, 1.1, 0.86),
+              **legs(34, -40, -30, 40, 8, -12))
+WP_WALL = mix(W_HOLD, torso=(24, 3, 1), head=(-14, 0, 0), ffore=(-24, 0, 0), bfore=(-30, 0, 0))
+WP_HEADBUTT = mix(W_RAM, torso=(54, 4, 4), head=(-36, 2, 0), hair=(-30, 0, 0), fupper=(60, 0, 0), ffore=(-20, 0, 0), bupper=(76, 0, 0), bfore=(-14, 0, 0))
+
+def wiper_idle():
+    """THE PROCESS: hunched, a slow heave of breath (his heart), claws flexing - and twice a loop his head jerks
+    sideways like a crashing program and snaps back."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 24
+        out.append(k(i, mix(WP_HUNCH, root=(0, 2, 2 + round(math.sin(ph) * 1.4), 1.04 + 0.02 * math.sin(ph), 0.96 - 0.02 * math.sin(ph)),
+                            torso=(20 + 3 * math.sin(ph), 2, 1), head=(-8 + 2 * math.sin(ph - 0.8), 0, 0), hair=(-6 + 6 * math.sin(ph - 1.2), 0, 0),
+                            ffore=(-44 + 10 * math.sin(ph * 2), 0, 0), bfore=(-50 + 10 * math.sin(ph * 2 + 1), 0, 0)), 'linear'))
+    for (a, b, d) in ((64, 76, 34), (152, 164, -28)):                       # the glitch twitches
+        out = [x for x in out if not a <= x[0] <= b]
+        out += [k(a, WP_HUNCH, 'linear'), k(a + 2, mix(WP_HUNCH, head=(d, 0, 0), torso=(14, 2, 1)), 'snap'),
+                k(a + 5, mix(WP_HUNCH, head=(-d * 0.6, 0, 0)), 'snap'), k(a + 8, mix(WP_HUNCH, head=(d * 0.4, 0, 0)), 'snap'), k(b, WP_HUNCH, 'snap')]
+    return sorted(out, key=lambda x: x[0])
+
+def wiper_run():
+    """THE STALK: a hunched lurch, leaning hard into it, claws dragging back like cables."""
+    return [k(t, mix(p, torso=(34, 3, 2), head=(-20, 0, 0), hair=(-20, 0, 0), fupper=(46 + (8 if i % 2 else -8), 0, 0), ffore=(-26, 0, 0),
+                     bupper=(56 + (-8 if i % 2 else 8), 0, 0), bfore=(-30, 0, 0)), e) for i, (t, p, e) in enumerate(N.run_keys())]
+
+def wiper_own():
+    """WIPERWARE's own strips and moves (same lengths as WEBW's)."""
+    L = lambda n: WEBW[n][0]
+    wall = WEBW['wall'][1]
+    return {
+        '_idle': wiper_idle(), '_run': wiper_run(), '_ghost': (214, 22, 30),
+        # CORE DUMP (INTERNET BLAST): claws pulled in to his chest - his heart - held while loading (10), then thrust (14)
+        'neutralB': move(L('neutralB'), [k(0, WP_HUNCH), k(6, WP_COIL, 'out'), k(10, mix(WP_COIL, root=(0, 0, 4, 1.12, 0.86)), 'linear'), k(14, mix(PUSH, torso=(24, 3, 1), head=(-16, 0, 0)), 'snap'),
+                                         k(24, mix(PUSH, torso=(30, 4, 2), root=(0, 5, 0, 1.06, 0.95)), 'linear'), k(L('neutralB'), WP_HUNCH, 'back')]),
+        # FIREWALL: claws crossed, then flung out - the wall goes up (8)
+        'downB': move(L('downB'), [k(0, WP_HUNCH), k(5, WP_COIL, 'out'), k(8, WP_WALL, 'snap'), k(L('downB'), WP_WALL)]),
+        # carrying it: the same braced steps, hunched lower behind it (loops)
+        'wall': move(L('wall'), [(t, mix(p, torso=(24, 3, 1), head=(-14, 0, 0), ffore=(-24, 0, 0), bfore=(-30, 0, 0)), e) for (t, p, e) in wall], loop=True),
+        # FIREWALL CHARGE: screen first - arms thrown back like trailing cables, a head-down ram behind the wall, the
+        # claw shove at the end
+        'bash': move(L('bash'), [k(0, WP_WALL), k(4, WP_HEADBUTT, 'snap'), k(12, mix(WP_HEADBUTT, root=(0, 8, 3, 1.14, 0.88)), 'linear'), k(20, WP_HEADBUTT, 'linear'),
+                                 k(28, mix(WP_HEADBUTT, root=(0, 8, 3, 1.14, 0.88)), 'linear'), k(32, mix(PALM, ffore=(-30, 0, 0)), 'snap'), k(38, mix(PALM, torso=(26, 4, 1)), 'linear'), k(L('bash'), WP_HUNCH, 'back')]),
+        # FULL SYSTEM WIPE (GO VIRAL): he coils, then ROARS - arms flung wide, head back, shaking - then slams down
+        'limit': move(L('limit'), [k(0, WP_HUNCH), k(14, WP_COIL, 'out'), k(30, WP_ROAR, 'snap'), k(40, mix(WP_ROAR, root=(0, 1, -3, 0.94, 1.08))), k(50, WP_ROAR),
+                                   k(60, mix(WP_ROAR, root=(0, -1, -3, 0.94, 1.08))), k(70, WP_ROAR), k(80, mix(WP_ROAR, root=(0, 1, -3, 0.94, 1.08))), k(110, WP_ROAR),
+                                   k(118, mix(CAST, torso=(10, 0, 0)), 'snap'), k(136, KNEEL, 'snap'), k(L('limit'), WP_HUNCH, 'back')], step=2),
+        # ARE YOU SURE? (taunt): a claw raised - CLICK, CLICK (a double click) - then the ROAR
+        'taunt': move(L('taunt'), [k(0, WP_HUNCH), k(8, mix(W_POINT, torso=(16, 2, 1), ffore=(-60, 0, 0)), 'out'), k(14, mix(W_CLICK, torso=(16, 2, 1)), 'snap'), k(18, mix(W_POINT, torso=(16, 2, 1), ffore=(-60, 0, 0)), 'snap'),
+                                   k(22, mix(W_CLICK, torso=(16, 2, 1)), 'snap'), k(30, WP_COIL, 'out'), k(38, WP_ROAR, 'snap'), k(60, mix(WP_ROAR, head=(-40, 0, 0))), k(L('taunt'), WP_HUNCH, 'back')], step=2),
+    }
+
+def webw_own_for(s):
+    """WEB WARRIOR's costumes that move their own way (show_moves.build's `own_for`): WIPERWARE."""
+    return wiper_own() if s == 'wiper' else {}
+
 FIGHTERS = {
     'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder', 'phoenix'], (190, 150, 255)),
     'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom', 'chrome'], (80, 240, 255)),
@@ -1164,7 +1226,7 @@ if __name__ == '__main__':
                   **({'coat': (0.6, 1.2), 'mane': (0.5, 1.4), 'halo': (0.1, 0), 'wingu': (0.3, 0.6), 'wingm': (0.3, 0.8), 'wingl': (0.3, 0.6), 'wings': (0.05, 0)} if n.startswith('melodie') else {})}
         N.run_keys = {'limit': limit_run_keys, 'limit_demon': demon_run_keys, 'null': null_run_keys, 'melodie': melodie_run_keys, 'melodie_spear': melodie_run_keys}.get(n, RUN)   # (NULL and MELODIE run their own way)
         only = os.environ.get('SETS')                                         # (SETS=a,b builds just those costumes - the frame table is the same)
-        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=limit_own_for if n.startswith('limit') else melodie_own_for if n.startswith('melodie') else null_own_for if n == 'null' else vanta_own_for if n == 'vanta' else myth_own_for)
+        build(draw, follow, own, folder, js, const, idle, [x for x in sets if not only or x in only.split(',')], ghost, own_for=limit_own_for if n.startswith('limit') else melodie_own_for if n.startswith('melodie') else null_own_for if n == 'null' else vanta_own_for if n == 'vanta' else webw_own_for if n == 'webw' else myth_own_for)
         if getattr(draw, 'TALL', 0):                                         # (her icon: the head sits TALL rows lower in her strips)
             from PIL import Image as _I
             d0 = os.path.join(os.path.dirname(__file__), '../../public/assets/fighters', folder)

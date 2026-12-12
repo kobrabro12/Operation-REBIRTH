@@ -9,7 +9,8 @@
 //              reforms.
 //   FIREWALL (down) - a pixelated fire shield he pulls out and carries while special is held (move `wall`, looping; `wwWall`); hits from the
 //              front are BLOCKED (`webCounter`): projectiles come back as his fireballs, punches get move `swat`; from
-//              behind they land. The flames burn whoever touches them. Pressed while moving: FIREWALL CHARGE (`bash`).
+//              behind they land. The flames burn whoever touches them. Pressed while moving (or with the stick to a side): FIREWALL
+//              CHARGE (`bash`); pushing the stick to a side while carrying it charges too, and he's back behind it after if special's still held.
 //   GO VIRAL (Limit, `viralLimit`) - pop-ups rain on every foe, then a giant globe on each.
 //   SOUND BYTES - `def.soundBytes` (Mason's clips, `webByte(event)`), falling back to the built-in sounds.
 import { sfx } from '../audio/sfx.js';
@@ -134,8 +135,9 @@ export class FighterWeb {
     }
     this.wwBoosted = null;
     if (c.down) {
-      const D = this.def.moves.downB, moving = Math.abs(this.vx) >= D.moving || this.state === 'run' || this.state === 'dash';
-      this.startAttack(moving ? 'bash' : 'downB'); if (this.wwBroad) this.wwUseBroad(); this.wwWallT = 0; this.wwBurnAt = 0;
+      const D = this.def.moves.downB, moving = Math.abs(this.vx) >= D.moving || this.state === 'run' || this.state === 'dash' || Math.abs(c.x) > 0.8;   // (0.8: a diagonal down+side press still raises the wall)
+      if (moving && Math.abs(c.x) > 0.8) this.facing = Math.sign(c.x);                       // (charges the way the stick points)
+      this.wwFromWall = false; this.startAttack(moving ? 'bash' : 'downB'); if (this.wwBroad) this.wwUseBroad(); this.wwWallT = 0; this.wwBurnAt = 0;
       sfx('flame', 0.6, moving ? 0.8 : 1.1); return true;
     }
     if (Math.abs(c.x) > 0.5) {
@@ -175,10 +177,14 @@ export class FighterWeb {
     }
     if (n === 'upb') return this.wwSwarmStep(m, c, B);                                       // PIXEL SWARM
     if (n === 'downB' || n === 'wall') {                                                      // FIREWALL: up, then carried
-      const D = this.def.moves.downB, held = this.isCpu ? this.wwWallT < (this.wwCpuWall || 60) : !!(c && c.held('special'));
+      const D = this.def.moves.downB, held = this.wwWallHeld(c);
       this.wwWallT = (this.wwWallT || 0) + 1;
       if (!this.grounded) this.vy = Math.min(this.vy, 1.2);
-      const x = c ? c.x : 0; this.vx = Math.abs(x) > 0.3 && this.grounded ? Math.sign(x) * D.walk : this.vx * 0.6;
+      const x = c ? c.x : 0;
+      if (Math.abs(x) > 0.5 && (n === 'wall' || t >= D.chargeFrom) && this.age - (this.wwChargeAt || -999) > D.again && held) {   // MOVING with it up = CHARGE with it
+        this.facing = Math.sign(x); this.wwFromWall = true; this.startAttack('bash'); sfx('flame', 0.6, 0.8); return true;
+      }
+      this.vx = Math.abs(x) > 0.3 && this.grounded ? Math.sign(x) * D.walk : this.vx * 0.6;
       if (n === 'wall') { if (Math.abs(this.vx) < 0.2) this.t = 0; else if (t >= m.frames - 1) this.t = 0; }
       this.wwBurn(D, B);
       if (n === 'downB' && t >= m.frames - 1) { if (held) { this.startAttack('wall'); this.wwWallT = m.frames; } return held; }
@@ -190,11 +196,16 @@ export class FighterWeb {
     if (n === 'bash') {                                                                      // FIREWALL CHARGE
       if (t >= m.rushFrom && t <= m.rushTo && !this.wwRammed) {
         this.vx = F * m.speed * (1 - (t - m.rushFrom) / 50); if (!this.grounded) this.vy = Math.min(this.vy, 0.6);
+        const P = this.grounded && this.platform; if (P && (this.x + this.vx < P.x1 + 6 || this.x + this.vx > P.x2 - 6)) this.vx = 0;   // (a charge stops at the edge - it doesn't carry him off)
         const mult = B ? this.wwS().broad.mult : 1, h = { ...m.hit, dmg: Math.round(m.hit.dmg * mult), base: m.hit.base * (B ? 1.15 : 1) };
         if (this.wwBox(m.box, h, 'wwram' + this.slot + ':' + this.attackId, 'FIREWALL CHARGE')) { this.wwRammed = true; this.t = m.rushTo + 1; this.vx = -F * 1.5; M.shake(8, 10); sfx('bighit', 0.7, 0.9); sfx('flame', 0.7, 0.7); }
         if (t % 4 === 0) sfx('flame', 0.3, 0.9);
       } else this.vx *= 0.82;
       if (t === 1) this.wwRammed = false;
+      if (this.wwFromWall) {                                                                 // a charge out of the carried wall: back behind it after, if special's still held
+        this.wwWallT = (this.wwWallT || 0) + 1;
+        if (t >= m.frames - 1) { this.wwChargeAt = this.age; this.wwFromWall = false; if (this.wwWallHeld(c) && this.wwWallT < this.def.moves.downB.hold) { this.startAttack('wall'); return true; } }
+      }
       return false;
     }
     return false;
@@ -341,6 +352,8 @@ export class FighterWeb {
   /** He KO'd someone (or was KO'd). */
   webKO(victim) { if (victim !== this) this.webByte('ko'); }
 
+  /** Whether he's still holding the FIREWALL up: special held (a CPU holds it `wwCpuWall` frames). */
+  wwWallHeld(c) { return this.isCpu ? this.wwWallT < (this.wwCpuWall || 60) : !!(c && c.held('special')); }
   /** The FIREWALL (or its CHARGE) caught a hit (from counterHit). From BEHIND it lands as usual (the wall only
    *  covers his front). From the front it's BLOCKED - no damage: a projectile comes back as his own fireball; a punch
    *  gets the wall swatted into them (move `swat`; during the CHARGE he just keeps going). */
