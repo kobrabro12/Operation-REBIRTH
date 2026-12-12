@@ -14,7 +14,7 @@ import { WW_MOVES } from './wwMoves.js';
 export const PAL_WEB = { outline: 0x1a1030, deep: 0x5a2ad0, mid: 0x9a6aff, light: 0xd8c6ff, core: 0xffffff, shade: 0x281c4a, void: 0x06040e, accent: 0x7aff9a };
 
 // his drawn costumes (tools/sprites/webw_draw.py LOOKS) - BootScene loads them per match
-export const SETS = ['retro', 'vapor', 'stream'];
+export const SETS = ['retro', 'vapor', 'stream', 'wiper'];
 
 export const WEB_WARRIOR = {
   id: 'webw',

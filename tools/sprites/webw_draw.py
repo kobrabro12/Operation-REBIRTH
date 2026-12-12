@@ -57,6 +57,18 @@ LOOKS = {
         globe=(0xffffff, 0x7affd8, 0xff3a7a), cable=(0x6a6a78, 0x4a4a56, 0x32323c, 0x1c1c24, 0x060608),
         glove=(0x5a5a66, 0x3a3a44, 0x26262e, 0x16161c, 0x040406), tie=(0xff8ab8, 0xff3a7a, 0xc81a5a, 0x6a0a2a, 0x200410),
         light=0xff2a3a, screen_kind='live', touch='stream'),
+    # WIPERWARE (the final boss, made small): his beige all-in-one computer for a head with two red spikes and a
+    # cracked red screen showing his skull, a black jacket with red trim over a dark red shirt, a human heart on wires
+    # where the tie was, the jacket's tails his long red pixel cape (fraying into loose pixels), black-and-red hazard-
+    # striped cables, black gloves with red claw tips, black trousers and sneakers with red soles
+    'wiper': dict(
+        jacket=(0x5a5a62, 0x34343a, 0x222226, 0x131316, 0x030304), shirt=(0x6a1418, 0x4a0c10, 0x34070a, 0x200406, 0x080102),
+        pants=(0x48484e, 0x2e2e34, 0x1e1e22, 0x111114, 0x030304), shoe=(0x5a5a62, 0x3a3a40, 0x26262a, 0x141418, 0x030304),
+        sole=0xd6161e, bezel=(0xf6eed6, 0xe2d6b6, 0xc8b892, 0x8e7e5c, 0x241c10), screen=(0xd6161e, 0xa50e16, 0x5a060c),
+        globe=(0xfaf6ee, 0xd8ccb0, 0x140406), cable=(0x3a3a40, 0x26262a, 0x18181c, 0x0c0c0e, 0x020202),
+        glove=(0x5a5a62, 0x3a3a40, 0x26262a, 0x141418, 0x030304), tie=(0x3a1418, 0x24080c, 0x160406, 0x0c0204, 0x020000),
+        cape=(0xff5a5a, 0xd6161e, 0x9e1018, 0x5a080c, 0x1a0204),
+        light=0xff2a2a, screen_kind='skull', touch='wiper'),
 }
 VARIANTS = {k: {} for k in LOOKS}
 
@@ -141,7 +153,20 @@ def scr_live(a, lk):
     setp(a, [(32, 8), (33, 8)], 0xff2a3a); setp(a, [(32, 9)], 0xff2a3a)                        # LIVE
 
 
-SCREEN = {'globe': scr_globe, 'desktop': scr_desktop, 'sunset': scr_sunset, 'live': scr_live}
+def scr_skull(a, lk):
+    """WIPERWARE's screen: his white pixel skull - dome, two black eye sockets, a nose notch, a row of teeth - and a
+    crack across the glass."""
+    B, M, D = lk['globe']
+    for (x0, x1, y) in ((35, 39, 8), (34, 40, 9), (34, 40, 10), (34, 40, 11), (35, 39, 12)):
+        for x in range(x0, x1 + 1): setp(a, [(x, y)], B)
+    setp(a, [(35, 10), (36, 10), (35, 11), (38, 10), (39, 10), (39, 11)], D)                  # the eye sockets
+    setp(a, [(37, 12)], D)                                                                     # the nose
+    for x in range(35, 40): setp(a, [(x, 13)], B if x % 2 else M)                              # the teeth
+    for x in range(36, 39): setp(a, [(x, 14)], M)
+    line(a, (41, 7), (42, 11), 0xffb0b0); setp(a, [(43, 12), (40, 9)], 0xffb0b0)               # the crack
+
+
+SCREEN = {'globe': scr_globe, 'skull': scr_skull, 'desktop': scr_desktop, 'sunset': scr_sunset, 'live': scr_live}
 
 
 def t_retro(P, lk):
@@ -197,7 +222,42 @@ def t_stream(P, lk):
             if h[y, x, 3] and x < 14: h[y, x] = (0x3a, 0xff, 0xd8, 255)                             # glowing plugs
 
 
-TOUCH = {'retro': t_retro, 'vapor': t_vapor, 'stream': t_stream}
+def t_wiper(P, lk):
+    """WIPERWARE: two red spikes on the case, a red power light; red trim down the jacket; a human heart hanging on
+    wires on his chest; the jacket's tails recoloured as his red cape, fraying into loose pixels; hazard stripes on
+    the cables; red claw tips on the gloves."""
+    a = P['head']
+    for (bx, tip) in ((29, (27, 0)), (41, (45, 0))):                                           # the two spikes
+        over(a, poly([(bx, 6), (bx + 4, 5), tip], (0xff5a5a, 0xd6161e, 0xa5121b, 0x5a080c, 0x1a0204)))
+    for y in range(0, 5):
+        for x in range(34, 39): a[y, x] = 0                                                    # (no antenna)
+    setp(a, [(44, 17), (43, 17)], 0xff2a2a)
+    t = P['torso']
+    line(t, (30, 21), (29, 40), 0xd6161e, only=True); line(t, (37, 21), (38, 40), 0xd6161e, only=True)   # red trim
+    for (x, y) in ((31, 22), (32, 23), (35, 22), (34, 23)): setp(t, [(x, y)], 0x4a4a52)         # the wires it hangs on
+    for (x, y, c) in ((32, 24, 0xd63a4a), (33, 24, 0xb01828), (34, 24, 0xd63a4a), (31, 25, 0xb01828), (32, 25, 0xff8a9a),
+                      (33, 25, 0xd63a4a), (34, 25, 0xb01828), (35, 25, 0x8a0e1a), (32, 26, 0xb01828), (33, 26, 0xb01828),
+                      (34, 26, 0x8a0e1a), (33, 27, 0x6a0812)):
+        setp(t, [(x, y)], c)                                                                   # the heart
+    co = P['coat'], lk['jacket'], lk['cape']
+    c, J, C = co
+    for y in range(64):                                                                        # the tails become his red cape
+        for x in range(64):
+            if c[y, x, 3]:
+                px = (int(c[y, x, 0]) << 16) | (int(c[y, x, 1]) << 8) | int(c[y, x, 2])
+                k = min(range(5), key=lambda i: abs(((J[i] >> 16) & 255) - (px >> 16 & 255)) + abs(((J[i] >> 8) & 255) - (px >> 8 & 255)))
+                c[y, x] = hx(C[k])
+                if y > 46 and (x * 7 + y * 13) % 5 == 0: c[y, x] = 0                           # fraying into pixels at the hem
+    for (x, y) in ((10, 53), (13, 55), (8, 50), (16, 57), (20, 56), (6, 54), (11, 58)): setp(c, [(x, y)], C[(x + y) % 3])   # loose pixels drifting off
+    h = P['hair']
+    for y in range(64):
+        for x in range(64):
+            if h[y, x, 3] and ((x + y) // 2) % 2 == 0 and h[y, x, 0] < 120: h[y, x] = (0xd6, 0x16, 0x1e, 255)   # hazard stripes
+    for part, pts in (('ffist', ((46, 25), (46, 26), (47, 26))), ('bfore', ((27, 38), (26, 39), (24, 39)))):
+        put(P[part], pts, 0xff3a3a)                                                            # red claw tips
+
+
+TOUCH = {'retro': t_retro, 'vapor': t_vapor, 'stream': t_stream, 'wiper': t_wiper}
 
 
 def draw_parts():

@@ -1122,7 +1122,7 @@ FIGHTERS = {
     'limit': (limit_draw, LIMIT, limit_idle, 'limit', 'ltMoves.js', 'LT_MOVES', ['default', 'hazmat', 'oni', 'frost', 'rider', 'gold'], (255, 150, 60)),
     'limit_demon': (limit_draw, LIMIT_DEMON, demon_idle, 'limit/demon', 'ltDemonMoves.js', 'LT_DEMON_MOVES', ['default', 'hazmat', 'oni', 'frost', 'rider', 'gold'], (255, 90, 30)),
     # WEB WARRIOR (a test fighter, Mason's "Web Surfer" sheet)
-    'webw': (webw_draw, WEBW, webw_idle, 'webw', 'wwMoves.js', 'WW_MOVES', ['default', 'retro', 'vapor', 'stream'], (180, 140, 255)),
+    'webw': (webw_draw, WEBW, webw_idle, 'webw', 'wwMoves.js', 'WW_MOVES', ['default', 'retro', 'vapor', 'stream', 'wiper'], (180, 140, 255)),
     'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen', 'slugger', 'reaper'], (180, 130, 255)),
 }
 
