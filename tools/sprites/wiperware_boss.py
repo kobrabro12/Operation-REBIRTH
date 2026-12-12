@@ -56,7 +56,7 @@ TOPPLE = {'topple': 12}
 # DECAY MODE (his true final form): his screen hangs this crooked (deg) after it fell over and he rebooted
 DECAY_ROLL = 14
 FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline', 'snob', 'snob1', 'snob2', 'roll0', 'roll1', 'roll2', 'roll3', 'bored1', 'bored2',
-         'dk_idle', 'dk_rage', 'dk_laugh', 'dk_talk0', 'dk_talk1', 'dk_talk2', 'dk_scream', 'dk_hurt', 'dk_boot', 'dk_fear']
+         'dk_idle', 'dk_rage', 'dk_laugh', 'dk_talk0', 'dk_talk1', 'dk_talk2', 'dk_scream', 'dk_hurt', 'dk_boot', 'dk_fear', 'dk_void']
 
 
 def save_pal(arr, path):
@@ -90,17 +90,18 @@ def pose(anim, f, decay=False):
 # ------------------------------------------------------------------ DECAY MODE's look
 # his rotted colours: bone-grey plastic, violet-black case and bruise-violet armour, steel gone dull, and everything
 # that glowed red now glows with the lost files' light (teal, violet, white)
-DECAY_COL = {'BEIGE': 0x9a9484, 'BEIGE2': 0x77725f, 'BEIGE3': 0x4f4b3e, 'CASE': 0x16121c, 'CASE2': 0x221b2a,
-             'ARMOR_R': 0x3e1452, 'ARMOR_R2': 0x260a34, 'SPIKE': 0xc8f6ee, 'SPIKE2': 0x3aa898, 'STEEL': 0x6e6878, 'STEEL2': 0x45404e,
-             'FAN': 0x2ee8c8, 'FAN2': 0x0a1a1a, 'PCB': 0x2a1e3a, 'GOLD': 0x8a7a5a, 'STRIPE_R': 0x8a3cff, 'STRIPE_K': 0x0e0a14,
-             'CAPE1': 0x4a2470, 'CAPE2': 0x2e1448, 'CAPE3': 0x6a34a0, 'CAPE4': 0x0c0a12, 'HALO': 0xd8c0ff, 'LED': 0x7affe0, 'CABLE': 0x120e16, 'PLUG': 0x5a5664}
-D_GLOW, D_GLOW2, D_WHITE, D_ROT = 0x3cf0d8, 0xb070ff, 0xf0fff8, 0x1c1610
-H.KINDS.update({'d_plastic': (0x9a9484, 0x77725f, 0x4f4b3e, D_ROT), 'd_case': (0x16121c, 0x221b2a, 0x120e16, 0x0c0a12, 0x0e0a14, 0x0a1a1a),
-                'd_armor': (0x3e1452, 0x260a34, 0x2a1e3a), 'd_steel': (0x6e6878, 0x45404e, 0x8a7a5a, 0x5a5664),
-                'd_glow': (0xc8f6ee, 0x3aa898, 0x2ee8c8, 0x8a3cff, 0xd8c0ff, 0x7affe0, D_GLOW, D_GLOW2, D_WHITE), 'd_cape': (0x4a2470, 0x2e1448, 0x6a34a0)})
-H.LOOK.update({'d_plastic': (0.12, 0, 1), 'd_case': (0.4, 0, 1), 'd_armor': (0.6, 0, 1), 'd_steel': (0.5, 0, 1), 'd_glow': (0, 1.35, 1), 'd_cape': (0.15, 0, 1)})
-# his lights in DECAY MODE: a pale key, a teal rim from behind, violet from below
-DECAY_LIGHTS = [((0.55, 0.65, -0.55), (0.86, 0.9, 1.0), 0.9), ((-0.6, -0.55, -0.25), (0.2, 1.0, 0.85), 1.2), ((0.1, 0.35, 0.92), (0.55, 0.2, 1.0), 0.55)]
+DECAY_COL = {'BEIGE': 0x2a2224, 'BEIGE2': 0x1c1618, 'BEIGE3': 0x100c0d, 'CASE': 0x0c0809, 'CASE2': 0x18100f,
+             'ARMOR_R': 0x9a0c14, 'ARMOR_R2': 0x5a060a, 'SPIKE': 0xff2a2a, 'SPIKE2': 0x8a0a10, 'STEEL': 0x3a3032, 'STEEL2': 0x241c1e,
+             'FAN': 0xff1a1a, 'FAN2': 0x1a0204, 'PCB': 0x200408, 'GOLD': 0x5a1a1a, 'STRIPE_R': 0xff2020, 'STRIPE_K': 0x0a0606,
+             'CAPE1': 0x8a0a12, 'CAPE2': 0x4a0408, 'CAPE3': 0xb81420, 'CAPE4': 0x080506, 'HALO': 0xff6060, 'LED': 0xff3030, 'CABLE': 0x0a0606, 'PLUG': 0x2a2022, 'PAPER': 0x6a0a10, 'KEY': 0x2a2224, 'KEYCAP': 0x3a2a2c}
+# (DECAY MODE is SOLID RED AND BLACK: charred black plastic and steel, blood-red armour, everything that glows glows red)
+D_GLOW, D_GLOW2, D_WHITE, D_ROT = 0xff2020, 0xc00a14, 0xff8a8a, 0x080404
+H.KINDS.update({'d_plastic': (0x2a2224, 0x1c1618, 0x100c0d, D_ROT, 0x6a0a10, 0x3a2a2c), 'd_case': (0x0c0809, 0x18100f, 0x0a0606, 0x080506, 0x1a0204),
+                'd_armor': (0x9a0c14, 0x5a060a, 0x200408), 'd_steel': (0x3a3032, 0x241c1e, 0x5a1a1a, 0x2a2022),
+                'd_glow': (0xff2a2a, 0x8a0a10, 0xff1a1a, 0xff2020, 0xff6060, 0xff3030, D_GLOW2, D_WHITE), 'd_cape': (0x8a0a12, 0x4a0408, 0xb81420)})
+H.LOOK.update({'d_plastic': (0.3, 0, 1), 'd_case': (0.45, 0, 1), 'd_armor': (0.6, 0, 1), 'd_steel': (0.6, 0, 1), 'd_glow': (0, 1.35, 1), 'd_cape': (0.15, 0, 1)})
+# his lights in DECAY MODE: a dim pale key, a hard red rim from behind, red from below
+DECAY_LIGHTS = [((0.55, 0.65, -0.55), (0.95, 0.82, 0.82), 0.95), ((-0.6, -0.55, -0.25), (1.0, 0.08, 0.08), 1.4), ((0.1, 0.35, 0.92), (1.0, 0.1, 0.1), 0.6)]
 
 
 class decay_look:
@@ -599,7 +600,7 @@ def background():
 
 # ------------------------------------------------------------------ DECAY MODE: the lost files and the rotted void
 SPIRIT = 48   # a lost file's frame (px); 4 kinds (rows) x 4 frames (columns)
-SPIRIT_COL = [((224, 200, 255), (106, 52, 160)), ((200, 255, 244), (31, 138, 128)), ((255, 208, 240), (160, 48, 110)), ((255, 248, 232), (122, 114, 98))]
+SPIRIT_COL = [((255, 70, 70), (90, 0, 8)), ((230, 30, 40), (60, 0, 6)), ((255, 130, 120), (120, 10, 16)), ((190, 20, 30), (40, 0, 4))]   # (red and black)
 
 
 def spirits():
@@ -645,7 +646,7 @@ def spirits():
             sx = np.clip(np.round(24 + r * np.cos(th)), 0, N - 1).astype(int); sy = np.clip(np.round(20 + r * np.sin(th) * (1 + 0.08 * math.cos(ph))), 0, N - 1).astype(int)
             arr = arr[sy, sx]
             out = arr.copy()                                                                    # the red / cyan fringe
-            for dx, tint in ((-1, (255, 40, 90)), (1, (40, 230, 255))):
+            for dx, tint in ((-1, (255, 0, 30)), (1, (30, 0, 0))):
                 sh = np.roll(arr[..., 3], dx, axis=1); m = (sh > 0) & (arr[..., 3] == 0)
                 out[m, :3] = tint; out[m, 3] = 110
             sheet[kind * N:(kind + 1) * N, fr * N:(fr + 1) * N] = out.astype(np.uint8)
@@ -660,7 +661,7 @@ def bg_decay():
     src = np.array(Image.open(os.path.join(OUT, 'bg.png')).convert('RGB')).astype(float)
     h, w = src.shape[:2]; rr = random.Random(13)
     v = src.max(axis=2) / 255.0
-    stops = [(0, (5, 3, 10)), (0.22, (30, 12, 46)), (0.45, (62, 28, 98)), (0.7, (31, 138, 128)), (1, (232, 236, 220))]
+    stops = [(0, (2, 0, 0)), (0.22, (24, 2, 4)), (0.45, (70, 4, 8)), (0.7, (150, 10, 16)), (1, (255, 70, 60))]   # (red and black)
     out = np.zeros_like(src)
     for (a, ca), (b, cb) in zip(stops, stops[1:]):
         m = (v >= a) & (v <= b); k = ((v - a) / (b - a))[..., None]; out[m] = (np.array(ca) + (np.array(cb) - np.array(ca)) * k)[m]
@@ -668,18 +669,18 @@ def bg_decay():
     cx, cy, R = w // 2, int(h * 0.36), 74                                                  # the dead loading ring
     for i in range(14):
         if i in (3, 8, 9): continue
-        a0 = i / 14 * 360; col = (176, 112, 255, 90) if i % 2 else (60, 240, 216, 70)
+        a0 = i / 14 * 360; col = (200, 10, 20, 110) if i % 2 else (255, 50, 50, 80)
         d.arc((cx - R, cy - R, cx + R, cy + R), a0 + 3, a0 + 22, fill=col, width=7)
-    for i in range(5): a = rr.uniform(0, 6.28); d.line((cx + math.cos(a) * (R - 6), cy + math.sin(a) * (R - 6), cx + math.cos(a) * (R + 14), cy + math.sin(a) * (R + 14)), fill=(232, 236, 220, 90), width=1)
+    for i in range(5): a = rr.uniform(0, 6.28); d.line((cx + math.cos(a) * (R - 6), cy + math.sin(a) * (R - 6), cx + math.cos(a) * (R + 14), cy + math.sin(a) * (R + 14)), fill=(255, 120, 110, 90), width=1)
     for _ in range(30):                                                                     # mould creeping up from below
         x, y = rr.randint(0, w), int(h * rr.uniform(0.62, 1.0))
         for k in range(rr.randint(8, 16)):
             ox, oy = rr.randint(-12, 12), rr.randint(-5, 5)
-            d.point((x + ox, y + oy), fill=(30 + rr.randint(0, 30), 110 + rr.randint(0, 60), 100, 120))
-            if k % 3 == 0: d.rectangle((x + ox, y + oy, x + ox + 1, y + oy + 1), fill=(20, 70, 66, 90))
+            d.point((x + ox, y + oy), fill=(90 + rr.randint(0, 60), 4, 8, 120))
+            if k % 3 == 0: d.rectangle((x + ox, y + oy, x + ox + 1, y + oy + 1), fill=(50, 0, 4, 90))
     for _ in range(26):                                                                     # drips of rot down the dark
         x = rr.randint(0, w); y = rr.randint(0, h // 2); ln = rr.randint(10, 50)
-        d.line((x, y, x, y + ln), fill=(20, 90, 84, 90), width=1)
+        d.line((x, y, x, y + ln), fill=(110, 4, 10, 90), width=1)
     sp = Image.open(os.path.join(OUT, 'spirits.png')).convert('RGBA')                      # lost files watching, faintly
     for _ in range(9):
         k, f = rr.randint(0, 3), rr.randint(0, 3); g = sp.crop((f * SPIRIT, k * SPIRIT, (f + 1) * SPIRIT, (k + 1) * SPIRIT))
@@ -691,6 +692,53 @@ def bg_decay():
     arr[..., 3] = 255
     save_pal(H.ps1_post(arr), os.path.join(OUT, 'bg_decay.png'))
     return {'w': w, 'h': h}
+
+
+# ------------------------------------------------------------------ DECAY MODE: his loose eye and the malware dragons
+def eye_dragons():
+    """THE DRAGON NEST's pictures (no Blender): his loose BLEEDING EYE (eye.png, 28x36: a red eye, a black slit, blood
+    running off it) that bounces round his emptied screen, and the MALWARE DRAGONS it summons - long Eastern serpent
+    dragons in red and black pixels, every frame 48x32 facing right (dragon.png): 0 head (jaw shut), 1 head (jaw open),
+    2 a body segment (scales, a dorsal spike), 3 the tail (a flame tuft). The game strings the segments behind the head."""
+    R0, R1, R2, R3, K, K2 = (255, 50, 40, 255), (200, 10, 20, 255), (120, 0, 10, 255), (255, 150, 130, 255), (8, 0, 2, 255), (36, 2, 6, 255)
+    im = Image.new('RGBA', (28, 36), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.ellipse((1, 1, 26, 22), fill=K); d.ellipse((3, 3, 24, 20), fill=(255, 110, 100, 255))
+    for a in range(8):
+        q = a * 0.8; d.line((14 + math.cos(q) * 10, 12 + math.sin(q) * 8, 14 + math.cos(q + 0.3) * 6, 12 + math.sin(q + 0.3) * 5), fill=R1)
+    d.ellipse((8, 6, 20, 18), fill=R1); d.ellipse((10, 8, 18, 16), fill=R2); d.rectangle((13, 6, 15, 18), fill=K); d.point((11, 9), fill=R3)
+    for x, ln in ((9, 12), (16, 9), (19, 13)): d.line((x, 19, x, 19 + ln), fill=R1, width=2); d.ellipse((x - 2, 18 + ln, x + 1, 21 + ln), fill=R0)
+    im.save(os.path.join(OUT, 'eye.png'))
+    sheet = Image.new('RGBA', (48 * 4, 32), (0, 0, 0, 0))
+    for fr in range(4):
+        f = Image.new('RGBA', (48, 32), (0, 0, 0, 0)); d = ImageDraw.Draw(f); rr = random.Random(fr + 3)
+        if fr < 2:
+            op = 5 if fr else 0
+            for k, (bx, by) in enumerate(((10, 6), (6, 12), (12, 2))): d.polygon([(bx, by + 6), (bx + 8, by + 4), (bx - 6, by - 2 + k * 2)], fill=K2 if k % 2 else R1)   # the mane
+            d.polygon([(12, 8), (34, 8), (46, 13), (46, 16), (34, 17), (12, 19)], fill=K)            # head and upper jaw
+            d.polygon([(14, 10), (33, 10), (43, 14), (33, 15), (14, 16)], fill=K2)
+            d.polygon([(16, 18), (34, 18 + op // 2), (42, 19 + op), (34, 22 + op), (16, 22)], fill=K)   # lower jaw
+            if op:
+                d.polygon([(30, 17), (45, 16), (42, 19 + op), (30, 20)], fill=(60, 0, 6, 255))
+                for x in range(31, 44, 3): d.polygon([(x, 16), (x + 2, 16), (x + 1, 19)], fill=R3); d.polygon([(x, 19 + op), (x + 2, 19 + op), (x + 1, 16 + op)], fill=R3)
+            d.line((14, 8, 2, 1), fill=R1, width=2); d.line((18, 8, 8, 0), fill=R0, width=1)         # horns swept back
+            d.rectangle((25, 11, 29, 12), fill=R0); d.point((29, 11), fill=R3)                       # the eye, a slit
+            d.line([(43, 16), (34, 24), (22, 28), (8, 30)], fill=R1); d.line([(41, 13), (36, 6), (28, 3), (18, 4)], fill=R2)   # whiskers
+            d.line((12, 8, 34, 8), fill=R1); d.line((12, 19, 16, 22), fill=R2)
+        elif fr == 2:
+            d.ellipse((14, 7, 34, 25), fill=K); d.ellipse((16, 9, 32, 23), fill=K2)
+            for y in (11, 15, 19):
+                for x in (18, 23, 28): d.line([(x, y), (x + 2, y + 2), (x + 4, y)], fill=R1)
+            d.polygon([(20, 8), (24, 0), (28, 8)], fill=R1); d.line((24, 1, 24, 7), fill=R0)            # the dorsal spike
+            d.line((16, 22, 32, 22), fill=R2)
+        else:
+            d.polygon([(26, 10), (40, 14), (40, 18), (26, 22)], fill=K); d.line((26, 16, 40, 16), fill=R1)
+            for k in range(4): d.polygon([(10 + k * 3, 16 + (k - 1.5) * 5), (27, 13), (27, 19)], fill=[R0, R1, R2, R1][k])   # the flame tuft
+        for _ in range(6):                                                                          # (malware: glitched pixels)
+            x, y = rr.randint(10, 44), rr.randint(4, 28)
+            if f.getpixel((x, y))[3]: d.rectangle((x, y, x + rr.randint(1, 3), y), fill=rr.choice((R0, K, R3)))
+        sheet.paste(f, (fr * 48, 0))
+    sheet.save(os.path.join(OUT, 'dragon.png'))
+    return {'eye': [28, 36], 'frame': [48, 32]}
 
 
 def main():
@@ -719,6 +767,7 @@ def main():
     if want('decay'):
         with decay_look(): put_body('decay', *body_frames(False, decay=True), ANIMS)
     if want('spirits'): data['spirits'] = spirits()
+    if want('dragons'): data['dragons'] = eye_dragons()
     if want('bgdecay'): data['bg_decay'] = bg_decay()
     if want('sit'):
         fr, fd, origin = sit_frames()

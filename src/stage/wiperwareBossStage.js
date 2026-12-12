@@ -41,7 +41,7 @@ export const PHASE = { format: 0.65, wipe: 0.3 };
 export const WIPE = { secs: [95, 85, 75], crumble: [[0.4, 222], [0.7, 168]] };
 // his faces (the order of faces.png)
 export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11, snob: 12, snob1: 13, snob2: 14, roll0: 15, roll1: 16, roll2: 17, roll3: 18, bored1: 19, bored2: 20,
-  dk_idle: 21, dk_rage: 22, dk_laugh: 23, dk_talk0: 24, dk_talk1: 25, dk_talk2: 26, dk_scream: 27, dk_hurt: 28, dk_boot: 29, dk_fear: 30 };
+  dk_idle: 21, dk_rage: 22, dk_laugh: 23, dk_talk0: 24, dk_talk1: 25, dk_talk2: 26, dk_scream: 27, dk_hurt: 28, dk_boot: 29, dk_fear: 30, dk_void: 31 };
 // the attacks' tunables ([dmg, [angle, base, growth]] = a hit)
 const SWIPE = { warn: 52, v: 15, hit: [12, [40, 6, 0.9]] };
 const CLICK = { track: 64, drop: 16, stuck: 70, hit: [14, [80, 6.4, 0.9]], wave: [7, [60, 4.5, 0.5]], waveV: 6 };
@@ -59,7 +59,7 @@ const PATTERN = {
   1: ['swipe', 'click', 'ping', 'popups', 'scan', 'install', 'glitch'],
   2: ['swipe', 'click', 'ping', 'popups', 'delete', 'web', 'pulse', 'dive', 'install', 'ransom', 'gift', 'glitch', 'toxic'],
   3: ['click', 'ping', 'delete', 'web', 'pulse', 'dive', 'storm', 'format', 'swipe', 'install', 'ransom', 'gift', 'glitch', 'toxic', 'toxic'],   // (TOXIC CHAT twice: his signature)
-  4: ['choir', 'choir', 'choir', 'smash', 'smash', 'dive', 'pulse', 'storm', 'format', 'ping', 'click', 'swipe', 'delete', 'glitch', 'toxic', 'install'],   // DECAY MODE (wiperwareDecay.js): THE HOLLOW CHOIR is his signature now
+  4: ['choir', 'choir', 'smash', 'smash', 'dragons', 'dragons', 'dive', 'pulse', 'storm', 'format', 'ping', 'click', 'swipe', 'delete', 'glitch', 'toxic', 'install'],   // DECAY MODE (wiperwareDecay.js): THE HOLLOW CHOIR is his signature now
 };
 // the longest pause between attacks by phase (x110 frames), divided by the difficulty's speed
 const WAIT = { 1: 1, 2: 0.8, 3: 0.6, 4: 0.5 };
@@ -84,6 +84,7 @@ export function queueWiper(scene) {
   S('ww_faces', 'faces.png', 64, 64);
   for (const k of ['heart', 'board', 'ram', 'bg', 'throne', 'bg_decay']) L('ww_' + k, k + '.png');   // (throne: his win screen; bg_decay: DECAY MODE)
   S('ww_spirits', 'spirits.png', WF.spirits.size, WF.spirits.size);                                   // (DECAY MODE's lost files)
+  S('ww_dragon', 'dragon.png', WF.dragons.frame[0], WF.dragons.frame[1]); L('ww_eye', 'eye.png');      // (THE DRAGON NEST)
   for (const k of ['mistake', 'death', 'bored', ...WIN_LINES]) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
 }
 
@@ -680,20 +681,20 @@ export class WiperwareBossStage extends BossArena {
     const c = this.cableG; c.clear();
     for (let i = 0; i < 2; i++) {
       const H = this.hands[i], im = this.handIm[i], w = this.wrist(H.s);
-      im.setTexture('ww_hand_' + H.kind).setPosition(H.x, H.y).setRotation(H.rot + Math.PI / 2).setVisible(vis && !H.gone).setTint(this.decayed ? 0xb898ff : 0xffffff);   // (violet in DECAY MODE)
+      im.setTexture('ww_hand_' + H.kind).setPosition(H.x, H.y).setRotation(H.rot + Math.PI / 2).setVisible(vis && !H.gone).setTint(this.decayed ? 0xff5a5a : 0xffffff);   // (red in DECAY MODE)
       if (!vis || H.gone) continue;
       const ex = H.x - Math.cos(H.rot) * 6, ey = H.y - Math.sin(H.rot) * 6, sag = Math.min(90, Math.hypot(ex - w.x, ey - w.y) * 0.35);
       const pts = []; for (let k = 0; k <= 16; k++) { const q = k / 16; pts.push({ x: lerp(w.x, ex, q), y: lerp(w.y, ey, q) + Math.sin(q * Math.PI) * sag }); }
       c.lineStyle(7, 0x0e0e12, 1); c.strokePoints(pts);
-      for (let k = 1; k < 16; k += 2) { c.lineStyle(5, k % 4 === 1 ? (this.decayed ? (k % 8 === 1 ? 0x3cf0d8 : 0x8a3cff) : 0xc81820) : 0x18181c, 1); c.lineBetween(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y); }
+      for (let k = 1; k < 16; k += 2) { c.lineStyle(5, k % 4 === 1 ? (this.decayed ? (k % 8 === 1 ? 0xff2020 : 0x5a0008) : 0xc81820) : 0x18181c, 1); c.lineBetween(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y); }
     }
-    const O = this.orb; this.orbIm.setFrame(Math.floor(this.t / 6) % WF.orb.n).setPosition(O.x, O.y).setVisible(vis && !this.orbGone).setTint(this.decayed ? 0x9aa0ff : O.glow > 0 ? 0xffd0d0 : 0xffffff);
+    const O = this.orb; this.orbIm.setFrame(Math.floor(this.t / 6) % WF.orb.n).setPosition(O.x, O.y).setVisible(vis && !this.orbGone).setTint(this.decayed ? 0xff4a4a : O.glow > 0 ? 0xffd0d0 : 0xffffff);
   }
 
   /** The void: drifting red voxels, the wipe's red glow pulsing; behind him the format charge. */
   drawVoid() {
     const g = this.voidG; g.clear();
-    for (let i = 0; i < 24; i++) { const x = ((i * 137 + this.t * (0.2 + (i % 3) * 0.1)) % 900) - 450, y = -360 + ((i * 71 + this.t * 0.3 * (1 + i % 2)) % 420); g.fillStyle((this.decayK > 0.5 ? [0x2e9a8c, 0x3a1a5a, 0x8a5ad0] : [0x7a0a10, 0x4a060a, 0x9e1018])[i % 3], 0.6); g.fillRect(x, y, 3 + i % 4, 3 + i % 4); }
+    for (let i = 0; i < 24; i++) { const x = ((i * 137 + this.t * (0.2 + (i % 3) * 0.1)) % 900) - 450, y = -360 + ((i * 71 + this.t * 0.3 * (1 + i % 2)) % 420); g.fillStyle((this.decayK > 0.5 ? [0x6a0008, 0x140002, 0xc01020] : [0x7a0a10, 0x4a060a, 0x9e1018])[i % 3], 0.6); g.fillRect(x, y, 3 + i % 4, 3 + i % 4); }
     if (this.wipe) { const k = this.wipe.t / this.wipe.n; g.fillStyle(0xff1010, 0.06 + 0.06 * k + 0.04 * Math.sin(this.t * 0.1)); g.fillRect(-700, -600, 1400, 900); }
     const bg = this.backG; bg.clear();
   }
