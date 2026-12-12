@@ -18,6 +18,7 @@ import { HazardCycle } from './hazardCycle.js';
 import { setPlatforms } from './mythKit.js';
 import { WIPER_FRAMES as WF } from './wiperwareFrames.js';
 import { WiperCinema } from './wiperwareCinema.js';
+import { WiperVirus } from './wiperwareVirus.js';
 
 const DIR = 'assets/stages/wiperware/';
 // every render is shown at 2x (one render pixel = 2 world px)
@@ -50,9 +51,9 @@ const STORM = { waves: 3, warn: 46, v: 9, gap: 74, hit: [7, [40, 4.5, 0.5]] };
 const FORMAT = { warn: 74, live: 44, hit: [22, [80, 7.2, 1.1]] };
 // the attacks by phase
 const PATTERN = {
-  1: ['swipe', 'click', 'ping', 'popups', 'scan'],
-  2: ['swipe', 'click', 'ping', 'popups', 'delete', 'web', 'pulse', 'dive'],
-  3: ['click', 'ping', 'delete', 'web', 'pulse', 'dive', 'storm', 'format', 'swipe'],
+  1: ['swipe', 'click', 'ping', 'popups', 'scan', 'install', 'glitch'],
+  2: ['swipe', 'click', 'ping', 'popups', 'delete', 'web', 'pulse', 'dive', 'install', 'ransom', 'gift', 'glitch'],
+  3: ['click', 'ping', 'delete', 'web', 'pulse', 'dive', 'storm', 'format', 'swipe', 'install', 'ransom', 'gift', 'glitch'],
 };
 // the longest pause between attacks by phase (x110 frames), divided by the difficulty's speed
 const WAIT = { 1: 1, 2: 0.8, 3: 0.6 };
@@ -133,6 +134,7 @@ export class WiperwareBossStage extends BossArena {
     this.wipeG = match.add.graphics().setDepth(30);
     this.wipeT = match.add.text(VIEW_W / 2, 56, '', { fontFamily: FONT, fontSize: '7px', color: '#ffffff', stroke: '#14040a', strokeThickness: 3 }).setOrigin(0.5).setDepth(31);
     match.addUI(this.wipeG, this.wipeT);
+    this.makeVirusUI(match);
   }
 
   // ------------------------------------------------------------------ his body
@@ -244,6 +246,7 @@ export class WiperwareBossStage extends BossArena {
       if (this.dazed > 0) this.dazed--;
     }
     this.stepFx(match, B.dying || match.over ? null : out);
+    this.stepVirus(match, B.dying || match.over || this.cut ? null : out);
     this.layout(match);
     return out;
   }
@@ -575,6 +578,7 @@ export class WiperwareBossStage extends BossArena {
     if (this.cut) return;
     for (const hb of hbs) {
       if (!hb.owner) continue;
+      if (this.boss) this.strikeVirus(match, hb);
       for (const w of this.wins) if (!w.dead && w.st !== 'warn' && hb.x1 < w.x + POPS.w / 2 && hb.x2 > w.x - POPS.w / 2 && hb.y1 < w.y && hb.y2 > w.y - POPS.h) { this.closeWin(w); match.popText({ x: w.x, y: w.y - 50 }, 'CLOSED', '#ffffff'); }
     }
     if (this.boss) BossArena.prototype.strikeTargets.call(this, match, hbs);
@@ -586,6 +590,7 @@ export class WiperwareBossStage extends BossArena {
     this.renderHim();
     this.drawVoid();
     this.drawFx();
+    if (this.boss) this.drawVirus(match);
     if (this.drawCinema) this.drawCinema(match);
     if (this.boss) { this.drawBar(); this.drawWipe(match); }
   }
@@ -654,6 +659,7 @@ export class WiperwareBossStage extends BossArena {
       for (const r of [0.35, 0.7, 1]) { g.lineStyle(1, 0xffa0a0, 0.6 * a); g.strokeEllipse(w.x, -2, WEB.r * 2 * r * k, 60 * r * k); }
     }
     for (const m of this.marks) {
+      if (m.kind === 'lock') { this.drawVirusMark(T, m); continue; }
       if (m.kind === 'line') { T.lineStyle(2, 0xff3030, 0.4 + 0.5 * (Math.floor(this.t / 4) % 2)); for (let x = -340; x < 340; x += 24) T.lineBetween(x, m.y, x + 12, m.y); }
       if (m.kind === 'aim') { T.lineStyle(1 + m.k * 2, 0xff3030, 0.5 + 0.4 * m.k); T.lineBetween(m.x1, m.y1, m.x2, m.y2); T.strokeCircle(m.x2, m.y2, 14 - m.k * 6); }
       if (m.kind === 'cursor') this.drawCursor(T, m.x, -60 + Math.sin(this.t * 0.2) * 3, m.k);
@@ -720,11 +726,11 @@ export class WiperwareBossStage extends BossArena {
   }
 }
 
-// THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
-for (const n of Object.getOwnPropertyNames(WiperCinema.prototype)) {
+// THE VIRUSES (INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE) and THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
+for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareCinema.js', WiperCinema]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
   if (n === 'constructor') continue;
-  if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error('wiperwareCinema.js redefines ' + n);
-  WiperwareBossStage.prototype[n] = WiperCinema.prototype[n];
+  if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error(file + ' redefines ' + n);
+  WiperwareBossStage.prototype[n] = M.prototype[n];
 }
 
 /** The stage select miniature: the red void, two towers, his beige head with the red skull screen and spikes, the green board. */
