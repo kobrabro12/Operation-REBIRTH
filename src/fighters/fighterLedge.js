@@ -17,7 +17,7 @@ export class FighterLedge {
     if (!['air', 'helpless', 'upb', 'airdodge'].includes(s)) return;
     if (s === 'upb' && this.t < (this.def.moves.upb.riseAt || 0) + 2) return;
     if (c.y > 0.5) return;                                      // holding down: don't grab
-    for (const p of this.match.stage.platforms) {
+    for (const p of [...this.match.stage.platforms, ...this.bnLedges()]) {   // (+ BOUNCE's own ledges - fighterBounce.js; everyone else has none)
       if (!p.solid) continue;
       for (const side of [-1, 1]) {
         if(p.ledgeSides&&!p.ledgeSides.includes(side))continue;

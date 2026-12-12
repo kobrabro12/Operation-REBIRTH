@@ -14,6 +14,7 @@ import { VANTA } from './vanta.js';
 import { NULL } from './null.js';
 import { LIMIT } from './sawLimit.js';
 import { WEB_WARRIOR } from './webWarrior.js';
+import { BOUNCE } from './bounce.js';
 import { MELODIE } from './melodie.js';
 import { KAMI } from './kami.js';
 import { VITRAIL } from './vitrail.js';
@@ -45,6 +46,10 @@ export const ROSTER = [
 // TEST FIGHTERS (Trinkets > TEST FIGHTERS): experimental fighters people can try in training or against a
 // CPU before they join the real roster. They never appear on the fighter select screen or as RANDOM.
 export const TEST_ROSTER = [
+  { id: 'bounce', name: 'BOUNCE', def: BOUNCE, tag: 'PROTOTYPE 10',
+    notes: 'A SPRINGY MANNEQUIN WHO BUILDS HIS OWN\nSTAGE. LIGHT AND FLOATY, TWO AIR JUMPS.\nEVERY BOUNCE GIVES YOUR JUMPS BACK.\n\n'
+      + 'K      PLATFORM FLING - LANDS AS A TRAMPOLINE\n       (IN THE AIR: SLAMMED DOWN)\nSIDE K SPRING WALL - WALL-JUMP OFF IT\nUP K   LEDGE HOP - A LEDGE ONLY YOU CAN GRAB\nDOWN K TRAMPOLINE - STAMP ONE AND BOING\n'
+      + 'LIMIT  BOUNCE HOUSE\n1      TAUNT: BOING!\n\nART: HERO TEMPLATE BY OZZBIT GAMES' },
   { id: 'webw', name: 'WEB WARRIOR', def: WEB_WARRIOR, tag: 'PROTOTYPE 09',
     notes: 'A KID WITH A MONITOR FOR A HEAD. EASY TO\nPICK UP: EVERY HIT FILLS HIS SIGNAL (THE\nWI-FI BARS). FOUR BARS = BROADBAND: YOUR\nNEXT SPECIAL COMES OUT UPGRADED.\n\n'
       + 'K      INTERNET BLAST (HOLD TO LOAD IT UP)\nSIDE K COPY - SIDE K AGAIN: PASTE THEM IN FRONT\nUP K   PIXEL SWARM - STEER YOUR PIXELS\nDOWN K FIREWALL - HOLD TO CARRY A FIRE SHIELD\n       (BLOCKS THE FRONT, BURNS) - WHILE MOVING:\n       FIREWALL CHARGE, LAUNCHES THEM\n'
