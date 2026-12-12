@@ -18,6 +18,12 @@ GLYPHS = {
     '_': ['000', '000', '000', '000', '111'], '-': ['000', '000', '111', '000', '000'],
     'l': ['100', '100', '100', '100', '110'], 'o': ['000', '010', '101', '101', '010'],
     'D': ['110', '101', '101', '101', '110'], 'Y': ['101', '101', '010', '010', '010'],
+    'T': ['111', '010', '010', '010', '010'], 'K': ['101', '110', '100', '110', '101'], 'P': ['110', '101', '110', '100', '100'],
+    'B': ['110', '101', '110', '101', '110'], 'W': ['101', '101', '111', '111', '101'], 'U': ['101', '101', '101', '101', '111'],
+    'M': ['101', '111', '111', '101', '101'], "'": ['010', '010', '000', '000', '000'], '>': ['100', '010', '001', '010', '100'],
+    '1': ['010', '110', '010', '010', '111'], '2': ['110', '001', '010', '100', '111'], '3': ['110', '001', '010', '001', '110'],
+    '4': ['101', '101', '111', '001', '001'], '5': ['111', '100', '110', '001', '110'], '6': ['011', '100', '110', '101', '010'],
+    '7': ['111', '001', '010', '010', '010'], '8': ['010', '101', '010', '101', '010'], '9': ['010', '101', '011', '001', '110'],
 }
 
 
@@ -232,156 +238,196 @@ def roll(k, open_k=0):
     return im
 
 
-# ------------------------------------------------------------------ DECAY MODE (his true final form): everything turns on his BLEEDING EYES
-VK = (4, 0, 0); VD = (40, 0, 4); VT = (255, 40, 40); VV = (150, 0, 14); VW = (255, 120, 110); VR = (255, 30, 30)   # (SOLID RED AND BLACK)
-BL = (150, 6, 18); BL2 = (220, 24, 36); BLK = (70, 0, 8)                # blood: dark, bright, nearly black
+# ------------------------------------------------------------------ DECAY MODE (his true final form): ANALOG HORROR
+# Every DECAY face is a found-footage frame: a low-resolution, almost-photographic face (built as light and shadow on a
+# 32x32 grid, then doubled up - blocky like a bad tape), run through a dying VCR (grain, rows slipping sideways, a
+# tracking band, light bleeding right, a dark vignette), then mapped onto a red-to-black ramp (DECAY MODE is solid red
+# and black) with PLAY > and a timestamp burnt in. Blood is painted on after, in red.
+import numpy as np
+
+RAMP = [(0.0, (0, 0, 0)), (0.22, (34, 0, 4)), (0.48, (110, 6, 14)), (0.74, (205, 36, 36)), (1.0, (255, 196, 184))]
+BLOOD, BLOOD2 = (200, 6, 18), (255, 40, 40)
 
 
-def dk_backdrop(seed=61, hot=False):
-    """DECAY MODE's screen: near-black, teal static, scanlines, a crack through the glass (`hot`: it flares)."""
-    import math
-    im = Image.new('RGB', (64, 64), VK); d = ImageDraw.Draw(im); rr = random.Random(seed)
-    for _ in range(80): d.point((rr.randint(0, 63), rr.randint(0, 63)), fill=rr.choice((VD, VD, (70, 0, 8))))
-    for y in range(0, 64, 2): d.line((0, y, 63, y), fill=(14, 0, 2))
-    x, y, a = 63, 3, 2.5; pts = [(x, y)]
-    for _ in range(6): a += rr.uniform(-0.6, 0.6); x += 5 * math.cos(a); y += 5 * math.sin(a); pts.append((x, y))
-    d.line(pts, fill=VW if hot else VT)
+def tone(L):
+    """Light (0..1) -> DECAY's red-to-black ramp (an RGB array)."""
+    L = np.clip(L, 0, 1); out = np.zeros(L.shape + (3,))
+    for (a, ca), (b, cb) in zip(RAMP, RAMP[1:]):
+        m = (L >= a) & (L <= b); k = ((L - a) / (b - a))[..., None]
+        out[m] = (np.array(ca) + (np.array(cb) - np.array(ca)) * k)[m]
+    return out
+
+
+def blob(L, x, y, rx, ry, v, soft=1.0):
+    """Paints a soft oval of light `v` (dark if low) into the 32x32 light field L, centred x, y."""
+    yy, xx = np.mgrid[0:L.shape[0], 0:L.shape[1]]
+    d = ((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2
+    k = np.clip((1 - d) / max(0.05, 0.35 * soft) , 0, 1)
+    L[:] = L * (1 - k) + v * k
+
+
+def head(rx=10, ry=13, cx=16, cy=15, seed=1):
+    """A pale face in the dark (32x32 light): the oval lit from above, cheek and brow shadows, a nose's shade, grain."""
+    rr = np.random.default_rng(seed); L = 0.06 + rr.random((32, 32)) * 0.05
+    blob(L, cx, cy, rx, ry, 0.72, 1.4); blob(L, cx, cy - ry * 0.35, rx * 0.8, ry * 0.5, 0.84, 1.5)
+    blob(L, cx, cy + ry * 0.55, rx * 0.7, ry * 0.3, 0.6, 1.5)
+    blob(L, cx, cy + ry * 0.1, 1.4, ry * 0.22, 0.5, 1.0)
+    return L
+
+
+def vhs(L, seed, band=None, shift=4, ghost=0):
+    """The dying VCR: doubles the 32x32 field to 64x64 (blocky), adds grain, slips a few rows sideways, runs a noisy
+    tracking band through it (`band` = its row), lets light bleed right, darkens the corners; `ghost` = a faint copy
+    shifted that far (a shaking camera). Returns light 64x64."""
+    rr = np.random.default_rng(seed)
+    F = np.kron(L, np.ones((2, 2)))
+    if ghost: F = np.maximum(F, np.roll(F, ghost, axis=1) * 0.45)
+    F = F + (rr.random(F.shape) - 0.5) * 0.14
+    for _ in range(shift): y = rr.integers(0, 60); h = rr.integers(1, 4); F[y:y + h] = np.roll(F[y:y + h], rr.integers(-5, 6), axis=1)
+    b = rr.integers(6, 54) if band is None else band
+    F[b:b + 4] = F[b:b + 4] * 0.5 + rr.random((min(4, 64 - b), 64)) * 0.6
+    F = np.maximum(F, np.roll(F, 1, axis=1) * 0.7)
+    yy, xx = np.mgrid[0:64, 0:64]; F *= np.clip(1.25 - np.hypot(xx - 32, yy - 32) / 40, 0.25, 1)
+    for y in range(0, 64, 2): F[y] *= 0.86
+    return F
+
+
+def burn(F, seed, label='PLAY >', clock=True):
+    """The light field to a picture, with the tape's text burnt in: `label` top-left, a timestamp bottom-right."""
+    im = Image.fromarray(tone(F).astype(np.uint8)); d = ImageDraw.Draw(im)
+    if label: word(d, 3, 3, label, (255, 150, 140))
+    if clock: rr = random.Random(seed); word(d, 33, 57, '0%d:%d%d:%d%d' % (rr.randint(0, 3), rr.randint(0, 5), rr.randint(0, 9), rr.randint(1, 5), rr.randint(0, 9))[:7], (255, 120, 110))
     return im, d
 
 
-def bleed(d, x, y, seed, long=1.0, wide=3):
-    """Blood pouring from an eye at (x, y) down the screen: a thick main run, thinner runs beside it, drops at the ends."""
-    rr = random.Random(seed)
-    for k, (dx, w, ln) in enumerate(((0, wide, 1.0), (-3, 1, 0.6), (3, 1, 0.75), (-1, 1, 0.4))):
-        ln = int((26 + rr.randint(0, 12)) * ln * long); xx = x + dx
-        for yy in range(y, min(63, y + ln)):
-            xx += rr.choice((0, 0, 0, 1, -1)) if k else 0
-            d.line((xx - w // 2, yy, xx + (w - 1) // 2, yy), fill=BL2 if yy < y + 3 or (yy + k) % 7 == 0 else BL)
-        if k == 0: e = min(63, y + ln); d.ellipse((xx - w, e - 1, xx + w, e + 2), fill=BL2)
-    d.line((x - wide, y, x - wide, y + 6), fill=BLK)
-
-
-def hollow(d, x, y, rx, ry, pin=(0, 0)):
-    """A hollow eye: a black ragged socket with a red rim and a tiny white pinprick for a pupil (off-centre by `pin`)."""
-    d.ellipse((x - rx - 1, y - ry - 1, x + rx + 1, y + ry + 1), fill=BL)
-    d.ellipse((x - rx, y - ry, x + rx, y + ry), fill=(0, 0, 0))
-    d.point((x + pin[0], y + pin[1]), fill=(255, 90, 80))
-
-
-def bloodshot(d, x, y, r, pupil=1):
-    """A wide bloodshot eye: off-white, red veins creeping in from the edge, a tiny pupil."""
-    import math
-    d.ellipse((x - r, y - r, x + r, y + r), fill=VW); d.ellipse((x - r, y - r, x + r, y + r), outline=BL)
-    rr = random.Random(x * 7 + y)
-    for k in range(7):
-        a = rr.uniform(0, 6.28); p0 = (x + math.cos(a) * r, y + math.sin(a) * r); p1 = (x + math.cos(a + 0.3) * r * 0.45, y + math.sin(a + 0.3) * r * 0.45)
-        d.line((p0, p1), fill=BL2)
-    d.ellipse((x - pupil, y - pupil, x + pupil, y + pupil), fill=(0, 0, 0))
+def tears(d, pts, long=14):
+    """Blood running down from each (x, y) on the 64x64 picture."""
+    for k, (x, y) in enumerate(pts):
+        rr = random.Random(x * 3 + y); xx = x
+        for yy in range(y, min(63, y + long + rr.randint(0, 10))):
+            if rr.random() < 0.2: xx += rr.choice((-1, 1))
+            d.line((xx, yy, xx + 1, yy), fill=BLOOD if yy % 5 else BLOOD2)
 
 
 def dk_idle():
-    """DECAY (rest): two hollow black eyes with pinprick pupils, both pouring blood down the screen, and a smile sewn
-    shut and torn at one end."""
-    im, d = dk_backdrop()
-    bleed(d, 20, 28, 1); bleed(d, 44, 28, 2, 0.9)
-    hollow(d, 20, 22, 7, 8, (2, 1)); hollow(d, 44, 22, 7, 8, (-2, 1))
-    d.line([(14, 47), (24, 50), (36, 50), (46, 47)], fill=VW); d.line([(46, 47), (52, 42)], fill=BL2)
-    for x in range(16, 46, 4): d.line((x, 46, x + 1, 52), fill=(130, 0, 10))
-    return im
-
-
-def dk_rage():
-    """DECAY (rage): wide bloodshot eyes with pinprick pupils, blood gushing, the lids torn back, teeth bared."""
-    im, d = dk_backdrop(hot=True)
-    bleed(d, 19, 30, 3, 1.1, 3); bleed(d, 45, 30, 4, 1.1, 3)
-    bloodshot(d, 19, 22, 9); bloodshot(d, 45, 22, 9)
-    d.line((8, 11, 28, 16), fill=BL2, width=2); d.line((56, 11, 36, 16), fill=BL2, width=2)
-    d.rectangle((14, 42, 50, 52), fill=(0, 0, 0))
-    for x in range(14, 50, 3): d.polygon([(x, 42), (x + 3, 42), (x + 1, 47)], fill=VW); d.polygon([(x, 52), (x + 3, 52), (x + 1, 48)], fill=VW)
-    return im
-
-
-def dk_laugh():
-    """DECAY (laughing): eyes squeezed into crescents that still bleed, a grin far too wide, too many teeth, blood
-    running into it."""
-    im, d = dk_backdrop(seed=63)
-    for ex in (19, 45): d.arc((ex - 9, 14, ex + 9, 30), 200, 340, fill=BL2, width=3); bleed(d, ex, 26, ex, 0.7)
-    d.chord((4, 26, 60, 60), 0, 180, fill=(0, 0, 0)); d.arc((4, 26, 60, 60), 0, 180, fill=BL2)
-    for x in range(8, 58, 3): d.rectangle((x, 43, x + 1, 46), fill=VW)
-    for x in range(13, 52, 3): d.rectangle((x, 55, x + 1, 57), fill=VW)
-    for x in (18, 44): d.line((x, 43, x, 50), fill=BL2)
+    """DECAY (rest): a pale face staring out of a bad tape - two black holes for eyes, blood running from them, a thin
+    smile that's slightly too long."""
+    L = head(seed=1); blob(L, 12, 13, 2.6, 2.4, 0.0, 0.5); blob(L, 20, 13, 2.6, 2.4, 0.0, 0.5)
+    blob(L, 16, 22, 6.5, 0.8, 0.12, 0.6)
+    im, d = burn(vhs(L, 11), 11); tears(d, [(24, 30), (40, 30)])
     return im
 
 
 def dk_talk(open_k):
-    """DECAY (talking - his clips in DECAY MODE): the hollow bleeding eyes and the sewn mouth tearing open by `open_k`
-    (0 / 1 / 2), blood drooling out of it."""
-    im, d = dk_backdrop(seed=64)
-    bleed(d, 20, 28, 1); bleed(d, 44, 28, 2, 0.9)
-    hollow(d, 20, 22, 7, 8, (1, 0)); hollow(d, 44, 22, 7, 8, (-1, 0))
-    h = (2, 6, 11)[open_k]
-    d.polygon([(14, 46), (50, 45), (46, 47 + h), (18, 47 + h)], fill=(0, 0, 0))
-    d.line([(14, 46), (24, 47), (36, 47), (50, 45)], fill=VW)
-    for x in range(18, 48, 5): d.rectangle((x, 47, x + 2, 48), fill=VW)
-    if open_k: d.line((30, 47 + h, 30, 58), fill=BL2); d.line((34, 47 + h, 35, 62), fill=BL)
+    """DECAY (talking): the staring face, its mouth opening by `open_k` (0 / 1 / 2) into a black hole."""
+    L = head(seed=1); blob(L, 12, 13, 2.6, 2.4, 0.0, 0.5); blob(L, 20, 13, 2.6, 2.4, 0.0, 0.5)
+    blob(L, 16, 22 + open_k * 0.6, 5, 0.9 + open_k * 1.4, 0.0, 0.6)
+    im, d = burn(vhs(L, 20 + open_k), 11); tears(d, [(24, 30), (40, 30)])
+    return im
+
+
+def dk_rage():
+    """DECAY (rage): the face lunging at the lens, shaking - huge black eyes, a mouth torn open on a row of teeth."""
+    L = head(12, 15, seed=3); blob(L, 11, 12, 3.4, 3.2, 0.0, 0.4); blob(L, 21, 12, 3.4, 3.2, 0.0, 0.4)
+    blob(L, 16, 23, 8, 3.2, 0.0, 0.5)
+    for x in range(9, 24, 2): L[21, x] = 1.0; L[25, x + 1] = 0.95
+    im, d = burn(vhs(L, 31, shift=7, ghost=3), 31, 'REC'); tears(d, [(22, 30), (42, 30)], 20)
+    return im
+
+
+def dk_laugh():
+    """DECAY (laughing): eyes squeezed to black crescents, a grin wider than the face itself, full of teeth."""
+    L = head(seed=4)
+    for x in range(9, 15): L[13 - (1 if 10 < x < 14 else 0), x] = 0.0
+    for x in range(18, 24): L[13 - (1 if 19 < x < 23 else 0), x] = 0.0
+    yy, xx = np.mgrid[0:32, 0:32]; m = (((xx - 16) / 14) ** 2 + ((yy - 18) / 8) ** 2 < 1) & (yy > 19)
+    L[m] = 0.0
+    for x in range(4, 29, 2): L[20, x] = 0.95; L[25 - abs(x - 16) // 6, x] = 0.9
+    im, d = burn(vhs(L, 41), 41); tears(d, [(22, 28), (44, 28)], 10)
     return im
 
 
 def dk_scream():
-    """DECAY (THE HOLLOW CHOIR / the head smash): blown-out black sockets with blood falling out of them like
-    waterfalls, a mouth pulled down past the bottom of the screen, the picture twisting."""
-    im, d = dk_backdrop(seed=65, hot=True)
-    for ex in (18, 46): bleed(d, ex, 30, ex + 5, 1.3, 4); hollow(d, ex, 20, 8, 12)
-    d.ellipse((22, 36, 42, 82), fill=(0, 0, 0)); d.ellipse((22, 36, 42, 82), outline=BL2)
-    import numpy as np
-    a = np.array(im); yy, xx = np.mgrid[0:64, 0:64]; r = np.hypot(xx - 32, yy - 32); th = np.arctan2(yy - 32, xx - 32) + 0.5 * np.clip(1 - r / 34, 0, 1)
-    sx = np.clip(np.round(32 + r * np.cos(th)), 0, 63).astype(int); sy = np.clip(np.round(32 + r * np.sin(th)), 0, 63).astype(int)
-    return Image.fromarray(a[sy, sx])
+    """DECAY (the choir / the head smash): the face pulled long like it's melting down the tape - long black eyes,
+    a mouth stretching off the bottom."""
+    L = head(8, 17, seed=5); blob(L, 12, 10, 2.2, 4.2, 0.0, 0.4); blob(L, 20, 10, 2.2, 4.2, 0.0, 0.4)
+    blob(L, 16, 24, 3.4, 8, 0.0, 0.5)
+    im, d = burn(vhs(L, 51, shift=8, ghost=2), 51, 'REC'); tears(d, [(24, 30), (40, 30)], 26)
+    return im
 
 
 def dk_hurt():
-    """DECAY (hit hard / his head smashed): one eye burst - a red splash - the other squeezed shut and bleeding, blood
-    spattered across the glass."""
-    im, d = dk_backdrop(seed=66, hot=True)
-    rr = random.Random(5)
-    for _ in range(30): x, y = 20 + rr.randint(-14, 14), 22 + rr.randint(-12, 14); d.rectangle((x, y, x + rr.randint(0, 2), y + rr.randint(0, 2)), fill=rr.choice((BL, BL2)))
-    d.ellipse((13, 15, 27, 29), fill=BL2); d.ellipse((16, 18, 24, 26), fill=BLK); bleed(d, 20, 28, 9, 1.2, 3)
-    d.line((36, 18, 52, 24), fill=VW, width=2); d.line((36, 28, 52, 24), fill=VW, width=2); bleed(d, 44, 28, 8, 0.8)
-    d.line([(16, 48), (24, 44), (32, 49), (40, 44), (48, 48)], fill=VW, width=2)
+    """DECAY (hit hard): the picture tearing sideways through his face, one eye blown out white."""
+    L = head(seed=6); blob(L, 12, 13, 2.6, 2.4, 1.0, 0.5); blob(L, 20, 13, 2.6, 2.4, 0.0, 0.5); blob(L, 16, 22, 6, 1.2, 0.1, 0.6)
+    F = vhs(L, 61, shift=14)
+    for y in range(18, 46, 3): F[y:y + 2] = np.roll(F[y:y + 2], 8 + y % 5, axis=1)
+    im, d = burn(F, 61, 'ERR'); tears(d, [(40, 30)], 18)
     return im
 
 
 def dk_boot():
-    """The screen rebooting in DECAY MODE: DECAY.SYS in red, the letters dripping, and a loading bar."""
-    im, d = dk_backdrop(seed=67)
-    word(d, 12, 14, 'DECAY', BL2, 2); word(d, 20, 28, '.SYS', VV)
-    for x in (14, 23, 31, 41, 49): d.line((x, 24, x, 24 + (x * 7) % 9), fill=BL)
-    d.rectangle((8, 44, 56, 50), outline=VW); d.rectangle((10, 46, 40, 48), fill=BL2)
+    """DECAY.SYS booting: a test card in red - bars, a circle, DECAY.SYS and PLEASE STAND BY - on the tape."""
+    L = np.zeros((32, 32))
+    for i in range(8): L[:20, i * 4:(i + 1) * 4] = (7 - i) / 7
+    L[20:24] = 0.3; L[24:] = 0.05
+    F = vhs(L, 71, band=40, shift=2)
+    im, d = burn(F, 71, '', False)
+    d.ellipse((18, 6, 46, 34), outline=(255, 190, 180)); word(d, 15, 18, 'DECAY', (0, 0, 0)); word(d, 22, 25, '.SYS', (0, 0, 0))
+    word(d, 4, 50, 'PLEASE STAND BY', (255, 150, 140))
     return im
 
 
 def dk_fear():
-    """DECAY (afraid - nearly deleted): wide bloodshot eyes shrunk to pinpricks, crying blood, a mouth stitched tight."""
-    im, d = dk_backdrop(seed=68)
-    bleed(d, 20, 31, 11); bleed(d, 44, 31, 12)
-    bloodshot(d, 20, 22, 9, 0); bloodshot(d, 44, 22, 9, 0)
-    d.line([(16, 49), (22, 47), (28, 49), (34, 47), (40, 49), (46, 47)], fill=VW)
+    """DECAY (afraid - nearly deleted): he's far away now, a small pale face in the dark, two white pinpricks."""
+    L = head(4.5, 5.5, 16, 15, seed=7) * 0.8; L[L > 0.2] *= 0.85
+    L[14, 14] = 1.0; L[14, 18] = 1.0
+    im, d = burn(vhs(L, 81), 81, 'PAUSE'); tears(d, [(28, 30), (36, 30)], 8)
     return im
 
 
 def dk_void():
-    """DECAY (the bouncing eye): his screen emptied to black and red static - the game bounces his loose eye around on
-    it (wiperwareDecay.js, THE DRAGON NEST)."""
-    im, d = dk_backdrop(seed=69, hot=True); rr = random.Random(70)
-    for _ in range(140): d.point((rr.randint(0, 63), rr.randint(0, 63)), fill=rr.choice(((90, 0, 8), (160, 0, 14), (30, 0, 2))))
+    """DECAY (the bouncing eye): the screen emptied to static - the game bounces his loose eye around on it."""
+    rr = np.random.default_rng(9); L = rr.random((32, 32)) * 0.3
+    im, d = burn(vhs(L, 91, shift=6), 91, 'NO SIGNAL', False)
     return im
+
+
+def dk_smile():
+    """DECAY (rest, now and then): no eyes at all - smooth skin where they should be - and a huge smile full of teeth."""
+    L = head(seed=10); blob(L, 16, 21, 9, 3, 0.0, 0.5)
+    for x in range(8, 25, 2): L[20, x] = 1.0; L[22, x + 1] = 0.9
+    im, d = burn(vhs(L, 101), 101)
+    return im
+
+
+def dk_watch():
+    """DECAY (rest, now and then): far too close - one eye fills the whole screen, veins, a pinprick pupil, watching."""
+    yy, xx = np.mgrid[0:32, 0:32]; L = np.full((32, 32), 0.08)
+    eye = ((xx - 16) / 15) ** 2 + ((yy - 16) / 8) ** 2 < 1; L[eye] = 0.85
+    r = np.hypot(xx - 16, yy - 16); L[eye & (r < 7)] = 0.4; L[eye & (r < 5)] = 0.25; L[eye & (r < 1.5)] = 0.0
+    rr = random.Random(3)
+    for _ in range(8):
+        a = rr.uniform(0, 6.28); x, y = 16 + math.cos(a) * 14, 16 + math.sin(a) * 7
+        for _k in range(5): x += (16 - x) * 0.15 + rr.uniform(-1, 1); y += (16 - y) * 0.15; L[int(y) % 32, int(x) % 32] = 0.5
+    im, d = burn(vhs(L, 111), 111)
+    return im
+
+
+def dk_sub():
+    """A subliminal frame (shown for a few frames now and then): the smile without eyes, in negative, and DON'T LOOK."""
+    L = head(seed=10); blob(L, 16, 21, 9, 3, 0.0, 0.5)
+    F = 1 - vhs(L, 121, shift=10)
+    im, d = burn(F, 121, '', False); word(d, 13, 28, "DON'T LOOK", (0, 0, 0), 1)
+    return im
+import math
 
 FACES = {'smug': smug, 'furious': furious, 'laughing': laughing, 'scanning': scanning, 'corrupted': corrupted,
          'talk0': lambda: talk(0), 'talk1': lambda: talk(1), 'talk2': lambda: talk(2), 'fear': fear, 'flatline': flatline,
          'snob': lambda: snob(), 'snob1': lambda: snob(1), 'snob2': lambda: snob(2),
          'roll0': lambda: roll(0), 'roll1': lambda: roll(1), 'roll2': lambda: roll(2), 'roll3': lambda: roll(3), 'bored1': lambda: roll(2, 1), 'bored2': lambda: roll(2, 2),
          'dk_idle': dk_idle, 'dk_rage': dk_rage, 'dk_laugh': dk_laugh, 'dk_talk0': lambda: dk_talk(0), 'dk_talk1': lambda: dk_talk(1), 'dk_talk2': lambda: dk_talk(2),
-         'dk_scream': dk_scream, 'dk_hurt': dk_hurt, 'dk_boot': dk_boot, 'dk_fear': dk_fear, 'dk_void': dk_void}
+         'dk_scream': dk_scream, 'dk_hurt': dk_hurt, 'dk_boot': dk_boot, 'dk_fear': dk_fear, 'dk_void': dk_void,
+         'dk_smile': dk_smile, 'dk_watch': dk_watch, 'dk_sub': dk_sub}
 
 if __name__ == '__main__':
     import sys
