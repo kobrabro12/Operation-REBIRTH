@@ -81,9 +81,11 @@ export const WEB_WARRIOR = {
     // front are BLOCKED (`webCounter`: a projectile comes back as his own fireball at `sendBack` x, a punch gets the
     // wall swatted into them - `swat`: at least `minDmg`, `mult` x its damage); from behind they land as usual. Anyone
     // touching the flames (`burnBox`) is burned every `burnEvery` frames (`burn`).
-    // Pressed while he's MOVING (`moving` px a frame or more): FIREWALL CHARGE instead - move `bash`.
+    // Pressed while he's MOVING (`moving` px a frame or more, or the stick pushed to a side): FIREWALL CHARGE instead - move
+    // `bash`. Carrying it (from `chargeFrom` frames in), pushing the stick to a side CHARGES that way; he's back behind
+    // the wall after if special's still held; another charge only after `again` frames.
     downB: { frames: 16, show: true, landLag: 6, counterWin: [6, 16], walk: 1.5, hold: 300, burnBox: [12, -60, 26, 60], burnEvery: 14,
-      burn: { dmg: 2, angle: 30, base: 3.4, growth: 1.0 }, mult: 1.2, minDmg: 8, sendBack: 1.3, moving: 1.2 },
+      burn: { dmg: 2, angle: 30, base: 3.4, growth: 1.0 }, mult: 1.2, minDmg: 8, sendBack: 1.3, moving: 1.2, chargeFrom: 8, again: 24 },
     wall: { frames: 48, show: true, counterWin: [0, 99] },
     // FIREWALL CHARGE: he puts his shoulder down behind the wall and rushes (`rushFrom`..`rushTo` at `speed`); the first
     // foe the wall meets (`box`) is LAUNCHED (`hit`) and the rush stops in a shove. Blocks from the front all the way.
