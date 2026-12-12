@@ -1262,7 +1262,7 @@ const NLG = {
   violet: { h: [255, 295], s: [0.3, 1], v: [0.3, 1], center: 270 },
 };
 // LIMIT (sawLimit.js / limit_draw.py, a test fighter): one look for now - engine orange on black; his demon wears it too
-// WEB WARRIOR (test fighter): one drawn look so far
+// WEB WARRIOR (test fighter): DEFAULT + four drawn costumes
 SKINS['webw'] = [
   { name: 'DEFAULT', swatch: 0x9a6aff, vfx: { hit: { shape: 'spark', colors: [0xffffff, 0xd8c6ff, 0x9a6aff], n: 10, ring: 0x5a2ad0 }, trail: 0x9a6aff } },
   // DIAL-UP 98 (webw_draw.py 'retro'): a beige computer kid - teal desktop on the screen, an hourglass; classic orange fire
@@ -1283,6 +1283,13 @@ SKINS['webw'] = [
     pal: { outline: 0x040406, deep: 0x8a5aff, mid: 0x3affd8, light: 0xb8fff0, core: 0xffffff, shade: 0x26262e, void: 0x020204, accent: 0xff3a7a },
     wwFx: { deep: 0x26262e, mid: 0x3affd8, light: 0xb8fff0, green: 0xff3a7a, dark: 0x0e0e1a, ink: 0x040406, fire: [0xffffff, 0xfff0a0, 0xff3a7a, 0x8a5aff], rgb: true },
     vfx: { hit: { shape: 'spark', colors: [0xff3a7a, 0x3affd8, 0xfff03a], n: 12, ring: 0x8a5aff }, trail: 0x3affd8 } },
+  // WIPERWARE (webw_draw.py 'wiper'): the final boss, made small - a beige all-in-one head with two red spikes and his
+  // skull on a cracked red screen, a heart on wires, a red pixel cape, hazard-striped cables; red-and-black fire
+  { name: 'WIPERWARE', sheetSet: 'wiper', swatch: 0xd6161e, fx: 0xff2a2a,
+    lore: 'After SECTOR ZERO went quiet, one file was left on the board: a small copy of the thing that ran it, still warm, still grinning. He found it, opened it, and now it looks out through his screen. It says it is a backup. It says it only wants to help free up some space.',
+    pal: { outline: 0x0b0306, deep: 0x5a080c, mid: 0xd6161e, light: 0xff8a8a, core: 0xffffff, shade: 0x222226, void: 0x020000, accent: 0xd9ccaa },
+    wwFx: { deep: 0x5a080c, mid: 0xd6161e, light: 0xffb0b0, green: 0xd9ccaa, dark: 0x140406, ink: 0x0b0306, fire: [0xfff0e0, 0xff5a5a, 0xd6161e, 0x2a0406] },
+    vfx: { hit: { shape: 'spark', colors: [0xffffff, 0xff3a3a, 0xd9ccaa], n: 12, ring: 0x9e1018 }, trail: 0xd6161e, aura: { motes: { colors: [0xd6161e, 0x9e1018], rate: 8 } } } },
 ];
 SKINS['limit'] = [
   { name: 'DEFAULT', swatch: 0xf06a14, vfx: { hit: { shape: 'spark', colors: [0xfff0a0, 0xffa83a, 0xf06a14], n: 10, ring: 0xa03a0a }, trail: 0xf06a14 } },
