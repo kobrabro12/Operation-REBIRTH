@@ -21,6 +21,7 @@ import { WIPER_FRAMES as WF } from './wiperwareFrames.js';
 import { WiperCinema } from './wiperwareCinema.js';
 import { VOICE_MOUTH, VOICE_RATE } from './wiperwareVoice.js';
 import { WiperVirus } from './wiperwareVirus.js';
+import { WiperToxic } from './wiperwareToxic.js';
 
 const DIR = 'assets/stages/wiperware/';
 // every render is shown at 2x (one render pixel = 2 world px)
@@ -38,7 +39,7 @@ export const PHASE = { format: 0.65, wipe: 0.3 };
 // FULL SYSTEM WIPE: seconds on each difficulty; when the board's ends break off ([progress, half-width left])
 export const WIPE = { secs: [95, 85, 75], crumble: [[0.4, 222], [0.7, 168]] };
 // his faces (the order of faces.png)
-export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11 };
+export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11, snob: 12, snob1: 13, snob2: 14 };
 // the attacks' tunables ([dmg, [angle, base, growth]] = a hit)
 const SWIPE = { warn: 52, v: 15, hit: [12, [40, 6, 0.9]] };
 const CLICK = { track: 64, drop: 16, stuck: 70, hit: [14, [80, 6.4, 0.9]], wave: [7, [60, 4.5, 0.5]], waveV: 6 };
@@ -54,11 +55,14 @@ const FORMAT = { warn: 74, live: 44, hit: [22, [80, 7.2, 1.1]] };
 // the attacks by phase
 const PATTERN = {
   1: ['swipe', 'click', 'ping', 'popups', 'scan', 'install', 'glitch'],
-  2: ['swipe', 'click', 'ping', 'popups', 'delete', 'web', 'pulse', 'dive', 'install', 'ransom', 'gift', 'glitch'],
-  3: ['click', 'ping', 'delete', 'web', 'pulse', 'dive', 'storm', 'format', 'swipe', 'install', 'ransom', 'gift', 'glitch'],
+  2: ['swipe', 'click', 'ping', 'popups', 'delete', 'web', 'pulse', 'dive', 'install', 'ransom', 'gift', 'glitch', 'toxic'],
+  3: ['click', 'ping', 'delete', 'web', 'pulse', 'dive', 'storm', 'format', 'swipe', 'install', 'ransom', 'gift', 'glitch', 'toxic', 'toxic'],   // (TOXIC CHAT twice: his signature)
 };
 // the longest pause between attacks by phase (x110 frames), divided by the difficulty's speed
 const WAIT = { 1: 1, 2: 0.8, 3: 0.6 };
+// his WIN SCREEN's lines (WiperLossScene), Mason's clips assets/audio/wiperware/<name>.ogg - add new ones here (and rerun
+// tools/audio/wiperware_voice.py for his mouth)
+export const WIN_LINES = ['win_1338', 'win_1339'];
 // Mason's clips for him (assets/audio/wiperware/): `gap` = the least frames between two MISTAKE clips (it runs 5.4 s)
 const VOICE = { gap: 600 };
 
@@ -68,12 +72,12 @@ const lerp = (a, b, k) => a + (b - a) * k;
 export function queueWiper(scene) {
   const L = (key, file) => { if (!scene.textures.exists(key)) scene.load.image(key, DIR + file); };
   const S = (key, file, w, h) => { if (!scene.textures.exists(key)) scene.load.spritesheet(key, DIR + file, { frameWidth: w, frameHeight: h }); };
-  for (const k of ['ribs', 'open']) S('ww_body_' + k, 'body_' + k + '.png', WF['body_' + k].cell[0], WF['body_' + k].cell[1]);
+  for (const k of ['ribs', 'open', 'sit']) S('ww_body_' + k, 'body_' + k + '.png', WF['body_' + k].cell[0], WF['body_' + k].cell[1]);   // (sit: his win screen, WiperLossScene)
   for (const k of ['open', 'fist', 'claw']) L('ww_hand_' + k, 'hand_' + k + '.png');
   S('ww_orb', 'orb.png', WF.orb.size[0], WF.orb.size[1]);
   S('ww_faces', 'faces.png', 64, 64);
   for (const k of ['heart', 'board', 'ram', 'bg']) L('ww_' + k, k + '.png');
-  for (const k of ['mistake', 'death']) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
+  for (const k of ['mistake', 'death', ...WIN_LINES]) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
 }
 
 /** SECTOR ZERO and WIPERWARE (the fight; the cinema is in wiperwareCinema.js). */
@@ -261,6 +265,7 @@ export class WiperwareBossStage extends BossArena {
   /** Every frame: him, the fight (the phases changing, the wipe), every effect; out of a boss fight his hazards. */
   step(match) {
     this.ambient();
+    this.marks = this.marks.filter((m) => m.keep && --m.keep > 0);   // (last frame's marks go here, BEFORE the attacks push this frame's - clearing them after, in stepFx, wiped every warning before it was drawn)
     const out = [];
     if (this.beatV > 1) this.beatV = Math.max(1, this.beatV - 0.02);
     if (!this.boss) { this.cycle.run(match, out); this.stepFx(match, out); this.layout(match); return out; }
@@ -529,7 +534,6 @@ export class WiperwareBossStage extends BossArena {
   /** Moves every live effect a frame and (out = this frame's hitboxes, null = harmless now) pushes their hits. */
   stepFx(match, out) {
     const push = (h) => { if (out) out.push(h); };
-    this.marks = this.marks.filter((m) => m.keep && --m.keep > 0);
     for (const w of this.waves) { w.x += w.dir * w.v; push(this.bhit(w.id, w.x - 14, -28, w.x + 14, 2, ...CLICK.wave, { dirX: w.dir })); }
     this.waves = this.waves.filter((w) => Math.abs(w.x) < this.half + 10);
     for (const s of this.shots) {
@@ -687,6 +691,7 @@ export class WiperwareBossStage extends BossArena {
     }
     for (const m of this.marks) {
       if (m.kind === 'lock') { this.drawVirusMark(T, m); continue; }
+      if (m.kind === 'ban') continue;   // (THE BAN HAMMER: drawn with the viruses, over the fighters - drawVirus)
       if (m.kind === 'line') { T.lineStyle(2, 0xff3030, 0.4 + 0.5 * (Math.floor(this.t / 4) % 2)); for (let x = -340; x < 340; x += 24) T.lineBetween(x, m.y, x + 12, m.y); }
       if (m.kind === 'aim') { T.lineStyle(1 + m.k * 2, 0xff3030, 0.5 + 0.4 * m.k); T.lineBetween(m.x1, m.y1, m.x2, m.y2); T.strokeCircle(m.x2, m.y2, 14 - m.k * 6); }
       if (m.kind === 'cursor') this.drawCursor(T, m.x, -60 + Math.sin(this.t * 0.2) * 3, m.k);
@@ -754,7 +759,7 @@ export class WiperwareBossStage extends BossArena {
 }
 
 // THE VIRUSES (INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE) and THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
-for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareCinema.js', WiperCinema]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
+for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
   if (n === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error(file + ' redefines ' + n);
   WiperwareBossStage.prototype[n] = M.prototype[n];

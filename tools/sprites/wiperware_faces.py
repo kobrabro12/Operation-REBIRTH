@@ -15,6 +15,7 @@ GLYPHS = {
     '.': ['000', '000', '000', '000', '010'], 'X': ['101', '101', '010', '101', '101'], ' ': ['000'] * 5,
     'I': ['111', '010', '010', '010', '111'], 'G': ['011', '100', '101', '101', '011'], 'L': ['100', '100', '100', '100', '111'],
     '0': ['111', '101', '101', '101', '111'], '%': ['101', '001', '010', '100', '101'],
+    'l': ['100', '100', '100', '100', '110'], 'o': ['000', '010', '101', '101', '010'],
 }
 
 
@@ -184,8 +185,33 @@ def flatline():
     return im
 
 
+def snob(open_k=None):
+    """SNOB (his win screen): looking down his nose at you - heavy half-lids over eyes rolled to the side, one brow
+    arched high, a tight little closed smirk ('lol' in the corner); `open_k` 1 / 2 = talking (a small sneering mouth
+    open by that much), for when he says his clips there."""
+    im, d = backdrop(seed=41)
+    for ex, lift in ((20, 2), (44, 0)):
+        d.rectangle((ex - 8, 24 + lift, ex + 8, 31 + lift), fill=W)
+        d.rectangle((ex - 9, 19 + lift, ex + 9, 27 + lift), fill=RED)                  # half-lids, nearly shut
+        d.line((ex - 9, 27 + lift, ex + 9, 27 + lift), fill=K, width=2)
+        d.rectangle((ex - 7, 28 + lift, ex - 3, 31 + lift), fill=K)                     # eyes rolled away to the side
+    d.line((12, 17, 27, 19), fill=W, width=2)                                          # one brow flat...
+    d.line((36, 14, 44, 7), fill=W, width=2); d.line((44, 7, 53, 10), fill=W, width=2) # ...one arched way up
+    d.line((30, 34, 33, 38), fill=(255, 200, 200)); d.line((33, 38, 30, 38), fill=(255, 200, 200))   # nose, up in the air
+    if not open_k:
+        d.line([(24, 46), (32, 46), (40, 45), (44, 42)], fill=W, width=2)               # the tight smirk
+    else:
+        h = (0, 3, 6)[open_k]
+        d.polygon([(23, 44), (41, 43), (44, 40), (40, 44 + h), (25, 45 + h)], fill=K)   # a sneer, open at one side
+        d.line([(23, 44), (41, 43), (44, 40)], fill=W, width=2)
+        d.rectangle((28, 44, 38, 45), fill=W)
+    word(d, 46, 55, 'lol', W)
+    return im
+
+
 FACES = {'smug': smug, 'furious': furious, 'laughing': laughing, 'scanning': scanning, 'corrupted': corrupted,
-         'talk0': lambda: talk(0), 'talk1': lambda: talk(1), 'talk2': lambda: talk(2), 'fear': fear, 'flatline': flatline}
+         'talk0': lambda: talk(0), 'talk1': lambda: talk(1), 'talk2': lambda: talk(2), 'fear': fear, 'flatline': flatline,
+         'snob': lambda: snob(), 'snob1': lambda: snob(1), 'snob2': lambda: snob(2)}
 
 if __name__ == '__main__':
     import sys

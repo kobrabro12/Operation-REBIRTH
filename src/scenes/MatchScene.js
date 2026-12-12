@@ -678,7 +678,8 @@ export class MatchScene extends Phaser.Scene {
     const rewards = won ? claimBossRewards(F.id, F.tier, time) : [];
     if (F.classic) { this.scene.start('Classic', { classic: { won } }); return; }
     if (F.story) { this.scene.start('Story', { story: { node: F.story, won } }); return; }   // STORY MODE's bosses: back to the map   // CLASSIC MODE's last fight: back to the run (the ending, or CONTINUE?)
-    this.scene.start('BossReward', { boss: { id: F.id, tier: F.tier, won, time, hp: this.stage.boss ? this.stage.boss.hp / this.stage.boss.max : 0,
+    this.scene.start(!won && F.id === 'wiperware' ? 'WiperLoss' : 'BossReward', { boss: { id: F.id, tier: F.tier, won, time,   // (losing to WIPERWARE: his toxic win screen)
+ hp: this.stage.boss ? this.stage.boss.hp / this.stage.boss.max : 0,
       fighter: (f.baseDef || f.def).id, skin: f.skin, falls: f.falls, weak: f.stats.weak || 0, limits: f.stats.limits || 0, dealt: Math.round(f.stats.damageDealt), taken: Math.round(f.stats.damageTaken), setup: F.setup, taunt: this.bossTauntLine || null, card: this.bossCard || null, rush: F.rush || null, lives: f.stocks, from: F.from || null }, rewards });
   }
 
