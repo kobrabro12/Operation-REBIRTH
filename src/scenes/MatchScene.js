@@ -585,7 +585,7 @@ export class MatchScene extends Phaser.Scene {
   onKO(f) {
     if (!f.alive) return;
     sfx('ko', 1); this.shake(14, 5); voiceLine(this, f.def.id, 'ko');
-    if (f.webByte && !(this.mode === 'stamina' && f.hp <= 0)) f.webByte('falloff');   // (WEB WARRIOR's sound byte for flying off the stage)
+    if (f.webByte) f.webByte(!(this.mode === 'stamina' && f.hp <= 0) && !f.lastHitBy ? 'falloff' : 'koed');   // (WEB WARRIOR's sound bytes: fell off on his own / KO'd)
     // burst on the edge of the screen where they flew out
     const v = this.worldCam.worldView;
     const bx = Phaser.Math.Clamp(f.x, v.x + 10, v.right - 10), by = Phaser.Math.Clamp(f.y - 25, v.y + 10, v.bottom - 10);
@@ -1192,6 +1192,7 @@ export class MatchScene extends Phaser.Scene {
     const key = f.slot + ':' + kind;
     if (!spec || this.frame - (this.feedbackTimes.get(key) ?? -999) < spec[4]) return;
     this.feedbackTimes.set(key, this.frame);
+    if (kind === 'break' && f.webByte) f.webByte('mistake');   // (WEB WARRIOR's MISTAKE sound byte)
     this.popText(f, spec[0], spec[1]);
     this.puff(f.x, f.y - 28, spec[2], kind === 'break' ? 16 : 7);
     sfx(spec[3], kind === 'dodge' ? 0.3 : 0.7, kind === 'break' ? 0.7 : 1.2);

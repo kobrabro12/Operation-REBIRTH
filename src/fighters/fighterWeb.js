@@ -111,6 +111,8 @@ export class FighterWeb {
       if (!this.match.demo) this.match.popText(this, 'BROADBAND!', '#7aff9a');
     }
   }
+  /** All the damage his foes have taken so far (GO VIRAL checks it didn't change = it hit nobody - a MISTAKE). */
+  wwFoeDamage() { return this.match.fighters.reduce((n, f) => n + (f !== this && f.team !== this.team ? f.stats.damageTaken : 0), 0); }
   /** Uses BROADBAND up if he has it: true = this special is the upgraded one. */
   wwUseBroad() { if (!this.wwBroad) return false; this.wwBroad = false; this.wwBoosted = this.moveName; return true; }
 
@@ -119,9 +121,13 @@ export class FighterWeb {
     const L = (this.def.soundBytes || {})[event], M = this.match;
     if (!L || !L.length || M.demo || settings.sfxVolume <= 0) return false;
     const ok = L.filter((n) => M.cache.audio.exists('wwb_' + n)); if (!ok.length) return false;
-    if (this.wwByteAt && this.age - this.wwByteAt < 50) return false;
-    this.wwByteAt = this.age;
-    M.sound.play('wwb_' + ok[Math.floor(Math.random() * ok.length)], { volume: Math.min(1, settings.sfxVolume) });
+    const gap = (this.def.byteGap || {})[event] || 0; this.wwByteLast = this.wwByteLast || {};
+    if (gap && this.age - (this.wwByteLast[event] ?? -1e9) < gap) return false;
+    if (this.wwByteAt && this.age - this.wwByteAt < 50 && event !== 'koed' && event !== 'falloff') return false;   // (dying always gets its sound)
+    this.wwByteAt = this.age; this.wwByteLast[event] = this.age;
+    if (this.wwByteSnd) { this.wwByteSnd.stop(); this.wwByteSnd.destroy(); }              // (a new byte cuts off the one still playing)
+    const snd = this.wwByteSnd = M.sound.add('wwb_' + ok[Math.floor(Math.random() * ok.length)], { volume: Math.min(1, settings.sfxVolume) });
+    snd.once('complete', () => { if (this.wwByteSnd === snd) this.wwByteSnd = null; snd.destroy(); }); snd.play();
     return true;
   }
 
@@ -456,7 +462,7 @@ export class FighterWeb {
   viralLimit(L) {
     const P = this.wwC();
     const t = this.t, M = this.match, me = this;
-    if (t === 1 || !this.wwUlt) { this.wwUlt = { globes: [] }; this.webByte('limit'); sfx('dialup', 0.6, 1); }
+    if (t === 1 || !this.wwUlt) { this.wwUlt = { globes: [], dealt: this.wwFoeDamage() }; this.webByte('limit'); sfx('dialup', 0.6, 1); }
     const U = this.wwUlt; this.invincible = Math.max(this.invincible, 2); this.vx = 0; this.vy = this.grounded ? 0 : Math.max(-1, this.vy - 0.2);
     this.wwDrawViral(L, U);
     if (t >= L.rainFrom && t <= L.rainTo && (t - L.rainFrom) % L.rainEvery === 0) {
@@ -474,7 +480,7 @@ export class FighterWeb {
       for (const p of U.globes) burstHit(this, p.x, p.y - 26, 54, L.globe, 'wwglobe' + this.slot + ':' + M.frame + ':' + Math.round(p.x), 'GO VIRAL');
       sfx('bighit', 0.8, 0.7); sfx('laser', 0.6, 0.6); M.shake(12, 18);
     }
-    if (t >= L.frames) { this.wwUlt = null; if (this.showSky) this.showSky.clear(); if (this.wwUltG) this.wwUltG.clear(); this.invincible = 20; this.setState(this.grounded ? 'idle' : 'air'); }
+    if (t >= L.frames) { if (this.wwFoeDamage() === this.wwUlt.dealt) this.webByte('mistake'); this.wwUlt = null; if (this.showSky) this.showSky.clear(); if (this.wwUltG) this.wwUltG.clear(); this.invincible = 20; this.setState(this.grounded ? 'idle' : 'air'); }
   }
 
   /** GO VIRAL's look: the sky darkens to purple with a grid of links and loading text, the falling globes. */
