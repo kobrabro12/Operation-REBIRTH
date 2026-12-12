@@ -19,6 +19,7 @@ import { HazardCycle } from './hazardCycle.js';
 import { setPlatforms } from './mythKit.js';
 import { WIPER_FRAMES as WF } from './wiperwareFrames.js';
 import { WiperCinema } from './wiperwareCinema.js';
+import { VOICE_MOUTH, VOICE_RATE } from './wiperwareVoice.js';
 import { WiperVirus } from './wiperwareVirus.js';
 
 const DIR = 'assets/stages/wiperware/';
@@ -37,7 +38,7 @@ export const PHASE = { format: 0.65, wipe: 0.3 };
 // FULL SYSTEM WIPE: seconds on each difficulty; when the board's ends break off ([progress, half-width left])
 export const WIPE = { secs: [95, 85, 75], crumble: [[0.4, 222], [0.7, 168]] };
 // his faces (the order of faces.png)
-export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6 };
+export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11 };
 // the attacks' tunables ([dmg, [angle, base, growth]] = a hit)
 const SWIPE = { warn: 52, v: 15, hit: [12, [40, 6, 0.9]] };
 const CLICK = { track: 64, drop: 16, stuck: 70, hit: [14, [80, 6.4, 0.9]], wave: [7, [60, 4.5, 0.5]], waveV: 6 };
@@ -160,8 +161,16 @@ export class WiperwareBossStage extends BossArena {
   }
   /** Shows a face for a while (`hold` frames), then his resting face for the phase. */
   setFace(f, hold = 60) { this.face = f; this.faceT = hold; }
-  /** His resting face: the skull; FURIOUS once his chest is open; LAUGHING while the wipe runs. */
-  restFace() { return this.ph === 3 ? 'laughing' : this.ph === 2 ? 'furious' : 'skull'; }
+  /** The face on his screen this frame: a locked one (his death), the angry TALKING face while one of Mason's clips
+   *  plays (its mouth following the clip - wiperwareVoice.js), else his face. */
+  faceNow() {
+    if (this.faceLock) return this.faceLock;
+    const v = this.voiceSnd;
+    if (v && v.isPlaying) { const m = VOICE_MOUTH[v.key.slice(4)]; if (m) return 'talk' + (m[Math.floor(v.seek * VOICE_RATE)] || '0'); }
+    return this.face;
+  }
+  /** His resting face: the skull; FURIOUS once his chest is open; LAUGHING while the wipe runs; FEAR under 10% health. */
+  restFace() { return this.boss && !this.boss.dying && this.boss.hp < this.boss.max * 0.1 ? 'fear' : this.ph === 3 ? 'laughing' : this.ph === 2 ? 'furious' : 'skull'; }   // (FEAR when he's nearly deleted)
   /** Where his heart is, his screen's centre, his wrist sockets and which way each forearm points. */
   heartAt() { return this.W(this.fr().heart); }
   screenAt() { const S = this.fr().screen.map((p) => this.W(p)); return { x: (S[0].x + S[2].x) / 2, y: (S[0].y + S[2].y) / 2, pts: S }; }
@@ -620,15 +629,15 @@ export class WiperwareBossStage extends BossArena {
     const idx = B.anims[this.an.name][Math.min(this.an.f, B.anims[this.an.name].length - 1)];
     const gone = 1 - this.shown, vis = this.shown > 0;
     this.body.setTexture(key, idx).setPosition(0, this.by).setVisible(vis);
-    if (gone > 0) { const ch = B.cell[1]; this.body.setCrop(0, ch * gone, B.cell[0], ch * (1 - gone)); } else if (this.body.isCropped) this.body.setCrop();
+    if (gone > 0) { const ch = B.cell[1]; this.body.setCrop(0, 0, B.cell[0], ch * this.shown); } else if (this.body.isCropped) this.body.setCrop();   // (deleted from the feet up)
     const tint = this.boss && this.boss.flash ? 0xffb0b0 : 0xffffff; this.body.setTint(tint);
     const h = this.heartAt(), pump = Math.max(0, Math.sin(this.beat * 2)) ** 6 * 0.18 + Math.max(0, Math.sin(this.beat * 2 - 0.9)) ** 6 * 0.1;
-    this.heartIm.setPosition(h.x, h.y).setScale(1.25 * (1 + pump) * (this.heartGone ? 0 : 1)).setVisible(vis && !this.heartFall && this.shown > 0.55).setTint(this.heartTint || 0xffffff);
+    this.heartIm.setPosition(h.x, h.y).setScale(1.25 * (1 + pump) * (this.heartGone ? 0 : 1)).setVisible(vis && !this.heartFall).setTint(this.heartTint || 0xffffff);
     const g = this.ribG; g.clear();
     if (!this.open && vis) for (let i = -2; i <= 2; i++) { g.lineStyle(3, 0x5a5a66, 1); g.lineBetween(h.x - 30, h.y + i * 12 - 4, h.x + 30, h.y + i * 12 + 2); g.lineStyle(1, 0x8a8a96, 1); g.lineBetween(h.x - 30, h.y + i * 12 - 5, h.x + 30, h.y + i * 12 + 1); }
     const S = this.screenAt(), [a, b, , d] = S.pts;
-    this.faceIm.setFrame(FACE[this.face] ?? FACE.skull).setPosition(S.x, S.y).setRotation(Math.atan2(b.y - a.y, b.x - a.x))
-      .setDisplaySize(Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(d.x - a.x, d.y - a.y)).setVisible(vis && this.shown > 0.75);
+    this.faceIm.setFrame(FACE[this.faceNow()] ?? FACE.skull).setPosition(S.x, S.y).setRotation(Math.atan2(b.y - a.y, b.x - a.x))
+      .setDisplaySize(Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(d.x - a.x, d.y - a.y)).setVisible(vis && this.shown > 0.3);
     if (this.face === 'corrupted' || this.glitchK > 0) this.faceIm.setPosition(S.x + (Math.random() - 0.5) * 6, S.y);
     // the cables from his wrists to his hands: black, red bands, sagging
     const c = this.cableG; c.clear();

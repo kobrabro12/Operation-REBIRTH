@@ -13,6 +13,8 @@ GLYPHS = {
     'S': ['011', '100', '010', '001', '110'], 'C': ['011', '100', '100', '100', '011'], 'N': ['101', '111', '111', '111', '101'],
     'O': ['010', '101', '101', '101', '010'], ':': ['000', '010', '000', '010', '000'], ')': ['100', '010', '010', '010', '100'],
     '.': ['000', '000', '000', '000', '010'], 'X': ['101', '101', '010', '101', '101'], ' ': ['000'] * 5,
+    'I': ['111', '010', '010', '010', '111'], 'G': ['011', '100', '101', '101', '011'], 'L': ['100', '100', '100', '100', '111'],
+    '0': ['111', '101', '101', '101', '111'], '%': ['101', '001', '010', '100', '101'],
 }
 
 
@@ -130,10 +132,63 @@ def corrupted():
     return im
 
 
-FACES = {'smug': smug, 'furious': furious, 'laughing': laughing, 'scanning': scanning, 'corrupted': corrupted}
+def talk(open_k):
+    """TALKING (angry - shown whenever one of Mason's clips plays, the mouth following the sound): FURIOUS's burning
+    screen and V brow, the eyes narrowed, and a mouth open by `open_k` (0 shut, 1 half, 2 wide: teeth top and bottom,
+    a black throat), and a little sound meter jumping in the corner."""
+    im, d = backdrop(bg=(120, 6, 12), dark=(66, 2, 6), seed=21, lines=(96, 4, 8))
+    d.polygon([(8, 19), (28, 26), (28, 31), (10, 28)], fill=HOT); d.polygon([(56, 19), (36, 26), (36, 31), (54, 28)], fill=HOT)   # narrowed eyes
+    d.polygon([(13, 23), (26, 27), (26, 29), (14, 26)], fill=(255, 230, 200)); d.polygon([(51, 23), (38, 27), (38, 29), (50, 26)], fill=(255, 230, 200))
+    d.line((6, 12, 30, 23), fill=W, width=3); d.line((58, 12, 34, 23), fill=W, width=3)   # the V brow
+    h = (2, 7, 13)[open_k]; top = 44 - h // 2
+    if open_k == 0:
+        d.rectangle((14, 41, 50, 49), fill=W); d.rectangle((14, 41, 50, 49), outline=K)
+        for x in range(18, 50, 5): d.line((x, 41, x, 49), fill=K)
+        d.line((14, 45, 50, 45), fill=K)
+    else:
+        d.polygon([(12, top - 3), (52, top - 3), (48, top + h + 4), (16, top + h + 4)], fill=K)   # the open mouth
+        d.rectangle((14, top - 3, 50, top), fill=W); d.rectangle((16, top + h + 1, 48, top + h + 4), fill=W)   # teeth
+        for x in range(18, 50, 5): d.line((x, top - 3, x, top), fill=K); d.line((x, top + h + 1, x, top + h + 4), fill=K)
+        if open_k == 2: d.rectangle((26, top + h - 2, 38, top + h), fill=(200, 40, 50))             # a red tongue
+    for i, bh in enumerate(((2, 5, 3), (4, 8, 6), (7, 10, 9))[open_k]):                            # the sound meter
+        d.rectangle((50 + i * 4, 60 - bh, 52 + i * 4, 60), fill=W)
+    word(d, 3, 3, '!!', W)
+    return im
+
+
+def fear():
+    """FEAR (the end of his deletion): the screen drained dark, two huge round eyes with tiny pupils, brows pushed up,
+    a small wobbling mouth, a drop of sweat, '...'."""
+    im, d = backdrop(bg=(70, 8, 14), dark=(40, 2, 6), seed=31, lines=(58, 4, 10))
+    for ex in (21, 43):
+        d.ellipse((ex - 9, 16, ex + 9, 36), fill=W); d.ellipse((ex - 9, 16, ex + 9, 36), outline=K)
+        d.rectangle((ex - 1, 25, ex + 1, 28), fill=K)                                   # tiny pupils
+    d.line((12, 14, 28, 9), fill=W, width=2); d.line((52, 14, 36, 9), fill=W, width=2)   # brows pushed up
+    d.line([(22, 46), (26, 44), (30, 46), (34, 44), (38, 46), (42, 44)], fill=W, width=2)   # a wobbling mouth
+    d.polygon([(56, 18), (54, 23), (58, 23)], fill=(200, 230, 255)); d.ellipse((54, 22, 58, 26), fill=(200, 230, 255))   # sweat
+    word(d, 3, 55, '...', W)
+    return im
+
+
+def flatline():
+    """FLATLINE (his heart has stopped): a black screen, a faint grid, a red trace - one last blip, then flat -
+    a faded skull and NO SIGNAL."""
+    im = Image.new('RGB', (64, 64), (8, 2, 4)); d = ImageDraw.Draw(im)
+    for x in range(0, 64, 8): d.line((x, 0, x, 63), fill=(30, 6, 10))
+    for y in range(0, 64, 8): d.line((0, y, 63, y), fill=(30, 6, 10))
+    d.ellipse((24, 8, 40, 24), fill=(60, 14, 20)); d.rectangle((27, 20, 37, 27), fill=(60, 14, 20))   # a faded skull
+    d.rectangle((28, 14, 30, 17), fill=(8, 2, 4)); d.rectangle((34, 14, 36, 17), fill=(8, 2, 4))
+    pts = [(0, 40), (14, 40), (17, 36), (20, 40), (23, 40), (26, 30), (29, 50), (32, 40), (63, 40)]
+    d.line(pts, fill=(255, 40, 50), width=1); d.line([(p[0], p[1] + 1) for p in pts], fill=(140, 10, 18))
+    word(d, 14, 52, 'NO SIGNAL', (255, 80, 90))
+    return im
+
+
+FACES = {'smug': smug, 'furious': furious, 'laughing': laughing, 'scanning': scanning, 'corrupted': corrupted,
+         'talk0': lambda: talk(0), 'talk1': lambda: talk(1), 'talk2': lambda: talk(2), 'fear': fear, 'flatline': flatline}
 
 if __name__ == '__main__':
     import sys
-    sheet = Image.new('RGB', (64 * 5 + 24, 72), (30, 30, 34))
+    sheet = Image.new('RGB', (68 * len(FACES) + 4, 72), (30, 30, 34))
     for i, f in enumerate(FACES.values()): sheet.paste(f(), (4 + i * 68, 4))
     sheet.resize((sheet.width * 4, sheet.height * 4), Image.NEAREST).save(sys.argv[1] if len(sys.argv) > 1 else '/tmp/faces.png')

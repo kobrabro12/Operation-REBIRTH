@@ -51,7 +51,7 @@ ARMS = {
 }
 # the animations: frames, and the pose at 0..1 (lean / head pitch degrees, arms, bob)
 ANIMS = {'idle': 24, 'lean': 10, 'roar': 8, 'slump': 8}
-FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted']
+FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline']
 
 
 def save_pal(arr, path):
