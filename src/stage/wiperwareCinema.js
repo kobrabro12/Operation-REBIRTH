@@ -130,13 +130,13 @@ export class WiperCinema {
   onRage(match) { this.startCut(match, 'format', FMT.n, () => this.formatNow(match)); }
   /** FORMAT C:'s end state: no RAM sticks, his ribs gone, his heart open - phase 2. */
   formatNow(match) {
-    this.ph = 2; this.open = true; this.ramOn = false; this.ramIm.forEach((im) => im.setVisible(false)); this.face = this.restFace(); this.layout(match);
+    this.ph = 2; this.open = true; this.ramOn = false; this.fmtK = 1; this.ramIm.forEach((im) => im.setVisible(false)); this.face = this.restFace(); this.layout(match);
   }
   /** PHASE III at PHASE.wipe: FULL SYSTEM WIPE. */
   startWipe(match) { this.startCut(match, 'wipe', WIPECUT.n, () => this.wipeNow(match)); this.ph = 3; }
   /** FULL SYSTEM WIPE's end state: phase 3, the wipe counting. */
   wipeNow() {
-    this.ph = 3; this.face = this.restFace(); this.play('idle');
+    this.ph = 3; this.set = 'wipe'; this.wipeK0 = 0.35; this.fmtK = 1; this.face = this.restFace(); this.play('idle');   // (his WIPE look: the cape gone)
     const T = this.boss ? this.boss.cfg.tier : 0;
     this.wipe = { t: 0, n: WIPE.secs[Math.max(0, Math.min(2, T))] * 60 };
   }
@@ -154,6 +154,7 @@ export class WiperCinema {
       once('reach', FMT.reach, () => { this.play('idle'); this.hands.forEach((h) => this.aimHand(h, h.s * 165, -150, Math.PI / 2, 'open', 0.08)); sfx('servo', 1, 0.6); });
       once('grab', FMT.grab, () => { this.hands.forEach((h) => { h.kind = 'fist'; h.ty = -112; }); sfx('clang', 0.9, 0.8); this.ramGrab = true; this.bigBar = { text: 'DELETING RAM...', t: 0, n: FMT.crush - FMT.grab }; });
       if (this.ramGrab) this.ramIm.forEach((im, i) => { const h = this.hands[i]; im.setPosition(h.x - 72 + Math.sin(t) * 2, h.y + 30); });
+      once('sweep', FMT.crush + 8, () => { this.sweep = { t: 0, n: FMT.rip - FMT.crush - 12, dir: 'v', col: 0xff2020, text: 'FORMATTING SECTOR ZERO', set: (k) => { this.fmtK = k; } }; sfx('dialup', 0.5, 0.7); sfx('rumble', 0.8, 0.5); });   // THE STAGE FORMATS: a red line sweeps down the screen, the void turns on alert behind it
       once('crush', FMT.crush, () => {
         this.ramGrab = false; this.ramIm.forEach((im) => im.setVisible(false)); this.ramOn = false; this.layout(match); this.bigBar = null;
         for (const h of this.hands) for (let i = 0; i < 24; i++) match.particles.push({ x: h.x + (Math.random() - 0.5) * 60, y: h.y + 40, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, life: 50 + Math.random() * 30, color: [0x1e5a34, 0xd0a03c, 0x1d1c22][i % 3], size: 3, grav: 0.2 });
@@ -176,11 +177,14 @@ export class WiperCinema {
       once('joke', WIPECUT.joke, () => { this.face = 'laughing'; this.play('roar', { hold: true }); this.beatV = 3; this.say('...JUST KIDDING.', 40); sfx('laugh', 1, 0.55); sfx('roar', 0.9, 0.6); match.shake(14, 24); });
       once('start', WIPECUT.start, () => {
         this.bigBar = { text: 'INITIATING FULL SYSTEM WIPE', t: 0, n: 80 }; sfx('dialup', 0.6, 0.8); this.flash(0xff2020, 0.5);
+        this.set = 'wipe'; this.play('roar', { hold: true });                                       // his cape bursts: the WIPE look (no cape, chunks of him deleting)
+        this.sweep = { t: 0, n: 70, dir: 'h', col: 0xffffff, text: 'DELETING WORLD...', set: (k) => { this.wipeK0 = 0.35 * k; } };   // and the world starts deleting: a white line sweeps across, wireframe behind it
         for (let i = 0; i < 140; i++) { const q = Math.random() * Math.PI * 2, v = 2 + Math.random() * 7; this.pix.push({ x: (Math.random() - 0.5) * 120, y: this.by + 40 + Math.random() * 120, vx: Math.cos(q) * v, vy: Math.sin(q) * v - 2, life: 60 + Math.random() * 50, s: 4 + Math.random() * 6, c: [0x9e1018, 0xff3a3a, 0x4a060a, 0x141416][i % 4] }); }
       });
       once('last', WIPECUT.last, () => { this.bigBar = null; this.play('roar', { rev: true }); this.say('IF I GO, EVERYTHING GOES WITH ME.', 60); });
     }
     if (this.bigBar) this.bigBar.t++;
+    if (this.sweep) { const W = this.sweep; W.t++; W.set(Math.min(1, W.t / W.n)); if (W.t >= W.n + 10) this.sweep = null; }
     if (t >= C.n) this.endCut(match);
   }
   /** A fresh press skips the rest of a cutscene. */
@@ -188,7 +192,7 @@ export class WiperCinema {
   /** The cutscene's over: its end state, and the phase's name card. */
   endCut(match) {
     const C = this.cut; if (!C) return;
-    this.cut = null; this.glitchK = 0; this.bigBar = null; this.ramGrab = false; this.sayD = null; C.now();
+    this.cut = null; this.glitchK = 0; this.bigBar = null; this.ramGrab = false; this.sayD = null; this.sweep = null; C.now();
     for (const h of this.hands) h.busy = false;
     this.play('idle');
     this.startCard(match, C.kind === 'format' ? { name: 'WIPERWARE', title: 'FORMAT C:', tag: '-  PHASE II  -' } : C.kind === 'decay' ? { name: 'WIPERWARE', title: 'DECAY MODE', tag: '-  TRUE FINAL FORM  -' } : { name: 'WIPERWARE', title: 'FULL SYSTEM WIPE', tag: '-  FINAL PHASE  -' });
@@ -348,6 +352,7 @@ export class WiperCinema {
       this.sayText.setVisible(true).setText(D.text.slice(0, n)).setPosition(x + 36, y + 22).setAlpha(a);
       if (n < D.text.length && D.t % 2 === 0 && D.text[n] !== ' ') sfx('menu', 0.12, 1.4 + Math.random() * 0.8);
     }
+    if (this.drawAnalog) this.drawAnalog(g);                            // (the stage-change sweeps and DECAY's test card - wiperwareDecay.js)
     if (this.heartFall && this.topG) {                                    // his heart on the board after he's gone
       const F = this.heartFall; this.heartIm.setVisible(true).setPosition(F.x, F.y).setScale(1.25 * (1 + (F.pump || 0) * 0.2)).setTint(F.dead ? 0x6a5a5a : 0xffffff);
     }

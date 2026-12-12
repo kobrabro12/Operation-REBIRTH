@@ -12,6 +12,7 @@
 // with one gap, loosen, dive at you one by one on aim lines, then he SCREAMS and pillars of lost files tear up out of
 // half the board, then the other half.
 // Without a player watching (the sim) the cutscene is skipped to its end state (`decayNow`).
+import { VIEW_W, VIEW_H } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { duckMusic, playMusic, stopMusic } from '../audio/music.js';
 import { BossArena } from './bossBase.js';
@@ -21,7 +22,8 @@ import { JP_FONT } from '../fighters/jpVoice.js';
 // DECAY MODE: it starts at this much health (or when he'd die before it); his health after the reboot; his board's
 // tint; the lost files orbiting him (how many, how far out); his theme ("Hollow Choir"); blood dripping off the
 // bottom of his screen under each eye (every `drip` frames)
-export const DECAY = { at: 0.1, hp: 0.4, tint: 0xff8080, orbit: 5, orbitR: [92, 40], music: 'bgm_boss_wiperware_decay', drip: 7 };
+export const DECAY = { at: 0.1, hp: 0.4, tint: 0xff8080, orbit: 5, orbitR: [92, 40], music: 'bgm_boss_wiperware_decay', drip: 7,
+  odd: [300, 150, 90], sub: [420, 77, 4] };   // (odd: every n frames at m, THE SMILE / THE WATCHER for k frames; sub: a SUBLIMINAL frame every n at m, k frames long)
 // THE CUTSCENE (frames): the fatal error, the topple (12 render frames x 5), the thud, dark, the camera to the sky, the
 // files coming in (from / to), the last one in, the reboot, the screen righting, the flash into DECAY MODE, his lines
 // (`files` lost files in all; `wide` = the camera pulls out wide over the sky to see them all pour in, from come[0] +
@@ -87,9 +89,14 @@ export class WiperDecay {
     if (this.watched && match) playMusic(match, DECAY.music, 0.55);   // ("Hollow Choir" - playMusic leaves it alone if it's already on)
     duckMusic(1);
   }
-  /** Blood running off the bottom of his screen under each eye in DECAY MODE (from ambient). */
+  /** DECAY MODE's every frame (from ambient): blood running off the bottom of his screen; now and then his resting face
+   *  becomes THE SMILE (no eyes) or THE WATCHER (one eye, far too close); and every few seconds a SUBLIMINAL frame. */
   bleedDrip() {
-    if (!this.decayed || this.shown < 0.5 || !this.body || this.t % DECAY.drip) return;
+    if (this.subT > 0) this.subT--;
+    if (!this.decayed || !this.boss || this.boss.dying || this.cut) return;
+    if (this.t % DECAY.odd[0] === DECAY.odd[1] && this.faceT === 0) this.setFace(Math.random() < 0.5 ? 'dk_smile' : 'dk_watch', DECAY.odd[2]);
+    if (this.t % DECAY.sub[0] === DECAY.sub[1]) { this.subT = DECAY.sub[2]; sfx('glitch', 0.35, 0.4); }
+    if (this.shown < 0.5 || !this.body || this.t % DECAY.drip) return;
     const S = this.screenAt(), [, , c, d] = S.pts, u = Math.random() < 0.5 ? 0.31 : 0.69;
     this.pix.push({ x: lerp(d.x, c.x, u) + (Math.random() - 0.5) * 6, y: lerp(d.y, c.y, u) + 2, vx: (Math.random() - 0.5) * 0.3, vy: 0.4, g: 0.16, life: 70, s: 2 + Math.random() * 2, c: Math.random() < 0.6 ? 0x9a0612 : 0xdc1824 });
   }
@@ -148,6 +155,42 @@ export class WiperDecay {
     once('l1', DCUT.l1, () => { this.face = 'dk_talk1'; this.say('EVERY FILE YOU EVER DELETED... ENDED UP HERE.', 30); });
     once('l2', DCUT.l2, () => { this.face = 'dk_idle'; this.play('idle'); this.say('THEY REMEMBER YOU.', 30); });
     once('l3', DCUT.l3, () => { this.face = 'dk_laugh'; this.play('roar', { hold: true }); this.say('DECAY MODE: ONLINE.', 40); sfx('laugh', 0.8, 0.45); match.shake(10, 20); duckMusic(1); });
+  }
+
+  // ------------------------------------------------------------------ the tape and the stage changes
+  /** The analog layer on the screen layer (from drawCinema): the stage-change SWEEPS (FORMAT C:'s red line down the
+   *  screen, FULL SYSTEM WIPE's white line across), and in DECAY MODE's cutscene the TEST CARD - PLEASE STAND BY /
+   *  SIGNAL LOST - when his screen goes dark. */
+  drawAnalog(g) {
+    const W = this.sweep;
+    if (W) {
+      const k = Math.min(1, W.t / W.n), p = W.dir === 'v' ? k * VIEW_H : k * VIEW_W;
+      if (W.dir === 'v') { g.fillStyle(W.col, 0.12); g.fillRect(0, 0, VIEW_W, p); g.fillStyle(W.col, 0.9); g.fillRect(0, p - 2, VIEW_W, 3); g.fillStyle(0xffffff, 0.6); g.fillRect(0, p - 1, VIEW_W, 1); }
+      else { g.fillStyle(W.col, 0.1); g.fillRect(0, 0, p, VIEW_H); g.fillStyle(W.col, 0.9); g.fillRect(p - 2, 0, 3, VIEW_H); }
+      if (this.termT) this.termT.setVisible(true).setText(W.text + ' ' + Math.floor(k * 100) + '%').setPosition(W.dir === 'v' ? 20 : Math.min(VIEW_W - 220, p + 8), W.dir === 'v' ? Math.max(30, p - 16) : 40).setAlpha(1).setColor(W.col === 0xffffff ? '#ffffff' : '#ff4a4a');
+    }
+    const C = this.cut;
+    if (C && C.kind === 'decay' && C.t >= DCUT.dark && C.t < DCUT.come[0] - 6) {   // the TEST CARD, then the signal goes
+      const t = C.t - DCUT.dark, card = t < 40;
+      g.fillStyle(0x000000, 1); g.fillRect(0, 0, VIEW_W, VIEW_H);
+      if (card) {
+        for (let i = 0; i < 8; i++) { g.fillStyle([0xffc0b0, 0xff8070, 0xe03030, 0xb01020, 0x800810, 0x500408, 0x280204, 0x000000][i], 1); g.fillRect(i * VIEW_W / 8, 0, VIEW_W / 8 + 1, VIEW_H * 0.62); }
+        g.fillStyle(0x3a0006, 1); g.fillRect(0, VIEW_H * 0.62, VIEW_W, VIEW_H * 0.12);
+        g.lineStyle(3, 0xffd0c0, 1); g.strokeCircle(VIEW_W / 2, VIEW_H * 0.36, 70); g.lineBetween(VIEW_W / 2 - 70, VIEW_H * 0.36, VIEW_W / 2 + 70, VIEW_H * 0.36); g.lineBetween(VIEW_W / 2, VIEW_H * 0.36 - 70, VIEW_W / 2, VIEW_H * 0.36 + 70);
+      }
+      for (let y = 0; y < VIEW_H; y += 3) { const n = Math.random(); g.fillStyle(n < 0.5 ? 0x000000 : 0xff3030, card ? 0.12 : 0.15 + n * 0.25); g.fillRect(0, y, VIEW_W, 2); }
+      const by = ((t * 4) % (VIEW_H + 40)) - 20; g.fillStyle(0xffffff, 0.18); g.fillRect(0, by, VIEW_W, 10);   // (the tracking band rolling)
+      if (this.termT) this.termT.setVisible(true).setText(card ? 'PLEASE STAND BY' : 'SIGNAL LOST').setPosition(VIEW_W / 2 - (card ? 70 : 52), VIEW_H * 0.8).setAlpha(t % 30 < 22 ? 1 : 0.3).setColor('#ff4a4a');
+      if (t === 0) sfx('buzz', 0.7, 0.45); if (t === 40) sfx('glitch', 0.8, 0.4);
+    }
+  }
+  /** The tape over his screen in DECAY MODE (topG): a tracking band rolling down it, noise lines, a blinking REC dot. */
+  drawTape() {
+    if (!this.decayed || !this.topG || this.shown < 0.3 || !this.body) return;
+    const T = this.topG, t = this.t, v = ((t * 0.011) % 1.3) - 0.15;
+    for (let i = 0; i < 4; i++) { const q = v + i * 0.018; if (q < 0 || q > 1) continue; const a = this.onScreen(0, q), b = this.onScreen(1, q); T.lineStyle(2, 0xff8a80, 0.18); T.lineBetween(a.x, a.y, b.x, b.y); }
+    for (let i = 0; i < 2; i++) { const q = Math.random(), a = this.onScreen(0, q), b = this.onScreen(0.3 + Math.random() * 0.7, q); T.lineStyle(1, Math.random() < 0.5 ? 0x000000 : 0xff3030, 0.35); T.lineBetween(a.x, a.y, b.x, b.y); }
+    if ((t >> 5) % 2) { const r = this.onScreen(0.9, 0.12); T.fillStyle(0xff2020, 0.9); T.fillCircle(r.x, r.y, 2.5); }
   }
 
   // ------------------------------------------------------------------ THE HOLLOW CHOIR
@@ -226,6 +269,8 @@ export class WiperDecay {
   drawDecay(match) {
     const sc = this.scene;
     if (this.bg2) this.bg2.setAlpha(this.decayK || 0);
+    if (this.bgF) this.bgF.setAlpha(this.ph >= 4 ? 0 : this.fmtK || 0);                                       // FORMAT C:'s void (on alert)
+    if (this.bgW) this.bgW.setAlpha(this.ph >= 4 && (this.decayK || 0) >= 1 ? 0 : Math.min(1, (this.wipeK0 || 0) + (this.wipe ? 0.6 * this.wipe.t / this.wipe.n : 0)));   // THE WIPE: the world deleting into wireframe as the bar counts up
     if (this.cut && this.cut.kind === 'decay') this.decayK = Math.max(this.decayK || 0, Math.min(1, (this.cut.t - DCUT.flash) / 20));
     const list = [], t = this.t, B = this.boss;
     const add = (q, alpha = 1, scale = 1.2) => {
@@ -254,6 +299,7 @@ export class WiperDecay {
     while (this.soulPool.length < list.length) { const im = sc.add.image(0, 0, 'ww_spirits', 0).setBlendMode(Phaser.BlendModes.ADD); if (sc.addWorld) sc.addWorld(im); this.soulPool.push(im); }
     this.soulPool.forEach((im, i) => { const L = list[i]; if (!L) { im.setVisible(false); return; } im.setVisible(L.alpha > 0.02).setPosition(L.x, L.y).setFrame(L.fr).setAlpha(Math.max(0, L.alpha)).setScale(L.scale); });
     if (this.topG) this.drawSmash(H);
+    this.drawTape();
     this.drawNest();
     if (!C || !this.topG) return;
     const T = this.topG, GL = this.glowG;

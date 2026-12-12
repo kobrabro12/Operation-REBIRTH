@@ -56,7 +56,7 @@ TOPPLE = {'topple': 12}
 # DECAY MODE (his true final form): his screen hangs this crooked (deg) after it fell over and he rebooted
 DECAY_ROLL = 14
 FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline', 'snob', 'snob1', 'snob2', 'roll0', 'roll1', 'roll2', 'roll3', 'bored1', 'bored2',
-         'dk_idle', 'dk_rage', 'dk_laugh', 'dk_talk0', 'dk_talk1', 'dk_talk2', 'dk_scream', 'dk_hurt', 'dk_boot', 'dk_fear', 'dk_void']
+         'dk_idle', 'dk_rage', 'dk_laugh', 'dk_talk0', 'dk_talk1', 'dk_talk2', 'dk_scream', 'dk_hurt', 'dk_boot', 'dk_fear', 'dk_void', 'dk_smile', 'dk_watch', 'dk_sub']
 
 
 def save_pal(arr, path):
@@ -102,6 +102,36 @@ H.KINDS.update({'d_plastic': (0x2a2224, 0x1c1618, 0x100c0d, D_ROT, 0x6a0a10, 0x3
 H.LOOK.update({'d_plastic': (0.3, 0, 1), 'd_case': (0.45, 0, 1), 'd_armor': (0.6, 0, 1), 'd_steel': (0.6, 0, 1), 'd_glow': (0, 1.35, 1), 'd_cape': (0.15, 0, 1)})
 # his lights in DECAY MODE: a dim pale key, a hard red rim from behind, red from below
 DECAY_LIGHTS = [((0.55, 0.65, -0.55), (0.95, 0.82, 0.82), 0.95), ((-0.6, -0.55, -0.25), (1.0, 0.08, 0.08), 1.4), ((0.1, 0.35, 0.92), (1.0, 0.1, 0.1), 0.6)]
+
+
+# FULL SYSTEM WIPE's look (phase 3 - his cape burst into pixels in the cutscene): no cape, everything that glowed now
+# glows a cold deleting white, black holes where chunks of him are already gone, data blocks breaking off him
+WIPE_COL = {'FAN': 0xf4f4ff, 'LED': 0xfefeff, 'HALO': 0xfbfbff, 'FAN2': 0x101014}
+W_WHITE, W_HOLE = 0xf6f6fa, 0x020203
+H.KINDS.update({'wp_glow': (0xf4f4ff, 0xfefeff, 0xfbfbff, W_WHITE), 'wp_hole': (W_HOLE, 0x101014)})
+H.LOOK.update({'wp_glow': (0, 1.3, 1), 'wp_hole': (0, 0, 1)})
+
+
+class wipe_look:
+    """`with wipe_look():` - FULL SYSTEM WIPE's colours inside it (put back after)."""
+    def __enter__(self):
+        self.old = {k: getattr(W, k) for k in WIPE_COL}
+        for k, v in WIPE_COL.items(): setattr(W, k, v)
+    def __exit__(self, *a):
+        for k, v in self.old.items(): setattr(W, k, v)
+
+
+def wipe_extras(stat):
+    """FULL SYSTEM WIPE's extra pieces: black holes where chunks of his head and chest are already deleted, and white
+    and black data blocks breaking off round him."""
+    rr = random.Random(21); ho = Mesh(); fr = Mesh()
+    for (x, z, w, h) in ((-40, 284, 8, 6), (30, 224, 10, 5), (-36, 232, 6, 9)): ho.box((x, -31.6, z), (w, 1.2, h), W_HOLE)
+    for s_ in (-1, 1): ho.box((s_ * 42.6, -10 + rr.uniform(-8, 8), 270), (1.2, 10, 8), W_HOLE)
+    for _ in range(26):
+        x, z = rr.uniform(-80, 80), rr.uniform(110, 300)
+        if abs(x) < 34 and 130 < z < 300: x += 52 * (1 if x >= 0 else -1)
+        sz = rr.uniform(3, 7); fr.box((x, rr.uniform(-12, 18), z), (sz, sz, sz), W_WHITE if rr.random() < 0.6 else W_HOLE)
+    stat.update({'holes': ho, 'frags': fr})
 
 
 class decay_look:
@@ -259,7 +289,7 @@ def clear_meshes():
 
 
 # ------------------------------------------------------------------ his body
-def body_frames(ribs, decay=False, anims=ANIMS):
+def body_frames(ribs, decay=False, anims=ANIMS, wipe=False):
     """Renders every animation in `anims` of his body (ribs or the open chest; `decay` = DECAY MODE's look - call it inside
     decay_look()). Returns ({anim: [rgba...]}, {anim: [frame data]}, origin)."""
     sc, cam, mats = scene_base()
@@ -270,6 +300,7 @@ def body_frames(ribs, decay=False, anims=ANIMS):
     stat = {}
     W.body(stat, ribs=ribs); W.head(stat)
     if decay: decay_extras(stat)
+    if wipe: wipe_extras(stat)
     frames, data = {}, {}
     for anim, n in anims.items():
         frames[anim] = []; data[anim] = []
@@ -283,10 +314,10 @@ def body_frames(ribs, decay=False, anims=ANIMS):
             for nm, m in stat.items():
                 if not m.f: continue
                 ob = H.to_object(nm + '_%d' % f, m, mats, face_box=(-38, 38, 231, 289) if nm == 'screen' else None)
-                ob.matrix_world = rootM if nm == 'legs' else headM if nm in ('head', 'spike', 'screen', 'hair', 'halo', 'hcrack', 'crown') else waist
+                ob.matrix_world = rootM if nm == 'legs' else headM if nm in ('head', 'spike', 'screen', 'hair', 'halo', 'hcrack', 'crown', 'holes') else waist
                 if nm == 'halo': ob.matrix_world = headM @ piv(Vector((0, 14, 322)), Matrix.Rotation(P['ph'] * 0.5, 4, 'Z'))
                 objs.append(ob)
-            ob = H.to_object('cape_%d' % f, cape_mesh(P['ph'], decay), mats); ob.matrix_world = waist; objs.append(ob)
+            if not wipe: ob = H.to_object('cape_%d' % f, cape_mesh(P['ph'], decay), mats); ob.matrix_world = waist; objs.append(ob)   # (FULL SYSTEM WIPE: no cape)
             wr = {}
             for s in (-1, 1):
                 am, jm, w_, d_ = arm_mesh(s, P)
@@ -301,7 +332,7 @@ def body_frames(ribs, decay=False, anims=ANIMS):
             data[anim].append({'screen': scr, 'wl': rel(wr[-1][0]), 'wr': rel(wr[1][0]), 'dl': dirs[-1], 'dr': dirs[1],
                                'heart': rel(waist @ Vector(W.HEART_AT)), 'head': rel(headM @ Vector((0, 0, 262))), 'chest': rel(waist @ Vector((0, -16, 175)))})
             frames[anim].append(img)
-            print('body', 'decay' if decay else 'ribs' if ribs else 'open', anim, f, flush=True)
+            print('body', 'decay' if decay else 'wipe' if wipe else 'ribs' if ribs else 'open', anim, f, flush=True)
     return frames, data, origin
 
 
@@ -741,6 +772,51 @@ def eye_dragons():
     return {'eye': [28, 36], 'frame': [48, 32]}
 
 
+# ------------------------------------------------------------------ the void changing with his forms
+def bg_format():
+    """FORMAT C:'s void (phase 2): SECTOR ZERO's void darker and on alert - red hazard stripes across the top and
+    bottom, white-hot cracks, and FORMATTING... pop-ups with progress bars all over the towers. -> bg_format.png"""
+    src = np.array(Image.open(os.path.join(OUT, 'bg.png')).convert('RGB')).astype(float) * 0.7
+    h, w = src.shape[:2]; rr = random.Random(31)
+    im = Image.fromarray(src.astype(np.uint8)).convert('RGBA'); d = ImageDraw.Draw(im, 'RGBA')
+    for y0 in (0, h - 14):                                                                      # hazard stripes
+        for x in range(-20, w + 20, 16): d.polygon([(x, y0), (x + 8, y0), (x + 22, y0 + 14), (x + 14, y0 + 14)], fill=(200, 10, 20, 200))
+        d.line((0, y0 + (14 if y0 == 0 else 0), w, y0 + (14 if y0 == 0 else 0)), fill=(255, 60, 60, 220))
+    for _ in range(10):                                                                         # white-hot cracks
+        x, y, a = rr.randint(0, w), rr.randint(20, h - 20), rr.uniform(0, 6.28); pts = [(x, y)]
+        for _k in range(6): a += rr.uniform(-0.5, 0.5); x += 9 * math.cos(a); y += 9 * math.sin(a); pts.append((x, y))
+        d.line(pts, fill=(255, 200, 180, 170), width=1)
+    for _ in range(8):                                                                          # FORMATTING... pop-ups (dim: behind the fight)
+        x, y = rr.randint(0, w - 70), rr.randint(18, h - 50); pw, ph = rr.randint(56, 80), rr.randint(26, 34)
+        d.rectangle((x - 1, y - 1, x + pw + 1, y + ph + 1), fill=(10, 4, 6, 140)); d.rectangle((x, y, x + pw, y + ph), fill=(110, 100, 100, 120))
+        d.rectangle((x + 2, y + 2, x + pw - 2, y + 7), fill=(214, 22, 30, 230))
+        d.rectangle((x + 6, y + ph - 10, x + pw - 6, y + ph - 5), fill=(20, 20, 24, 230)); d.rectangle((x + 7, y + ph - 9, x + 7 + int((pw - 14) * rr.random()), y + ph - 6), fill=(214, 22, 30, 255))
+        for k in range(2): d.rectangle((x + 8, y + 11 + k * 5, x + pw - 12 - k * 14, y + 12 + k * 5), fill=(30, 30, 34, 200))
+    arr = np.array(im); arr[..., 3] = 255
+    save_pal(H.ps1_post(arr), os.path.join(OUT, 'bg_format.png'))
+    return {'w': w, 'h': h}
+
+
+def bg_wipe():
+    """FULL SYSTEM WIPE's void (phase 3 - faded in as the wipe counts up): the world being deleted - SECTOR ZERO
+    reduced to thin white wireframe edges on black, a grid underneath, and whole rectangles already gone to pure
+    black. -> bg_wipe.png"""
+    src = np.array(Image.open(os.path.join(OUT, 'bg.png')).convert('RGB')).astype(float)
+    h, w = src.shape[:2]; rr = random.Random(41)
+    L = src.max(axis=2); gy, gx = np.gradient(L); e = np.hypot(gx, gy)
+    out = np.zeros((h, w, 3)); k = np.clip((e - 12) / 40, 0, 1)
+    out[..., 0] = 236 * k; out[..., 1] = 236 * k; out[..., 2] = 244 * k
+    for x in range(0, w, 24): out[:, x] = np.maximum(out[:, x], 34)                            # the grid
+    for y in range(0, h, 24): out[y, :] = np.maximum(out[y, :], 34)
+    for _ in range(16):                                                                         # already deleted
+        x, y, ww, hh = rr.randint(0, w - 20), rr.randint(0, h - 20), rr.randint(20, 90), rr.randint(10, 50); out[y:y + hh, x:x + ww] = 0
+    im = Image.fromarray(out.astype(np.uint8)).convert('RGBA'); d = ImageDraw.Draw(im, 'RGBA')
+    for _ in range(40): x, y = rr.randint(0, w), rr.randint(0, h); d.rectangle((x, y, x + rr.randint(2, 8), y + rr.randint(2, 8)), fill=(255, 255, 255, 200) if rr.random() < 0.7 else (200, 10, 20, 200))
+    arr = np.array(im); arr[..., 3] = 255
+    save_pal(H.ps1_post(arr), os.path.join(OUT, 'bg_wipe.png'))
+    return {'w': w, 'h': h}
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--only', default='')
     a = ap.parse_args(); only = set(a.only.split(',')) if a.only else None
@@ -763,7 +839,11 @@ def main():
         P = pack([fr[an][i] for an, i in order], 'body_%s.png' % key)
         data['body_' + key] = {**P, 'origin': [round(origin[0], 1), round(origin[1], 1)], 'anims': {an: [order.index((an, i)) for i in range(anims[an])] for an in anims},
                                'frames': [fd[an][i] for an, i in order]}
-    if want('topple'): put_body('topple', *body_frames(False, anims=TOPPLE), TOPPLE)
+    if want('topple'):
+        with wipe_look(): put_body('topple', *body_frames(False, anims=TOPPLE, wipe=True), TOPPLE)   # (he topples in his WIPE look)
+    if want('wipe'):
+        with wipe_look(): put_body('wipe', *body_frames(False, wipe=True), ANIMS)
+    if want('bgforms'): data['bg_format'] = bg_format(); data['bg_wipe'] = bg_wipe()
     if want('decay'):
         with decay_look(): put_body('decay', *body_frames(False, decay=True), ANIMS)
     if want('spirits'): data['spirits'] = spirits()

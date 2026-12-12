@@ -41,7 +41,7 @@ export const PHASE = { format: 0.65, wipe: 0.3 };
 export const WIPE = { secs: [95, 85, 75], crumble: [[0.4, 222], [0.7, 168]] };
 // his faces (the order of faces.png)
 export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11, snob: 12, snob1: 13, snob2: 14, roll0: 15, roll1: 16, roll2: 17, roll3: 18, bored1: 19, bored2: 20,
-  dk_idle: 21, dk_rage: 22, dk_laugh: 23, dk_talk0: 24, dk_talk1: 25, dk_talk2: 26, dk_scream: 27, dk_hurt: 28, dk_boot: 29, dk_fear: 30, dk_void: 31 };
+  dk_idle: 21, dk_rage: 22, dk_laugh: 23, dk_talk0: 24, dk_talk1: 25, dk_talk2: 26, dk_scream: 27, dk_hurt: 28, dk_boot: 29, dk_fear: 30, dk_void: 31, dk_smile: 32, dk_watch: 33, dk_sub: 34 };
 // the attacks' tunables ([dmg, [angle, base, growth]] = a hit)
 const SWIPE = { warn: 52, v: 15, hit: [12, [40, 6, 0.9]] };
 const CLICK = { track: 64, drop: 16, stuck: 70, hit: [14, [80, 6.4, 0.9]], wave: [7, [60, 4.5, 0.5]], waveV: 6 };
@@ -78,11 +78,11 @@ const lerp = (a, b, k) => a + (b - a) * k;
 export function queueWiper(scene) {
   const L = (key, file) => { if (!scene.textures.exists(key)) scene.load.image(key, DIR + file); };
   const S = (key, file, w, h) => { if (!scene.textures.exists(key)) scene.load.spritesheet(key, DIR + file, { frameWidth: w, frameHeight: h }); };
-  for (const k of ['ribs', 'open', 'sit', 'topple', 'decay']) S('ww_body_' + k, 'body_' + k + '.png', WF['body_' + k].cell[0], WF['body_' + k].cell[1]);   // (sit: his win screen, WiperLossScene)
+  for (const k of ['ribs', 'open', 'sit', 'topple', 'decay', 'wipe']) S('ww_body_' + k, 'body_' + k + '.png', WF['body_' + k].cell[0], WF['body_' + k].cell[1]);   // (sit: his win screen, WiperLossScene)
   for (const k of ['open', 'fist', 'claw']) L('ww_hand_' + k, 'hand_' + k + '.png');
   S('ww_orb', 'orb.png', WF.orb.size[0], WF.orb.size[1]);
   S('ww_faces', 'faces.png', 64, 64);
-  for (const k of ['heart', 'board', 'ram', 'bg', 'throne', 'bg_decay']) L('ww_' + k, k + '.png');   // (throne: his win screen; bg_decay: DECAY MODE)
+  for (const k of ['heart', 'board', 'ram', 'bg', 'throne', 'bg_decay', 'bg_format', 'bg_wipe']) L('ww_' + k, k + '.png');   // (throne: his win screen; bg_decay: DECAY MODE)
   S('ww_spirits', 'spirits.png', WF.spirits.size, WF.spirits.size);                                   // (DECAY MODE's lost files)
   S('ww_dragon', 'dragon.png', WF.dragons.frame[0], WF.dragons.frame[1]); L('ww_eye', 'eye.png');      // (THE DRAGON NEST)
   for (const k of ['mistake', 'death', 'bored', ...WIN_LINES]) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
@@ -118,6 +118,7 @@ export class WiperwareBossStage extends BossArena {
   draw(world, bg) {
     const s = this.scene;
     this.bgIm = s.add.image(0, -120, 'ww_bg').setScale(3.2).setScrollFactor(0.18); bg.push(this.bgIm);
+    for (const [k, key] of [['bgF', 'ww_bg_format'], ['bgW', 'ww_bg_wipe']]) if (s.textures.exists(key)) { this[k] = s.add.image(0, -120, key).setScale(3.2).setScrollFactor(0.18).setAlpha(0); bg.push(this[k]); }   // (the void changing with his forms: FORMAT C:, FULL SYSTEM WIPE)
     if (s.textures.exists('ww_bg_decay')) { this.bg2 = s.add.image(0, -120, 'ww_bg_decay').setScale(3.2).setScrollFactor(0.18).setAlpha(0); bg.push(this.bg2); }   // (DECAY MODE's rotted void, faded in)
     this.voidG = s.add.graphics().setScrollFactor(0.18); bg.push(this.voidG);          // (drifting red voxels, the wipe's glow)
     this.backG = s.add.graphics(); world.push(this.backG);                              // (behind him: the format beam's charge, the wipe's sky)
@@ -183,6 +184,7 @@ export class WiperwareBossStage extends BossArena {
   /** His face before DECAY MODE's mapping (faceNow). */
   faceRaw() {
     if (this.faceLock) return this.faceLock;
+    if (this.subT > 0) return 'dk_sub';                                   // (DECAY MODE: a subliminal frame)
     if (this.distortT > 0) return 'corrupted';                              // (after the eye roll his face distorts back)
     const v = this.voiceSnd;
     if (v && v.isPlaying) {
@@ -696,6 +698,10 @@ export class WiperwareBossStage extends BossArena {
     const g = this.voidG; g.clear();
     for (let i = 0; i < 24; i++) { const x = ((i * 137 + this.t * (0.2 + (i % 3) * 0.1)) % 900) - 450, y = -360 + ((i * 71 + this.t * 0.3 * (1 + i % 2)) % 420); g.fillStyle((this.decayK > 0.5 ? [0x6a0008, 0x140002, 0xc01020] : [0x7a0a10, 0x4a060a, 0x9e1018])[i % 3], 0.6); g.fillRect(x, y, 3 + i % 4, 3 + i % 4); }
     if (this.wipe) { const k = this.wipe.t / this.wipe.n; g.fillStyle(0xff1010, 0.06 + 0.06 * k + 0.04 * Math.sin(this.t * 0.1)); g.fillRect(-700, -600, 1400, 900); }
+    if (this.fmtK > 0 && this.ph < 4) for (const sd of [-1, 1]) {           // FORMAT C: on: red alarm beams sweeping the void
+      const a = Math.PI / 2 + sd * (0.5 + 0.45 * Math.sin(this.t * 0.03 + sd)), x = sd * 420, y = -420;
+      g.fillStyle(0xff1010, 0.07 * this.fmtK); g.fillTriangle(x, y, x + Math.cos(a - 0.12) * 900, y + Math.sin(a - 0.12) * 900, x + Math.cos(a + 0.12) * 900, y + Math.sin(a + 0.12) * 900);
+    }
     const bg = this.backG; bg.clear();
   }
 
