@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import nu_moves as N
 from nu_moves import P, k, mix, legs, REST, DEEP, CROUCH, TUCK, STANCE, LIFT, SLAM, HORN_UP, POINT, SHOVE, TOSS, FALL, HOLD
 from show_moves import build
-import lumen_draw, vanta_draw, kami_draw, vitrail_draw, null_draw, melodie_draw, limit_draw, webw_draw
+import lumen_draw, vanta_draw, kami_draw, vitrail_draw, null_draw, melodie_draw, limit_draw, webw_draw, bounce_draw
 
 def move(t, keys, step=1, smear=(), loop=False):
     """One of the fighter's own moves, in show_moves' format (ticks, keys, step, smear parts, loops, centre)."""
@@ -1172,6 +1172,52 @@ def webw_own_for(s):
     """WEB WARRIOR's costumes that move their own way (show_moves.build's `own_for`): WIPERWARE."""
     return wiper_own() if s == 'wiper' else {}
 
+# ======================================================================= BOUNCE
+# Ozzbit Games' hero template (bounce_draw.py): a flat-coloured mannequin. Everything about him springs - his idle
+# bobs on his knees, every special starts with a squash and lands with a stretch. Nothing in his hands: the game
+# draws his platforms, trampolines and springy walls.
+B_SQUASH = mix(CROUCH, torso=(10, 1, 1), fupper=(30, 0, 0), ffore=(-40, 0, 0), bupper=(30, 0, 0), bfore=(-40, 0, 0), root=(0, 0, 2, 1.18, 0.78))
+B_STRETCH = mix(LIFT, root=(0, 0, -6, 0.86, 1.18), **legs(4, 2, -4, 2, 0, -6))
+B_REACH = P(torso=(-6, 0, -1), head=(-14, 0, 0), fupper=(-120, 0, -1), ffore=(-10, 0, 0), bupper=(-160, 0, -1), bfore=(-10, 0, 0), root=(0, 0, -4, 0.92, 1.1), **legs(8, 6, -10, 12, 0, -6))
+B_TADA = mix(ARMS_WIDE, root=(0, 0, -2, 0.98, 1.04), **legs(14, -6, -16, 12, 4, -4))
+
+def bounce_idle():
+    """BOUNCE at rest: bobbing on his knees like he's standing on springs - a squash at the bottom, a little stretch
+    at the top - his arms swinging loose with it."""
+    out = []
+    for i in range(0, 193, 8):
+        ph = i * math.pi / 24; b = (math.sin(ph) + 1) / 2
+        out.append(k(i, P(root=(0, 0, round(2 - 3 * b), 1.06 - 0.09 * b, 0.92 + 0.12 * b), torso=(6 - 4 * b, 0, 0), head=(-4 + 6 * math.sin(ph - 0.7), 0, 0),
+                          fupper=(-10 + 16 * b, 0, 0), ffore=(-60 + 10 * b, 0, 0), bupper=(16 - 12 * b, 0, 0), bfore=(-40 + 8 * b, 0, 0),
+                          **legs(18 - 12 * b, -22 + 16 * b, -18 + 12 * b, 24 - 18 * b, 6 - 4 * b, -8 + 6 * b)), 'linear'))
+    return out
+
+def b_flip(n, start=0, rot0=0, rot1=-360):
+    """A tucked somersault over `n` frames (rot0 -> rot1 degrees), as keys from `start`."""
+    return [k(start + j * n // 6, P(**TUCK, torso=(20, 0, 0), head=(20, 0, 0), fupper=(40, 0, 0), ffore=(100, 0, 0), bupper=(50, 0, 0), bfore=(90, 0, 0),
+                                    root=(rot0 + (rot1 - rot0) * j / 6, 0, -4, 1, 1)), 'linear') for j in range(7)]
+
+BOUNCE = {
+    # PLATFORM FLING (neutral): reaches up and pulls a platform out of the air over his head (7-11), then flings it
+    # forward with both hands (the game throws it at 14)
+    'neutralB': move(34, [k(0, REST), k(7, B_REACH, 'out'), k(11, mix(B_REACH, root=(0, 0, -2, 0.96, 1.06)), 'linear'), k(14, PUSH, 'snap'),
+                          k(24, mix(PUSH, root=(0, 4, 0, 1.06, 0.95)), 'linear'), k(34, REST, 'back')]),
+    # SPRING WALL (side): a squash, then both palms shoved out - the wall springs up in front of him (8)
+    'sideB': move(30, [k(0, REST), k(5, B_SQUASH, 'out'), k(8, PALM, 'snap'), k(18, mix(PALM, torso=(22, 3, 1)), 'linear'), k(30, REST, 'back')]),
+    # LEDGE HOP (up): a deep squash, then a spring straight up with both arms (6), the front arm flung out to the side as
+    # the ledge pops out there (14)
+    'upb': move(40, [k(0, P(**DEEP)), k(6, B_STRETCH, 'snap'), k(14, mix(B_STRETCH, fupper=(-70, 0, 0), ffore=(10, 0, 0)), 'out'), k(26, mix(B_STRETCH, fupper=(-80, 0, 0), ffore=(0, 0, 0), root=(0, 0, -2, 0.94, 1.06))), k(40, FALL)]),
+    # TRAMPOLINE (down): arms up, then both thrown down hard as he stamps the pad into place (10)
+    'downB': move(26, [k(0, REST), k(6, B_REACH, 'out'), k(10, SLAM, 'snap'), k(18, mix(SLAM, root=(0, 2, 2, 1.18, 0.76)), 'linear'), k(26, REST, 'back')]),
+    # a rebound off a pad, a wall or a ledge: a tucked somersault
+    'flip': (24, b_flip(24), 1, (), False, N.MID),                                       # (turning round his middle, like NU's nair)
+    # BOUNCE HOUSE (Limit): squashes down, then he's a pinball - tucked and spinning the whole time - and a stretch and
+    # a stamp at the end (146)
+    'limit': (160, [k(0, REST), k(10, P(**DEEP)), *[(t + 14, p, e) for (t, p, e) in b_flip(126, 0, 0, -360 * 6)], k(146, SLAM, 'snap'), k(160, REST, 'back')], 2, (), False, N.MID),
+    # TAUNT: BOING BOING BOING - three hops in place with a squash every landing, then TA-DA
+    'taunt': move(64, [k(0, REST), *[kk for j in range(3) for kk in (k(j * 14 + 3, B_SQUASH, 'out'), k(j * 14 + 9, B_STRETCH, 'snap'))], k(48, B_SQUASH, 'out'), k(54, B_TADA, 'snap'), k(64, B_TADA)], step=2),
+}
+
 FIGHTERS = {
     'lumen': (lumen_draw, LUMEN, lumen_idle, 'lumen', 'lmMoves.js', 'LM_MOVES', ['default', 'dawn', 'void', 'aurora', 'eclipse', 'frost', 'nebula', 'cinder', 'phoenix'], (190, 150, 255)),
     'vanta': (vanta_draw, VANTA, vanta_idle, 'vanta', 'vtMoves.js', 'VT_MOVES', ['default', 'redline', 'glitch', 'toxic', 'cryo', 'outrun', 'regal', 'phantom', 'chrome'], (80, 240, 255)),
@@ -1185,6 +1231,8 @@ FIGHTERS = {
     'limit_demon': (limit_draw, LIMIT_DEMON, demon_idle, 'limit/demon', 'ltDemonMoves.js', 'LT_DEMON_MOVES', ['default', 'hazmat', 'oni', 'frost', 'rider', 'gold'], (255, 90, 30)),
     # WEB WARRIOR (a test fighter, Mason's "Web Surfer" sheet)
     'webw': (webw_draw, WEBW, webw_idle, 'webw', 'wwMoves.js', 'WW_MOVES', ['default', 'retro', 'vapor', 'stream', 'wiper'], (180, 140, 255)),
+    # BOUNCE (a test fighter, Ozzbit Games' hero template)
+    'bounce': (bounce_draw, BOUNCE, bounce_idle, 'bounce', 'bnMoves.js', 'BN_MOVES', ['default'], (120, 200, 210)),
     'null': (null_draw, NULL, null_idle, 'null', 'nlMoves.js', 'NL_MOVES', ['default', 'dotmatrix', 'cartridge', 'warrior', 'crystal', 'ashen', 'slugger', 'reaper'], (180, 130, 255)),
 }
 

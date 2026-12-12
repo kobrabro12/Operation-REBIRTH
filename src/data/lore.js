@@ -85,6 +85,11 @@ export const FILES = {
     origin: 'THE LAST ROOM OF A GAME NOBODY FINISHED', moves: 'RESONANCE - REFLECTION - VEIL - FERMATA', limit: 'SYMPHONY NO. 0',
     lore: 'Every game has a final boss, and every final boss has a song. When the purple star broke, one shard fell into the last room of a game nobody ever finished - where the boss music had been looping for years, waiting for a player. It woke the song, not the boss. The song took the boss\'s shape - the halo, the coat, the blade - and named itself MELODIE. Every special she plays is a note, and three notes in the right order are a song - a lullaby, a hymn, a requiem - the five songs the boss\'s theme was built from. Her eyes are the audience: everyone who reached that room and quit. "...this is not the end." The boss said it before every phase. She says it because she means it.',
   },
+  bounce: {
+    no: 'T-10', alias: 'THE MANNEQUIN', cls: 'AERIAL (BUILDS HIS OWN STAGE)', weapon: 'SPRINGS - AND WHATEVER HE CAN STAND ON',
+    origin: 'THE BACK ROOM OF A PLAYGROUND SHOP THAT CLOSED DOWN', moves: 'PLATFORM FLING - SPRING WALL - LEDGE HOP - TRAMPOLINE', limit: 'BOUNCE HOUSE',
+    lore: 'He was the dummy they used to test the trampolines. Then the shop closed, the lights went out, and the night the purple star fell a shard of it came through the skylight and landed on the biggest trampoline in the room. He bounced. He has not stopped since. He does not talk much; he says BOING, mostly, and he means it. Wherever he goes he leaves things to jump on. (Art: hero template by Ozzbit Games.)',
+  },
   webw: {
     no: 'T-09', alias: 'WEB SURFER', cls: 'ALL-ROUNDER (EASY TO PICK UP)', weapon: 'THE WHOLE INTERNET, MORE OR LESS',
     origin: 'A BEDROOM WITH THE CURTAINS SHUT, SOMEWHERE IN THE NEON DISTRICT', moves: 'INTERNET BLAST - COPY / PASTE - PIXEL SWARM - FIREWALL (CHARGE)', limit: 'GO VIRAL',
