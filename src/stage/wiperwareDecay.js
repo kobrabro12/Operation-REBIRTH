@@ -46,6 +46,11 @@ const CHOIR = {
   dive: { aim: 30, v: 13, every: 16 }, scream: { warn: 64, live: 28 },
   hit: [9, [50, 5, 0.6]], diveHit: [11, [60, 5.5, 0.7]], pillar: [15, [88, 6.6, 0.9]],
 };
+// THE CREEP (phases 1-3, between his attacks): every `every` frames (a range) one of - a SUBLIMINAL frame of what's
+// inside him (DECAY's faces, `sub` frames), a WHISPER (one of `lines`, typed quietly, a low laugh), THE STARE (the music
+// sinks, a heartbeat, his screen goes blank and then watches you, `stare` frames) or a TWITCH (his face jerks, `twitch`)
+const CREEP = { every: [480, 780], sub: 4, stare: 150, twitch: 8,
+  lines: ['I CAN SEE YOU.', 'YOU CAN\'T CLOSE ME.', 'I WAS HERE BEFORE YOU.', 'DON\'T LOOK AT THE CORNERS.', 'SOMETHING ELSE IS IN HERE WITH US.', 'YOUR HANDS ARE SHAKING.', 'STAY. STAY. STAY.', 'THEY\'RE LISTENING.'] };
 // his usual moods -> DECAY MODE's faces
 const DK = { skull: 'dk_idle', smug: 'dk_idle', scanning: 'dk_idle', blank: 'dk_idle', furious: 'dk_rage', laughing: 'dk_laugh', corrupted: 'dk_hurt', fear: 'dk_fear',
   talk0: 'dk_talk0', talk1: 'dk_talk1', talk2: 'dk_talk2', bored1: 'dk_talk1', bored2: 'dk_talk2', snob: 'dk_idle', snob1: 'dk_talk1', snob2: 'dk_talk2' };
@@ -92,10 +97,10 @@ export class WiperDecay {
   /** DECAY MODE's every frame (from ambient): blood running off the bottom of his screen; now and then his resting face
    *  becomes THE SMILE (no eyes) or THE WATCHER (one eye, far too close); and every few seconds a SUBLIMINAL frame. */
   bleedDrip() {
-    if (this.subT > 0) this.subT--;
+    if (this.subT > 0 && --this.subT === 0) this.subFace = null;
     if (!this.decayed || !this.boss || this.boss.dying || this.cut) return;
     if (this.t % DECAY.odd[0] === DECAY.odd[1] && this.faceT === 0) this.setFace(Math.random() < 0.5 ? 'dk_smile' : 'dk_watch', DECAY.odd[2]);
-    if (this.t % DECAY.sub[0] === DECAY.sub[1]) { this.subT = DECAY.sub[2]; sfx('glitch', 0.35, 0.4); }
+    if (this.t % DECAY.sub[0] === DECAY.sub[1]) { this.subT = DECAY.sub[2]; this.subFace = null; sfx('glitch', 0.35, 0.4); }
     if (this.shown < 0.5 || !this.body || this.t % DECAY.drip) return;
     const S = this.screenAt(), [, , c, d] = S.pts, u = Math.random() < 0.5 ? 0.31 : 0.69;
     this.pix.push({ x: lerp(d.x, c.x, u) + (Math.random() - 0.5) * 6, y: lerp(d.y, c.y, u) + 2, vx: (Math.random() - 0.5) * 0.3, vy: 0.4, g: 0.16, life: 70, s: 2 + Math.random() * 2, c: Math.random() < 0.6 ? 0x9a0612 : 0xdc1824 });
@@ -155,6 +160,30 @@ export class WiperDecay {
     once('l1', DCUT.l1, () => { this.face = 'dk_talk1'; this.say('EVERY FILE YOU EVER DELETED... ENDED UP HERE.', 30); });
     once('l2', DCUT.l2, () => { this.face = 'dk_idle'; this.play('idle'); this.say('THEY REMEMBER YOU.', 30); });
     once('l3', DCUT.l3, () => { this.face = 'dk_laugh'; this.play('roar', { hold: true }); this.say('DECAY MODE: ONLINE.', 40); sfx('laugh', 0.8, 0.45); match.shake(10, 20); duckMusic(1); });
+  }
+
+  // ------------------------------------------------------------------ THE CREEP
+  /** THE CREEP (from step, phases 1-3): now and then between his attacks something wrong happens - a subliminal frame
+   *  of his DECAY faces, a whispered line and a low laugh, THE STARE (the music sinks, a heartbeat, a blank screen that
+   *  then watches you) or a twitch. Plays nothing in a cutscene, his death, DECAY MODE (it has its own) or the sim. */
+  creep(match) {
+    const B = this.boss;
+    if (this.stareT > 0) {
+      this.stareT--;
+      if (this.stareT % 32 === 0) sfx('bighit', 0.35, 0.4);
+      if (this.stareT === Math.floor(CREEP.stare / 2)) this.setFace('scanning', this.stareT);
+      if (this.stareT === 0 && !(B && B.dying)) duckMusic(1);
+    }
+    if (this.twitchT > 0 && --this.twitchT === 0) this.glitchK = 0;
+    if (!B || !this.watched || B.dying || match.over || this.cut || this.ph >= 4 || this.decaying) return;
+    if (this.creepAt === undefined) this.creepAt = this.t + CREEP.every[0];
+    if (this.t < this.creepAt || B.atk) return;
+    this.creepAt = this.t + CREEP.every[0] + Math.floor(Math.random() * (CREEP.every[1] - CREEP.every[0]));
+    const kind = ['sub', 'sub', 'whisper', 'whisper', 'stare', 'twitch'][Math.floor(Math.random() * 6)];
+    if (kind === 'sub') { this.subT = CREEP.sub; this.subFace = ['dk_sub', 'dk_watch', 'dk_smile', 'dk_scream'][Math.floor(Math.random() * 4)]; sfx('glitch', 0.3, 0.35); }
+    if (kind === 'whisper' && this.say) { this.say(CREEP.lines[Math.floor(Math.random() * CREEP.lines.length)], 50); sfx('laugh', 0.22, 0.42); }
+    if (kind === 'stare') { this.stareT = CREEP.stare; duckMusic(0.2); this.setFace('blank', CREEP.stare); sfx('buzz', 0.25, 0.3); }
+    if (kind === 'twitch') { this.twitchT = CREEP.twitch; this.glitchK = 1; this.setFace('corrupted', CREEP.twitch); sfx('glitch', 0.4, 0.8); }
   }
 
   // ------------------------------------------------------------------ the tape and the stage changes

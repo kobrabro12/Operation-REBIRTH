@@ -111,6 +111,7 @@ export class WiperCinema {
   /** Starts a cutscene (watched) - else runs `now` at once (the sim). */
   startCut(match, kind, n, now) {
     if (this.hush) this.hush();
+    if (this.stareT > 0) { this.stareT = 0; duckMusic(1); }   // (THE CREEP's stare ends)
     const B = this.boss; B.atk = null; B.wait = 70; this.clearFx(match);
     for (const h of this.hands) h.busy = false; this.orb.tx = null;
     if (!this.watched || !this.introParts) { now(); return; }
