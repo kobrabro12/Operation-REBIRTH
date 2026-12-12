@@ -9,6 +9,8 @@ import { sfx } from '../audio/sfx.js';
 import { duckMusic } from '../audio/music.js';
 import { BossArena } from './bossBase.js';
 import { WIPE } from './wiperwareBossStage.js';
+import { WIPER_FRAMES as WF } from './wiperwareFrames.js';
+import { VOICE_MOUTH, VOICE_RATE } from './wiperwareVoice.js';
 
 // the entrance (frames into ENTER): the terminal types, the pop-up flood, he rises, his screen boots, his hands and
 // orb arrive, his three lines
@@ -18,8 +20,13 @@ const FMT = { n: 450, angry: 70, reach: 150, grab: 190, crush: 256, rip: 300, se
 // FULL SYSTEM WIPE (frames)
 const WIPECUT = { n: 470, freeze: 50, quiet: 150, joke: 196, start: 270, last: 360 };
 // his death (frames): the question, the click, the deleting, his heart's last beats, the last lines
-// (n is long enough for Mason's 12.4 s death clip to play out whole before the results - it starts at frame 2)
-const DEATH = { n: 760, ask: 90, click: 178, del: [190, 430], heart: 330, gone: 560, clean: 690 };
+// his death, cut to Mason's 12.4 s death clip (it starts on frame 2: clip second t = frame (t * 60 + 2)): `drop` = the
+// picture drops out in its first silence, `ask` / `click` = the pop-up and the click on the hit after the next
+// silence, `del` = erased from the feet up to `head` (the fraction left: his head), `hands` / `orb` / `heart` on its
+// hits, `beats` = the heart's last three beats, `stop` = it stops, `headCam` / `fear` / `flat` = only his head, `headGo`
+// + `headLen` = the head deleted (the clip ends ~746), `gone` / `clean` = the last lines; `n` = all of it
+const DEATH = { n: 870, drop: 132, ask: 150, click: 224, del: [226, 520], head: 0.34, hands: 278, orb: 356, heart: 407, beats: [440, 473, 527],
+  stop: 544, headCam: 560, fear: 658, flat: 700, headGo: 722, headLen: 14, gone: 760, clean: 812 };
 // the dialogue pop-up: typing speed (frames a letter), where it sits, its size
 const BOX = { per: 1.3, y: VIEW_H - 74, w: 380, h: 50 };
 
@@ -86,6 +93,12 @@ export class WiperCinema {
 
   /** The camera: the intro's, or a cutscene's (eased toward its shot, or cut to it). */
   introCam() {
+    const B = this.boss;
+    if (!this.cut && B && B.dying && this.dshot && this.ccam) {                                // his death: its own shots (a snap = a hard cut)
+      const w = this.dshot, k = this.dsnap ? 1 : 0.06; this.dsnap = false;
+      this.ccam = { x: lerp(this.ccam.x, w.x, k), y: lerp(this.ccam.y, w.y, k), zoom: lerp(this.ccam.zoom, w.zoom, k) };
+      return { ...this.ccam, exact: true };
+    }
     if (!this.cut) return BossArena.prototype.introCam.call(this);
     const w = this.cut.shot || { x: 0, y: -130, zoom: 1 }, k = this.cut.snap ? 1 : 0.07; this.cut.snap = false;
     this.ccam = { x: lerp(this.ccam.x, w.x, k), y: lerp(this.ccam.y, w.y, k), zoom: lerp(this.ccam.zoom, w.zoom, k) };
@@ -182,40 +195,71 @@ export class WiperCinema {
   /** How long his death lasts. */
   deathLen() { return DEATH.n; }
   /**
-   * NO. NO NO NO- / a pop-up: ARE YOU SURE YOU WANT TO DELETE WIPERWARE? [YES] [YES] - a cursor clicks YES - DELETING
-   * WIPERWARE... he's erased from the top down in a spray of red pixels, his hands drop, the orb shatters, his heart
-   * falls onto the board, beats three more times and stops. WIPERWARE HAS BEEN REMOVED. / YOUR SYSTEM IS CLEAN.
+   * HIS DELETION, cut to Mason's death clip (it starts on frame 2; DEATH's frames sit on its loud hits and silences):
+   * CRASH - letterboxed, close on his screen, his angry TALKING face mouthing the clip, the picture tearing on every
+   * loud beat, his claws clutching his head; the picture DROPS OUT in the clip's first silence; ARE YOU SURE YOU WANT
+   * TO DELETE WIPERWARE? [YES] [YES] - the cursor crawls over in the next silence and CLICKS on the hit after it;
+   * DELETING WIPERWARE... wide - he's erased FROM THE FEET UP in a spray of pixels, his hands burst apart, the orb
+   * shatters, his heart is torn out and falls onto the board (the camera follows it), beats on three hits and STOPS
+   * (FLATLINE on his screen); then only his head is left, still talking, close up - FEAR - FLATLINE - and the head is
+   * deleted in a white flash. WIPERWARE HAS BEEN REMOVED. / YOUR SYSTEM IS CLEAN.
    */
   stepDeath(match) {
-    const d = this.boss.dying; this.ambient(); this.stepSay();
-    if (d === 2) { this.voice('death'); duckMusic(0.25); this.clearFx(match); this.wipe = null; this.cut = null; this.face = 'corrupted'; this.glitchK = 1; this.play('slump', { hold: true }); this.beatV = 2.5; this.say('NO. NO NO NO-', 30); sfx('glitch', 1, 0.5); for (const h of this.hands) h.busy = false; this.orb.tx = null; }
-    if (d === DEATH.ask) { this.ask = { t: 0 }; this.glitchK = 0; sfx('popup', 1, 0.7); }
-    if (this.ask) this.ask.t++;
-    if (d === DEATH.click) { this.ask.click = true; sfx('menu', 1, 1.2); sfx('ding', 0.8, 1.0); }
-    if (d === DEATH.del[0]) { this.ask = null; this.bigBar = { text: 'DELETING WIPERWARE...', t: 0, n: DEATH.del[1] - DEATH.del[0] }; this.beatV = 1.4; }
-    if (this.bigBar) this.bigBar.t++;
-    if (d > DEATH.del[0] && d <= DEATH.del[1]) {
-      this.shown = 1 - (d - DEATH.del[0]) / (DEATH.del[1] - DEATH.del[0]);
-      const top = this.by - 165, y = lerp(top, this.by + 200, 1 - this.shown);
-      for (let i = 0; i < 4; i++) this.pix.push({ x: (Math.random() - 0.5) * 220, y, vx: (Math.random() - 0.5) * 2, vy: -1 - Math.random() * 2.5, life: 50 + Math.random() * 40, s: 3 + Math.random() * 5, c: [0x9e1018, 0xff3a3a, 0xd9ccaa, 0x141416][i % 4] });
-      if (d % 6 === 0) sfx('glitch', 0.35, 0.6 + Math.random() * 0.8);
-      if (this.shown < 0.8 && !this.handsDropped) { this.handsDropped = true; for (const h of this.hands) { h.busy = true; h.k = 0.05; h.ty = 30; h.trot = Math.PI / 2; h.kind = 'open'; } sfx('clang', 0.8, 0.7); }
-      if (this.shown < 0.7 && !this.orbGone) { this.orbGone = true; const O = this.orb; for (let i = 0; i < 30; i++) { const q = Math.random() * Math.PI * 2; match.particles.push({ x: O.x, y: O.y, vx: Math.cos(q) * 4, vy: Math.sin(q) * 4, life: 40, color: [0xff4a50, 0x5a1020, 0xffffff][i % 3], size: 3, grav: 0.1 }); } sfx('glass', 1, 0.8); }
-      if (this.shown < 0.55 && !this.heartFall) { const h = this.heartAt(); this.heartFall = { x: h.x, y: h.y, vy: 0, beats: 0, t: 0 }; match.children.bringToTop(this.heartIm); }   // (in front of the board it lands on)
-      if (this.shown < 0.3) for (const h of this.hands) h.gone = true;
+    const d = this.boss.dying, D = DEATH; this.ambient(); this.stepSay();
+    const lvl = +(VOICE_MOUTH.death[Math.floor(Math.max(0, d - 2) / (60 / VOICE_RATE))] || 0);   // (how loud the clip is right now)
+    const s = this.screenAt(), shot = (x, y, zoom, snap = false) => { this.dshot = { x, y, zoom }; if (snap) this.dsnap = true; };
+    if (d === 2) {
+      this.voice('death'); duckMusic(0.25); this.clearFx(match); this.wipe = null; this.cut = null; this.ensureUI(match);
+      this.dyingBars = true; this.glitchK = 1; this.play('slump', { hold: true }); this.beatV = 2.5; sfx('glitch', 1, 0.5);
+      this.orb.tx = null; this.ccam = this.ccam || { x: s.x, y: s.y, zoom: 1 }; shot(s.x, s.y + 24, 2.0, true);
     }
+    if (d < D.drop) {                                                       // CRASH: tearing on the beat, claws at his head
+      this.glitchK = lvl >= 2 ? 1 : 0;
+      if (lvl >= 2 && d % 4 === 0) { match.shake(lvl * 3, 4); this.flash(0xff2020, 0.12); }
+      if (d % 30 === 2) this.play(d % 60 === 2 ? 'roar' : 'slump', { hold: true });
+      for (const h of this.hands) this.aimHand(h, s.x + h.s * (66 + Math.sin(d * 0.4 + h.s) * 8), s.y + 14 + Math.cos(d * 0.3) * 8, Math.atan2(-8, -h.s), 'claw', 0.18);
+      shot(s.x + (lvl >= 2 ? (Math.random() - 0.5) * 6 : 0), s.y + 24, 2.0 + d / D.drop * 0.3);
+    }
+    if (d === D.drop) { this.blackout = D.ask - D.drop; this.glitchK = 0; sfx('buzz', 0.4, 0.5); }   // the picture drops out in the silence
+    if (this.blackout > 0) this.blackout--;
+    if (d === D.ask) { this.ask = { t: 0 }; for (const h of this.hands) this.aimHand(h, h.s * 150, -170, -Math.PI / 2 + h.s * 0.6, 'open', 0.08); this.play('idle'); sfx('popup', 1, 0.7); shot(s.x, s.y - 70, 1.3, true); }   // (his face below the pop-up)
+    if (this.ask) this.ask.t++;
+    if (d === D.click) { this.ask.click = true; sfx('menu', 1, 1.2); sfx('ding', 0.8, 1.0); this.flash(0xffffff, 0.5); match.shake(6, 6); }
+    if (d === D.del[0]) { this.ask = null; this.bigBar = { text: 'DELETING WIPERWARE...', t: 0, n: D.headGo - D.del[0] }; this.beatV = 1.4; this.play('roar', { hold: true }); shot(0, -110, 0.95, true); }   // (screaming, head thrown back: the head stays above the line he's erased to)
+    if (this.bigBar) this.bigBar.t++;
+    if (d > D.del[0] && d <= D.headGo + D.headLen) {                        // erased from the feet up
+      const k = d <= D.del[1] ? (d - D.del[0]) / (D.del[1] - D.del[0]) : 1;
+      this.shown = d < D.headGo ? lerp(1, D.head, k) : lerp(D.head, 0, (d - D.headGo) / D.headLen);
+      const B = this.open ? WF.body_open : WF.body_ribs, row = B.cell[1] * this.shown, y = this.by + (row - (B.origin[1] - B.off[1])) * 2;
+      for (let i = 0; i < (d >= D.headGo ? 10 : 4); i++) this.pix.push({ x: (Math.random() - 0.5) * (d >= D.headGo ? 130 : 230), y, vx: (Math.random() - 0.5) * 2.5, vy: -1 - Math.random() * 2.5, life: 50 + Math.random() * 40, s: 3 + Math.random() * 5, c: [0x9e1018, 0xff3a3a, 0xd9ccaa, 0x141416][i % 4] });
+      if (d % 6 === 0) sfx('glitch', 0.3 + lvl * 0.1, 0.6 + Math.random() * 0.8);
+      if (d < D.heart) shot(0, -110 - k * 30, 0.95 + k * 0.2);
+    }
+    if (d === D.hands) for (const h of this.hands) {                       // his hands burst apart
+      const c = this.handC(h); h.gone = true; h.busy = true; sfx('glass', 0.8, 1.2); match.shake(6, 6);
+      for (let i = 0; i < 26; i++) { const q = Math.random() * Math.PI * 2, v = 1 + Math.random() * 4; this.pix.push({ x: c.x, y: c.y, vx: Math.cos(q) * v, vy: Math.sin(q) * v - 1, g: 0.12, life: 50 + Math.random() * 30, s: 3 + Math.random() * 4, c: [0x2a2a30, 0xff3a3a, 0x8a8a96][i % 3] }); }
+    }
+    if (d === D.orb && !this.orbGone) { this.orbGone = true; const O = this.orb; for (let i = 0; i < 30; i++) { const q = Math.random() * Math.PI * 2; match.particles.push({ x: O.x, y: O.y, vx: Math.cos(q) * 4, vy: Math.sin(q) * 4, life: 40, color: [0xff4a50, 0x5a1020, 0xffffff][i % 3], size: 3, grav: 0.1 }); } sfx('glass', 1, 0.8); this.flash(0xff4040, 0.2); }
+    if (d === D.heart) { const h = this.heartAt(); this.heartFall = { x: h.x, y: h.y, vy: -4, beats: 0, t: 0 }; match.children.bringToTop(this.heartIm); sfx('bighit', 0.9, 0.6); match.shake(10, 10); this.flash(0xff2020, 0.35); shot(h.x, -60, 1.6, true); }   // torn out - in front of the board it lands on
     const F = this.heartFall;
     if (F) {
       F.t++;
       if (F.y < -14) { F.vy += 0.35; F.y = Math.min(-14, F.y + F.vy); if (F.y === -14) { sfx('bighit', 0.6, 0.9); match.shake(4, 4); this.impact(match, F.x, 0); } }
-      else if (F.beats < 3 && F.t % 50 === 0) { F.beats++; F.pump = 1; sfx('bighit', 0.5 - F.beats * 0.1, 0.45); }
-      if (F.pump) F.pump = Math.max(0, F.pump - 0.06);
-      if (F.beats >= 3 && F.t % 50 === 30) F.dead = true;
+      if (D.beats.includes(d)) { F.beats++; F.pump = 1; sfx('bighit', 0.6 - F.beats * 0.12, 0.45); match.shake(5 - F.beats, 4); }
+      if (F.pump) F.pump = Math.max(0, F.pump - 0.05);
+      if (d === D.stop) { F.dead = true; this.faceLock = 'flatline'; sfx('buzz', 0.5, 0.4); }
+      if (d === D.stop + 14) this.faceLock = null;
+      if (d > D.heart && d < D.headCam) shot(F.x, -50, 1.6 + (d - D.heart) / 400);
     }
-    if (d === DEATH.del[1] + 1) { this.bigBar = null; this.shown = 0; }
-    if (d === DEATH.gone) this.say('WIPERWARE HAS BEEN REMOVED.', 50);
-    if (d >= DEATH.n - 4) duckMusic(1);                                    // (the music back up as the results come)
-    if (d === DEATH.clean) { this.say('YOUR SYSTEM IS CLEAN.', 60); this.flash(0xffffff, 0.8); sfx('ding', 1, 0.8); }
+    if (d === D.headCam) shot(s.x, s.y + 10, 2.1, true);                     // only his head left, still talking
+    if (d > D.headCam && d < D.headGo) shot(s.x, s.y + 10, 2.1 + (d - D.headCam) / 300);
+    if (d === D.fear) { this.faceLock = 'fear'; this.glitchK = 0; }
+    if (d === D.flat) { this.faceLock = 'flatline'; sfx('buzz', 0.6, 0.35); }
+    if (d === D.headGo) { this.faceLock = null; this.glitchK = 1; sfx('glitch', 1, 0.4); }
+    if (d === D.headGo + D.headLen) { this.shown = 0; this.bigBar = null; this.glitchK = 0; this.flash(0xffffff, 1); sfx('bighit', 1, 0.5); match.shake(14, 14); shot(0, -70, 1.1, true); }
+    if (d === D.gone) this.say('WIPERWARE HAS BEEN REMOVED.', 50);
+    if (d === D.clean) { this.say('YOUR SYSTEM IS CLEAN.', 60); this.flash(0xffffff, 0.8); sfx('ding', 1, 0.8); this.dyingBars = false; }
+    if (d >= D.n - 4) duckMusic(1);                                        // (the music back up as the results come)
   }
 
   /** You lost: he laughs, his screen laughing, arms up; his taunt is up on the screen (bossBase). */
@@ -272,11 +316,12 @@ export class WiperCinema {
       const s = this.screenAt(), k = (it - INTRO.boot[0]) / (INTRO.boot[1] - INTRO.boot[0]);
       this.topG.fillStyle(0x07020a, 0.9); this.topG.fillRect(s.x - 30, s.y + 4, 60, 8); this.topG.fillStyle(0xff3030, 1); this.topG.fillRect(s.x - 28, s.y + 6, 56 * k, 4);
     }
-    if (this.cut) { const b = Math.min(28, this.cut.t * 2); g.fillStyle(0x000000, 1); g.fillRect(0, 0, VIEW_W, b); g.fillRect(0, VIEW_H - b, VIEW_W, b); }
+    if (this.cut || this.dyingBars) { const b = this.cut ? Math.min(28, this.cut.t * 2) : 28; g.fillStyle(0x000000, 1); g.fillRect(0, 0, VIEW_W, b); g.fillRect(0, VIEW_H - b, VIEW_W, b); }
+    if (this.blackout > 0) { g.fillStyle(0x000000, 1); g.fillRect(0, 0, VIEW_W, VIEW_H); if (this.blackout % 6 < 3) { g.fillStyle(0xff2020, 0.6); g.fillRect(0, VIEW_H / 2 - 1, VIEW_W, 2); } }   // (the picture dropped out)
     if (this.glitchK > 0) for (let i = 0; i < 6; i++) { g.fillStyle([0xff2a2a, 0x000000, 0x30e0ff][i % 3], 0.35); g.fillRect(Math.random() * 40 - 20, Math.random() * VIEW_H, VIEW_W, 2 + Math.random() * 8); }
     const BB = this.bigBar;
     if (BB) {                                                            // a big progress pop-up in the middle
-      const w = 300, h = 66, x = (VIEW_W - w) / 2, y = 96, k = Math.min(1, BB.t / BB.n);
+      const w = 300, h = 66, x = (VIEW_W - w) / 2, y = this.boss && this.boss.dying ? 30 : 96, k = Math.min(1, BB.t / BB.n);   // (at the top during his death: the camera's on his head)
       this.uiWin(g, x, y, w, h);
       g.fillStyle(0x141418, 1); g.fillRect(x + 40, y + 42, w - 56, 12); g.fillStyle(0xd6161e, 1); g.fillRect(x + 42, y + 44, (w - 60) * k, 8);
       this.bigT.setVisible(true).setText(BB.text + '  ' + Math.floor(k * 100) + '%').setPosition(x + 40, y + 22).setWordWrapWidth(w - 50);
@@ -287,7 +332,7 @@ export class WiperCinema {
       this.bigT.setVisible(true).setText('ARE YOU SURE YOU WANT TO DELETE WIPERWARE?').setPosition(x + 40, y + 22).setWordWrapWidth(w - 50).setAlpha(k);
       for (const bx of [x + 90, x + 190]) { g.fillStyle(this.ask.click && bx > x + 100 ? 0xd6161e : 0xbcbab6, k); g.fillRect(bx, y + 58, 60, 18); g.lineStyle(1, 0x141418, k); g.strokeRect(bx, y + 58, 60, 18); }
       this.yesT.setVisible(true).setText('YES          YES').setPosition(x + 106, y + 63).setAlpha(k);
-      const q = ease((this.ask.t - 20) / 60), cx = lerp(40, x + 226, q), cy = lerp(VIEW_H - 40, y + 70, q);
+      const q = ease((this.ask.t - 8) / 62), cx = lerp(40, x + 226, q), cy = lerp(VIEW_H - 40, y + 70, q);
       const pts = [[0, 0], [0, 15], [4, 11], [7, 18], [9, 17], [6, 10], [11, 10]].map(([px, py]) => ({ x: cx + px, y: cy + py }));
       g.fillStyle(0xffffff, 1); g.fillPoints(pts, true); g.lineStyle(1, 0x000000, 1); g.strokePoints(pts, true);
     }
