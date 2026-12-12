@@ -17,6 +17,7 @@ GLYPHS = {
     '0': ['111', '101', '101', '101', '111'], '%': ['101', '001', '010', '100', '101'],
     '_': ['000', '000', '000', '000', '111'], '-': ['000', '000', '111', '000', '000'],
     'l': ['100', '100', '100', '100', '110'], 'o': ['000', '010', '101', '101', '010'],
+    'D': ['110', '101', '101', '101', '110'], 'Y': ['101', '101', '010', '010', '010'],
 }
 
 
@@ -231,10 +232,129 @@ def roll(k, open_k=0):
     return im
 
 
+# ------------------------------------------------------------------ DECAY MODE (his true final form)
+VK = (10, 6, 16); VD = (36, 18, 56); VT = (60, 240, 216); VV = (176, 112, 255); VW = (240, 255, 248); VR = (255, 60, 110)
+
+
+def dk_backdrop(seed=61, cracks=True, hot=False):
+    """DECAY MODE's screen: near-black violet, teal static, scanlines, and cracks of light through the glass
+    (`hot`: the cracks flare white)."""
+    im = Image.new('RGB', (64, 64), VK); d = ImageDraw.Draw(im); rr = random.Random(seed)
+    for _ in range(90): x, y = rr.randint(0, 63), rr.randint(0, 63); d.point((x, y), fill=rr.choice((VD, VD, (22, 70, 66))))
+    for y in range(0, 64, 2): d.line((0, y, 63, y), fill=(16, 8, 24))
+    if cracks:
+        for (x, y, a) in ((63, 4, 2.6), (0, 58, -0.5), (40, 63, -1.9)):
+            pts = [(x, y)]
+            for _ in range(5): a += rr.uniform(-0.6, 0.6); x += 5 * __import__('math').cos(a); y += 5 * __import__('math').sin(a); pts.append((x, y))
+            d.line(pts, fill=VW if hot else VT, width=1)
+    return im, d
+
+
+def dk_eyes(d, look=(0, 0), shut=None):
+    """DECAY's eyes: a huge lidless eye (left, a spiral of rings) and a small hollow socket (right) dripping light;
+    `shut` = 'R' squeezes the big one shut (><)."""
+    lx, ly = 21 + look[0], 23 + look[1]
+    if shut:
+        d.line((12, 18, 26, 23), fill=VW, width=2); d.line((12, 28, 26, 23), fill=VW, width=2)
+    else:
+        d.ellipse((9, 11, 33, 35), fill=VW); d.ellipse((9, 11, 33, 35), outline=VT)
+        for r, c in ((9, VV), (6, VK), (4, VT), (2, VK)): d.ellipse((lx - r, ly - r, lx + r, ly + r), fill=c)
+        d.point((lx - 1, ly - 2), fill=VW)
+    d.ellipse((41, 18, 51, 28), fill=(0, 0, 0)); d.ellipse((41, 18, 51, 28), outline=VV); d.point((46 + look[0] // 3, 23), fill=VT)
+    d.line((46, 28, 45, 38), fill=VT); d.point((45, 40), fill=VT)
+
+
+def dk_idle():
+    """DECAY (rest): the huge lidless eye, the hollow socket, and a long smile sewn shut with stitches."""
+    im, d = dk_backdrop(); dk_eyes(d)
+    d.line([(14, 47), (24, 50), (36, 50), (50, 45)], fill=VW, width=1)
+    for x in range(16, 50, 4): d.line((x, 46, x + 1, 52), fill=VV)
+    return im
+
+
+def dk_rage():
+    """DECAY (rage): two jagged slits burning teal, a mouth of static teeth, the cracks flaring."""
+    im, d = dk_backdrop(hot=True)
+    d.polygon([(8, 18), (28, 25), (24, 28), (10, 24)], fill=VT); d.polygon([(56, 18), (36, 25), (40, 28), (54, 24)], fill=VT)
+    d.line((14, 21, 22, 25), fill=VW); d.line((50, 21, 42, 25), fill=VW)
+    pts = [(10, 42)] + [(12 + i * 4, 38 if i % 2 else 50) for i in range(11)] + [(54, 42)]
+    d.polygon([(10, 38), (54, 38), (54, 50), (10, 50)], fill=(0, 0, 0)); d.line(pts, fill=VW, width=1)
+    return im
+
+
+def dk_laugh():
+    """DECAY (laughing): eyes curled into ^ ^, a mouth far too wide with two rows of teeth, HA HA in the static."""
+    im, d = dk_backdrop(seed=63)
+    for ex in (20, 44): d.line([(ex - 9, 26), (ex, 17), (ex + 9, 26)], fill=VT, width=3)
+    d.chord((4, 26, 60, 58), 0, 180, fill=(0, 0, 0)); d.arc((4, 26, 60, 58), 0, 180, fill=VW)
+    for x in range(8, 58, 4): d.rectangle((x, 42, x + 2, 45), fill=VW)
+    for x in range(14, 52, 4): d.rectangle((x, 53, x + 2, 55), fill=VW)
+    from_ = [(2, 2), (40, 4), (48, 12)]
+    for x, y in from_: word(d, x, y, 'HA', VV)
+    return im
+
+
+def dk_talk(open_k):
+    """DECAY (talking - his clips in DECAY MODE): the big eye and socket, the sewn smile tearing open by `open_k`
+    (0 / 1 / 2) on a black throat with teeth, the broken stitches flapping."""
+    im, d = dk_backdrop(seed=64); dk_eyes(d, (1, 0))
+    h = (2, 6, 11)[open_k]
+    d.polygon([(14, 46), (50, 45), (46, 47 + h), (18, 47 + h)], fill=(0, 0, 0))
+    d.line([(14, 46), (24, 47), (36, 47), (50, 45)], fill=VW)
+    for x in range(18, 48, 5): d.rectangle((x, 47, x + 2, 48), fill=VW)
+    for x in range(16, 50, 4): d.line((x, 45, x + 1, 43 - (x % 3)), fill=VV)
+    if open_k == 2: d.rectangle((26, 47 + h - 3, 38, 47 + h - 1), fill=VR)
+    return im
+
+
+def dk_scream():
+    """DECAY (THE HOLLOW CHOIR): hollow eyes stretched long, a mouth pulled down past the bottom of the screen, and
+    the whole picture twisting."""
+    im, d = dk_backdrop(seed=65, hot=True)
+    d.ellipse((10, 8, 26, 32), fill=(0, 0, 0)); d.ellipse((10, 8, 26, 32), outline=VW)
+    d.ellipse((38, 10, 54, 32), fill=(0, 0, 0)); d.ellipse((38, 10, 54, 32), outline=VW)
+    d.point((18, 22), fill=VT); d.point((46, 22), fill=VT)
+    d.ellipse((22, 34, 42, 80), fill=(0, 0, 0)); d.ellipse((22, 34, 42, 80), outline=VV)
+    import numpy as np, math
+    a = np.array(im); yy, xx = np.mgrid[0:64, 0:64]; r = np.hypot(xx - 32, yy - 32); th = np.arctan2(yy - 32, xx - 32) + 0.5 * np.clip(1 - r / 34, 0, 1)
+    sx = np.clip(np.round(32 + r * np.cos(th)), 0, 63).astype(int); sy = np.clip(np.round(32 + r * np.sin(th)), 0, 63).astype(int)
+    return Image.fromarray(a[sy, sx])
+
+
+def dk_hurt():
+    """DECAY (hit hard): the big eye squeezed shut, the socket flaring, the cracks white, a crooked grimace."""
+    im, d = dk_backdrop(seed=66, hot=True); dk_eyes(d, shut='R')
+    d.line([(16, 48), (24, 44), (32, 49), (40, 44), (48, 48)], fill=VW, width=2)
+    word(d, 46, 56, '!!', VR)
+    return im
+
+
+def dk_boot():
+    """The screen rebooting in DECAY MODE: DECAY / .SYS and a loading bar of lost-file light."""
+    im, d = dk_backdrop(seed=67, cracks=False)
+    word(d, 12, 14, 'DECAY', VT, 2); word(d, 20, 28, '.SYS', VV)
+    d.rectangle((8, 44, 56, 50), outline=VW); d.rectangle((10, 46, 40, 48), fill=VT)
+    return im
+
+
+def dk_fear():
+    """DECAY (afraid - nearly deleted): the big eye shrunk to a pinprick and shaking, the socket weeping light,
+    the stitches pulled tight."""
+    im, d = dk_backdrop(seed=68)
+    d.ellipse((9, 11, 33, 35), fill=VW); d.ellipse((19, 21, 23, 25), fill=(0, 0, 0))
+    d.ellipse((41, 18, 51, 28), fill=(0, 0, 0)); d.ellipse((41, 18, 51, 28), outline=VV)
+    for k in range(3): d.line((44 + k * 2, 28, 43 + k * 2, 40 + k * 4), fill=VT)
+    d.line([(16, 49), (22, 47), (28, 49), (34, 47), (40, 49), (46, 47)], fill=VW)
+    word(d, 3, 55, '...', VT)
+    return im
+
+
 FACES = {'smug': smug, 'furious': furious, 'laughing': laughing, 'scanning': scanning, 'corrupted': corrupted,
          'talk0': lambda: talk(0), 'talk1': lambda: talk(1), 'talk2': lambda: talk(2), 'fear': fear, 'flatline': flatline,
          'snob': lambda: snob(), 'snob1': lambda: snob(1), 'snob2': lambda: snob(2),
-         'roll0': lambda: roll(0), 'roll1': lambda: roll(1), 'roll2': lambda: roll(2), 'roll3': lambda: roll(3), 'bored1': lambda: roll(2, 1), 'bored2': lambda: roll(2, 2)}
+         'roll0': lambda: roll(0), 'roll1': lambda: roll(1), 'roll2': lambda: roll(2), 'roll3': lambda: roll(3), 'bored1': lambda: roll(2, 1), 'bored2': lambda: roll(2, 2),
+         'dk_idle': dk_idle, 'dk_rage': dk_rage, 'dk_laugh': dk_laugh, 'dk_talk0': lambda: dk_talk(0), 'dk_talk1': lambda: dk_talk(1), 'dk_talk2': lambda: dk_talk(2),
+         'dk_scream': dk_scream, 'dk_hurt': dk_hurt, 'dk_boot': dk_boot, 'dk_fear': dk_fear}
 
 if __name__ == '__main__':
     import sys

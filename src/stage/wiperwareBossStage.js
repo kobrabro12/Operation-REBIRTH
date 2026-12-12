@@ -22,6 +22,7 @@ import { WiperCinema } from './wiperwareCinema.js';
 import { VOICE_MOUTH, VOICE_RATE } from './wiperwareVoice.js';
 import { WiperVirus } from './wiperwareVirus.js';
 import { WiperToxic } from './wiperwareToxic.js';
+import { WiperDecay, DECAY } from './wiperwareDecay.js';
 
 const DIR = 'assets/stages/wiperware/';
 // every render is shown at 2x (one render pixel = 2 world px)
@@ -33,13 +34,14 @@ const HANDS = { sc: 1.45, ease: 0.16, rest: [262, -100] };
 // the web orb: where it floats, its size
 const ORB = { home: [150, -262], sc: 1.6 };
 // damage multipliers: his screen (more while he leans in or is dazed), his heart by phase (0 = the ribs: a clang), his hands
-const HURT = { screen: 1.2, lean: 1.6, heart: [0, 1.6, 2.1], hand: 0.5, dazed: 1.5 };
+const HURT = { screen: 1.2, lean: 1.6, heart: [0, 1.6, 2.1, 2.0], hand: 0.5, dazed: 1.5 };
 // the phases: FORMAT C: at this much health, FULL SYSTEM WIPE at this
 export const PHASE = { format: 0.65, wipe: 0.3 };
 // FULL SYSTEM WIPE: seconds on each difficulty; when the board's ends break off ([progress, half-width left])
 export const WIPE = { secs: [95, 85, 75], crumble: [[0.4, 222], [0.7, 168]] };
 // his faces (the order of faces.png)
-export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11, snob: 12, snob1: 13, snob2: 14, roll0: 15, roll1: 16, roll2: 17, roll3: 18, bored1: 19, bored2: 20 };
+export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11, snob: 12, snob1: 13, snob2: 14, roll0: 15, roll1: 16, roll2: 17, roll3: 18, bored1: 19, bored2: 20,
+  dk_idle: 21, dk_rage: 22, dk_laugh: 23, dk_talk0: 24, dk_talk1: 25, dk_talk2: 26, dk_scream: 27, dk_hurt: 28, dk_boot: 29, dk_fear: 30 };
 // the attacks' tunables ([dmg, [angle, base, growth]] = a hit)
 const SWIPE = { warn: 52, v: 15, hit: [12, [40, 6, 0.9]] };
 const CLICK = { track: 64, drop: 16, stuck: 70, hit: [14, [80, 6.4, 0.9]], wave: [7, [60, 4.5, 0.5]], waveV: 6 };
@@ -57,12 +59,13 @@ const PATTERN = {
   1: ['swipe', 'click', 'ping', 'popups', 'scan', 'install', 'glitch'],
   2: ['swipe', 'click', 'ping', 'popups', 'delete', 'web', 'pulse', 'dive', 'install', 'ransom', 'gift', 'glitch', 'toxic'],
   3: ['click', 'ping', 'delete', 'web', 'pulse', 'dive', 'storm', 'format', 'swipe', 'install', 'ransom', 'gift', 'glitch', 'toxic', 'toxic'],   // (TOXIC CHAT twice: his signature)
+  4: ['choir', 'choir', 'choir', 'dive', 'pulse', 'storm', 'format', 'ping', 'click', 'swipe', 'delete', 'glitch', 'toxic', 'install'],   // DECAY MODE (wiperwareDecay.js): THE HOLLOW CHOIR is his signature now
 };
 // the longest pause between attacks by phase (x110 frames), divided by the difficulty's speed
-const WAIT = { 1: 1, 2: 0.8, 3: 0.6 };
+const WAIT = { 1: 1, 2: 0.8, 3: 0.6, 4: 0.5 };
 // his WIN SCREEN's lines (WiperLossScene), Mason's clips assets/audio/wiperware/<name>.ogg - add new ones here (and rerun
 // tools/audio/wiperware_voice.py for his mouth)
-export const WIN_LINES = ['win_1338', 'win_1339'];
+export const WIN_LINES = ['win_1338', 'win_1339', 'win_ultra'];
 // Mason's clips for him (assets/audio/wiperware/): `gap` = the least frames between two of a kind (MISTAKE 5.4 s, BORED 2.9 s)
 const VOICE = { gap: { mistake: 600, bored: 1200 } };
 // BORED (his eye roll): how many of your hits in a row from the SAME attack set it off; the eye roll's length (s) at the
@@ -75,11 +78,12 @@ const lerp = (a, b, k) => a + (b - a) * k;
 export function queueWiper(scene) {
   const L = (key, file) => { if (!scene.textures.exists(key)) scene.load.image(key, DIR + file); };
   const S = (key, file, w, h) => { if (!scene.textures.exists(key)) scene.load.spritesheet(key, DIR + file, { frameWidth: w, frameHeight: h }); };
-  for (const k of ['ribs', 'open', 'sit']) S('ww_body_' + k, 'body_' + k + '.png', WF['body_' + k].cell[0], WF['body_' + k].cell[1]);   // (sit: his win screen, WiperLossScene)
+  for (const k of ['ribs', 'open', 'sit', 'topple', 'decay']) S('ww_body_' + k, 'body_' + k + '.png', WF['body_' + k].cell[0], WF['body_' + k].cell[1]);   // (sit: his win screen, WiperLossScene)
   for (const k of ['open', 'fist', 'claw']) L('ww_hand_' + k, 'hand_' + k + '.png');
   S('ww_orb', 'orb.png', WF.orb.size[0], WF.orb.size[1]);
   S('ww_faces', 'faces.png', 64, 64);
-  for (const k of ['heart', 'board', 'ram', 'bg', 'throne']) L('ww_' + k, k + '.png');   // (throne: his win screen)
+  for (const k of ['heart', 'board', 'ram', 'bg', 'throne', 'bg_decay']) L('ww_' + k, k + '.png');   // (throne: his win screen; bg_decay: DECAY MODE)
+  S('ww_spirits', 'spirits.png', WF.spirits.size, WF.spirits.size);                                   // (DECAY MODE's lost files)
   for (const k of ['mistake', 'death', 'bored', ...WIN_LINES]) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
 }
 
@@ -102,7 +106,7 @@ export class WiperwareBossStage extends BossArena {
     this.an = { name: 'idle', f: 0, tick: 0, hold: false, rev: false };
     this.by = BODY.y; this.shown = 1;                                    // (his height - the intro raises him; how much of him is left - his deletion)
     this.beat = 0; this.beatV = 1;                                       // (his heart: its pulse and how fast it beats)
-    this.wins = []; this.waves = []; this.shots = []; this.bands = []; this.dels = []; this.webs = []; this.rings = []; this.pix = []; this.marks = [];
+    this.souls = []; this.wins = []; this.waves = []; this.shots = []; this.bands = []; this.dels = []; this.webs = []; this.rings = []; this.pix = []; this.marks = [];
     this.flashK = 0; this.flashC = 0xffffff; this.lean = 0;
     this.hands = [-1, 1].map((s) => ({ s, x: s * 210, y: -30, rot: s < 0 ? 1.9 : 1.2, kind: 'open', tx: null, ty: null, trot: null, k: HANDS.ease, busy: false }));
     this.orb = { x: ORB.home[0], y: ORB.home[1], tx: null, ty: null, k: 0.08, glow: 0 };
@@ -113,6 +117,7 @@ export class WiperwareBossStage extends BossArena {
   draw(world, bg) {
     const s = this.scene;
     this.bgIm = s.add.image(0, -120, 'ww_bg').setScale(3.2).setScrollFactor(0.18); bg.push(this.bgIm);
+    if (s.textures.exists('ww_bg_decay')) { this.bg2 = s.add.image(0, -120, 'ww_bg_decay').setScale(3.2).setScrollFactor(0.18).setAlpha(0); bg.push(this.bg2); }   // (DECAY MODE's rotted void, faded in)
     this.voidG = s.add.graphics().setScrollFactor(0.18); bg.push(this.voidG);          // (drifting red voxels, the wipe's glow)
     this.backG = s.add.graphics(); world.push(this.backG);                              // (behind him: the format beam's charge, the wipe's sky)
     const B = WF.body_ribs;
@@ -151,14 +156,17 @@ export class WiperwareBossStage extends BossArena {
 
   // ------------------------------------------------------------------ his body
   /** The frame data of the frame showing now. */
-  fr() { const B = this.open ? WF.body_open : WF.body_ribs, L = B.anims[this.an.name]; return B.frames[L[Math.min(this.an.f, L.length - 1)]]; }
+  fr() { const B = WF['body_' + this.bodyKey()], L = B.anims[this.an.name]; return B.frames[L[Math.min(this.an.f, L.length - 1)]]; }
   /** A render point (px from his centre) in the world. */
   W(p) { return { x: p[0] * SC, y: this.by + p[1] * SC }; }
   /** Plays one of his animations: idle (a loop), lean / roar / slump (held on their last frame with `hold`; `rev` plays one backwards, back to idle). */
-  play(name, { hold = false, rev = false } = {}) { this.an = { name, f: rev ? WF.body_ribs.anims[name].length - 1 : 0, tick: 0, hold, rev }; }
+  play(name, { hold = false, rev = false } = {}) {
+    const A = WF['body_' + this.bodyKey()].anims; if (!A[name]) name = Object.keys(A)[0];   // (THE TOPPLE's sheet has only its one)
+    this.an = { name, f: rev ? A[name].length - 1 : 0, tick: 0, hold, rev };
+  }
   /** Moves his animation on a frame. */
   stepAnim() {
-    const A = this.an, n = WF.body_ribs.anims[A.name].length;
+    const A = this.an, n = WF['body_' + this.bodyKey()].anims[A.name].length;
     if (++A.tick < BODY.tick) return;
     A.tick = 0;
     if (A.rev) { if (--A.f < 0) this.play('idle'); return; }
@@ -170,7 +178,9 @@ export class WiperwareBossStage extends BossArena {
   setFace(f, hold = 60) { this.face = f; this.faceT = hold; }
   /** The face on his screen this frame: a locked one (his death), the angry TALKING face while one of Mason's clips
    *  plays (its mouth following the clip - wiperwareVoice.js), else his face. */
-  faceNow() {
+  faceNow() { return this.dkFace(this.faceRaw()); }
+  /** His face before DECAY MODE's mapping (faceNow). */
+  faceRaw() {
     if (this.faceLock) return this.faceLock;
     if (this.distortT > 0) return 'corrupted';                              // (after the eye roll his face distorts back)
     const v = this.voiceSnd;
@@ -182,7 +192,7 @@ export class WiperwareBossStage extends BossArena {
     return this.face;
   }
   /** His resting face: the skull; FURIOUS once his chest is open; LAUGHING while the wipe runs; FEAR under 10% health. */
-  restFace() { return this.boss && !this.boss.dying && this.boss.hp < this.boss.max * 0.1 ? 'fear' : this.ph === 3 ? 'laughing' : this.ph === 2 ? 'furious' : 'skull'; }   // (FEAR when he's nearly deleted)
+  restFace() { return this.boss && !this.boss.dying && this.boss.hp < this.boss.max * 0.1 ? 'fear' : this.ph === 4 ? 'dk_idle' : this.ph === 3 ? 'laughing' : this.ph === 2 ? 'furious' : 'skull'; }   // (FEAR when he's nearly deleted)
   /** Where his heart is, his screen's centre, his wrist sockets and which way each forearm points. */
   heartAt() { return this.W(this.fr().heart); }
   screenAt() { const S = this.fr().screen.map((p) => this.W(p)); return { x: (S[0].x + S[2].x) / 2, y: (S[0].y + S[2].y) / 2, pts: S }; }
@@ -191,7 +201,7 @@ export class WiperwareBossStage extends BossArena {
   /** Everything about him that moves each frame: his animation, heart, face timer, hands and orb easing home. */
   ambient() {
     this.t++; this.stepAnim();
-    this.beat += 0.05 * this.beatV * (this.ph === 3 ? 1.6 : this.ph === 2 ? 1.25 : 1);
+    this.beat += 0.05 * this.beatV * (this.ph >= 3 ? 1.6 : this.ph === 2 ? 1.25 : 1);
     if (this.faceT > 0 && --this.faceT === 0) this.face = this.restFace();
     if (this.distortT > 0 && --this.distortT === 0) this.glitchK = 0;
     if (this.flashK > 0) this.flashK = Math.max(0, this.flashK - 0.05);
@@ -243,11 +253,11 @@ export class WiperwareBossStage extends BossArena {
     return out;
   }
   /** Wind-ups: the difficulty's speed, quicker as the phases go on. */
-  sp(n) { return Math.max(1, Math.round(n / ((this.boss ? this.boss.cfg.T.speed : 1) * (this.ph === 3 ? 1.25 : this.ph === 2 ? 1.1 : 1)))); }
+  sp(n) { return Math.max(1, Math.round(n / ((this.boss ? this.boss.cfg.T.speed : 1) * (this.ph === 4 ? 1.35 : this.ph === 3 ? 1.25 : this.ph === 2 ? 1.1 : 1)))); }
   /** The attacks for the phase. */
   pattern() { return PATTERN[this.ph]; }
   /** The death card's form: the phase that beat you. */
-  cardForm() { return this.ph === 3 ? 'wipe' : this.ph === 2 ? 'format' : 'base'; }
+  cardForm() { return this.ph === 4 ? 'decay' : this.ph === 3 ? 'wipe' : this.ph === 2 ? 'format' : 'base'; }
   /** The death card's portrait: him. */
   cardObjs() { return [this.body, this.heartIm, this.faceIm]; }
   /** A new strike id. */
@@ -294,6 +304,7 @@ export class WiperwareBossStage extends BossArena {
     if (!B.atk && B.wait > this.sp(110 * WAIT[this.ph])) B.wait = this.sp(110 * WAIT[this.ph]);   // (shorter pauses in the later phases)
     if (!B.dying && !match.over) {
       if (this.ph === 2 && B.hp <= B.max * PHASE.wipe && !B.atk && !this.cut) this.startWipe(match);
+      if (this.ph === 3 && B.hp <= B.max * DECAY.at && !B.atk && !this.cut && !this.decaying) this.startDecay(match);   // DECAY MODE (wiperwareDecay.js)
       if (this.wipe) this.stepWipe(match);
       if (this.dazed > 0) this.dazed--;
     }
@@ -642,6 +653,7 @@ export class WiperwareBossStage extends BossArena {
     this.drawVoid();
     this.drawFx();
     if (this.boss) this.drawVirus(match);
+    this.drawDecay(match);
     if (this.drawCinema) this.drawCinema(match);
     if (this.boss) { this.drawBar(); this.drawWipe(match); }
   }
@@ -649,10 +661,10 @@ export class WiperwareBossStage extends BossArena {
   /** His body frame, his heart (beating) and ribs over it, his face on his screen, the cables and his hands, the orb. */
   renderHim() {
     if (!this.body) return;
-    const key = this.open ? 'ww_body_open' : 'ww_body_ribs', B = this.open ? WF.body_open : WF.body_ribs;
+    const key = 'ww_body_' + this.bodyKey(), B = WF['body_' + this.bodyKey()];
     const idx = B.anims[this.an.name][Math.min(this.an.f, B.anims[this.an.name].length - 1)];
     const gone = 1 - this.shown, vis = this.shown > 0;
-    this.body.setTexture(key, idx).setPosition(0, this.by).setVisible(vis);
+    this.body.setTexture(key, idx).setPosition(0, this.by).setVisible(vis).setOrigin((B.origin[0] - B.off[0]) / B.cell[0], (B.origin[1] - B.off[1]) / B.cell[1]);
     if (gone > 0) { const ch = B.cell[1]; this.body.setCrop(0, 0, B.cell[0], ch * this.shown); } else if (this.body.isCropped) this.body.setCrop();   // (deleted from the feet up)
     const tint = this.boss && this.boss.flash ? 0xffb0b0 : 0xffffff; this.body.setTint(tint);
     const h = this.heartAt(), pump = Math.max(0, Math.sin(this.beat * 2)) ** 6 * 0.18 + Math.max(0, Math.sin(this.beat * 2 - 0.9)) ** 6 * 0.1;
@@ -667,20 +679,20 @@ export class WiperwareBossStage extends BossArena {
     const c = this.cableG; c.clear();
     for (let i = 0; i < 2; i++) {
       const H = this.hands[i], im = this.handIm[i], w = this.wrist(H.s);
-      im.setTexture('ww_hand_' + H.kind).setPosition(H.x, H.y).setRotation(H.rot + Math.PI / 2).setVisible(vis && !H.gone);
+      im.setTexture('ww_hand_' + H.kind).setPosition(H.x, H.y).setRotation(H.rot + Math.PI / 2).setVisible(vis && !H.gone).setTint(this.decayed ? 0xb898ff : 0xffffff);   // (violet in DECAY MODE)
       if (!vis || H.gone) continue;
       const ex = H.x - Math.cos(H.rot) * 6, ey = H.y - Math.sin(H.rot) * 6, sag = Math.min(90, Math.hypot(ex - w.x, ey - w.y) * 0.35);
       const pts = []; for (let k = 0; k <= 16; k++) { const q = k / 16; pts.push({ x: lerp(w.x, ex, q), y: lerp(w.y, ey, q) + Math.sin(q * Math.PI) * sag }); }
       c.lineStyle(7, 0x0e0e12, 1); c.strokePoints(pts);
-      for (let k = 1; k < 16; k += 2) { c.lineStyle(5, k % 4 === 1 ? 0xc81820 : 0x18181c, 1); c.lineBetween(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y); }
+      for (let k = 1; k < 16; k += 2) { c.lineStyle(5, k % 4 === 1 ? (this.decayed ? (k % 8 === 1 ? 0x3cf0d8 : 0x8a3cff) : 0xc81820) : 0x18181c, 1); c.lineBetween(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y); }
     }
-    const O = this.orb; this.orbIm.setFrame(Math.floor(this.t / 6) % WF.orb.n).setPosition(O.x, O.y).setVisible(vis && !this.orbGone).setTint(O.glow > 0 ? 0xffd0d0 : 0xffffff);
+    const O = this.orb; this.orbIm.setFrame(Math.floor(this.t / 6) % WF.orb.n).setPosition(O.x, O.y).setVisible(vis && !this.orbGone).setTint(this.decayed ? 0x9aa0ff : O.glow > 0 ? 0xffd0d0 : 0xffffff);
   }
 
   /** The void: drifting red voxels, the wipe's red glow pulsing; behind him the format charge. */
   drawVoid() {
     const g = this.voidG; g.clear();
-    for (let i = 0; i < 24; i++) { const x = ((i * 137 + this.t * (0.2 + (i % 3) * 0.1)) % 900) - 450, y = -360 + ((i * 71 + this.t * 0.3 * (1 + i % 2)) % 420); g.fillStyle([0x7a0a10, 0x4a060a, 0x9e1018][i % 3], 0.6); g.fillRect(x, y, 3 + i % 4, 3 + i % 4); }
+    for (let i = 0; i < 24; i++) { const x = ((i * 137 + this.t * (0.2 + (i % 3) * 0.1)) % 900) - 450, y = -360 + ((i * 71 + this.t * 0.3 * (1 + i % 2)) % 420); g.fillStyle((this.decayK > 0.5 ? [0x2e9a8c, 0x3a1a5a, 0x8a5ad0] : [0x7a0a10, 0x4a060a, 0x9e1018])[i % 3], 0.6); g.fillRect(x, y, 3 + i % 4, 3 + i % 4); }
     if (this.wipe) { const k = this.wipe.t / this.wipe.n; g.fillStyle(0xff1010, 0.06 + 0.06 * k + 0.04 * Math.sin(this.t * 0.1)); g.fillRect(-700, -600, 1400, 900); }
     const bg = this.backG; bg.clear();
   }
@@ -779,7 +791,7 @@ export class WiperwareBossStage extends BossArena {
 }
 
 // THE VIRUSES (INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE) and THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
-for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
+for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
   if (n === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error(file + ' redefines ' + n);
   WiperwareBossStage.prototype[n] = M.prototype[n];

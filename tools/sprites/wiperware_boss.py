@@ -51,7 +51,12 @@ ARMS = {
 }
 # the animations: frames, and the pose at 0..1 (lean / head pitch degrees, arms, bob)
 ANIMS = {'idle': 24, 'lean': 10, 'roar': 8, 'slump': 8}
-FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline', 'snob', 'snob1', 'snob2', 'roll0', 'roll1', 'roll2', 'roll3', 'bored1', 'bored2']
+# THE TOPPLE (the start of DECAY MODE's cutscene): his screen falls over onto its side - its own sheet, open chest
+TOPPLE = {'topple': 12}
+# DECAY MODE (his true final form): his screen hangs this crooked (deg) after it fell over and he rebooted
+DECAY_ROLL = 14
+FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline', 'snob', 'snob1', 'snob2', 'roll0', 'roll1', 'roll2', 'roll3', 'bored1', 'bored2',
+         'dk_idle', 'dk_rage', 'dk_laugh', 'dk_talk0', 'dk_talk1', 'dk_talk2', 'dk_scream', 'dk_hurt', 'dk_boot', 'dk_fear']
 
 
 def save_pal(arr, path):
@@ -63,10 +68,10 @@ def save_pal(arr, path):
 def ease(k): return 0.5 - 0.5 * math.cos(math.pi * max(0, min(1, k)))
 
 
-def pose(anim, f):
+def pose(anim, f, decay=False):
     """His pose on frame f of an animation: lean (deg forward), head pitch (deg down), head roll, arms (blend of two
-    ARMS poses), bob (model units up), cape / halo phase."""
-    n = ANIMS[anim]; k = f / n; P = {'lean': 0, 'pitch': 0, 'roll': 0, 'arms': ('rest', 'rest', 0), 'bob': 0, 'ph': 0}
+    ARMS poses), bob (model units up), cape / halo phase. `decay`: his screen hangs crooked (DECAY_ROLL)."""
+    n = {**ANIMS, **TOPPLE}[anim]; k = f / n; P = {'lean': 0, 'pitch': 0, 'roll': 0, 'arms': ('rest', 'rest', 0), 'bob': 0, 'ph': 0}
     if anim == 'idle':
         q = 2 * math.pi * k
         P.update(lean=1.6 * math.sin(q), pitch=2 * math.sin(q + 0.6), roll=1.2 * math.sin(q * 0.5 * 2), bob=2.5 * math.sin(q), ph=q, arms=('rest', 'lean', 0.12 + 0.12 * math.sin(q)))
@@ -75,7 +80,83 @@ def pose(anim, f):
         if anim == 'lean': P.update(lean=24 * e, pitch=10 * e, arms=('rest', 'lean', e), bob=-6 * e, ph=e * 1.5)
         if anim == 'roar': P.update(lean=-9 * e, pitch=-20 * e, arms=('rest', 'roar', e), bob=4 * e, ph=e * 2)
         if anim == 'slump': P.update(lean=30 * e, pitch=26 * e, roll=8 * e, arms=('rest', 'slump', e), bob=-14 * e, ph=e)
+        if anim == 'topple':                                                   # the screen tips, hangs, then falls over onto its side
+            r = 10 * ease(f / 3) if f < 4 else 10 + 78 * min(1, ((f - 3) / (n - 4)) ** 1.6)
+            P.update(lean=22 * e, pitch=14 * e, roll=r + (3 * math.sin(f * 2.1) if f == n - 1 else 0), arms=('rest', 'slump', e), bob=-18 * e, ph=e)
+    if decay: P['roll'] += DECAY_ROLL
     return P
+
+
+# ------------------------------------------------------------------ DECAY MODE's look
+# his rotted colours: bone-grey plastic, violet-black case and bruise-violet armour, steel gone dull, and everything
+# that glowed red now glows with the lost files' light (teal, violet, white)
+DECAY_COL = {'BEIGE': 0x9a9484, 'BEIGE2': 0x77725f, 'BEIGE3': 0x4f4b3e, 'CASE': 0x16121c, 'CASE2': 0x221b2a,
+             'ARMOR_R': 0x3e1452, 'ARMOR_R2': 0x260a34, 'SPIKE': 0xc8f6ee, 'SPIKE2': 0x3aa898, 'STEEL': 0x6e6878, 'STEEL2': 0x45404e,
+             'FAN': 0x2ee8c8, 'FAN2': 0x0a1a1a, 'PCB': 0x2a1e3a, 'GOLD': 0x8a7a5a, 'STRIPE_R': 0x8a3cff, 'STRIPE_K': 0x0e0a14,
+             'CAPE1': 0x4a2470, 'CAPE2': 0x2e1448, 'CAPE3': 0x6a34a0, 'CAPE4': 0x0c0a12, 'HALO': 0xd8c0ff, 'LED': 0x7affe0, 'CABLE': 0x120e16, 'PLUG': 0x5a5664}
+D_GLOW, D_GLOW2, D_WHITE, D_ROT = 0x3cf0d8, 0xb070ff, 0xf0fff8, 0x1c1610
+H.KINDS.update({'d_plastic': (0x9a9484, 0x77725f, 0x4f4b3e, D_ROT), 'd_case': (0x16121c, 0x221b2a, 0x120e16, 0x0c0a12, 0x0e0a14, 0x0a1a1a),
+                'd_armor': (0x3e1452, 0x260a34, 0x2a1e3a), 'd_steel': (0x6e6878, 0x45404e, 0x8a7a5a, 0x5a5664),
+                'd_glow': (0xc8f6ee, 0x3aa898, 0x2ee8c8, 0x8a3cff, 0xd8c0ff, 0x7affe0, D_GLOW, D_GLOW2, D_WHITE), 'd_cape': (0x4a2470, 0x2e1448, 0x6a34a0)})
+H.LOOK.update({'d_plastic': (0.12, 0, 1), 'd_case': (0.4, 0, 1), 'd_armor': (0.6, 0, 1), 'd_steel': (0.5, 0, 1), 'd_glow': (0, 1.35, 1), 'd_cape': (0.15, 0, 1)})
+# his lights in DECAY MODE: a pale key, a teal rim from behind, violet from below
+DECAY_LIGHTS = [((0.55, 0.65, -0.55), (0.86, 0.9, 1.0), 0.9), ((-0.6, -0.55, -0.25), (0.2, 1.0, 0.85), 1.2), ((0.1, 0.35, 0.92), (0.55, 0.2, 1.0), 0.55)]
+
+
+class decay_look:
+    """`with decay_look():` - his model's colours and lights are DECAY MODE's inside it (put back after)."""
+    def __enter__(self):
+        self.old = {k: getattr(W, k) for k in DECAY_COL}; self.lights = list(H.LIGHTS)
+        for k, v in DECAY_COL.items(): setattr(W, k, v)
+        H.LIGHTS[:] = DECAY_LIGHTS
+    def __exit__(self, *a):
+        for k, v in self.old.items(): setattr(W, k, v)
+        H.LIGHTS[:] = self.lights
+
+
+def jag(m, p, d, n, ln, r, col, rr):
+    """A jagged line of `n` kinks from p along d (a crack, a broken antenna): limbs of radius r."""
+    p = Vector(p); d = Vector(d).normalized()
+    for i in range(n):
+        q = p + (d + Vector((rr.uniform(-0.5, 0.5), rr.uniform(-0.15, 0.15), rr.uniform(-0.5, 0.5)))).normalized() * ln / n
+        m.limb(tuple(p), tuple(q), r, r, col, sides=4); p = q
+    return p
+
+
+def decay_extras(stat):
+    """DECAY MODE's extra pieces: glowing cracks over his head's case, a crown of broken antennas with the lost files'
+    light at their tips (head), glowing veins over the tower and shoulders, and four spirit tendrils curling up off his
+    back with wisps at their ends (torso)."""
+    rr = random.Random(9)
+    hc = Mesh()
+    for a, b in (((-34, -20, 292.6), (1, 0.3, 0)), ((10, -26, 292.6), (0.4, 1, 0)), ((-38, -31.6, 284), (0.35, 0, -1)), ((30, -31.6, 224), (0.2, 0, 1))):
+        jag(hc, a, b, 6, 46, 0.9, D_GLOW, rr)
+    for s in (-1, 1):
+        jag(hc, (s * 42.6, -24, 286), (0, 0.4, -1), 7, 58, 0.9, D_GLOW2, rr)
+        jag(hc, (s * 42.6, 2, 230), (0, 0.6, 1), 5, 34, 0.8, D_GLOW, rr)
+    cr = Mesh()
+    for i in range(7):
+        x = -30 + i * 10; p = (x, -6 + rr.uniform(-4, 6), 292)
+        tip = jag(cr, p, (x / 30 * 0.8, rr.uniform(-0.2, 0.3), 1), 4, rr.uniform(26, 54), 1.4 - 0.1 * abs(i - 3), W.STEEL2, rr)
+        sphere(cr, tuple(tip), 2.6 if i % 2 else 3.6, D_WHITE if i % 3 == 0 else D_GLOW if i % 2 else D_GLOW2, n=5)
+        if i in (1, 5):                                                                       # a snapped cable dangling off one
+            q = tip
+            for k in range(4): q2 = q + Vector((rr.uniform(-3, 3), 0, -7)); cr.limb(tuple(q), tuple(q2), 0.9, 0.9, W.CABLE, sides=4); q = q2
+    vn = Mesh()
+    for s in (-1, 1):
+        jag(vn, (s * 31.4, -8, 210), (0, 0.3, -1), 7, 70, 0.9, D_GLOW, rr)
+        jag(vn, (s * 45 + s * 6, -11.6, 218), (s * 0.3, 0, -1), 4, 26, 0.8, D_GLOW2, rr)
+        jag(vn, (s * 20, -14.8, 130), (s * 0.6, 0, -1), 3, 14, 0.7, D_GLOW, rr)
+    td = Mesh()
+    for s in (-1, 1):
+        for j, (up, out) in enumerate(((1.0, 0.55), (0.65, 0.95))):
+            p = Vector((s * 26, 26, 214 - j * 14)); d = Vector((s * out, 0.5, up)).normalized(); r = 4.2
+            for k in range(9):
+                q = p + d * (11 - k * 0.5)
+                td.limb(tuple(p), tuple(q), r, r * 0.86, W.CAPE1 if k < 6 else D_GLOW2, sides=6); p = q; r *= 0.86
+                d = (d + Vector((s * 0.08 * (1 if k < 5 else -1.6), 0.02, -0.18 if k > 3 else 0.05))).normalized()
+            sphere(td, tuple(p), 4.5, D_GLOW, n=5); sphere(td, tuple(p + d * 4), 2.2, D_WHITE, n=4)
+    stat.update({'hcrack': hc, 'crown': cr, 'veins': vn, 'tendril': td})
 
 
 def piv(p, R):
@@ -107,7 +188,7 @@ def arm_mesh(s, P):
     return m, j, wr + (wr - el).normalized() * 10, (wr - el).normalized()
 
 
-def cape_mesh(ph):
+def cape_mesh(ph, decay=False):
     """The PIXEL CAPE for the fight: rows of red voxels hanging from his shoulders down behind him, widening, a wave
     running down it (`ph`), the hem jagged (the game blows loose pixels off it)."""
     m = Mesh(); rr = random.Random(5); g = 5.4; rows = 34
@@ -119,10 +200,11 @@ def cape_mesh(ph):
             if key not in cols: cols[key] = rr.choice((W.CAPE1, W.CAPE2, W.CAPE2, W.CAPE3)) if rr.random() > 0.06 else W.CAPE4
             hem = rows - 3 + int(2.5 * math.sin(ci * 1.7) + (ci * 7 % 3) - 1)
             if r > hem: continue
+            if decay and rr.random() < 0.2 + r * 0.006: continue                                      # (DECAY: torn full of holes)
             x = -half + ci * g
             wave = math.sin(ci * 0.45 + r * 0.16 - ph) * (2 + r * 0.22)
             y = 24 + r * 0.55 + wave + 3 * math.sin(ci * 0.3)
-            m.box((x + math.sin(r * 0.2 - ph) * r * 0.12, y, z), (g, g * 0.8, g), cols[key])
+            m.box((x + math.sin(r * 0.2 - ph) * r * 0.12, y, z), (g, g * 0.8, g), D_GLOW2 if decay and (ci * 13 + r * 7) % 29 == 0 else cols[key])
     for s in (-1, 1): m.box((s * 34, 20, 216), (14, 8, 8), W.STEEL2)
     return m
 
@@ -176,8 +258,9 @@ def clear_meshes():
 
 
 # ------------------------------------------------------------------ his body
-def body_frames(ribs):
-    """Renders every animation of his body (ribs or the open chest). Returns ({anim: [rgba...]}, {anim: [frame data]})."""
+def body_frames(ribs, decay=False, anims=ANIMS):
+    """Renders every animation in `anims` of his body (ribs or the open chest; `decay` = DECAY MODE's look - call it inside
+    decay_look()). Returns ({anim: [rgba...]}, {anim: [frame data]}, origin)."""
     sc, cam, mats = scene_base()
     root = Matrix.Rotation(math.radians(YAW), 4, 'Z')
     center = root @ Vector((0, 0, 185))
@@ -185,12 +268,13 @@ def body_frames(ribs):
     origin = to_px(cam, root @ HIP, BW, BH)
     stat = {}
     W.body(stat, ribs=ribs); W.head(stat)
+    if decay: decay_extras(stat)
     frames, data = {}, {}
-    for anim, n in ANIMS.items():
+    for anim, n in anims.items():
         frames[anim] = []; data[anim] = []
         for f in range(n):
             sc, cam, mats = scene_base(); ortho(cam, center, BH / PX, pitch=-4, w=BW, h=BH)   # (a fresh scene every frame: re-made objects rendered wrong - too bright - in a reused one)
-            P = pose(anim, f)
+            P = pose(anim, f, decay)
             rootM = Matrix.Translation((0, 0, P['bob'])) @ root
             waist = rootM @ piv(WAIST, Matrix.Rotation(math.radians(P['lean']), 4, 'X'))
             headM = waist @ piv(NECK, Matrix.Rotation(math.radians(P['pitch']), 4, 'X') @ Matrix.Rotation(math.radians(P['roll']), 4, 'Y'))
@@ -198,10 +282,10 @@ def body_frames(ribs):
             for nm, m in stat.items():
                 if not m.f: continue
                 ob = H.to_object(nm + '_%d' % f, m, mats, face_box=(-38, 38, 231, 289) if nm == 'screen' else None)
-                ob.matrix_world = rootM if nm == 'legs' else headM if nm in ('head', 'spike', 'screen', 'hair', 'halo') else waist
+                ob.matrix_world = rootM if nm == 'legs' else headM if nm in ('head', 'spike', 'screen', 'hair', 'halo', 'hcrack', 'crown') else waist
                 if nm == 'halo': ob.matrix_world = headM @ piv(Vector((0, 14, 322)), Matrix.Rotation(P['ph'] * 0.5, 4, 'Z'))
                 objs.append(ob)
-            ob = H.to_object('cape_%d' % f, cape_mesh(P['ph']), mats); ob.matrix_world = waist; objs.append(ob)
+            ob = H.to_object('cape_%d' % f, cape_mesh(P['ph'], decay), mats); ob.matrix_world = waist; objs.append(ob)
             wr = {}
             for s in (-1, 1):
                 am, jm, w_, d_ = arm_mesh(s, P)
@@ -216,7 +300,7 @@ def body_frames(ribs):
             data[anim].append({'screen': scr, 'wl': rel(wr[-1][0]), 'wr': rel(wr[1][0]), 'dl': dirs[-1], 'dr': dirs[1],
                                'heart': rel(waist @ Vector(W.HEART_AT)), 'head': rel(headM @ Vector((0, 0, 262))), 'chest': rel(waist @ Vector((0, -16, 175)))})
             frames[anim].append(img)
-            print('body', 'ribs' if ribs else 'open', anim, f, flush=True)
+            print('body', 'decay' if decay else 'ribs' if ribs else 'open', anim, f, flush=True)
     return frames, data, origin
 
 
@@ -513,6 +597,102 @@ def background():
     return {'w': w, 'h': h}
 
 
+# ------------------------------------------------------------------ DECAY MODE: the lost files and the rotted void
+SPIRIT = 48   # a lost file's frame (px); 4 kinds (rows) x 4 frames (columns)
+SPIRIT_COL = [((224, 200, 255), (106, 52, 160)), ((200, 255, 244), (31, 138, 128)), ((255, 208, 240), (160, 48, 110)), ((255, 248, 232), (122, 114, 98))]
+
+
+def spirits():
+    """THE LOST FILES (DECAY MODE's spirits): every file anyone ever deleted, come back wrong - a ghost with a melting
+    face (4 kinds: the weeper, the screamer, the grinner, the one with too many eyes), its face swirling a different way
+    each frame, a red / cyan fringe. -> spirits.png (4 rows of kinds, 4 frames each)."""
+    N = SPIRIT; sheet = np.zeros((N * 4, N * 4, 4), np.uint8)
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    for kind in range(4):
+        core, edge = (np.array(c, float) for c in SPIRIT_COL[kind])
+        for fr in range(4):
+            ph = fr * math.pi / 2 + kind
+            img = np.zeros((N, N, 4), float)
+            cx = 24 + 4 * np.sin(yy * 0.25 + ph) * np.clip((yy - 18) / 28, 0, 1)            # the tail waves
+            hw = np.where(yy < 18, 0, 13 * np.clip(1 - (yy - 18) / 29, 0, 1) ** 0.8)
+            head = ((xx - 24) / 12.5) ** 2 + ((yy - 18) / 13) ** 2
+            inside = (head < 1) | ((np.abs(xx - cx) < hw) & (yy >= 18))
+            d = np.where(yy < 18, np.sqrt(head), np.minimum(np.sqrt(head), np.abs(xx - cx) / np.maximum(hw, 0.1)))
+            k = np.clip(1 - d, 0, 1) ** 0.7
+            col = edge + (core - edge) * k[..., None]
+            a = np.where(inside, 140 + 115 * k, 0) * np.where(yy > 30, np.clip(1 - (yy - 30) / 18, 0, 1), 1)
+            img[..., :3] = col; img[..., 3] = a
+            im = Image.fromarray(img.astype(np.uint8)); dr = ImageDraw.Draw(im)
+            DK = (6, 3, 12, 255); PIN = (255, 255, 255, 255)
+            if kind == 0:                                                                       # the weeper
+                for (ex, ey, r) in ((19, 16, 3.6), (29, 17, 3)): dr.ellipse((ex - r, ey - r, ex + r, ey + r), fill=DK); dr.point((ex, ey), fill=PIN); dr.line((ex, ey + r, ex - 1, ey + r + 8), fill=DK, width=1)
+                dr.ellipse((22, 23, 26, 30), fill=DK)
+            elif kind == 1:                                                                     # the screamer
+                dr.ellipse((16, 10, 21, 21), fill=DK); dr.ellipse((27, 11, 32, 20), fill=DK); dr.point((18, 15), fill=PIN)
+                dr.ellipse((20, 22, 28, 38), fill=DK)
+            elif kind == 2:                                                                     # the grinner
+                dr.arc((15, 12, 23, 20), 200, 340, fill=DK, width=2); dr.arc((25, 12, 33, 20), 200, 340, fill=DK, width=2)
+                dr.chord((13, 16, 35, 30), 10, 170, fill=DK)
+                for tx in range(16, 33, 3): dr.rectangle((tx, 23, tx + 1, 24), fill=(240, 240, 230, 255))
+            else:                                                                               # too many eyes
+                rr = random.Random(7)
+                for _ in range(8):
+                    ex, ey = rr.randint(15, 33), rr.randint(9, 27); r = rr.choice((1, 1, 2))
+                    dr.ellipse((ex - r, ey - r, ex + r, ey + r), fill=DK); dr.point((ex, ey), fill=(255, 80, 120, 255))
+            arr = np.array(im).astype(float)
+            # the melt: the face swirls round its middle, a different way each frame
+            r = np.hypot(xx - 24, yy - 20); th = np.arctan2(yy - 20, xx - 24) + 0.45 * math.sin(ph) * np.clip(1 - r / 22, 0, 1)
+            sx = np.clip(np.round(24 + r * np.cos(th)), 0, N - 1).astype(int); sy = np.clip(np.round(20 + r * np.sin(th) * (1 + 0.08 * math.cos(ph))), 0, N - 1).astype(int)
+            arr = arr[sy, sx]
+            out = arr.copy()                                                                    # the red / cyan fringe
+            for dx, tint in ((-1, (255, 40, 90)), (1, (40, 230, 255))):
+                sh = np.roll(arr[..., 3], dx, axis=1); m = (sh > 0) & (arr[..., 3] == 0)
+                out[m, :3] = tint; out[m, 3] = 110
+            sheet[kind * N:(kind + 1) * N, fr * N:(fr + 1) * N] = out.astype(np.uint8)
+    Image.fromarray(sheet).save(os.path.join(OUT, 'spirits.png'))
+    return {'size': N, 'kinds': 4, 'n': 4}
+
+
+def bg_decay():
+    """THE ROTTED VOID (DECAY MODE's background): SECTOR ZERO's void gone to rot - its reds mapped to bruise violet,
+    sick teal and bone, mould blooming over it, a giant dead loading ring hanging broken in the middle, lost files
+    faintly watching from the dark, the picture torn. -> bg_decay.png (same size as bg.png)."""
+    src = np.array(Image.open(os.path.join(OUT, 'bg.png')).convert('RGB')).astype(float)
+    h, w = src.shape[:2]; rr = random.Random(13)
+    v = src.max(axis=2) / 255.0
+    stops = [(0, (5, 3, 10)), (0.22, (30, 12, 46)), (0.45, (62, 28, 98)), (0.7, (31, 138, 128)), (1, (232, 236, 220))]
+    out = np.zeros_like(src)
+    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        m = (v >= a) & (v <= b); k = ((v - a) / (b - a))[..., None]; out[m] = (np.array(ca) + (np.array(cb) - np.array(ca)) * k)[m]
+    im = Image.fromarray(out.astype(np.uint8)).convert('RGBA'); d = ImageDraw.Draw(im, 'RGBA')
+    cx, cy, R = w // 2, int(h * 0.36), 74                                                  # the dead loading ring
+    for i in range(14):
+        if i in (3, 8, 9): continue
+        a0 = i / 14 * 360; col = (176, 112, 255, 90) if i % 2 else (60, 240, 216, 70)
+        d.arc((cx - R, cy - R, cx + R, cy + R), a0 + 3, a0 + 22, fill=col, width=7)
+    for i in range(5): a = rr.uniform(0, 6.28); d.line((cx + math.cos(a) * (R - 6), cy + math.sin(a) * (R - 6), cx + math.cos(a) * (R + 14), cy + math.sin(a) * (R + 14)), fill=(232, 236, 220, 90), width=1)
+    for _ in range(30):                                                                     # mould creeping up from below
+        x, y = rr.randint(0, w), int(h * rr.uniform(0.62, 1.0))
+        for k in range(rr.randint(8, 16)):
+            ox, oy = rr.randint(-12, 12), rr.randint(-5, 5)
+            d.point((x + ox, y + oy), fill=(30 + rr.randint(0, 30), 110 + rr.randint(0, 60), 100, 120))
+            if k % 3 == 0: d.rectangle((x + ox, y + oy, x + ox + 1, y + oy + 1), fill=(20, 70, 66, 90))
+    for _ in range(26):                                                                     # drips of rot down the dark
+        x = rr.randint(0, w); y = rr.randint(0, h // 2); ln = rr.randint(10, 50)
+        d.line((x, y, x, y + ln), fill=(20, 90, 84, 90), width=1)
+    sp = Image.open(os.path.join(OUT, 'spirits.png')).convert('RGBA')                      # lost files watching, faintly
+    for _ in range(9):
+        k, f = rr.randint(0, 3), rr.randint(0, 3); g = sp.crop((f * SPIRIT, k * SPIRIT, (f + 1) * SPIRIT, (k + 1) * SPIRIT))
+        a = np.array(g); a[..., 3] = (a[..., 3] * 0.22).astype(np.uint8); g = Image.fromarray(a)
+        im.alpha_composite(g, (rr.randint(0, w - SPIRIT), rr.randint(0, int(h * 0.6))))
+    arr = np.array(im)
+    for _ in range(7):                                                                      # the picture torn
+        y = rr.randint(0, h - 6); hh = rr.randint(2, 5); arr[y:y + hh] = np.roll(arr[y:y + hh], rr.randint(-14, 14), axis=1)
+    arr[..., 3] = 255
+    save_pal(H.ps1_post(arr), os.path.join(OUT, 'bg_decay.png'))
+    return {'w': w, 'h': h}
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--only', default='')
     a = ap.parse_args(); only = set(a.only.split(',')) if a.only else None
@@ -530,6 +710,16 @@ def main():
             P = pack([fr[an][i] for an, i in order], 'body_%s.png' % key)
             data['body_' + key] = {**P, 'origin': [round(origin[0], 1), round(origin[1], 1)], 'anims': {an: [order.index((an, i)) for i in range(ANIMS[an])] for an in ANIMS},
                                    'frames': [fd[an][i] for an, i in order]}
+    def put_body(key, fr, fd, origin, anims):
+        order = [(an, i) for an in anims for i in range(anims[an])]
+        P = pack([fr[an][i] for an, i in order], 'body_%s.png' % key)
+        data['body_' + key] = {**P, 'origin': [round(origin[0], 1), round(origin[1], 1)], 'anims': {an: [order.index((an, i)) for i in range(anims[an])] for an in anims},
+                               'frames': [fd[an][i] for an, i in order]}
+    if want('topple'): put_body('topple', *body_frames(False, anims=TOPPLE), TOPPLE)
+    if want('decay'):
+        with decay_look(): put_body('decay', *body_frames(False, decay=True), ANIMS)
+    if want('spirits'): data['spirits'] = spirits()
+    if want('bgdecay'): data['bg_decay'] = bg_decay()
     if want('sit'):
         fr, fd, origin = sit_frames()
         P = pack(fr, 'body_sit.png')
