@@ -584,6 +584,7 @@ export class MatchScene extends Phaser.Scene {
 
   onKO(f) {
     if (!f.alive) return;
+    if (this.stage.catchKO && this.stage.catchKO(this, f)) return;   // (a boss can catch the last KO for a finisher: WIPERWARE's FINAL KILL)
     sfx('ko', 1); this.shake(14, 5); voiceLine(this, f.def.id, 'ko');
     if (f.webByte && !f.webByte('koed') && !(this.mode === 'stamina' && f.hp <= 0)) f.webByte('falloff');   // (WEB WARRIOR's sound bytes: KO'd / flying off the stage)
     // burst on the edge of the screen where they flew out

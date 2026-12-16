@@ -56,7 +56,8 @@ TOPPLE = {'topple': 12}
 # DECAY MODE (his true final form): his screen hangs this crooked (deg) after it fell over and he rebooted
 DECAY_ROLL = 14
 FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline', 'snob', 'snob1', 'snob2', 'roll0', 'roll1', 'roll2', 'roll3', 'bored1', 'bored2',
-         'dk_idle', 'dk_rage', 'dk_laugh', 'dk_talk0', 'dk_talk1', 'dk_talk2', 'dk_scream', 'dk_hurt', 'dk_boot', 'dk_fear', 'dk_void', 'dk_smile', 'dk_watch', 'dk_sub']
+         'dk_idle', 'dk_rage', 'dk_laugh', 'dk_talk0', 'dk_talk1', 'dk_talk2', 'dk_scream', 'dk_hurt', 'dk_boot', 'dk_fear', 'dk_void', 'dk_smile', 'dk_watch', 'dk_sub',
+         'kl_lock', 'kl_talk0', 'kl_talk1', 'kl_talk2', 'kl_grin', 'kl_smash']
 
 
 def save_pal(arr, path):

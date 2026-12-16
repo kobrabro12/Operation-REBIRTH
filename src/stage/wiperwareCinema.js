@@ -175,6 +175,8 @@ export class WiperCinema {
       this.decayCut(match, C, t, once);
     } else if (C.kind === 'wipe') {
       this.wipeCut(match, C, t, once, s);
+    } else if (C.kind === 'kill') {
+      this.killCut(match, C, t, once);   // THE FINAL KILL (wiperwareKill.js)
     }
     if (this.bigBar) this.bigBar.t++;
     if (this.sweep) { const W = this.sweep; W.t++; W.set(Math.min(1, W.t / W.n)); if (W.t >= W.n + 10) this.sweep = null; }
@@ -233,6 +235,7 @@ export class WiperCinema {
   endCut(match) {
     const C = this.cut; if (!C) return;
     this.cut = null; this.glitchK = 0; this.bigBar = null; this.ramGrab = false; this.sayD = null; this.sweep = null; this.cdown = null; this.vignK = 0; C.now();
+    if (C.kind === 'kill') { for (const h of this.hands) h.busy = false; this.play('idle'); return; }   // (THE FINAL KILL: `now` was the KO - no card)
     if (C.kind === 'wipe') { duckMusic(1); if (this.voiceSnd && this.voiceSnd.key === 'wwv_wipe') this.hush(); }   // (skipped: his clip stops with it)
     for (const h of this.hands) h.busy = false;
     this.play('idle');
@@ -373,7 +376,7 @@ export class WiperCinema {
       for (let y = 30; y < VIEW_H - 28; y += 3) { g.fillStyle(0x000000, 0.08); g.fillRect(0, y, VIEW_W, 1); }   // (scanlines)
     }
     if (this.cdown && this.cdT) {                                        // the countdown: huge red numbers punching in
-      const D = this.cdown, sc = D.go ? 1 + D.k * 0.3 : 1.9 - Math.min(1, D.k * 4) * 0.9, a = D.go ? Math.max(0, Math.min(1, (1 - D.k) / 0.4)) : Math.min(1, 1.4 - D.k);
+      const D = this.cdown, sc = (D.sc || 1) * (D.go ? 1 + D.k * 0.3 : 1.9 - Math.min(1, D.k * 4) * 0.9), a = D.go ? Math.max(0, Math.min(1, (1 - D.k) / 0.4)) : Math.min(1, 1.4 - D.k);
       this.cdT.setVisible(true).setText(D.text).setScale(sc).setAlpha(a).setPosition(VIEW_W / 2 + (D.k < 0.15 ? (Math.random() - 0.5) * 6 : 0), VIEW_H / 2 - 10);
       g.fillStyle(0x000000, 0.55 * a); g.fillRect(0, VIEW_H / 2 - 62, VIEW_W, 104);
       g.fillStyle(0xff2020, 0.8 * a); g.fillRect(0, VIEW_H / 2 - 62, VIEW_W, 2); g.fillRect(0, VIEW_H / 2 + 40, VIEW_W, 2);

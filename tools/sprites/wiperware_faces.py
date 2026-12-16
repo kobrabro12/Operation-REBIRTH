@@ -238,6 +238,76 @@ def roll(k, open_k=0):
     return im
 
 
+# ------------------------------------------------------------------ THE FINAL KILL (your last life, about to fly off)
+def kill_lock():
+    """TARGET LOCKED (he catches you with his program): a dark screen, both eyes are red crosshairs fixed on you, a thin
+    flat line of a grin, LOCK blinking in the corner."""
+    im, d = backdrop(bg=(60, 4, 10), dark=(34, 2, 6), seed=61, lines=(48, 2, 6))
+    for ex in (20, 44):
+        d.ellipse((ex - 9, 17, ex + 9, 35), outline=HOT, width=2)                       # the reticle
+        d.line((ex - 12, 26, ex - 4, 26), fill=HOT); d.line((ex + 4, 26, ex + 12, 26), fill=HOT)
+        d.line((ex, 14, ex, 22), fill=HOT); d.line((ex, 30, ex, 38), fill=HOT)
+        d.rectangle((ex - 1, 25, ex + 1, 27), fill=W)                                   # locked: a white dot
+    d.line((6, 12, 28, 16), fill=W, width=2); d.line((58, 12, 36, 16), fill=W, width=2)
+    d.line([(16, 46), (32, 48), (48, 46)], fill=W, width=2)                             # the flat grin
+    word(d, 3, 55, 'LOCK', HOT)
+    return im
+
+
+def kill_talk(open_k):
+    """THE TAUNT (shown while he says the final kill's clips, the mouth following the sound): looking down at you
+    under heavy half-lids, one brow cocked, a wide grin of jagged teeth open by `open_k` (0 shut, 1 half, 2 wide),
+    'lol' in the corner."""
+    im, d = backdrop(bg=(170, 12, 22), dark=(110, 6, 14), seed=63)
+    for ex, lift in ((20, 1), (44, -2)):
+        d.rectangle((ex - 8, 21 + lift, ex + 8, 29 + lift), fill=W)
+        d.rectangle((ex - 9, 16 + lift, ex + 9, 24 + lift), fill=RED)                   # heavy lids
+        d.line((ex - 9, 24 + lift, ex + 9, 24 + lift), fill=K, width=2)
+        d.rectangle((ex - 2, 25 + lift, ex + 2, 29 + lift), fill=K)                     # looking DOWN at you
+    d.line((11, 15, 27, 17), fill=W, width=2); d.line((37, 12, 45, 6), fill=W, width=2); d.line((45, 6, 54, 9), fill=W, width=2)
+    h = (2, 6, 11)[open_k]; top = 40
+    d.polygon([(8, top - 4), (56, top - 4), (50, top + h + 4), (14, top + h + 4)], fill=K)   # the grin, wide as the screen
+    for x in range(10, 55, 5):                                                          # jagged teeth, top and bottom
+        d.polygon([(x, top - 4), (x + 4, top - 4), (x + 2, top + 1)], fill=W)
+        d.polygon([(x + 2, top + h + 4), (x + 6, top + h + 4), (x + 4, top + h - 1)], fill=W)
+    if open_k == 2: d.rectangle((26, top + h - 1, 38, top + h + 1), fill=(220, 50, 60))
+    word(d, 49, 55, 'lol', W)
+    return im
+
+
+def kill_grin():
+    """GG (his hands come together): the eyes squeezed into happy ^ ^ crescents, the widest grin of jagged teeth,
+    GG in the corner."""
+    im, d = backdrop(bg=(190, 16, 26), dark=(130, 8, 16), seed=65)
+    for ex in (20, 44):
+        d.line([(ex - 8, 28), (ex, 20), (ex + 8, 28)], fill=W, width=3)                 # ^ ^
+    d.polygon([(6, 36), (58, 36), (52, 54), (12, 54)], fill=K)
+    for x in range(8, 57, 5):
+        d.polygon([(x, 36), (x + 4, 36), (x + 2, 42)], fill=W); d.polygon([(x + 1, 54), (x + 5, 54), (x + 3, 48)], fill=W)
+    word(d, 3, 3, 'GG', W)
+    return im
+
+
+def kill_smash():
+    """SMASH (the moment his hands crush you): a manic screen - eyes blown wide with pinprick pupils under a hard V
+    brow, teeth clenched in a huge grin, cracks round the edge, '!!!'."""
+    im, d = backdrop(bg=(120, 6, 12), dark=(70, 2, 8), seed=67, lines=(96, 4, 8))
+    rr = random.Random(68)
+    for _ in range(18):
+        x, y = rr.choice(((rr.randrange(64), rr.choice((0, 63))), (rr.choice((0, 63)), rr.randrange(64))))
+        for _ in range(4):
+            nx, ny = x + rr.randint(-5, 5), y + rr.randint(-5, 5); d.line((x, y, nx, ny), fill=W); x, y = nx, ny
+    for ex in (20, 44):
+        d.ellipse((ex - 10, 15, ex + 10, 35), fill=W); d.ellipse((ex - 10, 15, ex + 10, 35), outline=K)
+        d.rectangle((ex - 1, 24, ex + 1, 26), fill=K)                                   # pinprick pupils
+    d.line((6, 10, 30, 20), fill=W, width=3); d.line((58, 10, 34, 20), fill=W, width=3)
+    d.rectangle((8, 40, 56, 54), fill=W); d.rectangle((8, 40, 56, 54), outline=K)       # the clenched grin
+    for x in range(12, 56, 4): d.line((x, 40, x, 54), fill=K)
+    d.line((8, 47, 56, 47), fill=K)
+    word(d, 3, 3, '!!!', W)
+    return im
+
+
 # ------------------------------------------------------------------ DECAY MODE (his true final form): ANALOG HORROR
 # Every DECAY face is a found-footage frame: a low-resolution, almost-photographic face (built as light and shadow on a
 # 32x32 grid, then doubled up - blocky like a bad tape), run through a dying VCR (grain, rows slipping sideways, a
@@ -427,7 +497,8 @@ FACES = {'smug': smug, 'furious': furious, 'laughing': laughing, 'scanning': sca
          'roll0': lambda: roll(0), 'roll1': lambda: roll(1), 'roll2': lambda: roll(2), 'roll3': lambda: roll(3), 'bored1': lambda: roll(2, 1), 'bored2': lambda: roll(2, 2),
          'dk_idle': dk_idle, 'dk_rage': dk_rage, 'dk_laugh': dk_laugh, 'dk_talk0': lambda: dk_talk(0), 'dk_talk1': lambda: dk_talk(1), 'dk_talk2': lambda: dk_talk(2),
          'dk_scream': dk_scream, 'dk_hurt': dk_hurt, 'dk_boot': dk_boot, 'dk_fear': dk_fear, 'dk_void': dk_void,
-         'dk_smile': dk_smile, 'dk_watch': dk_watch, 'dk_sub': dk_sub}
+         'dk_smile': dk_smile, 'dk_watch': dk_watch, 'dk_sub': dk_sub,
+         'kl_lock': kill_lock, 'kl_talk0': lambda: kill_talk(0), 'kl_talk1': lambda: kill_talk(1), 'kl_talk2': lambda: kill_talk(2), 'kl_grin': kill_grin, 'kl_smash': kill_smash}
 
 if __name__ == '__main__':
     import sys
