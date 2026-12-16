@@ -9,6 +9,7 @@ import {SoulBattleScene} from './scenes/SoulBattleScene.js';
 import {SoulTeamScene} from './scenes/SoulTeamScene.js';
 import {SoulBoardScene} from './scenes/SoulBoardScene.js';
 import {PHONE_DEVICE} from './performance.js';
+import { fixedStepScenes } from './fixedStep.js';
 // Operation REBIRTH - entry point.
 import { VIEW_W, VIEW_H } from './config.js';
 import { BootScene } from './scenes/BootScene.js';
@@ -50,10 +51,9 @@ const config = {
   pixelArt: true,
   resolution:1,
   fps:{target:60,limit:PHONE_DEVICE?60:0},
-  audio:{disableWebAudio:PHONE_DEVICE},
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [BootScene, TitleScene, MenuScene, OptionsScene, OtherScene, ChallengesScene, TrinketsScene, SoulBoardScene, SoulTeamScene, SoulBattleScene, SoulRewardScene, SoulEvolutionScene, SoulUpgradeScene, AchievementsScene, TrophyHallScene, BossFightsScene, BossRewardScene, WiperLossScene, RecordsScene, FilesScene, ArchiveScene, MilestoneScene, TestFightersScene, ShopScene, LostScene, SetupScene, StageSelectScene, SelectScene, MatchScene, WinScene, ResultsScene, ClassicScene, ClassicEndingScene, StoryScene, StoryCutScene],
+  scene: fixedStepScenes([BootScene, TitleScene, MenuScene, OptionsScene, OtherScene, ChallengesScene, TrinketsScene, SoulBoardScene, SoulTeamScene, SoulBattleScene, SoulRewardScene, SoulEvolutionScene, SoulUpgradeScene, AchievementsScene, TrophyHallScene, BossFightsScene, BossRewardScene, WiperLossScene, RecordsScene, FilesScene, ArchiveScene, MilestoneScene, TestFightersScene, ShopScene, LostScene, SetupScene, StageSelectScene, SelectScene, MatchScene, WinScene, ResultsScene, ClassicScene, ClassicEndingScene, StoryScene, StoryCutScene]),   // (every scene at 60 steps a second on any screen - fixedStep.js)
 };
 
 // Wait (briefly) for the pixel font so text doesn't flash in a fallback font.

@@ -9,6 +9,7 @@
 // <audio>.volume) and the game's mute applies. Sound effects and NU's amp songs (which need exact
 // timing for ON BEAT) still load and play through Phaser as before.
 import { settings } from '../settings.js';
+import { audioCtx } from './sfx.js';
 
 // Every music track: key 'bgm_<name>' plays public/assets/audio/music/<name>.ogg (or .mp3 where the
 // browser can't play Vorbis). Add a new track's name here (tools/audio/*.py write the files).
@@ -51,7 +52,9 @@ export const TRACKS = [
   // costume outro music (tools/audio/outro_music.py)
   ...['shrine', 'rosebud', 'abyss', 'dialup', 'western', 'monster', 'ragtime', 'victory', 'weather', 'cartridge', 'bride', 'ember', 'murder', 'heartwood', 'forge', 'keeper', 'devoted', 'surf', 'tide', 'aero64', 'pop', 'exec', 'sunshine', 'campfire'].map((n) => 'outro_' + n),
 ];
-const KNOWN = new Set(TRACKS.map((n) => 'bgm_' + n));
+// the soul battles' themes (src/souls/encounters.js `music`), streamed from assets/audio/soul-battles/ like the rest
+const SOUL_TRACKS = ['bill-cipher', 'shadow-young-link'];
+const KNOWN = new Set([...TRACKS.map((n) => 'bgm_' + n), ...SOUL_TRACKS.map((n) => 'soul_music_' + n)]);
 // tracks whose file name isn't simply the key without 'bgm_'
 const FILES = { endless_castle: 'endless-castle' };
 // tracks played louder than the volume asked for (Web Audio only - a plain <audio> element stops at 1)
@@ -63,6 +66,7 @@ export function nowPlaying() { return currentKey; }
 let ext = null;
 function trackUrl(key) {
   if (!ext) ext = document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
+  if (key.startsWith('soul_music_')) return 'assets/audio/soul-battles/' + key.slice(11) + '.' + ext;
   const name = key.slice(4);
   return 'assets/audio/music/' + (FILES[name] || name) + '.' + ext;
 }
@@ -87,23 +91,50 @@ function makePhaserTrack(scene, key, loop) {
   return { key, phaser: snd, hidden: false };
 }
 
-function makeTrack(scene, key, loop) {
-  const el = new Audio(trackUrl(key));
-  el.loop = loop; el.preload = 'auto';
-  const t = { el, key, gain: null, src: null, hidden: false };
-  const sm = scene.sound, ctx = sm.context;
-  if (ctx && ctx.createMediaElementSource) {
-    try {
-      t.src = ctx.createMediaElementSource(el);
-      t.gain = ctx.createGain();
-      t.src.connect(t.gain); t.gain.connect(sm.destination || ctx.destination);
-    } catch (e) { t.src = t.gain = null; }           // no Web Audio: plain <audio> volume instead
+// ONE <audio> element plays every streamed track, made once and kept: phones (iOS above all) only let an element play
+// on its own after it has played once inside a touch, so a fresh element per track went silent whenever the music
+// changed mid-game (a boss's second theme, the end of a cutscene) until the next tap. The first press primes it
+// (`primeMusic`); after that any track can start on it. It's routed through Web Audio when there is a context -
+// Phaser's, or on phones (where Phaser uses HTML5 audio) the sound effects' one - because iOS ignores an element's
+// own volume: without the gain node the music slider and the cutscenes' ducking did nothing there.
+const SILENT = 'data:audio/wav;base64,UklGRogAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YWQAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+let shared = null;
+/** The one music element (made on first use) and its gain node, if Web Audio could take it. */
+function musicEl(scene) {
+  if (!shared) {
+    const el = new Audio(); el.preload = 'auto'; el.setAttribute('playsinline', '');
+    shared = { el, gain: null };
+    GESTURES.forEach((g) => window.addEventListener(g, primeMusic, { capture: true, passive: true }));
   }
+  const sm = scene.sound, ctx = (sm && sm.context) || audioCtx();
+  if (!shared.gain && ctx && ctx.createMediaElementSource) {
+    try {
+      const src = ctx.createMediaElementSource(shared.el), gain = ctx.createGain();
+      src.connect(gain); gain.connect((sm && sm.context === ctx && sm.destination) || ctx.destination);
+      shared.gain = gain;
+    } catch (e) { shared.gain = null; }              // no Web Audio: the element's own volume instead
+  }
+  return shared;
+}
+/** The first press: if no track is waiting, a silent sound plays on the music element so the browser lets it play later. */
+function primeMusic() {
+  GESTURES.forEach((g) => window.removeEventListener(g, primeMusic, { capture: true }));
+  const el = shared && shared.el; if (!el) return;
+  if (current && current.el === el) { if (el.paused && !current.hidden) el.play().catch(() => {}); return; }
+  el.src = SILENT; el.loop = false;
+  el.play().then(() => { if (!current || current.el !== el) { el.pause(); el.removeAttribute('src'); el.load(); } }).catch(() => {});   // (unless a track took the element meanwhile)
+}
+
+/** A streamed track `key` on the shared music element (looping or not), at the current music volume. */
+function makeTrack(scene, key, loop) {
+  const M = musicEl(scene), el = M.el;
+  el.onended = null; el.loop = loop; el.src = trackUrl(key);
+  const t = { el, key, gain: M.gain, src: null, hidden: false, shared: true };
   setVol(t, base * settings.musicVolume);
   return t;
 }
 
-// Browsers block audio until the first click / key press / tap: wait for Phaser's unlock, and if the
+// Browsers block audio until the first click / key press / tap: Phaser's own sounds wait for its unlock; if the
 // browser still refuses, try again on the next press.
 const GESTURES = ['pointerdown', 'keydown', 'touchend'];
 function start(scene, t) {
@@ -118,14 +149,13 @@ function start(scene, t) {
       GESTURES.forEach((g) => window.addEventListener(g, retry));
     });
   };
-  if (scene.sound.locked) { if (t.phaser) t.phaser.pendingPlay = true; scene.sound.once('unlocked', go); }
-  else go();
+  if (t.phaser && scene.sound.locked) { t.phaser.pendingPlay = true; scene.sound.once('unlocked', go); }
+  else go();   // (a streamed track just tries: on phones Phaser's HTML5 audio can stay 'locked' for good, which left every track after the first waiting forever - a refusal waits for the next press instead)
 }
 
 function drop(t) {
   if (t.phaser) { try { t.phaser.stop(); t.phaser.destroy(); } catch (e) { /* already gone */ } return; }
-  try { t.el.pause(); t.el.removeAttribute('src'); t.el.load(); } catch (e) { /* already gone */ }
-  try { if (t.src) t.src.disconnect(); if (t.gain) t.gain.disconnect(); } catch (e) { /* already gone */ }
+  try { t.el.onended = null; t.el.pause(); t.el.removeAttribute('src'); t.el.load(); } catch (e) { /* already gone */ }   // (the element is kept for the next track)
 }
 
 // The game pauses its sounds when the tab is hidden; music does the same.
@@ -168,7 +198,7 @@ export function playPlaylist(scene, keys, volume = 0.6) {
     const t = makeTrack(scene, keys[i % keys.length], false);
     i++;
     current = t;
-    t.el.addEventListener('ended', () => { if (current === t) next(); });
+    t.el.onended = () => { if (current === t) next(); };
     start(scene, t);
   };
   next();
@@ -185,7 +215,7 @@ export function playTrack(scene, key, onEnd, volume = 0.6) {
   base = volume;
   const t = makeTrack(scene, key, false);
   currentKey = key; current = t;
-  t.el.addEventListener('ended', () => { if (current === t && onEnd) onEnd(); });
+  t.el.onended = () => { if (current === t && onEnd) onEnd(); };
   start(scene, t);
 }
 

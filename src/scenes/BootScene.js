@@ -32,7 +32,7 @@ export class BootScene extends Phaser.Scene {
     deferCostumeSheets(this);   // costume strips other than idle load per match (src/fighters/lazySheets.js)
     for(const k of ['idle','walk','run','jump','fall'])this.load.spritesheet('fists_'+k,'assets/fighters/fists/'+k+'_sheet.png',{frameWidth:96,frameHeight:96});
     this.load.spritesheet('fists_moves','assets/fighters/fists/moves_sheet.png',{frameWidth:192,frameHeight:192});
-    for(const id of ['bill-cipher','shadow-young-link'])this.load.audio('soul_music_'+id,['assets/audio/soul-battles/'+id+'.ogg','assets/audio/soul-battles/'+id+'.mp3']);
+    // (the soul battles' themes stream like every other track - music.js SOUL_TRACKS - and NU's long amp song loads when an amp first plays it: decoded at boot they were ~100 MB)
     // soul portraits: the pre-made 96 px sheets (npm run bake:souls); ?bakeSouls=1 loads the full pictures to make them
     const bakeSouls=/[?&]bakeSouls=1\b/.test(location.search);if(bakeSouls)globalThis.__soulBake={};
     for(const a of SOUL_ATLASES)bakeSouls?this.load.image(a.key+'_source','assets/souls/'+a.file):this.load.image(a.key+'_baked','assets/souls/baked/'+a.key+'.png');
@@ -192,7 +192,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('bp_guests', 'assets/stages/baseplate/guests.png', { frameWidth: 32, frameHeight: 32 });   // BASEPLATE 2012's guests: Mason's drawings, half size - frame 0, and 1 = the one in fifty (tools/sprites/baseplate_guests.py)
     this.load.spritesheet('hk_sam_pray', 'assets/fighters/hero-knight/samurai/pray_sheet.png', { frameWidth: 64, frameHeight: 64 });   // Mason's praying animation for Samurai Lacy's outro (9 frames, a 3x3 grid; feet at 32,58)
     this.load.audio('sfx_idiot', ['assets/audio/sfx/idiot.ogg', 'assets/audio/sfx/idiot.mp3']);   // INFECTED.EXE: plays while YOU ARE AN IDIOT's pop-ups are up
-    for (let i = 1; i <= 5; i++) this.load.audio('amp_song' + i, ['assets/audio/sfx/amp_song' + i + '.ogg', 'assets/audio/sfx/amp_song' + i + '.mp3']);   // NU's AMP: 8-bit rock loops at 90 BPM (1-4: tools/audio/amp_songs.py; 5: Mason's own track)
+    for (let i = 1; i <= 4; i++) this.load.audio('amp_song' + i, ['assets/audio/sfx/amp_song' + i + '.ogg', 'assets/audio/sfx/amp_song' + i + '.mp3']);   // NU's AMP: 8-bit rock loops at 90 BPM (1-4: tools/audio/amp_songs.py; 5: Mason's own track)
     this.load.audio('sfx_seen_scream', ['assets/audio/sfx/seen_scream.ogg', 'assets/audio/sfx/seen_scream.mp3']);   // LAST SEEN as SEEN: its SCREAM (cut from Mason's pixelated_audio_3)
     if(CHARACTER_SPEECH)this.load.audio('sfx_mail_voice', ['assets/audio/sfx/mail_voice.ogg', 'assets/audio/sfx/mail_voice.mp3']);
     this.load.spritesheet('item_heart_anim', SOUL_HEART.url, { frameWidth: SOUL_HEART.frame, frameHeight: SOUL_HEART.frame });
