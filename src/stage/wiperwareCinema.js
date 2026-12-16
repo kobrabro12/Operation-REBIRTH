@@ -48,11 +48,15 @@ export class WiperCinema {
     this.ensureUI(match);
     this.by = 430; this.face = 'blank'; this.orbGone = true; this.spam = [];
     for (const h of this.hands) { h.busy = true; h.x = h.tx = h.s * 640; h.y = h.ty = -320; }
+    this.startOrigin(match);   // (first: how he came to be - wiperwareOrigin.js)
   }
   /** The freeze card's words. */
   introCard() { return { name: 'WIPERWARE', title: 'THE LAST PROCESS' }; }
   /** One frame of the intro (the arena's step doesn't run during it): he moves too. */
-  introStep(match) { this.ambient(); this.stepSay(); this.stepSpam(); return BossArena.prototype.introStep.call(this, match); }
+  introStep(match) {
+    if (this.origin) { if (this.originStep(match)) this.endOrigin(match); return false; }   // (the prologue first; his entrance waits)
+    this.ambient(); this.stepSay(); this.stepSpam(); return BossArena.prototype.introStep.call(this, match);
+  }
   /**
    * The entrance (k 0..1, t frames): C:\> RUN WIPERWARE.EXE typed in the dark, LOADING; error pop-ups flood the
    * screen, then all close at once - and he rises from behind the board, his screen boots (a loading bar, then the
@@ -336,7 +340,12 @@ export class WiperCinema {
   /** He says something: an error pop-up typed out (`life` frames after it's all out). */
   say(text, life = 60) { this.sayD = { text, t: 0, life: life + text.length * BOX.per }; if (this.match) this.ensureUI(this.match); }
   /** Moves the dialogue on a frame. */
-  stepSay() { if (this.sayD && ++this.sayD.t > this.sayD.life) this.sayD = null; }
+  stepSay() {
+    const D = this.sayD; if (!D) return;
+    const n = Math.floor(D.t / BOX.per);
+    if (n < D.text.length && D.t % 2 === 0 && D.text[n] !== ' ') sfx('menu', 0.12, 1.4 + Math.random() * 0.8);   // (the typing blips - here, once per frame of the game, not in the drawing)
+    if (++D.t > D.life) this.sayD = null;
+  }
 
   /** A pop-up window on the screen layer: border, grey body, red title bar with ? and X, a skull icon. */
   uiWin(g, x, y, w, h, a = 1) {
@@ -408,7 +417,6 @@ export class WiperCinema {
       this.sayTitle.setVisible(true).setText('WIPERWARE.EXE').setPosition(x + 7, y + 5).setAlpha(a);
       const n = Math.floor(D.t / BOX.per);
       this.sayText.setVisible(true).setText(D.text.slice(0, n)).setPosition(x + 36, y + 22).setAlpha(a);
-      if (n < D.text.length && D.t % 2 === 0 && D.text[n] !== ' ') sfx('menu', 0.12, 1.4 + Math.random() * 0.8);
     }
     if (this.drawAnalog) this.drawAnalog(g);                            // (the stage-change sweeps and DECAY's test card - wiperwareDecay.js)
     if (this.heartFall && this.topG) {                                    // his heart on the board after he's gone
