@@ -16,8 +16,10 @@ export const EMMY = {
   id: 'emmy',
   name: 'EMMY',
   sheets: { idle: 'em_idle', run: 'em_run', jump: 'em_jump', fall: 'em_fall', moves: 'em_moves' },
-  frameCounts: { idle: 10, run: 12, jump: 4, fall: 4 },
-  runCycle: [0, 12],
+  // her run strip = 'from idle' (2 frames) + her whole 24-frame walk cycle, which is what loops
+  frameCounts: { idle: 10, run: 26, jump: 4, fall: 4 },
+  runCycle: [2, 24],
+  runRate: 2.4,                      // her walk cycle is long (24 frames): played 2.4x as fast so her steps keep up with her speed
   moveAnims: EM_MOVES, movesOrigin: [56 / 112, 95 / 104],
   originY: 61 / 64,
   handOffset: { x: 14, y: -21 },     // her wand hand (the end of her front sleeve)
