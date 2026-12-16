@@ -1364,14 +1364,17 @@ export class MatchScene extends Phaser.Scene {
     if (ic) { zoom = ic.zoom; cx = ic.x; cy = ic.y; if (ic.snap) cam.setZoom(zoom); }
     const limiter = this.fighters.find((f) => f.state === 'limit' && f.t < 34);
     if (limiter) { zoom = 1.5; cx = limiter.x; cy = limiter.y - 40; }
+    const lcam = this.fighters.map((f) => f.state === 'limit' && f.limitCam && f.limitCam()).find(Boolean);   // a Limit that frames itself (BOUNCE's SEE YA!)
+    let ease = 0.08, pan = 0.1;
+    if (lcam) { zoom = lcam.zoom; cx = lcam.x; cy = lcam.y; if (lcam.ease) ease = pan = lcam.ease; }
     if (this.psychoCut) { zoom = 1.6; cx = this.psychoCut.f.x; cy = this.psychoCut.f.y - 40; }   // (GNASH's PSYCHO cut-in)
     if (this.cutscene && this.cutscene.ult && this.cutscene.ult.victims[0]) { const v = this.cutscene.ult.victims[0]; zoom = 1.7; cx = v.x; cy = v.y - 26; }
     const cc = this.crit && this.crit.cam();            // CRITICAL ZOOM: snapped in on the hit, no easing
     if (cc) { cam.setZoom(cc.zoom); cam.centerOn(cc.x, cc.y); this.bgCam.scrollX = cc.x; this.bgCam.scrollY = cc.y + 80; return; }
     cx = Phaser.Math.Clamp(cx, -320, 320); cy = Phaser.Math.Clamp(cy, -260, 120);
-    cam.setZoom(cam.zoom + (zoom - cam.zoom) * 0.08);
+    cam.setZoom(cam.zoom + (zoom - cam.zoom) * ease);
     const cur = cam.midPoint;
-    let nx = cur.x + (cx - cur.x) * 0.1, ny = cur.y + (cy - cur.y) * 0.1;
+    let nx = cur.x + (cx - cur.x) * pan, ny = cur.y + (cy - cur.y) * pan;
     if (ic && ic.snap) { nx = cx; ny = cy; }
     if (this.shakeTime > 0) { nx += (Math.random() - 0.5) * this.shakeAmt; ny += (Math.random() - 0.5) * this.shakeAmt; }
     else this.shakeAmt = 0;

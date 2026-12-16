@@ -96,11 +96,13 @@ export const BOUNCE = {
     // (`pogo` up, his jumps back)
     dair: { fx: 'none', frames: 34, landLag: 12, pogo: 9.6, hits: [{ from: 8, to: 19, box: [-12, -4, 24, 34], dmg: 10, angle: -72, base: 3.0, growth: 4.2 }] },
     // ---- specials (fighterBounce.js: `show: true`)
-    // PLATFORM FLING (neutral): at `flingAt` a spinning plank flies - from the ground it skims forward (`ground`), from
-    // the air it's slammed down at an angle (`air`, a spike). Where it lands on the stage it becomes a TRAMPOLINE.
-    neutralB: { fx: 'none', frames: 34, show: true, landLag: 6, flingAt: 14,
-      ground: { vx: 7.2, vy: -2.4, gravity: 0.22, hit: { dmg: 9, angle: 40, base: 5.4, growth: 4.0 } },
-      air: { vx: 4.6, vy: 5.2, gravity: 0.12, hit: { dmg: 10, angle: -40, base: 4.6, growth: 3.6 } } },
+    // BOUNCY BALL (neutral): an overarm throw at `throwAt` (in the air: down and forward, `airVy`). The ball bounces off
+    // floors (`floor` of its speed, at least `minUp`), off his SPRING WALL (x`wallBoost`) and TRAMPOLINES (`padV` up) -
+    // each of those adds `boost` to its damage (up to `maxBoost`) - and off whoever it hits (`offFoe` up; it can hit
+    // them again after its next bounce). It pops after `bounces` floor bounces or `life` frames.
+    neutralB: { fx: 'none', frames: 34, show: true, landLag: 6, throwAt: 14,
+      ball: { vx: 5.6, vy: -3.6, airVy: 2.4, gravity: 0.3, r: 7, life: 240, bounces: 4, floor: 0.72, minUp: 3.4, offFoe: 5.4,
+        padV: 9.4, wallBoost: 1.2, boost: 2, maxBoost: 6, hit: { dmg: 6, angle: 48, base: 4.0, growth: 3.4 } } },
     // SPRING WALL (side): at `wallAt` a wall `h` tall (and in the air reaching `below` px under his feet) springs up `dist` in front of him for `life` frames, shoving
     // whoever is where it comes up (`pop`). In the air he WALL-JUMPS off it (`jumpV` up, `jumpVx` away; not again for
     // `again` frames); foes who touch it are sprung away (`spring`). Once per trip through the air.
@@ -115,7 +117,7 @@ export const BOUNCE = {
     // TRAMPOLINE (down): at `padAt` he stamps a pad under his feet (popping anyone standing on it - `stomp`, `stompW` wide) (on the ground, or hanging in mid-air - once per trip
     // through the air) and BOINGS off it at once (`launch` x the pad's `selfV`).
     downB: { fx: 'none', frames: 26, show: true, landLag: 6, padAt: 10, launch: 0.85, stompW: 52, stomp: { dmg: 6, angle: 75, base: 5.0, growth: 2.6 } },
-    // the TRAMPOLINES (PLATFORM FLING's landing makes them too): `w` wide, `life` frames, `max` at once; dropping onto
+    // the TRAMPOLINES: `w` wide, `life` frames, `max` at once; dropping onto
     // one bounces him up at `selfV` (x `fastFall` if he was fast-falling) and anyone else at `foeV`
     pad: { w: 46, life: 540, max: 2, selfV: 12.4, fastFall: 1.15, foeV: 8.6 },
     // a rebound somersault (off a pad or a wall): no hits; cancel it into anything from `free` frames in
@@ -124,15 +126,17 @@ export const BOUNCE = {
 
   show: { kind: 'bounce' },
 
-  // Limit: BOUNCE HOUSE. He balls up; at `launchAt` he shoots off at `speed` toward the nearest foe and ricochets round
-  // a box `box` [half-width, height] over where he started - every rebound `speedUp` faster (up to `maxSpeed`) and bent
-  // up to `bend` toward the nearest foe - hitting everyone within `r` (`hit`, again every `every` frames); at `slamAt`
-  // he stamps straight down with a shockwave `slamR` wide (`slam`).
+  // Limit: SEE YA! A side swipe with his fist on fire (`lim_swipe`; it catches during `swipeAt`..+5, up to `reach` in
+  // front). A whiff ends it. A catch (no damage): he carries them up into the sky (`rise` frames, `riseH` up, the box kept
+  // between `skyMin` / `skyMax`), a box of spring walls `box` [half-width, half-height] goes up round them (`walls`),
+  // the camera closes in on him - SEE YA! (`seeya`) - and he flings himself round the box through them `hits` times,
+  // one every `every` frames (`hit` 2% each = 60%), the last one (`final`) launching them out of the sky.
   limit: {
-    name: 'BOUNCE HOUSE', type: 'bouncehouse', frames: 160,
-    launchAt: 20, slamAt: 138, box: [300, 300], speed: 7, speedUp: 1.08, maxSpeed: 14, bend: 0.6, r: 26, every: 10,
-    hit: { dmg: 4, angle: 70, base: 2.2, growth: 0, stun: 10 },
-    slamR: 110, slam: { dmg: 16, angle: 80, base: 7.6, growth: 6.2 },
+    name: 'SEE YA!', type: 'seeya', frames: 9999,
+    swipeAt: 14, reach: 80,
+    rise: 40, riseH: 220, skyMin: -240, skyMax: -150, box: [170, 96], walls: 32, seeya: 44,
+    hits: 30, every: 4, hit: { dmg: 2, angle: 90, base: 0.5, growth: 0, stun: 4 },
+    final: { dmg: 2, angle: 62, base: 9.5, growth: 6.4 },
     colors: PAL_BOUNCE,
   },
 };

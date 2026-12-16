@@ -244,11 +244,11 @@ Mason's "Final Boss" sheet, made more of a sorceress: a halo of thin light with 
 ### BOUNCE (`bounce`, a TEST FIGHTER - Trinkets > TEST FIGHTERS) — light, floaty combo fighter (weight 0.84)
 Ozzbit Games' free hero template, his original sprite sheet (credited), who makes his own platforms and fights with springs. Floaty (gravity 0.78x, slow fall) with two air jumps; every bounce gives his jumps back.
 - **Normals**: PLANK SWIPE jab (5%), SPRING GLOVE ftilt (8%, long), JACK-IN-THE-BOX utilt (7%, a spring out of his head), LOW PLANK dtilt (6%), PLANK SURF dash attack (9% / 5%), MEGA SPRING GLOVE fsmash (16%, huge reach), JACK-IN-THE-BOX usmash (14%), DOUBLE SPRING dsmash (13%, both sides), SPRING BALL nair (8%), PLANK CHOP fair (10%), MULE KICK bair (12%), SPRING CLAP uair (8%), POGO STOMP dair (10% spike - he bounces back up off them).
-- **PLANK FLING** (neutral): flings a springy plank. It hits whoever it meets and, where it lands, becomes a TRAMPOLINE PAD.
+- **BOUNCY BALL** (neutral): an overarm throw of a rubber ball (6%) that keeps bouncing - off the floor (it pops after 4), off whoever it hits (it can hit them again after its next bounce), and off his SPRING WALL and TRAMPOLINES, each of which sends it off faster and +2% harder (up to +6%).
 - **SPRING WALL** (side): a wall springs up in front of him and pops anyone it comes up under. Jump into it (or drift into it in the air) for a WALL-JUMP; foes who hit it get sprung back.
 - **SPRING LEDGE** (up): a spring launch with a headbutt, then a little ledge sticks out of the air beside him - only he can GRAB it, climb onto it or stand on it (two at a time; they fade after 7 s).
 - **TRAMPOLINE** (down): stamps a pad under him (6% to anyone standing there) and bounces off it. Pads (two at a time, 9 s) BOUNCE ANYONE who lands on them - foes too; fast-falling onto one sends him higher. Every bounce is a FLIP that can be cancelled into an attack.
-- **Limit: BOUNCE HOUSE** - a bouncy castle springs up round everyone; he ricochets round it faster and faster, hitting all inside, then slams down.
+- **Limit: SEE YA!** - a side swipe with his fist on fire. If it catches someone he carries them up into the sky on a flaming uppercut, a giant box of spring walls goes up round them, the camera closes in on him - "SEE YA!" - and he flings himself round the box through them 30 times (2% each = 60%), the last one launching them out of the sky. A miss just ends it.
 - **Taunt**: BOING!
 
 ### WEB WARRIOR (`webw`, a TEST FIGHTER - Trinkets > TEST FIGHTERS) — an easy all-rounder (weight 0.96)

@@ -87,7 +87,7 @@ export const FILES = {
   },
   bounce: {
     no: 'T-10', alias: 'THE MANNEQUIN', cls: 'AERIAL (BUILDS HIS OWN STAGE)', weapon: 'SPRINGS - AND WHATEVER HE CAN STAND ON',
-    origin: 'THE BACK ROOM OF A PLAYGROUND SHOP THAT CLOSED DOWN', moves: 'PLATFORM FLING - SPRING WALL - LEDGE HOP - TRAMPOLINE', limit: 'BOUNCE HOUSE',
+    origin: 'THE BACK ROOM OF A PLAYGROUND SHOP THAT CLOSED DOWN', moves: 'BOUNCY BALL - SPRING WALL - LEDGE HOP - TRAMPOLINE', limit: 'SEE YA!',
     lore: 'He was the dummy they used to test the trampolines. Then the shop closed, the lights went out, and the night the purple star fell a shard of it came through the skylight and landed on the biggest trampoline in the room. He bounced. He has not stopped since. He does not talk much; he says BOING, mostly, and he means it. Wherever he goes he leaves things to jump on. (Art: hero template by Ozzbit Games.)',
   },
   webw: {
