@@ -621,6 +621,7 @@ export class MicToss {
 // shockwave on every beat that pushes people away, and any Power Chord fired through it comes out AMPED.
 // One amp at a time; if it falls off the stage it's gone.
 const AMP_SONGS = 5;                          // how many songs the amp rotates through (amp_song1..N, loaded in BootScene)
+const AMP_LONG = 'amp_song5';                  // Mason's own track: loaded only when an amp first wants it (playSong)
 export class SpeakerAmp {
   constructor(match, owner, spec) {
     this.match = match; this.owner = owner; this.spec = spec; this.t = 0; this.life = spec.life; this.alive = true;
@@ -678,7 +679,19 @@ export class SpeakerAmp {
     o.ampSong = (o.ampSong || 0) % AMP_SONGS + 1;
     const key = 'amp_song' + o.ampSong;
     this.songVol = Math.min(1, 0.6 * m.sfxVol());
-    if (this.songVol <= 0 || !m.cache.audio.exists(key)) return;
+    if (this.songVol <= 0) return;
+    if (!m.cache.audio.exists(key)) {                   // Mason's long track isn't loaded at boot (decoded it's ~64 MB - too much for phones): fetch it now, start it when it's in
+      if (key !== AMP_LONG) return;
+      m.load.audio(key, ['assets/audio/sfx/' + key + '.ogg', 'assets/audio/sfx/' + key + '.mp3']);
+      m.load.once('filecomplete-audio-' + key, () => { if (this.alive !== false && !this.dead && !this.song && m.sys.isActive() && m.cache.audio.exists(key)) this.startSong(key); });
+      m.load.start();
+      return;
+    }
+    this.startSong(key);
+  }
+  /** Starts amp song `key` looping (a long one picks up where it left off). */
+  startSong(key) {
+    const m = this.match, o = this.owner;
     this.song = m.sound.add(key, { volume: this.songVol, loop: true });
     o.ampSeek = o.ampSeek || {};
     const at = this.song.duration > 30 ? (o.ampSeek[key] || 0) % this.song.duration : 0;

@@ -30,6 +30,7 @@ const sq = (phase, duty = 0.5) => ((phase % 1) < duty ? 1 : -1);
 export function initSfx(scene) {
   if (ctx) return;
   ctx = scene.sound.context || new (window.AudioContext || window.webkitAudioContext)();
+  watchUnlock();
   build('phantomOrgan', ORGAN_DURATION, phantomOrganSample);
   build('gladiatorStep', GLADIATOR_STEP_DURATION, gladiatorStepSample);
   const R = rand(7);
@@ -163,9 +164,32 @@ export function initSfx(scene) {
 let muted = false;
 export function setSfxMuted(m) { muted = !!m; }
 
+/** The sound effects' audio context (null before initSfx) - music.js routes the music through it on phones. */
+export function audioCtx() { return ctx; }
+
+// Phones (iOS above all) keep sound off until a touch or key press resumes the audio context INSIDE that press, and
+// suspend it again ('interrupted') after a call or the app going to the background. So every press until it runs,
+// and after it comes back: resume it and play one silent sample (what iOS wants to count it as unlocked).
+const PRESSES = ['touchstart', 'touchend', 'pointerdown', 'mousedown', 'keydown', 'click'];
+/** Listens for the presses that unlock sound on phones (once). */
+function watchUnlock() {
+  if (typeof window === 'undefined') return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* iOS 17+ only: sound plays with the ring/silent switch on, like a music app */ }
+  const unlock = () => {
+    if (!ctx || ctx.state === 'running') return;
+    try {
+      ctx.resume();
+      const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+      src.buffer = b; src.connect(ctx.destination); src.start(0);
+    } catch (e) { /* tried; the next press tries again */ }
+  };
+  for (const ev of PRESSES) window.addEventListener(ev, unlock, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
+}
+
 export function sfx(name, volume = 1, rate = 1) {
   if (!ctx || !cache[name] || settings.sfxVolume <= 0 || muted) return;
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});   // ('suspended', or iOS's 'interrupted')
   const src = ctx.createBufferSource();
   src.buffer = cache[name];
   src.playbackRate.value = rate;
