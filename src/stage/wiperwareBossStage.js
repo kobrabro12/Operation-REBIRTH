@@ -23,6 +23,7 @@ import { VOICE_MOUTH, VOICE_RATE } from './wiperwareVoice.js';
 import { WiperVirus } from './wiperwareVirus.js';
 import { WiperToxic } from './wiperwareToxic.js';
 import { WiperDecay, DECAY } from './wiperwareDecay.js';
+import { WiperKill, KILL_LINES } from './wiperwareKill.js';
 
 const DIR = 'assets/stages/wiperware/';
 // every render is shown at 2x (one render pixel = 2 world px)
@@ -41,7 +42,8 @@ export const PHASE = { format: 0.65, wipe: 0.3 };
 export const WIPE = { secs: [95, 85, 75], crumble: [[0.4, 222], [0.7, 168]] };
 // his faces (the order of faces.png)
 export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11, snob: 12, snob1: 13, snob2: 14, roll0: 15, roll1: 16, roll2: 17, roll3: 18, bored1: 19, bored2: 20,
-  dk_idle: 21, dk_rage: 22, dk_laugh: 23, dk_talk0: 24, dk_talk1: 25, dk_talk2: 26, dk_scream: 27, dk_hurt: 28, dk_boot: 29, dk_fear: 30, dk_void: 31, dk_smile: 32, dk_watch: 33, dk_sub: 34 };
+  dk_idle: 21, dk_rage: 22, dk_laugh: 23, dk_talk0: 24, dk_talk1: 25, dk_talk2: 26, dk_scream: 27, dk_hurt: 28, dk_boot: 29, dk_fear: 30, dk_void: 31, dk_smile: 32, dk_watch: 33, dk_sub: 34,
+  kl_lock: 35, kl_talk0: 36, kl_talk1: 37, kl_talk2: 38, kl_grin: 39, kl_smash: 40 };   // (THE FINAL KILL - wiperwareKill.js)
 // the attacks' tunables ([dmg, [angle, base, growth]] = a hit)
 const SWIPE = { warn: 52, v: 15, hit: [12, [40, 6, 0.9]] };
 const CLICK = { track: 64, drop: 16, stuck: 70, hit: [14, [80, 6.4, 0.9]], wave: [7, [60, 4.5, 0.5]], waveV: 6 };
@@ -85,7 +87,7 @@ export function queueWiper(scene) {
   for (const k of ['heart', 'board', 'ram', 'bg', 'throne', 'bg_decay', 'bg_format', 'bg_wipe']) L('ww_' + k, k + '.png');   // (throne: his win screen; bg_decay: DECAY MODE)
   S('ww_spirits', 'spirits.png', WF.spirits.size, WF.spirits.size);                                   // (DECAY MODE's lost files)
   S('ww_dragon', 'dragon.png', WF.dragons.frame[0], WF.dragons.frame[1]); L('ww_eye', 'eye.png');      // (THE DRAGON NEST)
-  for (const k of ['mistake', 'death', 'bored', 'wipe', ...WIN_LINES]) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
+  for (const k of ['mistake', 'death', 'bored', 'wipe', ...WIN_LINES, ...KILL_LINES]) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
 }
 
 /** SECTOR ZERO and WIPERWARE (the fight; the cinema is in wiperwareCinema.js). */
@@ -190,6 +192,7 @@ export class WiperwareBossStage extends BossArena {
     if (v && v.isPlaying) {
       const m = VOICE_MOUTH[v.key.slice(4)], lv = m ? +(m[Math.floor(v.seek * VOICE_RATE)] || 0) : 0;
       if (v.key === 'wwv_bored') return v.seek < BORED.roll ? 'roll' + Math.min(3, Math.floor(v.seek / BORED.roll * 4)) : lv ? 'bored' + lv : 'roll2';   // THE EYE ROLL, then bored talking
+      if (m && v.key.startsWith('wwv_kill_')) return 'kl_talk' + lv;   // (THE FINAL KILL's taunts: the grinning mouth)
       if (m) return 'talk' + lv;
     }
     return this.face;
@@ -341,6 +344,7 @@ export class WiperwareBossStage extends BossArena {
   wipeOut(match) {
     this.flash(0xffffff, 1); sfx('bighit', 1, 0.4); sfx('glitch', 1, 0.4); match.shake(24, 40);
     if (this.say) this.say('WIPE COMPLETE. GOODBYE, USER.', 200);
+    this.wiping = true;   // (no FINAL KILL for the wipe's KOs)
     for (const f of match.fighters) { if (f.eliminated) continue; f.stocks = 1; f.alive = true; match.onKO(f); }
   }
 
@@ -758,6 +762,7 @@ export class WiperwareBossStage extends BossArena {
     }
     for (const s of this.shots) { if (s.delay > 0) continue; GL.fillStyle(0xff4a50, 1); GL.fillCircle(s.x, s.y, 5); T.lineStyle(2, 0xff8a8a, 0.8); T.lineBetween(s.x, s.y, s.x - s.ux * 18, s.y - s.uy * 18); }
     for (const p of this.pix) { T.fillStyle(p.c, Math.min(1, p.life / 20)); T.fillRect(p.x, p.y, p.s, p.s); }
+    if (t && this.drawKill) this.drawKill(t);                         // (THE FINAL KILL's selection box and cursor)
     if (this.flashK > 0 && t) { t.fillStyle(this.flashC, this.flashK); t.fillRect(-1400, -1200, 2800, 2000); }
   }
 
@@ -800,7 +805,7 @@ export class WiperwareBossStage extends BossArena {
 }
 
 // THE VIRUSES (INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE) and THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
-for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
+for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
   if (n === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error(file + ' redefines ' + n);
   WiperwareBossStage.prototype[n] = M.prototype[n];
