@@ -15,6 +15,7 @@ import { NULL } from './null.js';
 import { LIMIT } from './sawLimit.js';
 import { WEB_WARRIOR } from './webWarrior.js';
 import { BOUNCE } from './bounce.js';
+import { EMMY } from './emmy.js';
 import { MELODIE } from './melodie.js';
 import { KAMI } from './kami.js';
 import { VITRAIL } from './vitrail.js';
@@ -46,6 +47,10 @@ export const ROSTER = [
 // TEST FIGHTERS (Trinkets > TEST FIGHTERS): experimental fighters people can try in training or against a
 // CPU before they join the real roster. They never appear on the fighter select screen or as RANDOM.
 export const TEST_ROSTER = [
+  { id: 'emmy', name: 'EMMY', def: EMMY, tag: 'PROTOTYPE 11',
+    notes: 'A YOUNG CRYSTAL WITCH. HER CRYSTAL FIGHTS\nWITH HER: WITH HER IT JOINS IN ON HITS;\nLEFT SOMEWHERE IT ECHOES YOUR NORMALS.\nFOES CAN BREAK IT - IT GROWS BACK.\n\n'
+      + 'K      PRISM BEAM - HOLD TO CHARGE; THE\n       CRYSTAL FIRES IT WHERE YOU AIM\nSIDE K SHARD TOSS - SEND IT; AGAIN = RECALL\nUP K   SHARD STEP - WARP TO THE CRYSTAL\nDOWN K CRYSTAL WARD - IT SPINS ROUND YOU,\n       TURNING SHOTS BACK\n'
+      + 'LIMIT  CRYSTAL CATHEDRAL\n1      TAUNT: TWIRL\n\nCRYSTAL ART: FRAKASSETS' },
   { id: 'bounce', name: 'BOUNCE', def: BOUNCE, tag: 'PROTOTYPE 10',
     notes: 'A SPRINGY MANNEQUIN WHO BUILDS HIS OWN\nSTAGE. LIGHT AND FLOATY, TWO AIR JUMPS.\nEVERY BOUNCE GIVES YOUR JUMPS BACK.\n\n'
       + 'K      BOUNCY BALL - BOUNCES OFF EVERYTHING;\n       OFF YOUR WALL / PADS IT HITS HARDER\nSIDE K SPRING WALL - WALL-JUMP OFF IT\nUP K   LEDGE HOP - A LEDGE ONLY YOU CAN GRAB\nDOWN K TRAMPOLINE - STAMP ONE AND BOING\n'

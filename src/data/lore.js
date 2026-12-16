@@ -85,6 +85,11 @@ export const FILES = {
     origin: 'THE LAST ROOM OF A GAME NOBODY FINISHED', moves: 'RESONANCE - REFLECTION - VEIL - FERMATA', limit: 'SYMPHONY NO. 0',
     lore: 'Every game has a final boss, and every final boss has a song. When the purple star broke, one shard fell into the last room of a game nobody ever finished - where the boss music had been looping for years, waiting for a player. It woke the song, not the boss. The song took the boss\'s shape - the halo, the coat, the blade - and named itself MELODIE. Every special she plays is a note, and three notes in the right order are a song - a lullaby, a hymn, a requiem - the five songs the boss\'s theme was built from. Her eyes are the audience: everyone who reached that room and quit. "...this is not the end." The boss said it before every phase. She says it because she means it.',
   },
+  emmy: {
+    no: 'T-11', alias: 'THE CRYSTAL WITCH', cls: 'CASTER (TWO PLACES AT ONCE)', weapon: 'A WAND, AND A CRYSTAL THAT THINKS FOR ITSELF',
+    origin: 'A HILLTOP SCHOOL FOR WITCHES, ABOVE THE CLOUDS', moves: 'PRISM BEAM - SHARD TOSS - SHARD STEP - CRYSTAL WARD', limit: 'CRYSTAL CATHEDRAL',
+    lore: 'She was the youngest at the school and the worst at spells, until the night the purple star broke and a sliver of it fell into her inkwell. By morning the ink had grown into a crystal that would not leave her side. It hums when she is scared and it fights when she is in trouble, and when she throws it across a room it keeps doing what she does - a beat behind, from wherever it lands. The teachers call it a familiar. Emmy calls it a friend. (Crystal art: FrakAssets.)',
+  },
   bounce: {
     no: 'T-10', alias: 'THE MANNEQUIN', cls: 'AERIAL (BUILDS HIS OWN STAGE)', weapon: 'SPRINGS - AND WHATEVER HE CAN STAND ON',
     origin: 'THE BACK ROOM OF A PLAYGROUND SHOP THAT CLOSED DOWN', moves: 'BOUNCY BALL - SPRING WALL - LEDGE HOP - TRAMPOLINE', limit: 'SEE YA!',

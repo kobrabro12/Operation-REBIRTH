@@ -237,7 +237,7 @@ export class FighterBounce {
 
   // ------------------------------------------------------------------ the Limit
   /** Where the camera looks during SEE YA! (MatchScene.updateCamera asks every fighter in a Limit); null = as usual. */
-  limitCam() { return this.state === 'limit' && this.bnUlt ? this.bnUlt.cam || null : null; }
+  limitCam() { const U = this.bnUlt || this.emUlt; return this.state === 'limit' && U ? U.cam || null : null; }
   /** Plays one of his Limit clips (bnMoves.js `lim_*`) from tick `t` - fighterRender reads `animOverride`. */
   bnClip(key, t) { this.animOverride = { key, t, state: 'limit' }; }
   /** SEE YA! (`type: 'seeya'`): a flaming side swipe. A catch -> RISE (carried up into the sky, `rise` frames, `riseH` up) ->
