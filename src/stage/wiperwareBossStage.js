@@ -85,7 +85,7 @@ export function queueWiper(scene) {
   for (const k of ['heart', 'board', 'ram', 'bg', 'throne', 'bg_decay', 'bg_format', 'bg_wipe']) L('ww_' + k, k + '.png');   // (throne: his win screen; bg_decay: DECAY MODE)
   S('ww_spirits', 'spirits.png', WF.spirits.size, WF.spirits.size);                                   // (DECAY MODE's lost files)
   S('ww_dragon', 'dragon.png', WF.dragons.frame[0], WF.dragons.frame[1]); L('ww_eye', 'eye.png');      // (THE DRAGON NEST)
-  for (const k of ['mistake', 'death', 'bored', ...WIN_LINES]) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
+  for (const k of ['mistake', 'death', 'bored', 'wipe', ...WIN_LINES]) if (!scene.cache.audio.exists('wwv_' + k)) scene.load.audio('wwv_' + k, ['assets/audio/wiperware/' + k + '.ogg', 'assets/audio/wiperware/' + k + '.mp3']);   // (Mason's clips for him)
 }
 
 /** SECTOR ZERO and WIPERWARE (the fight; the cinema is in wiperwareCinema.js). */

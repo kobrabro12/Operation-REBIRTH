@@ -18,7 +18,11 @@ const INTRO = { n: 560, type: 90, spam: 140, close: 220, rise: [226, 300], boot:
 // FORMAT C: (frames)
 const FMT = { n: 450, angry: 70, reach: 150, grab: 190, crush: 256, rip: 300, see: 350 };
 // FULL SYSTEM WIPE (frames)
-const WIPECUT = { n: 470, freeze: 50, quiet: 150, joke: 196, start: 270, last: 360 };
+// FULL SYSTEM WIPE's cutscene: the crash, NOT RESPONDING, the quiet, ...JUST KIDDING, the wipe starts (`start`), then
+// Mason's clip (assets/audio/wiperware/wipe.ogg, from `voice`, 8.1 s) with the camera cutting in its pauses (`shots`:
+// frames after `voice` - his screen pushing in, the world deleting, his heart, his screen up close), then a 3-2-1
+// countdown (`count`, `beat` frames a number) and WIPE. at `go`
+const WIPECUT = { n: 900, freeze: 50, quiet: 150, joke: 196, start: 270, voice: 282, shots: [126, 228, 348], count: 782, beat: 32, go: 878 };
 // his death (frames): the question, the click, the deleting, his heart's last beats, the last lines
 // his death, cut to Mason's 12.4 s death clip (it starts on frame 2: clip second t = frame (t * 60 + 2)): `drop` = the
 // picture drops out in its first silence, `ask` / `click` = the pop-up and the click on the hit after the next
@@ -170,30 +174,66 @@ export class WiperCinema {
     } else if (C.kind === 'decay') {
       this.decayCut(match, C, t, once);
     } else if (C.kind === 'wipe') {
-      C.shot = t < WIPECUT.joke ? { x: s.x, y: s.y + 30, zoom: 2.0 } : t < WIPECUT.start + 40 ? { x: 0, y: -140, zoom: 0.9 } : { x: s.x, y: s.y + 60, zoom: 1.5 };
-      once('crash', 1, () => { this.play('slump', { hold: true }); this.face = 'corrupted'; this.glitchK = 1; this.say('CRITICAL ERROR.', 30); sfx('glitch', 1, 0.4); sfx('bighit', 0.8, 0.4); match.shake(10, 12); });
-      once('nr', WIPECUT.freeze, () => this.say('WIPERWARE IS NOT RESPONDING.', 40));
-      if (t > WIPECUT.freeze && t < WIPECUT.quiet && t % 11 === 0) sfx('buzz', 0.3, 0.5 + Math.random() * 0.3);
-      once('quiet', WIPECUT.quiet, () => { this.face = 'blank'; this.glitchK = 0; this.beatV = 0.3; });
-      once('joke', WIPECUT.joke, () => { this.face = 'laughing'; this.play('roar', { hold: true }); this.beatV = 3; this.say('...JUST KIDDING.', 40); sfx('laugh', 1, 0.55); sfx('roar', 0.9, 0.6); match.shake(14, 24); });
-      once('start', WIPECUT.start, () => {
-        this.bigBar = { text: 'INITIATING FULL SYSTEM WIPE', t: 0, n: 80 }; sfx('dialup', 0.6, 0.8); this.flash(0xff2020, 0.5);
-        this.set = 'wipe'; this.play('roar', { hold: true });                                       // his cape bursts: the WIPE look (no cape, chunks of him deleting)
-        this.sweep = { t: 0, n: 70, dir: 'h', col: 0xffffff, text: 'DELETING WORLD...', set: (k) => { this.wipeK0 = 0.35 * k; } };   // and the world starts deleting: a white line sweeps across, wireframe behind it
-        for (let i = 0; i < 140; i++) { const q = Math.random() * Math.PI * 2, v = 2 + Math.random() * 7; this.pix.push({ x: (Math.random() - 0.5) * 120, y: this.by + 40 + Math.random() * 120, vx: Math.cos(q) * v, vy: Math.sin(q) * v - 2, life: 60 + Math.random() * 50, s: 4 + Math.random() * 6, c: [0x9e1018, 0xff3a3a, 0x4a060a, 0x141416][i % 4] }); }
-      });
-      once('last', WIPECUT.last, () => { this.bigBar = null; this.play('roar', { rev: true }); this.say('IF I GO, EVERYTHING GOES WITH ME.', 60); });
+      this.wipeCut(match, C, t, once, s);
     }
     if (this.bigBar) this.bigBar.t++;
     if (this.sweep) { const W = this.sweep; W.t++; W.set(Math.min(1, W.t / W.n)); if (W.t >= W.n + 10) this.sweep = null; }
     if (t >= C.n) this.endCut(match);
+  }
+  /**
+   * FULL SYSTEM WIPE (the cutscene before the bar starts counting): CRITICAL ERROR, NOT RESPONDING, the quiet, ...JUST
+   * KIDDING, INITIATING FULL SYSTEM WIPE (the world starts deleting) - then Mason's clip, his talking face mouthing it,
+   * the camera CUTTING in the clip's pauses (WIPECUT.shots): a slow push in on his screen, a wide drifting shot of the
+   * world deleting, his heart pounding with his voice, his screen up close; the loud parts shake the picture, flash it
+   * red and tear it. Then the music drops out: 3 - 2 - 1 in huge red numbers over the arena, a tick on each, and WIPE.
+   */
+  wipeCut(match, C, t, once, s) {
+    const W = WIPECUT, hp = this.heartAt(), u = t - W.voice;
+    const shot = (x, y, zoom, snap = false) => { C.shot = { x, y, zoom }; if (snap) C.snap = true; };
+    if (t < W.joke) shot(s.x, s.y + 30, 2.0); else if (t < W.voice) shot(0, -140, 0.9);
+    once('crash', 1, () => { this.play('slump', { hold: true }); this.face = 'corrupted'; this.glitchK = 1; this.say('CRITICAL ERROR.', 30); sfx('glitch', 1, 0.4); sfx('bighit', 0.8, 0.4); match.shake(10, 12); });
+    once('nr', W.freeze, () => this.say('WIPERWARE IS NOT RESPONDING.', 40));
+    if (t > W.freeze && t < W.quiet && t % 11 === 0) sfx('buzz', 0.3, 0.5 + Math.random() * 0.3);
+    once('quiet', W.quiet, () => { this.face = 'blank'; this.glitchK = 0; this.beatV = 0.3; });
+    once('joke', W.joke, () => { this.face = 'laughing'; this.play('roar', { hold: true }); this.beatV = 3; this.say('...JUST KIDDING.', 40); sfx('laugh', 1, 0.55); sfx('roar', 0.9, 0.6); match.shake(14, 24); });
+    once('start', W.start, () => {
+      this.bigBar = { text: 'INITIATING FULL SYSTEM WIPE', t: 0, n: 80 }; sfx('dialup', 0.6, 0.8); this.flash(0xff2020, 0.5);
+      this.set = 'wipe'; this.play('roar', { hold: true });                                       // his cape bursts: the WIPE look (no cape, chunks of him deleting)
+      this.sweep = { t: 0, n: 70, dir: 'h', col: 0xffffff, text: 'DELETING WORLD...', set: (k) => { this.wipeK0 = 0.35 * k; } };   // and the world starts deleting: a white line sweeps across, wireframe behind it
+      for (let i = 0; i < 140; i++) { const q = Math.random() * Math.PI * 2, v = 2 + Math.random() * 7; this.pix.push({ x: (Math.random() - 0.5) * 120, y: this.by + 40 + Math.random() * 120, vx: Math.cos(q) * v, vy: Math.sin(q) * v - 2, life: 60 + Math.random() * 50, s: 4 + Math.random() * 6, c: [0x9e1018, 0xff3a3a, 0x4a060a, 0x141416][i % 4] }); }
+    });
+    once('voice', W.voice, () => { this.sayD = null; this.bigBar = null; this.play('idle'); this.voice('wipe'); duckMusic(0.2); shot(s.x, s.y + 24, 1.5, true); this.flash(0xff2020, 0.4); sfx('glitch', 0.8, 0.5); });
+    if (u >= 0 && t < W.count) {                                                      // HIS SPEECH: the camera cuts in its pauses
+      const lvl = +(VOICE_MOUTH.wipe[Math.floor(u / (60 / VOICE_RATE))] || 0), [a, b, c] = W.shots;
+      const cut = (k) => once('shot' + k, W.voice + W.shots[k], () => { this.flash(k === 1 ? 0xffffff : 0xff2020, 0.45); sfx('glitch', 0.7, 0.4 + k * 0.2); sfx('bighit', 0.5, 0.5); match.shake(6, 6); C.snap = true; });
+      cut(0); cut(1); cut(2);
+      if (u < a) shot(s.x, s.y + 24, 1.5 + 1.1 * (u / a));                                                          // 1: pushing in on his screen
+      else if (u < b) shot(-70 + 140 * ((u - a) / (b - a)), -120, 0.82);                                           // 2: wide, drifting - the world deleting
+      else if (u < c) { shot(hp.x, hp.y, 2.2 + 0.2 * ((u - b) / (c - b))); this.beatV = 1 + lvl * 1.2; }            // 3: his heart, pounding with his voice
+      else shot(s.x + (lvl >= 2 ? (Math.random() - 0.5) * 4 : 0), s.y + 16, 3.0);                                   // 4: his screen, right up close
+      this.vignK = 0.25 + lvl * 0.2;
+      this.glitchK = lvl >= 2 && u % 14 < 3 ? 1 : 0;
+      if (lvl >= 2 && u % 8 === 0) { match.shake(3, 4); this.flash(0xff2020, 0.1); }
+      if (u >= a && u < b && u % 3 === 0) this.pix.push({ x: (Math.random() - 0.5) * 600, y: -40 - Math.random() * 200, vx: (Math.random() - 0.5) * 2, vy: -1 - Math.random() * 2, life: 60, s: 3 + Math.random() * 4, c: [0x9e1018, 0xff3a3a, 0xd9ccaa][u % 3] });
+      if (u === b - a + 20) this.play('roar', { hold: true });
+      if (u === c) this.play('idle');
+    }
+    once('count', W.count, () => { this.glitchK = 0; this.vignK = 0.5; duckMusic(0.05); shot(0, -130, 1.0, true); this.play('roar', { hold: true }); });
+    if (t >= W.count && t < W.go) {                                                   // 3 - 2 - 1
+      const i = Math.floor((t - W.count) / W.beat), k = (t - W.count) % W.beat;
+      this.cdown = { text: String(3 - i), k: k / W.beat };
+      if (k === 0) { sfx('clocktick', 1, 0.8 - i * 0.1); sfx('bighit', 0.7, 0.4); match.shake(8 + i * 3, 8); this.flash(0xff2020, 0.35); C.shot = { x: 0, y: -130, zoom: 1.0 + i * 0.12 }; C.snap = true; }
+    }
+    once('go', W.go, () => { this.cdown = { text: 'WIPE.', k: 0, go: true }; sfx('bighit', 1, 0.35); sfx('glitch', 1, 0.4); sfx('dialup', 0.6, 0.6); this.flash(0xffffff, 0.8); match.shake(20, 24); this.face = 'laughing'; });
+    if (this.cdown && this.cdown.go) this.cdown.k = (t - W.go) / (W.n - W.go);
   }
   /** A fresh press skips the rest of a cutscene. */
   skipCut(match) { this.endCut(match); }
   /** The cutscene's over: its end state, and the phase's name card. */
   endCut(match) {
     const C = this.cut; if (!C) return;
-    this.cut = null; this.glitchK = 0; this.bigBar = null; this.ramGrab = false; this.sayD = null; this.sweep = null; C.now();
+    this.cut = null; this.glitchK = 0; this.bigBar = null; this.ramGrab = false; this.sayD = null; this.sweep = null; this.cdown = null; this.vignK = 0; C.now();
+    if (C.kind === 'wipe') { duckMusic(1); if (this.voiceSnd && this.voiceSnd.key === 'wwv_wipe') this.hush(); }   // (skipped: his clip stops with it)
     for (const h of this.hands) h.busy = false;
     this.play('idle');
     this.startCard(match, C.kind === 'format' ? { name: 'WIPERWARE', title: 'FORMAT C:', tag: '-  PHASE II  -' } : C.kind === 'decay' ? { name: 'WIPERWARE', title: 'DECAY MODE', tag: '-  TRUE FINAL FORM  -' } : { name: 'WIPERWARE', title: 'FULL SYSTEM WIPE', tag: '-  FINAL PHASE  -' });
@@ -286,7 +326,9 @@ export class WiperCinema {
     const T = (size, color = '#141418') => s.add.text(0, 0, '', { fontFamily: FONT, fontSize: size + 'px', color, wordWrap: { width: BOX.w - 60 }, lineSpacing: 4 }).setDepth(43).setVisible(false);
     this.sayTitle = T(7, '#ffffff'); this.sayText = T(8); this.bigT = T(8); this.termT = T(9, '#ff4a4a'); this.yesT = T(8);
     this.spamT = [];
-    s.addUI(this.cinG, this.sayTitle, this.sayText, this.bigT, this.termT, this.yesT);
+    this.cdT = s.add.text(0, 0, '', { fontFamily: FONT, fontSize: '88px', color: '#ff2a2a', stroke: '#14040a', strokeThickness: 10 }).setOrigin(0.5).setDepth(44).setVisible(false);   // (FULL SYSTEM WIPE's countdown)
+    this.cdLabel = s.add.text(0, 0, 'FULL SYSTEM WIPE IN', { fontFamily: FONT, fontSize: '8px', color: '#ffffff', stroke: '#14040a', strokeThickness: 3 }).setOrigin(0.5).setDepth(44).setVisible(false);
+    s.addUI(this.cinG, this.sayTitle, this.sayText, this.bigT, this.termT, this.yesT, this.cdT, this.cdLabel);
   }
   /** He says something: an error pop-up typed out (`life` frames after it's all out). */
   say(text, life = 60) { this.sayD = { text, t: 0, life: life + text.length * BOX.per }; if (this.match) this.ensureUI(this.match); }
@@ -309,7 +351,7 @@ export class WiperCinema {
   drawCinema() {
     if (!this.cinG) return;
     const g = this.cinG; g.clear();
-    for (const o of [this.sayTitle, this.sayText, this.bigT, this.termT, this.yesT]) o.setVisible(false);
+    for (const o of [this.sayTitle, this.sayText, this.bigT, this.termT, this.yesT, this.cdT, this.cdLabel]) if (o) o.setVisible(false);
     const it = this.intro && this.introPhase && this.introPhase().ph === 'enter' ? this.introT || 0 : -1;
     if (it >= 0 && it < INTRO.close) {                                 // the dark, the terminal, the flood
       const fade = it < INTRO.spam ? 1 : Math.max(0, 1 - (it - INTRO.spam) / 60);
@@ -325,6 +367,18 @@ export class WiperCinema {
       this.topG.fillStyle(0x07020a, 0.9); this.topG.fillRect(s.x - 30, s.y + 4, 60, 8); this.topG.fillStyle(0xff3030, 1); this.topG.fillRect(s.x - 28, s.y + 6, 56 * k, 4);
     }
     if (this.cut || this.dyingBars) { const b = this.cut ? Math.min(28, this.cut.t * 2) : 28; g.fillStyle(0x000000, 1); g.fillRect(0, 0, VIEW_W, b); g.fillRect(0, VIEW_H - b, VIEW_W, b); }
+    if (this.vignK > 0 && this.cut) {                                    // FULL SYSTEM WIPE: a red vignette breathing with his voice
+      const v = this.vignK * (0.85 + 0.15 * Math.sin(this.t * 0.2));
+      for (let i = 0; i < 6; i++) { const b = 10 + i * 10, a = v * (0.16 - i * 0.025); g.fillStyle(0xd0101a, a); g.fillRect(0, 28, b, VIEW_H - 56); g.fillRect(VIEW_W - b, 28, b, VIEW_H - 56); g.fillRect(0, 28, VIEW_W, b * 0.6); g.fillRect(0, VIEW_H - 28 - b * 0.6, VIEW_W, b * 0.6); }
+      for (let y = 30; y < VIEW_H - 28; y += 3) { g.fillStyle(0x000000, 0.08); g.fillRect(0, y, VIEW_W, 1); }   // (scanlines)
+    }
+    if (this.cdown && this.cdT) {                                        // the countdown: huge red numbers punching in
+      const D = this.cdown, sc = D.go ? 1 + D.k * 0.3 : 1.9 - Math.min(1, D.k * 4) * 0.9, a = D.go ? Math.max(0, Math.min(1, (1 - D.k) / 0.4)) : Math.min(1, 1.4 - D.k);
+      this.cdT.setVisible(true).setText(D.text).setScale(sc).setAlpha(a).setPosition(VIEW_W / 2 + (D.k < 0.15 ? (Math.random() - 0.5) * 6 : 0), VIEW_H / 2 - 10);
+      g.fillStyle(0x000000, 0.55 * a); g.fillRect(0, VIEW_H / 2 - 62, VIEW_W, 104);
+      g.fillStyle(0xff2020, 0.8 * a); g.fillRect(0, VIEW_H / 2 - 62, VIEW_W, 2); g.fillRect(0, VIEW_H / 2 + 40, VIEW_W, 2);
+      if (!D.go) { this.cdLabel.setVisible(true).setAlpha(a).setPosition(VIEW_W / 2, VIEW_H / 2 - 52); }
+    }
     if (this.blackout > 0) { g.fillStyle(0x000000, 1); g.fillRect(0, 0, VIEW_W, VIEW_H); if (this.blackout % 6 < 3) { g.fillStyle(0xff2020, 0.6); g.fillRect(0, VIEW_H / 2 - 1, VIEW_W, 2); } }   // (the picture dropped out)
     if (this.glitchK > 0) for (let i = 0; i < 6; i++) { g.fillStyle([0xff2a2a, 0x000000, this.decayed ? 0x6a0008 : 0x30e0ff][i % 3], 0.35); g.fillRect(Math.random() * 40 - 20, Math.random() * VIEW_H, VIEW_W, 2 + Math.random() * 8); }
     const BB = this.bigBar;
