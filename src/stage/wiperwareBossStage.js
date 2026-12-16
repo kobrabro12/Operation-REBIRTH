@@ -24,6 +24,7 @@ import { WiperVirus } from './wiperwareVirus.js';
 import { WiperToxic } from './wiperwareToxic.js';
 import { WiperDecay, DECAY } from './wiperwareDecay.js';
 import { WiperKill, KILL_LINES } from './wiperwareKill.js';
+import { WiperOrigin } from './wiperwareOrigin.js';
 
 const DIR = 'assets/stages/wiperware/';
 // every render is shown at 2x (one render pixel = 2 world px)
@@ -301,6 +302,7 @@ export class WiperwareBossStage extends BossArena {
   /** Every frame: him, the fight (the phases changing, the wipe), every effect; out of a boss fight his hazards. */
   step(match) {
     this.ambient();
+    if (!this.boss || !(this.boss.dying || this.boss.gloat)) this.stepSay();   // (his pop-up lines in the fight - without this one stuck at its first frame, invisible, blipping every frame forever; his death and gloat step it themselves)
     this.marks = this.marks.filter((m) => m.keep && --m.keep > 0);   // (last frame's marks go here, BEFORE the attacks push this frame's - clearing them after, in stepFx, wiped every warning before it was drawn)
     const out = [];
     if (this.beatV > 1) this.beatV = Math.max(1, this.beatV - 0.02);
@@ -805,7 +807,7 @@ export class WiperwareBossStage extends BossArena {
 }
 
 // THE VIRUSES (INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE) and THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
-for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
+for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
   if (n === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error(file + ' redefines ' + n);
   WiperwareBossStage.prototype[n] = M.prototype[n];

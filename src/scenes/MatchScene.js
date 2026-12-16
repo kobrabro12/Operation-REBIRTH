@@ -358,7 +358,7 @@ export class MatchScene extends Phaser.Scene {
       for (const f of this.fighters) { f.ctrl.beginFrame(); f.ctrl.poll(); }
       const held = (this.skipKeys || []).some((k) => k.isDown) || readPadA();
       if (!held) this.skipReady = true;                  // (a skip needs a fresh press: not the one that started the fight)
-      const skip = this.skipReady && this.stage.intro.t > 30 && (this.skipClick || (this.skipKeys || []).some((k) => Phaser.Input.Keyboard.JustDown(k)) || readPadA());
+      const skip = this.skipReady && (this.stage.introSkipOk ? this.stage.introSkipOk() : this.stage.intro.t > 30) && (this.skipClick || (this.skipKeys || []).some((k) => Phaser.Input.Keyboard.JustDown(k)) || readPadA());
       this.skipClick = false;
       if (skip) this.stage.skipIntro(this); else this.stage.introStep(this);
       this.stepEffects();
