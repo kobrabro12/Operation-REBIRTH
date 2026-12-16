@@ -30,8 +30,14 @@ export const BN_MOVES = {
   "upb": [331, 20, 2],
   "downB": [351, 13, 2],
   "flip": [364, 12, 2],
-  "limit": [376, 8, 2, 1],
-  "taunt": [384, 32, 2],
+  "lim_swipe": [376, 11, 2],
+  "lim_whiff": [387, 7, 2],
+  "lim_carry": [394, 4, 2, 1],
+  "lim_summon": [398, 8, 2, 1],
+  "lim_seeya": [406, 6, 2, 1],
+  "lim_ball": [412, 12, 1, 1],
+  "lim_land": [424, 6, 2],
+  "taunt": [430, 32, 2],
 };
 // strips (idle 10 / run 10 / jump 4 / fall 4): 112x104, feet at 56,96
 export const BN_SIZES = { strip: [112, 104], moves: [184, 192] };

@@ -17,7 +17,7 @@ pixels are 2x2 in the game.
 import json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy.ndimage import binary_dilation
+from scipy.ndimage import binary_dilation, binary_fill_holes, label
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, 'tools/sprites/art/bounce/male_hero_template.png')
@@ -93,7 +93,9 @@ class Doll:
             L = self.layers[k]; m = L[..., 3] > 0
             if m.any():
                 col = tuple(L[m][0][:3]); full = hull_fill(m)
+                eye = binary_fill_holes(m) & ~m if k == 'head' else np.zeros_like(m)
                 L[full & ~m] = (*col, 255)
+                L[eye] = (0, 0, 0, 255)                              # HIS EYE: the hole in the head - kept, it turns with the head
         if not keep_blade:
             self.layers['blade'][:] = 0; self.layers['slash'][:] = 0
         else:
@@ -127,7 +129,7 @@ class Doll:
     def rot(self, part, deg, pivot=None):
         """Turns one part `deg` degrees (clockwise on screen, + = forward-and-down for an arm held out) about its joint."""
         px, py = pivot or self.joint(part)
-        self.layers[part] = rotsprite(self.layers[part], deg, (px, py))
+        self.layers[part] = tidy(rotsprite(self.layers[part], deg, (px, py)))
         return self
 
     def mv(self, part, dx, dy):
@@ -210,6 +212,17 @@ def rotsprite(L, deg, pivot):
     return out
 
 
+def tidy(L, least=3):
+    """Drops the stray specks a turn can leave (bits smaller than `least` pixels, not touching the rest)."""
+    m = L[..., 3] > 0
+    lab, n = label(m, structure=np.ones((3, 3), bool))
+    if n <= 1: return L
+    sizes = np.bincount(lab.ravel())
+    for i in range(1, n + 1):
+        if sizes[i] < least: L[lab == i] = 0
+    return L
+
+
 def turn(img, deg, pivot=(64, 62)):
     """A whole drawn frame turned (spins, somersaults, leans)."""
     return rotsprite(img, deg, pivot)
@@ -272,16 +285,18 @@ def glove_layer(cx, cy, r=4, face=1):
     return L
 
 
-def pogo_layer(x, top, bottom):
-    """His POGO STICK: handlebar at `top`, steel pole, foot pegs, a spring and a rubber tip at `bottom`."""
+def pogo_layer(x, top, feet, bottom):
+    """His POGO STICK: red handlebar grips at `top`, a steel pole, foot pegs under his feet at `feet`, a fat spring
+    and a rubber tip down to `bottom`."""
     im = canvas(); d = ImageDraw.Draw(im)
-    d.line([(x - 4, top), (x + 4, top)], fill=GLOVE, width=2)                     # handlebar grips
-    d.line([(x, top), (x, bottom - 9)], fill=STEEL, width=2)                       # pole
-    d.line([(x - 4, bottom - 9), (x + 4, bottom - 9)], fill=STEEL_D, width=2)      # foot pegs
+    d.line([(x, top), (x, feet + 2)], fill=STEEL, width=3)                         # pole
+    d.line([(x + 1, top + 1), (x + 1, feet + 1)], fill=STEEL_D, width=1)
+    d.line([(x - 5, top), (x + 5, top)], fill=GLOVE, width=3)                     # handlebar grips
+    d.line([(x - 6, feet + 1), (x + 6, feet + 1)], fill=STEEL_D, width=2)          # foot pegs
     L = arr(im)
-    S = spring_layer(x, bottom - 8, x, bottom - 2, coils=3, r=2); m = S[..., 3] > 0; L[m] = S[m]
+    S = spring_layer(x, feet + 3, x, bottom - 3, coils=4, r=3); m = S[..., 3] > 0; L[m] = S[m]
     im2 = Image.fromarray(L); d2 = ImageDraw.Draw(im2)
-    d2.rectangle([x - 1, bottom - 2, x + 1, bottom], fill=(40, 40, 52))           # rubber tip
+    d2.rectangle([x - 2, bottom - 3, x + 2, bottom], fill=(40, 40, 52))           # rubber tip
     return arr(im2)
 
 
@@ -356,19 +371,55 @@ def hand(d, part='farm'):
     return int(xs[k]), int(ys[k])
 
 
-def glove_punch(ext, base=('idle', 0), lift=0, big=False, coils=None, aim=0, guard=True):
-    """SPRING GLOVE: his lead arm (the far, magenta one - his shoulder on the side he faces) straight out, the near arm
-    up in a guard, and a coil spring from his fist out `ext` px to a boxing glove."""
+def glove_punch(ext, base=('idle', 0), lift=0, big=False, coils=None, aim=0, guard=True, arm=-92, fire=None, sq=1.0):
+    """SPRING GLOVE: his lead arm (the far, magenta one - his shoulder on the side he faces) turned `arm` degrees
+    (-92 = straight out), the near arm up in a guard, and a coil spring from his fist out `ext` px to a boxing glove.
+    `fire` = (length, phase): the glove on fire, flames streaming back off it."""
     d = doll(*base)
-    d.rot('barm', -92 + aim)
+    d.rot('barm', arm + aim)
     if guard: d.rot('farm', -70)
     hx, hy = hand(d, 'barm')
-    a = math.radians(aim)
     r = 6 if big else 4
-    gx, gy = round(hx + r - 1 + ext * math.cos(a)), round(hy + lift + ext * math.sin(a))
-    if ext > 2: d.prop(spring_layer(hx + 1, hy, gx - r + 1, gy, coils=coils, r=2 if not big else 3), 'front', outline=False)
+    a = math.radians(aim + arm + 92)
+    gx, gy = round(hx + (r - 1) * math.cos(a) + ext * math.cos(a)), round(hy + lift + (r - 1) * math.sin(a) + ext * math.sin(a))
+    if ext > 2: d.prop(spring_layer(hx + 1, hy, round(gx - (r - 1) * math.cos(a)), round(gy - (r - 1) * math.sin(a)), coils=coils, r=2 if not big else 3), 'front', outline=False)
+    if fire: d.prop(flame_layer(gx, gy, -math.cos(a), -math.sin(a), fire[0], fire[1], r), 'front', outline=False)
     d.prop(glove_layer(gx, gy, r), 'front')
-    return d.render()
+    return squash(d.render(), sq)
+
+
+def flame_layer(x, y, dx, dy, length, phase, r=4):
+    """FLAMES streaming off a fist at (x, y) toward (dx, dy): three tongues of fire - red outside, orange, a yellow core,
+    a hot white heart - flickering with `phase`. Its own dark-red edge, no black outline (fire isn't solid)."""
+    im = canvas(); d = ImageDraw.Draw(im)
+    nx, ny = -dy, dx
+    rng = np.random.RandomState(1000 + int(phase) * 7)
+    for col, k, wk in (((150, 30, 30), 1.0, 1.0), ((226, 64, 40), 0.92, 0.82), ((246, 140, 48), 0.72, 0.62), ((252, 214, 90), 0.48, 0.42), ((255, 250, 220), 0.22, 0.22)):
+        for tongue in (-1, 0, 1):
+            L = length * k * (1.0 if tongue == 0 else 0.7) * (0.85 + 0.3 * rng.rand())
+            w = (r + 2) * wk * (1.0 if tongue == 0 else 0.75)
+            off = tongue * r * 0.7
+            bx, by = x + nx * off, y + ny * off
+            wav = math.sin(phase * 1.7 + tongue * 2) * 2
+            tip = (bx + dx * L + nx * wav, by + dy * L + ny * wav)
+            pts = [(bx + nx * w, by + ny * w), (bx + dx * L * 0.5 + nx * w * 0.8 + nx * wav * 0.5, by + dy * L * 0.5 + ny * w * 0.8 + ny * wav * 0.5), tip,
+                   (bx + dx * L * 0.5 - nx * w * 0.8 + nx * wav * 0.5, by + dy * L * 0.5 - ny * w * 0.8 + ny * wav * 0.5), (bx - nx * w, by - ny * w)]
+            d.polygon([(round(px), round(py)) for px, py in pts], fill=col)
+    for i in range(3):                                                         # embers flicking off it
+        t = 0.6 + 0.5 * rng.rand(); o = (rng.rand() - 0.5) * 2 * r
+        ex, ey = round(x + dx * length * t + nx * o), round(y + dy * length * t + ny * o)
+        if 0 <= ex < 128 and 0 <= ey < 128: im.putpixel((ex, ey), (252, 214, 90, 255))
+    return arr(im)
+
+
+def ball_layer(cx, cy, r=4):
+    """His BOUNCY BALL: yellow rubber with a cyan stripe round it and a white shine."""
+    im = canvas(); d = ImageDraw.Draw(im)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(244, 208, 74))
+    d.chord([cx - r, cy - r, cx + r, cy + r], 30, 150, fill=(200, 150, 40))
+    d.line([(cx - r + 1, cy), (cx + r - 1, cy - 1)], fill=CYAN, width=2)
+    L = arr(im); L[cy - r + 2, cx - 1] = (255, 255, 255, 255); L[cy - r + 2, cx - 2] = (255, 255, 255, 255)
+    return L
 
 
 def up_spring(ext, base=('idle', 0), big=False):
@@ -419,94 +470,100 @@ def flipx(img, about=64):
     return shift(img[:, ::-1], 2 * about - 128 + 1, 0)
 
 
-# ---------------------------------------------------------------- the moves (pose, hold) - all at STEP ticks a frame
+# ---------------------------------------------------------------- the moves - every frame its own pose (2 ticks each)
+def each(fn, vals):
+    """One frame per value: [(fn(v), 1), ...] - how the smooth moves are written (a value per frame)."""
+    return [(fn(v), 1) for v in vals]
+
+
 def moves():
     M = {}
     I0 = frame('idle', 0)
     crouch = frame('jump', 0)
     tall = frame('jump', 1)
     yarms = frame('floop', 0)
+    G = lambda e, **k: glove_punch(e, **k)
 
-    # JAB - PLANK SWIPE: the template's own combo, a plank in his hands (2 ticks a frame)
+    # JAB - PLANK SWIPE: the template's own combo, a plank in his hands
     M['jab'] = (2, [(doll('idle', 0).rot('farm', 40).render(), 1)] + [(plank_orig('combo', i), 2) for i in range(3)] + [(plank_orig('cend', i), 2) for i in range(4)])
 
-    # FTILT - SPRING GLOVE: a boxing glove on a spring shot straight out of his fist
-    M['ftilt'] = (2, [(glove_punch(0), 2), (glove_punch(10), 1), (glove_punch(22), 3), (glove_punch(16), 1), (glove_punch(8), 1), (glove_punch(0), 2), (I0, 1)])
+    # FTILT - SPRING GLOVE: the glove shot out on its coil and pulled back
+    M['ftilt'] = (2, each(lambda v: G(v[1], arm=v[0]), [(-75, 0), (-88, 0), (-92, 6), (-92, 16), (-92, 24), (-92, 26), (-92, 22), (-92, 14), (-90, 7), (-85, 2), (-75, 0)]))
 
-    # UTILT - SPRING HAT: a jack-in-the-box spring pops out of his head
-    M['utilt'] = (2, [(squash(I0, 0.9), 2), (up_spring(8), 1), (up_spring(20), 3), (up_spring(14), 1), (up_spring(6), 2), (I0, 2)])
+    # UTILT - JACK-IN-THE-BOX: a spring pops out of his head
+    M['utilt'] = (2, [(squash(I0, 0.94), 1), (squash(I0, 0.88), 1)] + each(lambda e: up_spring(e), [6, 16, 24, 26, 22, 16, 10, 4]) + [(I0, 1)])
 
-    # DTILT - LOW PLANK: down low, the plank swept along the floor (the combo's low frame)
-    low = plank_orig('combo', 2)
-    M['dtilt'] = (2, [(squash(plank_orig('cend', 0), 0.9), 2), (low, 3), (plank_orig('cend', 0), 2), (plank_orig('cend', 3), 2), (I0, 2)])
+    # DTILT - LOW PLANK: the template's low frame between its own recoveries
+    M['dtilt'] = (2, [(squash(plank_orig('cend', 0), 0.94), 1), (squash(plank_orig('cend', 0), 0.9), 1), (plank_orig('combo', 1), 1), (plank_orig('combo', 2), 2), (plank_orig('cend', 0), 2), (plank_orig('cend', 2), 1), (plank_orig('cend', 3), 2), (I0, 1)])
 
-    # DASH ATTACK - PLANK SURF: he jumps onto his plank and surfs into them
-    def surf(dy=0, lines=True):
-        d = doll('run', 3)
-        img = off(d.render(), 0, -3 + dy)
+    # DASH ATTACK - PLANK SURF
+    def surf(dy=0, lean=0, lines=True):
+        img = turn(off(doll('run', 3).render(), 0, -3 + dy), lean, pivot=(64, 78))
         P = outlined(plank_layer(48, 80, 82, 80, th=3))
         ln = lines_layer([(30, 70, 42, 70), (34, 60, 44, 60), (28, 76, 40, 76)]) if lines else np.zeros_like(P)
         return compose(ln, P, img)
-    M['dashAttack'] = (2, [(crouch, 2), (surf(-2), 2), (surf(0), 4), (surf(-1), 4), (surf(0), 3), (squash(I0, 0.92), 2)])
+    M['dashAttack'] = (2, [(crouch, 1), (squash(crouch, 0.9), 1)] + each(lambda v: surf(v[0], v[1]), [(-4, -6), (-2, -4), (0, -2), (0, 0), (-1, 0), (0, 2), (0, 0), (-1, -2), (0, 0), (0, 2), (0, 0), (-1, 0), (0, -2)]) + [(squash(crouch, 0.92), 1), (I0, 1)])
 
-    # FSMASH - MEGA SPRING GLOVE: wound back, then a BIG glove on a long spring
-    def wind_glove():
-        d = doll('idle', 0).rot('barm', 50).rot('farm', -60)
-        hx, hy = hand(d, 'barm'); d.prop(glove_layer(hx - 2, hy, 6, 1), 'barm')
-        return squash(d.render(), 0.94)
-    wind = wind_glove()
-    M['fsmash'] = (2, [(wind, 4), (squash(wind, 0.92), 4), (glove_punch(14, big=True), 1), (glove_punch(34, big=True, coils=11), 4), (glove_punch(28, big=True, coils=10), 2), (glove_punch(14, big=True), 2), (glove_punch(0, big=True), 3), (I0, 3)])
+    # FSMASH - MEGA SPRING GLOVE: wound right back (the glove trembling), then a BIG glove on a long spring
+    wind = lambda v: G(0, big=True, arm=v[0], sq=v[1], lift=v[2])
+    M['fsmash'] = (2, each(wind, [(-80, 1, 0), (-20, 0.98, 0), (40, 0.96, 0), (75, 0.95, 0), (95, 0.94, 0), (100, 0.94, 1), (100, 0.94, 0), (102, 0.94, 1), (100, 0.94, 0)])
+                   + each(lambda e: G(e, big=True, coils=max(3, e // 3)), [22, 34, 38, 38, 34, 28, 20, 12, 6, 2])
+                   + each(lambda a: G(0, big=True, arm=a), [-70, -50]) + [(I0, 2)])
 
     # USMASH - JACK-IN-THE-BOX: crouched on a spring, then sprung straight up, arms flung up
-    M['usmash'] = (2, [(crouch, 4), (squash(crouch, 0.88), 3), (floor_spring(tall, 8), 1), (floor_spring(yarms, 16), 4), (floor_spring(yarms, 12), 2), (floor_spring(tall, 6), 3), (floor_spring(I0, 2), 2), (I0, 3)])
+    M['usmash'] = (2, each(lambda q: squash(crouch, q), [1, 0.96, 0.92, 0.88, 0.86, 0.86]) + [(floor_spring(tall, 6), 1)]
+                   + each(lambda e: floor_spring(yarms, e), [12, 17, 19, 19, 18, 16, 13])
+                   + each(lambda e: floor_spring(tall, e), [9, 5, 2]) + [(squash(crouch, 0.94), 1), (crouch, 1), (I0, 3)])
 
-    # DSMASH - DOUBLE SPRING: stomps, and a spring with a glove pops out of the ground on BOTH sides
+    # DSMASH - DOUBLE SPRING: hops, stomps, and a spring with a glove pops out of the ground on BOTH sides
     def dsm(ext):
         d = doll('jump', 0).render()
         out = np.zeros((128, 128, 4), np.uint8)
         for side in (1, -1):
             x = 64 + side * (14 + ext)
             S = spring_layer(64 + side * 8, 79, x - side * 3, 75, coils=max(2, ext // 3), r=2) if ext > 0 else None
-            G = outlined(glove_layer(x, 74, 4, side))
-            for L in ([S] if S is not None else []) + [G]:
+            Gl = outlined(glove_layer(x, 74, 4, side))
+            for L in ([S] if S is not None else []) + [Gl]:
                 m = L[..., 3] > 0; out[m] = L[m]
         m = d[..., 3] > 0; out[m] = d[m]
         return out
-    M['dsmash'] = (2, [(frame('jump', 1), 4), (squash(crouch, 0.85), 4), (dsm(4), 1), (dsm(16), 4), (dsm(12), 2), (dsm(6), 2), (crouch, 3), (I0, 2)])
+    M['dsmash'] = (2, [(squash(I0, 0.94), 1), (off(tall, 0, -2), 1), (off(tall, 0, -5), 2), (off(tall, 0, -3), 1), (squash(crouch, 0.9), 1), (squash(crouch, 0.85), 2)]
+                   + each(dsm, [4, 10, 15, 18, 18, 17, 15, 12, 9, 6, 3]) + [(crouch, 1), (squash(I0, 0.95), 1), (I0, 1)])
 
-    # NAIR - SPRING BALL: balled up, a full spin
-    M['nair'] = (2, [(curled(0), 1)] + [(curled(a), 1) for a in (45, 90, 135, 180, 225, 270, 315, 360)] + [(frame('jump', 4), 3)])
+    # NAIR - SPRING BALL: balled up, a full smooth spin
+    M['nair'] = (2, each(curled, [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300]) + [(frame('jump', 4), 1)])
 
     # FAIR - PLANK CHOP: the combo swung over his head and down in front
-    M['fair'] = (2, [(turn(plank_orig('cend', 3), -30), 2)] + [(turn(plank_orig('combo', i), -20 + i * 10), 2) for i in range(3)] + [(turn(plank_orig('cend', i), 10), 1) for i in range(4)] + [(frame('jump', 4), 1)])
+    M['fair'] = (2, [(turn(plank_orig('cend', 3), -40), 1), (turn(plank_orig('cend', 3), -30), 1)] + [(turn(plank_orig('combo', i), -20 + i * 10), 2) for i in range(3)] + [(turn(plank_orig('cend', i), 10 - i * 3), 1) for i in range(4)] + [(frame('jump', 4), 1)])
 
     # BAIR - MULE KICK: both legs shot out behind him
     def mule(k):
         d = doll('jump', 3)
         d.rot('fleg', 70 * k).rot('bleg', 85 * k)
         img = d.render()
-        if k >= 1: img = compose(lines_layer([(30, 66, 40, 70), (28, 72, 38, 74)]), img)
+        if k >= 0.95: img = compose(lines_layer([(30, 66, 40, 70), (28, 72, 38, 74)]), img)
         return img
-    M['bair'] = (2, [(mule(0), 2), (mule(0.5), 1), (mule(1), 3), (mule(0.7), 2), (mule(0.3), 2), (frame('jump', 4), 2)])
+    M['bair'] = (2, each(mule, [0, 0.15, 0.45, 0.8, 1, 1, 1, 0.8, 0.6, 0.4, 0.2]) + [(frame('jump', 4), 1)])
 
     # UAIR - SPRING CLAP: arms flung up through a slash over his head
-    M['uair'] = (2, [(frame('fall', 0), 2), (compose(frame('floop', 1), slash_layer(64, 46, 10, 14, 200, 340)), 2), (compose(frame('floop', 2), slash_layer(64, 44, 10, 14, 220, 320)), 3), (frame('floop', 0), 3), (frame('jump', 4), 2)])
+    M['uair'] = (2, [(frame('fall', 0), 1), (frame('fall', 1), 1), (compose(frame('floop', 1), slash_layer(64, 48, 10, 13, 200, 300)), 1), (compose(frame('floop', 1), slash_layer(64, 46, 10, 14, 200, 340)), 1),
+                     (compose(frame('floop', 2), slash_layer(64, 44, 10, 14, 220, 340)), 2), (compose(frame('floop', 2), slash_layer(64, 44, 11, 13, 280, 340)), 1), (frame('floop', 0), 2), (frame('fall', 1), 1), (frame('jump', 4), 2)])
 
     # DAIR - POGO STOMP: a pogo stick under him, driven down (he bounces off whoever it hits)
-    def pogo(dy):
-        d = doll('jump', 1).rot('farm', -20).rot('barm', 20)
-        img = d.render()
-        P = outlined(pogo_layer(64, 66, 94 + dy))
-        return compose(P, img)
-    M['dair'] = (2, [(frame('jump', 0), 2), (pogo(-6), 2), (pogo(0), 6), (pogo(0), 3), (frame('jump', 4), 4)])
+    def pogo(dy, sq=1.0):
+        d = doll('jump', 1).rot('farm', -25).rot('barm', -25)
+        img = off(squash(d.render(), sq), 0, dy - 4)
+        P = outlined(pogo_layer(64, 64 + dy, 76 + dy, 98 + dy))
+        return compose(img, P)
+    M['dair'] = (2, [(frame('jump', 0), 1), (frame('jump', 1), 1)] + each(lambda v: pogo(*v), [(-8, 1), (-5, 1), (-2, 1), (0, 1), (1, 0.96), (1, 0.94), (0, 0.96), (0, 1), (0, 1), (0, 1), (-1, 1), (-3, 1), (-5, 1)]) + [(frame('jump', 4), 2)])
 
-    # GRAB - SPRING HAND: a short spring out of his fist, the glove open to grab
-    M['grab'] = (2, [(glove_punch(0), 2), (glove_punch(12), 3), (glove_punch(6), 3), (glove_punch(0), 3), (I0, 2)])
-    M['holding'] = (2, [(glove_punch(4), 6), (glove_punch(5), 6)], True)
-    M['throw_forward'] = (2, [(glove_punch(6), 2), (glove_punch(20), 4), (glove_punch(0), 3)])
-    M['throw_back'] = (2, [(flipx(glove_punch(6)), 3), (flipx(glove_punch(18)), 3), (I0, 3)])
-    M['throw_up'] = (2, [(crouch, 3), (up_spring(18), 4), (I0, 2)])
-    M['throw_down'] = (2, [(squash(crouch, 0.85), 4), (crouch, 3), (I0, 2)])
+    # GRAB - SPRING HAND: a short spring out of his fist
+    M['grab'] = (2, each(lambda v: G(v[1], arm=v[0]), [(-80, 0), (-90, 4), (-92, 10), (-92, 14), (-92, 14), (-92, 12), (-92, 8), (-92, 4), (-90, 1), (-85, 0), (-75, 0)]) + [(I0, 2)])
+    M['holding'] = (2, [(G(4), 6), (G(5), 6)], True)
+    M['throw_forward'] = (2, each(lambda e: G(e), [4, 2, 10, 20, 24, 22, 14, 6, 0]))
+    M['throw_back'] = (2, each(lambda e: flipx(G(e)), [2, 8, 16, 20, 18, 12, 6]) + [(I0, 2)])
+    M['throw_up'] = (2, [(squash(crouch, 0.94), 1), (crouch, 1)] + each(up_spring, [8, 18, 24, 20, 12, 4]) + [(I0, 1)])
+    M['throw_down'] = (2, [(off(tall, 0, -3), 2), (squash(crouch, 0.85), 3), (squash(crouch, 0.92), 2), (I0, 2)])
 
     # being hit, shielding, held, hanging on a ledge
     M['hitstun'] = (2, [(turn(frame('fall', 0), -18), 4), (turn(frame('fall', 1), -12), 4)], True)
@@ -514,34 +571,61 @@ def moves():
     M['grabbed'] = (2, [(turn(frame('fall', 1), -10), 4), (turn(frame('fall', 1), -6), 4)], True)
     M['ledge'] = (2, [(yarms, 6), (frame('floop', 1), 6)], True)
 
-    # NEUTRAL B - PLANK FLING: the plank swung back, then flung (it leaves his hands)
-    def windp():
-        d = doll('idle', 0).rot('farm', 120)
-        hx, hy = hand(d)
-        d.prop(plank_layer(hx - 2, hy - 14, hx + 2, hy + 4), 'barm')
-        return d.render()
-    fling = doll('combo', 0).render()                                # the swing with empty hands: the plank is flying
-    M['neutralB'] = (2, [(windp(), 4), (squash(windp(), 0.94), 3), (fling, 3), (compose(fling, lines_layer([(80, 50, 92, 46), (82, 56, 94, 54)])), 3), (doll('cend', 2).render(), 2), (doll('cend', 3).render(), 2)])
+    # NEUTRAL B - BOUNCY BALL: wound back with the ball, then a big overarm throw (the ball leaves his hand at frame 7)
+    def throw(v):
+        arm, ball, sq = v
+        d = doll('idle', 0).rot('barm', arm).rot('farm', -50 if arm < 0 else 20)
+        if ball:
+            hx, hy = hand(d, 'barm'); d.prop(ball_layer(hx, hy - 2, 4), 'front')
+        img = squash(d.render(), sq)
+        if arm < -60 and not ball: img = compose(lines_layer([(76, 50, 88, 44), (78, 56, 92, 52)]), img)
+        return img
+    M['neutralB'] = (2, each(throw, [(10, 1, 1), (35, 1, 0.98), (60, 1, 0.96), (80, 1, 0.95), (95, 1, 0.94), (100, 1, 0.94), (40, 1, 0.98),
+                                     (-40, 0, 1), (-100, 0, 1), (-125, 0, 1), (-130, 0, 1), (-120, 0, 1), (-105, 0, 1), (-85, 0, 1), (-60, 0, 1), (-30, 0, 1), (0, 0, 1)]))
 
     # SIDE B - SPRING WALL: both hands slapped forward - the wall springs up
-    push = doll('jump', 2).rot('farm', -40).rot('barm', -30).render()
-    M['sideB'] = (2, [(doll('idle', 0).rot('farm', 50).render(), 3), (push, 4), (push, 4), (doll('jump', 2).render(), 4)])
+    push = lambda k: doll('jump', 2).rot('farm', -40 * k).rot('barm', -30 * k).render()
+    M['sideB'] = (2, [(doll('idle', 0).rot('farm', 30).render(), 1), (doll('idle', 0).rot('farm', 50).render(), 2)] + each(push, [0.4, 0.8, 1, 1, 1, 1, 0.9, 0.7, 0.5, 0.3, 0.1, 0]))
 
     # UP B - SPRING LEDGE: crouched on a spring, sprung up, arms up
-    M['upb'] = (2, [(floor_spring(crouch, 3), 3), (floor_spring(tall, 10), 2), (tall, 3), (yarms, 4), (frame('floop', 1), 4), (frame('floop', 2), 4)])
+    M['upb'] = (2, [(floor_spring(crouch, 2), 1), (squash(floor_spring(crouch, 3), 0.94), 2), (floor_spring(tall, 8), 1), (floor_spring(tall, 12), 1), (off(tall, 0, -2), 1), (tall, 2),
+                    (yarms, 3), (frame('floop', 1), 3), (frame('floop', 2), 3), (frame('floop', 1), 3)])
 
     # DOWN B - TRAMPOLINE: knees up, stamp
-    M['downB'] = (2, [(frame('jump', 4), 3), (squash(crouch, 0.9), 2), (crouch, 4), (tall, 4)])
+    M['downB'] = (2, [(frame('jump', 4), 2), (frame('jump', 5), 1), (squash(crouch, 0.9), 2), (crouch, 4), (tall, 4)])
 
     # the rebound somersault
-    M['flip'] = (2, [(curled(a), 1) for a in (0, 45, 90, 135, 180, 225, 270, 315)] + [(frame('jump', 4), 2), (frame('jump', 5), 2)])
+    M['flip'] = (2, each(curled, [0, 36, 72, 108, 144, 180, 216, 252, 288, 324]) + [(frame('jump', 4), 1), (frame('jump', 5), 1)])
 
-    # LIMIT - BOUNCE HOUSE: balled up, spinning (loops)
-    M['limit'] = (2, [(curled(a), 1) for a in (0, 45, 90, 135, 180, 225, 270, 315)], True)
+    # ---- LIMIT - SEE YA!  (the game plays these clips itself - fighterBounce.js `seeyaLimit`)
+    # the side swipe: his fist catches fire, winds back, sweeps across in front of him
+    sw = lambda v: G(0, arm=v[0], fire=(v[1] * 1.6, v[2]) if v[1] else None)
+    M['lim_swipe'] = (2, each(sw, [(-60, 0, 0), (-20, 4, 1), (20, 7, 2), (50, 9, 3), (65, 10, 4), (70, 11, 5), (10, 12, 6)])
+                      + [(compose(G(0, arm=-92, fire=(16, 7)), slash_layer(66, 58, 14, 20, 300, 60)), 1), (compose(G(0, arm=-118, fire=(16, 8)), slash_layer(66, 58, 15, 20, 320, 60)), 1),
+                         (G(0, arm=-132, fire=(14, 9)), 1), (G(0, arm=-128, fire=(11, 10)), 1)])
+    # whiffed: the flame dies out, back to his stance
+    M['lim_whiff'] = (2, each(sw, [(-125, 8, 11), (-110, 5, 12), (-90, 3, 13), (-70, 0, 0), (-55, 0, 0)]) + [(I0, 2)])
+    # carrying them up: a flaming uppercut held overhead, legs trailing (loops)
+    def carry(ph):
+        img = G(0, base=('jump', 1), arm=-178, fire=(18 + ph % 2 * 3, ph))
+        return compose(lines_layer([(58, 92, 58, 100), (70, 94, 70, 102), (64, 96, 64, 106)]) if ph % 2 else lines_layer([(60, 94, 60, 104), (68, 92, 68, 100)]), img)
+    M['lim_carry'] = (2, each(carry, [0, 1, 2, 3]), True)
+    # the walls go up: arms flung wide
+    spread = lambda k: doll('jump', 2).rot('farm', 60 * k).rot('barm', -110 * k).render()
+    M['lim_summon'] = (2, each(spread, [0, 0.4, 0.8, 1, 1, 1, 1, 1]), True)
+    # SEE YA!: pointing right at them, a little bounce on his heels (loops)
+    def point(v):
+        return off(G(1, arm=-96, sq=v[1]), 0, v[0])
+    M['lim_seeya'] = (2, each(point, [(0, 1), (0, 0.97), (0, 0.95), (-1, 1), (-2, 1), (-1, 1)]), True)
+    # flung round the box: balled up, spinning fast (loops, a tick a frame)
+    M['lim_ball'] = (1, each(curled, [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]), True)
+    # landing back on the stage
+    M['lim_land'] = (2, [(squash(crouch, 0.86), 2), (crouch, 2), (squash(I0, 0.96), 1), (I0, 1)])
 
-    # TAUNT - BOING!: three springy hops, then TA-DA
-    M['taunt'] = (2, [(squash(I0, 0.88), 2), (off(tall, 0, -6), 2), (squash(crouch, 0.95), 2), (off(tall, 0, -10), 2), (crouch, 2), (off(tall, 0, -14), 2), (crouch, 2),
-                      (doll('jump', 2).rot('farm', -60).rot('barm', -50).render(), 8), (doll('jump', 2).rot('farm', -70).rot('barm', -60).render(), 6), (I0, 4)])
+    # TAUNT - BOING!: three springy hops (squash, stretch, hang, land), then TA-DA
+    hop = lambda h: [(squash(I0, 0.9), 1), (squash(crouch, 0.95), 1), (off(tall, 0, -h // 2), 1), (off(tall, 0, -h), 1), (off(tall, 0, -h), 1), (off(tall, 0, -h // 2), 1), (squash(crouch, 0.92), 1)]
+    tada = lambda k: doll('jump', 2).rot('farm', -60 * k).rot('barm', -50 * k).render()
+    M['taunt'] = (2, hop(6) + hop(9) + hop(13) + each(tada, [0.3, 0.7, 1, 1, 1, 1, 1, 1, 1, 1]) + [(I0, 1)])
     return M
 
 

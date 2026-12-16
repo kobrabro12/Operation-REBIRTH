@@ -119,6 +119,7 @@ export class FighterRender {
   // Which of def.moveAnims plays in this state (null: none, fall back to the idle-based poses).
   moveAnimKey(s) {
     const A = this.def.moveAnims;
+    if (this.animOverride && this.animOverride.state === s && A[this.animOverride.key]) return this.animOverride.key;   // a move's code picks the clip itself (BOUNCE's SEE YA!)
     if (this.def.id==='young-link' && s==='holding' && this.pummelCd>0) return 'pummel';
     const k = s === 'attack' ? (this.moveName === 'throw' ? 'throw_' + this.throwDir : this.moveName)
       : s === 'dizzy' ? 'hitstun' : s === 'seized' ? 'grabbed' : s === 'axecharge' && Math.abs(this.vx) > 0.3 && A.axecharge_walk ? 'axecharge_walk' : s;
@@ -167,7 +168,7 @@ export class FighterRender {
     }
     else if (s === 'summon') { sheet = alt; frame = this.t < 20 ? 2 : 12; spr.setScale(1, this.t < 20 ? 0.94 : 1.04); }
     else if (s === 'upb') { frame = 6; spr.setScale(0.92, 1.12); }
-    else if (s === 'limit') { sheet = alt; frame = 12; if (!['spirits', 'undertow', 'wall', 'screensaver', 'level0', 'turn', 'approach', 'birthday', 'barrage'].includes(d.limit.type)) spr.y -= Math.min(16, this.t / 2); }
+    else if (s === 'limit') { sheet = alt; frame = 12; if (!['spirits', 'undertow', 'wall', 'screensaver', 'level0', 'turn', 'approach', 'birthday', 'barrage', 'seeya'].includes(d.limit.type)) spr.y -= Math.min(16, this.t / 2); }
     else if (s === 'roll' || s === 'spotdodge') spr.setAlpha(0.55);
     else if (s === 'ledge') { frame = 6; spr.setRotation(-0.12 * this.facing); }
     else if (s === 'ledgeclimb' || s === 'ledgeattack') { frame = s === 'ledgeattack' && this.t >= 14 ? 3 : 6; if (s === 'ledgeattack' && this.t >= 14) sheet = alt; spr.setScale(1, this.t < 6 ? 1.08 : 1); }
@@ -177,7 +178,7 @@ export class FighterRender {
     if (this.hurtAnim > 0) this.hurtAnim--;
     const ma = !d.ownAnims && d.moveAnims && this.sheets.moves && this.moveAnimKey(s);
     if (ma && d.id !== 'young-link') {                                  // a drawn animation for this move: it carries its own lean and squash
-      const [from, n, step, loop] = d.moveAnims[ma], i = Math.floor((d.id==='young-link' && ma==='pummel' ? 12-this.pummelCd : this.t) / step);
+      const [from, n, step, loop] = d.moveAnims[ma], i = Math.floor((d.id==='young-link' && ma==='pummel' ? 12-this.pummelCd : this.animOverride && this.animOverride.key === ma ? this.animOverride.t : this.t) / step);
       sheet = this.sheets.moves; frame = from + (loop ? i % n : Math.min(n - 1, i));
       spr.setRotation(0); spr.setScale(1, 1);
     }
