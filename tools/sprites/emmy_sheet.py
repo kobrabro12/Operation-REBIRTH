@@ -34,29 +34,24 @@ PER_ROW = 36
 WAND = {(47, 24, 80), (81, 55, 63), (166, 75, 10)}
 
 
-def load(name, fw, fh, n, cols):
-    """The frames of one of her sheets, flipped to face right, each placed on the canvas with her feet on FOOT."""
+def load(name, fw, fh, n, cols, foot_x):
+    """The frames of one of her sheets, flipped to face right, all placed by the SAME anchor (`foot_x` = her feet's
+    middle in the drawn cell, the cell's bottom row = the floor), so her own sway and steps stay exactly as drawn."""
     sh = np.array(Image.open(os.path.join(ART, name)).convert('RGBA'))
     out = []
     for i in range(n):
         r, c = divmod(i, cols)
         f = sh[r * fh:(r + 1) * fh, c * fw:(c + 1) * fw][:, ::-1]
-        a = f[..., 3] > 0
-        ys, xs = np.nonzero(a)
-        bot = ys.max()
-        low = a[bot - 5:bot + 1]
-        lx = np.nonzero(low.any(0))[0]
-        cx = (lx.min() + lx.max()) // 2
         cv = np.zeros((C, C, 4), np.uint8)
-        ox, oy = FOOT[0] - cx, FOOT[1] - 1 - bot
+        ox, oy = FOOT[0] - (fw - 1 - foot_x), FOOT[1] - fh
         cv[oy:oy + fh, ox:ox + fw] = f
         out.append(cv)
     return out
 
 
-IDLE = load('idle.png', 46, 55, 10, 10)
-WALK = load('walk.png', 45, 58, 24, 4)
-FROM = load('from_idle.png', 45, 58, 2, 2)
+IDLE = load('idle.png', 46, 55, 10, 10, 20)
+WALK = load('walk.png', 45, 58, 24, 4, 18)          # her walk cycle (walk.aseprite's 'walk cylcle' tag, 24 frames)
+FROM = load('from_idle.png', 45, 58, 2, 2, 18)       # its 'from idle' tag: the two steps into it
 
 
 def wand_mask(img):
@@ -245,7 +240,7 @@ def main():
     preview = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv else None
     os.makedirs(OUT, exist_ok=True)
     write_strip(os.path.join(OUT, 'idle_sheet.png'), IDLE)
-    write_strip(os.path.join(OUT, 'run_sheet.png'), WALK[::2])                       # every other frame of her walk: a quicker stride
+    write_strip(os.path.join(OUT, 'run_sheet.png'), FROM + WALK)                      # 'from idle' (2) then her whole walk cycle (24) - runCycle [2, 24]
     # jump: lifted, stretched, the wand up behind; fall: hanging, the wand up overhead
     write_strip(os.path.join(OUT, 'jump_sheet.png'), [pose(i=k, sq=1.05 - 0.01 * k, wand=-120 + k * 5, hold='back') for k in range(4)])
     write_strip(os.path.join(OUT, 'fall_sheet.png'), [pose(i=k * 2, sq=0.98 + 0.01 * (k % 2), wand=-100 - k * 4, hold='head') for k in range(4)])
