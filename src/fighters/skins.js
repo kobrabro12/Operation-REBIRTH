@@ -1263,9 +1263,6 @@ const NLG = {
 };
 // LIMIT (sawLimit.js / limit_draw.py, a test fighter): one look for now - engine orange on black; his demon wears it too
 // WEB WARRIOR (test fighter): DEFAULT + four drawn costumes
-SKINS['emmy'] = [
-  { name: 'DEFAULT', swatch: 0xc02a8a, vfx: { hit: { shape: 'star', colors: [0xffffff, 0xff9ae0, 0xc02a8a], n: 10, ring: 0x8a3ad8 }, trail: 0xff6ad0 } },
-];
 SKINS['bounce'] = [
   { name: 'DEFAULT', swatch: 0x66becb, vfx: { hit: { shape: 'spark', colors: [0xffffff, 0xb8eef4, 0x66becb], n: 10, ring: 0x78a66c }, trail: 0x66becb } },
 ];

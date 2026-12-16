@@ -142,7 +142,7 @@ export class FighterRender {
     const s = this.state;
     if (s !== 'run') this.runPhase = 0;
     if (s === 'run' && this.sheets.run && !d.ownAnims) {   // run: straight into the stride (frames 3-7) the moment he moves, faster at speed
-      this.runPhase = (this.runPhase || 0) + (0.11 + Math.abs(this.vx) * 0.035) * (d.runRate || 1);   // (`runRate`: a long run cycle - EMMY's 24-frame walk - plays faster)
+      this.runPhase = (this.runPhase || 0) + 0.11 + Math.abs(this.vx) * 0.035;
       const [from, count] = d.runCycle || [3, 5];
       sheet = this.sheets.run; frame = from + Math.floor(this.runPhase) % count;
     }
