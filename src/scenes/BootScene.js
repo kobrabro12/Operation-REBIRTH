@@ -99,6 +99,10 @@ export class BootScene extends Phaser.Scene {
         this.load.spritesheet(key + 'moves', path + 'moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
       }
     }
+    // EMMY (tools/sprites/emmy_sheet.py, from Mason's frames): 64x64 strips, 112x104 moves; her crystal = FrakAssets' 24 turning frames
+    for (const k of ['idle', 'run', 'jump', 'fall']) this.load.spritesheet('em_' + k, 'assets/fighters/emmy/' + k + '_sheet.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.spritesheet('em_moves', 'assets/fighters/emmy/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
+    this.load.spritesheet('em_crystal', 'assets/fighters/emmy/crystal.png', { frameWidth: 32, frameHeight: 32 });
     // BOUNCE (tools/sprites/bounce_sheet.py, from Ozzbit Games' hero template - pixels doubled): 112x104 strips, 184x192 moves
     for (const k of ['idle', 'run', 'jump', 'fall']) this.load.spritesheet('bn_' + k, 'assets/fighters/bounce/' + k + '_sheet.png', { frameWidth: 112, frameHeight: 104 });
     this.load.spritesheet('bn_moves', 'assets/fighters/bounce/moves_sheet.png', { frameWidth: 184, frameHeight: 192 });
