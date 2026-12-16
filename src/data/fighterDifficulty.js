@@ -46,9 +46,6 @@ export const HOW_HARD = {
     hard: 'His damage is stored, not dealt: every attack that lands leaves a CUT (up to five), and the cuts only pay off when he sheathes with NULL - which is slow, and does almost nothing if nobody is cut. Knowing when to cash in (and when to wait for five) is the whole game.',
     tips: 'Build cuts with different moves - each move counts once, but every TSUKIGIRI moon counts on its own. UTSUSEMI is a counter: glide into their swing and you appear behind them. Charge TSUKIGIRI for two or three moons from a distance. Cut-up foes take more from everything; at five, NULL ERASES them. The cuts fade if you stop landing hits, so keep the pressure on. KAGEROU can be leaned left or right, and you can\'t be hit while you zip to the blade.' },
   // the lab's test fighters
-  emmy: { play: 3, learn: 5,
-    hard: 'Easy to cast with, hard to master: the crystal is a second fighter you place, guard and use as an angle.',
-    tips: 'With the crystal at your side every normal that lands brings it in for a free extra hit - string them together. SHARD TOSS it somewhere and your normals ECHO from there: stand on one side of them and hit from both. PRISM BEAM fires FROM the crystal, so post it high and beam down. SHARD STEP warps you to it - throw it toward the stage and step back home. Keep it safe: if it breaks you lose all of it for six seconds. CRYSTAL WARD turns shots back.' },
   bounce: { play: 1, learn: 3,
     hard: 'Easy to have fun with - everything is springy - but the more of his own stage you build, the better he gets.',
     tips: 'Every bounce gives your jumps and LEDGE HOP back: TRAMPOLINE off the stage and you can always get home. Fling a PLATFORM and it becomes a trampoline where it lands. Put up a SPRING WALL out by the edge and wall-jump off it. Your LEDGES are only yours - hang on one while they come to you.' },
