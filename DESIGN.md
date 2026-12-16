@@ -242,12 +242,13 @@ Mason's "Final Boss" sheet, made more of a sorceress: a halo of thin light with 
 - **Her theme**: a mystical chase theme (`bgm_melodie`, "...This Is Not The End"), played when a player picks her; while CRESCENDO plays it switches to `bgm_melodie_iii` ("Crescendo").
 
 ### BOUNCE (`bounce`, a TEST FIGHTER - Trinkets > TEST FIGHTERS) — light, floaty combo fighter (weight 0.84)
-A blank hero mannequin (art based on the free hero template by Ozzbit Games) who makes his own platforms. Floaty (gravity 0.78x, slow fall) with two air jumps; every bounce gives his jumps back.
+Ozzbit Games' free hero template, his original sprite sheet (credited), who makes his own platforms and fights with springs. Floaty (gravity 0.78x, slow fall) with two air jumps; every bounce gives his jumps back.
+- **Normals**: PLANK SWIPE jab (5%), SPRING GLOVE ftilt (8%, long), JACK-IN-THE-BOX utilt (7%, a spring out of his head), LOW PLANK dtilt (6%), PLANK SURF dash attack (9% / 5%), MEGA SPRING GLOVE fsmash (16%, huge reach), JACK-IN-THE-BOX usmash (14%), DOUBLE SPRING dsmash (13%, both sides), SPRING BALL nair (8%), PLANK CHOP fair (10%), MULE KICK bair (12%), SPRING CLAP uair (8%), POGO STOMP dair (10% spike - he bounces back up off them).
 - **PLANK FLING** (neutral): flings a springy plank. It hits whoever it meets and, where it lands, becomes a TRAMPOLINE PAD.
 - **SPRING WALL** (side): a wall springs up in front of him and pops anyone it comes up under. Jump into it (or drift into it in the air) for a WALL-JUMP; foes who hit it get sprung back.
 - **SPRING LEDGE** (up): a spring launch with a headbutt, then a little ledge sticks out of the air beside him - only he can GRAB it, climb onto it or stand on it (two at a time; they fade after 7 s).
-- **TRAMPOLINE** (down): drops a pad under him and bounces off it. Pads (two at a time, 9 s) BOUNCE ANYONE who lands on them - foes too; fast-falling onto one sends him higher. Every bounce is a FLIP that can be cancelled into an attack.
-- **Limit: BOUNCE HOUSE** - he cages everyone in a big bouncy box and ricochets round it faster and faster, hitting all inside, then slams down.
+- **TRAMPOLINE** (down): stamps a pad under him (6% to anyone standing there) and bounces off it. Pads (two at a time, 9 s) BOUNCE ANYONE who lands on them - foes too; fast-falling onto one sends him higher. Every bounce is a FLIP that can be cancelled into an attack.
+- **Limit: BOUNCE HOUSE** - a bouncy castle springs up round everyone; he ricochets round it faster and faster, hitting all inside, then slams down.
 - **Taunt**: BOING!
 
 ### WEB WARRIOR (`webw`, a TEST FIGHTER - Trinkets > TEST FIGHTERS) — an easy all-rounder (weight 0.96)

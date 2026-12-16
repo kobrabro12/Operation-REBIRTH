@@ -91,7 +91,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('aero_king_n64_moves', 'assets/fighters/aero/n64/king/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     this.load.spritesheet('nu_moves', 'assets/fighters/nu/moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
     // LUMEN / VANTA / KAMI / VITRAIL / NULL / MELODIE (tools/sprites/trio_moves.py, NU's rig): base sheets + their drawn costumes (those load per match - lazySheets.js)
-    for (const [pre, dir, sets] of [['lm', 'lumen', LM_SETS], ['vt', 'vanta', VT_SETS], ['km', 'kami', KM_SETS], ['vr', 'vitrail', VR_SETS], ['nl', 'null', NL_SETS], ['ml', 'melodie', ML_SETS], ['ml_spear', 'melodie/spear', ML_SETS], ['lt', 'limit', LT_SETS], ['lt_demon', 'limit/demon', LT_SETS], ['ww', 'webw', WW_SETS], ['bn', 'bounce', []]]) {   // (+ MELODIE's SPEAR FORM, LIMIT and his CHAINSAW DEMON)
+    for (const [pre, dir, sets] of [['lm', 'lumen', LM_SETS], ['vt', 'vanta', VT_SETS], ['km', 'kami', KM_SETS], ['vr', 'vitrail', VR_SETS], ['nl', 'null', NL_SETS], ['ml', 'melodie', ML_SETS], ['ml_spear', 'melodie/spear', ML_SETS], ['lt', 'limit', LT_SETS], ['lt_demon', 'limit/demon', LT_SETS], ['ww', 'webw', WW_SETS]]) {   // (+ MELODIE's SPEAR FORM, LIMIT and his CHAINSAW DEMON)
       const tall = pre.startsWith('ml') ? 80 : 64;                                // (MELODIE's strips are 64x80: room for her halo)
       for (const set of ['', ...sets]) {
         const key = pre + '_' + (set ? set + '_' : ''), path = 'assets/fighters/' + dir + '/' + (set ? set + '/' : '');
@@ -99,6 +99,9 @@ export class BootScene extends Phaser.Scene {
         this.load.spritesheet(key + 'moves', path + 'moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
       }
     }
+    // BOUNCE (tools/sprites/bounce_sheet.py, from Ozzbit Games' hero template - pixels doubled): 112x104 strips, 184x192 moves
+    for (const k of ['idle', 'run', 'jump', 'fall']) this.load.spritesheet('bn_' + k, 'assets/fighters/bounce/' + k + '_sheet.png', { frameWidth: 112, frameHeight: 104 });
+    this.load.spritesheet('bn_moves', 'assets/fighters/bounce/moves_sheet.png', { frameWidth: 184, frameHeight: 192 });
     // GNASH (gnash_moves.py): bigger frames than everyone's, so his giant axe fits - GNASH.frameSizes (160x96 strips, 180x168 moves);
     // his no-axe sheets (gnash/noaxe/) load in the match the first time they're needed (fighterGnash.js loadNoAxe)
     for (const [pre, dir] of [['gn_', 'gnash/'], ['gn_bloodmoon_', 'gnash/bloodmoon/'], ['gn_gravestone_', 'gnash/gravestone/'],
