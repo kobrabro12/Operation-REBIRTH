@@ -118,34 +118,41 @@ function musicEl(scene) {
 }
 /** The first press: if no track is waiting, a silent sound plays on the music element so the browser lets it play later. */
 function primeMusic() {
-  GESTURES.forEach((g) => window.removeEventListener(g, primeMusic, { capture: true }));
   const el = shared && shared.el; if (!el) return;
-  if (current && current.el === el) { if (el.paused && !current.hidden) el.play().catch(() => {}); return; }
+  const done = () => GESTURES.forEach((g) => window.removeEventListener(g, primeMusic, { capture: true }));   // (only once a play worked: a press that doesn't count as one - a touch's pointerdown - leaves it listening)
+  if (current && current.el === el) { if (el.paused && !current.hidden && current.want) el.play().then(done, () => {}); else if (!el.paused) done(); return; }
   el.src = SILENT; el.loop = false;
-  el.play().then(() => { if (!current || current.el !== el) { el.pause(); el.removeAttribute('src'); el.load(); } }).catch(() => {});   // (unless a track took the element meanwhile)
+  el.play().then(() => { done(); if (!current || current.el !== el) { el.pause(); el.removeAttribute('src'); el.load(); } }).catch(() => {});   // (unless a track took the element meanwhile)
 }
 
 /** A streamed track `key` on the shared music element (looping or not), at the current music volume. */
 function makeTrack(scene, key, loop) {
   const M = musicEl(scene), el = M.el;
-  el.onended = null; el.loop = loop; el.src = trackUrl(key);
-  const t = { el, key, gain: M.gain, src: null, hidden: false, shared: true };
+  el.onended = null; el.loop = loop;
+  const t = { el, key, gain: M.gain, src: null, hidden: false, shared: true, want: false };
+  // its source can arrive late (the claude.ai copy hands it over as a blob: URL a moment after), and setting it
+  // pauses the element - so once it can play, a track that should be playing starts (again)
+  el.oncanplay = () => { if (current === t && t.want && el.paused && !t.hidden) el.play().catch(() => {}); };
+  el.src = trackUrl(key);
   setVol(t, base * settings.musicVolume);
   return t;
 }
 
 // Browsers block audio until the first click / key press / tap: Phaser's own sounds wait for its unlock; if the
 // browser still refuses, try again on the next press.
-const GESTURES = ['pointerdown', 'keydown', 'touchend'];
+// the presses a browser counts as a user's go-ahead for sound (a touch counts at touchend / pointerup, not pointerdown)
+const GESTURES = ['pointerdown', 'pointerup', 'mousedown', 'touchend', 'click', 'keydown'];
 function start(scene, t) {
   t.pending = true;
   const go = () => {
     if (current !== t) return;
     t.pending = false;
     if (t.phaser) { t.phaser.pendingPlay = false; t.phaser.play(); return; }
+    t.want = true;
     const p = t.el.play();
     if (p && p.catch) p.catch(() => {
-      const retry = () => { GESTURES.forEach((g) => window.removeEventListener(g, retry)); if (current === t && !t.hidden) t.el.play().catch(() => {}); };
+      const off = () => GESTURES.forEach((g) => window.removeEventListener(g, retry));
+      const retry = () => { if (current !== t) { off(); return; } if (t.hidden || !t.el.paused) return; t.el.play().then(off, () => {}); };   // (every press until one works)
       GESTURES.forEach((g) => window.addEventListener(g, retry));
     });
   };
@@ -155,7 +162,8 @@ function start(scene, t) {
 
 function drop(t) {
   if (t.phaser) { try { t.phaser.stop(); t.phaser.destroy(); } catch (e) { /* already gone */ } return; }
-  try { t.el.onended = null; t.el.pause(); t.el.removeAttribute('src'); t.el.load(); } catch (e) { /* already gone */ }   // (the element is kept for the next track)
+  t.want = false;
+  try { t.el.onended = null; t.el.oncanplay = null; t.el.pause(); t.el.removeAttribute('src'); t.el.load(); } catch (e) { /* already gone */ }   // (the element is kept for the next track)
 }
 
 // The game pauses its sounds when the tab is hidden; music does the same.
