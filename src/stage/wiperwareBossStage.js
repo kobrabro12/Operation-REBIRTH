@@ -29,6 +29,8 @@ import { WiperInfect } from './wiperwareInfect.js';
 import { WiperTV, TV_PATTERN } from './wiperwareTV.js';
 import { WiperTVFx } from './wiperwareTVFx.js';
 import { WiperTVHeart } from './wiperwareTVHeart.js';
+import { WiperTVStory } from './wiperwareTVStory.js';
+import { WiperTVMem } from './wiperwareTVMem.js';
 
 const DIR = 'assets/stages/wiperware/';
 // every render is shown at 2x (one render pixel = 2 world px)
@@ -159,7 +161,7 @@ export class WiperwareBossStage extends BossArena {
 
   /** The fight starts (bossBase.startBoss): the top layers and the wipe's bar on the UI layer. */
   makeBoss(match) {
-    this.makeTop(match); this.match = match; this.tvMakeBox(match);
+    this.makeTop(match); this.match = match; this.tvMakeBox(match); this.memMake(match);
     this.wipeG = match.add.graphics().setDepth(30);
     this.wipeT = match.add.text(VIEW_W / 2, 56, '', { fontFamily: FONT, fontSize: '7px', color: '#ffffff', stroke: '#14040a', strokeThickness: 3 }).setOrigin(0.5).setDepth(31);
     match.addUI(this.wipeG, this.wipeT);
@@ -254,7 +256,7 @@ export class WiperwareBossStage extends BossArena {
     this.layout(match);
   }
   /** His core (the camera, the CPU's target): his screen, or his heart once it's open. */
-  core() { if (this.tv) return { x: this.tv.hx, y: this.tv.hy }; if (!this.body) return { x: 0, y: -150 }; return this.ph === 1 || !this.open ? this.screenAt() : this.heartAt(); }
+  core() { if (this.tv) return this.memCore() || { x: this.tv.hx, y: this.tv.hy }; if (!this.body) return { x: 0, y: -150 }; return this.ph === 1 || !this.open ? this.screenAt() : this.heartAt(); }
   /** Keep his head and the board in shot. */
   camPoints() { if (this.tv) return [{ x: this.tv.hx, y: this.tv.hy - 175 }, { x: -280, y: 10 }, { x: 280, y: 10 }]; /* (the whole heart, its arteries and the battle box's room) */ const s = this.screenAt(); return [{ x: s.x, y: s.y - 60 }, { x: -this.half, y: 10 }, { x: this.half, y: 10 }]; }
   /** What can be hit: his screen, his heart (a clang while the ribs cover it), his hands. Nothing in a cutscene. */
@@ -281,7 +283,7 @@ export class WiperwareBossStage extends BossArena {
   /** A random living fighter (or null). */
   victim(match) { const L = match.fighters.filter((f) => f.alive && f.state !== 'respawn'); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
   /** A hit he takes: his face glitches when it's big, his heart flinches; caught leaning in (DOUBLE CLICK stuck) is a MISTAKE. */
-  onHurt(match, r, d) { if (this.tv) { this.tvOnHurt(match, r, d); return; } if (d >= 8 || r.heart || r.super) this.setFace('corrupted', 18); if (r.heart) this.beatV = 2.4; if (r.screen && this.an.name === 'lean' && this.an.f > 4) this.voice('mistake'); }
+  onHurt(match, r, d) { if (this.tv) return; if (d >= 8 || r.heart || r.super) this.setFace('corrupted', 18); if (r.heart) this.beatV = 2.4; if (r.screen && this.an.name === 'lean' && this.an.f > 4) this.voice('mistake'); }
   /**
    * Plays one of Mason's clips for him: 'mistake' (one of his tricks backfires - at most every VOICE.gap frames, never
    * in a cutscene or his death) or 'death' (his deletion). A new clip cuts off the one playing.
@@ -323,7 +325,7 @@ export class WiperwareBossStage extends BossArena {
     if (!B.dying && !match.over) {
       if (this.tv && B.hp <= B.max * PHASE.wipe && !this.cut) this.startEject(match);                           // THE POP-UP HEART dies: spat back out (wiperwareTV.js)
       if (this.ph === 2 && !this.tv && B.hp <= B.max * PHASE.wipe && !B.atk && !this.cut) this.startWipe(match);
-      if (this.tv) { this.stepTV(match, out); this.stepPray(match); this.stepTVText(); }
+      if (this.tv) { this.stepTV(match, out); this.stepMem(match); this.stepTVText(); }
       if (this.ph === 3 && B.hp <= B.max * DECAY.at && !B.atk && !this.cut && !this.decaying) this.startDecay(match);   // DECAY MODE (wiperwareDecay.js)
       if (this.wipe) this.stepWipe(match);
       this.stepInfect(match);   // (the INFECTED BOARD from FORMAT C: on - wiperwareInfect.js)
@@ -662,9 +664,10 @@ export class WiperwareBossStage extends BossArena {
     if (this.cut) return;
     for (const hb of hbs) {
       if (!hb.owner) continue;
-      if (this.boss) this.strikeVirus(match, hb);
+      if (this.boss && !this.tv) this.strikeVirus(match, hb);
       for (const w of this.wins) if (!w.dead && w.st !== 'warn' && hb.x1 < w.x + POPS.w / 2 && hb.x2 > w.x - POPS.w / 2 && hb.y1 < w.y && hb.y2 > w.y - POPS.h) { this.closeWin(w); match.popText({ x: w.x, y: w.y - 50 }, 'CLOSED', '#ffffff'); }
     }
+    if (this.tv) this.strikeWins(match, hbs);                              // (inside his screen: hits only close the heart's windows)
     if (this.boss) BossArena.prototype.strikeTargets.call(this, match, hbs);
   }
 
@@ -730,7 +733,8 @@ export class WiperwareBossStage extends BossArena {
     const T = t || g, GL = gl || g;
     this.drawInfect(g, T);
     if (this.match) this.tvPaintBg(this.match); this.drawTVText();
-    if (this.tvG && this.tv) { this.drawTV(this.tvG, T); if (t) this.drawTVFx(t); }                   // (THE POP-UP HEART's world, its attacks)
+    if (this.tvG && this.tv) { this.drawTV(this.tvG, T); if (t) { this.drawTVFx(t); this.drawMem(t); } }
+    if (this.tvMemG) { this.tvMemG.clear(); if (this.tv) this.drawMemFlash(this.tvMemG); else this.memHide(); }                   // (THE POP-UP HEART's world, its attacks)
     if (T && this.absorbK) this.drawAbsorb(T);                                              // (the INFECTED BOARD and THE GLARE - wiperwareInfect.js)
     for (const d of this.dels) {                                       // DELETE: the bar filling, then the hole
       if (d.st === 'fill') {
@@ -822,7 +826,7 @@ export class WiperwareBossStage extends BossArena {
 }
 
 // THE VIRUSES (INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE) and THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
-for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin], ['wiperwareInfect.js', WiperInfect], ['wiperwareTV.js', WiperTV], ['wiperwareTVFx.js', WiperTVFx], ['wiperwareTVHeart.js', WiperTVHeart]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
+for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin], ['wiperwareInfect.js', WiperInfect], ['wiperwareTV.js', WiperTV], ['wiperwareTVFx.js', WiperTVFx], ['wiperwareTVHeart.js', WiperTVHeart], ['wiperwareTVStory.js', WiperTVStory], ['wiperwareTVMem.js', WiperTVMem]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
   if (n === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error(file + ' redefines ' + n);
   WiperwareBossStage.prototype[n] = M.prototype[n];

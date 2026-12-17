@@ -6,8 +6,7 @@
 //   It goes faster and wilder with the heart's anger (`anger()`), flashes gold when someone prays.
 // - THE BATTLE TEXT (`tvSay`): an RPG battle box at the top, typed out a letter at a time: what it does, how you feel.
 // - Two attacks you can barely see: THOUGHT WAVE (`hwave`) and YOU CANNOT SEE IT (`hunseen`).
-// - THE LAST STAND (`PRAY`): with PRAY.at of its health left (only with a player watching) your attacks stop reaching it;
-//   TAUNT to PRAY - each prayer is a pillar of light into the heart for PRAY.hit of that last stretch. CPUs pray too.
+// - (Beating it: Elias's files - wiperwareTVMem.js; the dream flashes gold (`prayK`) when one is restored.)
 import { VIEW_W, FONT } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { duckMusic } from '../audio/music.js';
@@ -20,9 +19,6 @@ const PAL = {
   red: [0x030001, 0x0c0106, 0x1c020a, 0x320410, 0x520614, 0x7a0a18, 0xa8141e, 0xd8402a],
   gold: [0x0a0610, 0x2a1a30, 0x5a3a50, 0x8a5a5a, 0xc08a5a, 0xe8c070, 0xfff0a0, 0xffffff],
 };
-// THE LAST STAND: the share of the heart's health left when attacks stop reaching it, how many prayers finish it,
-// frames between one fighter's prayers, between CPU prayers, between the hints
-export const PRAY = { at: 0.38, n: 5, gap: 70, cpu: 420, hint: 560 };
 // THOUGHT WAVE: warning, how long it runs, its thickness, damage
 const WAVE = { warn: 56, run: 190, thick: 15, dmg: 9 };
 // YOU CANNOT SEE IT: how many unseen strikes, frames each is felt before it lands, its radius, damage
@@ -40,8 +36,6 @@ const SAYS = {
 };
 // lines it says between attacks, now and then
 const IDLE = ['* You feel your saved files being read.', '* It\'s laughing. It\'s crying. It\'s both.', '* The windows are watching you.', '* Somewhere, a fan is spinning far too fast.', '* It remembers every file it ever kept.', '* You hear a dial tone inside your head.'];
-// what happens when someone prays (one each, in order)
-const PRAYED = ['* Somewhere, an old save file remembered you.', '* A cursor somewhere stopped moving.', '* Every deleted file said your name at once.', '* The windows can\'t look at the light.', '* The heart cannot hold it all!'];
 
 /** WIPERWARE's secret phase's dream background, battle text, unseen attacks and THE LAST STAND. */
 export class WiperTVFx {
@@ -117,47 +111,6 @@ export class WiperTVFx {
     tx.setPosition(x + 12, y + 8).setText(X.lines.join('\n').slice(0, Math.floor(X.t / 2)));
   }
 
-  // ------------------------------------------------------------------ THE LAST STAND
-  /** Called every frame of the fight: starts THE LAST STAND, notices taunts as prayers, CPUs pray, the hint repeats. */
-  stepPray(match) {
-    const T = this.tv, B = this.boss; if (!T || !T.ready || this.cut) return;
-    T.prayK = Math.max(0, (T.prayK || 0) - 0.02);
-    const seg = B.max * (PHASE.format - PHASE.wipe), line = B.max * PHASE.wipe + seg * PRAY.at;
-    if (!T.unreach && this.watched && B.hp <= line && match.fighters.some((f) => !f.isCpu && f.alive)) {
-      T.unreach = { t: 0, each: Math.ceil((B.hp - B.max * PHASE.wipe) / PRAY.n) + 1, n: 0, cpu: PRAY.cpu, hint: PRAY.hint };
-      T.core = 0; T.restoring = -1; for (const w of T.wins) { w.open = true; w.pop = 1; w.hp = TV.hp; }
-      this.flash(0x000000, 0.8); sfx('glitch', 1, 0.4); sfx('roar', 0.6, 0.5); match.shake(8, 20); duckMusic(0.55);
-      this.tvSay(['* THE POP-UP HEART can no longer be reached by attacks!', '* ...but somebody out there might still hear you.', '* (TAUNT to PRAY)'], 260);
-    }
-    const U = T.unreach; if (!U) return;
-    U.t++;
-    for (const f of match.fighters) {
-      const taunting = f.alive && f.state === 'taunt';
-      if (taunting && !f.wwPrayed && (f.wwPrayCd || 0) <= 0) this.tvPray(match, f);
-      f.wwPrayed = taunting; if (f.wwPrayCd > 0) f.wwPrayCd--;
-    }
-    if (--U.cpu <= 0) { U.cpu = PRAY.cpu; const c = match.fighters.find((f) => f.isCpu && f.alive && f.state !== 'respawn'); if (c) this.tvPray(match, c); }
-    if (--U.hint <= 0) { U.hint = PRAY.hint; if (!T.box) this.tvSay(['* Your attacks pass right through it.', '* (TAUNT to PRAY)'], 160); }
-  }
-  /** `f` prays: a pillar of light out of them into the heart, the dream turns gold, the heart loses a share of its last stretch. */
-  tvPray(match, f) {
-    const T = this.tv, U = T.unreach, B = this.boss;
-    f.wwPrayCd = PRAY.gap; U.n++; U.hint = PRAY.hint;
-    T.prayers = T.prayers || []; T.prayers.push({ x: f.x, y: f.y - 30, t: 0, c: f.color || 0xffffff });
-    T.prayK = 1; T.beat = 1;
-    const d = Math.min(U.each, B.hp - B.max * PHASE.wipe);
-    B.hp = Math.max(B.max * PHASE.wipe, B.hp - d); B.flash = 10; f.stats.damageDealt += d;
-    sfx('ding', 1, 0.7); sfx('ding', 0.7, 1.05); sfx('bighit', 0.6, 0.5); match.shake(5, 12); this.flash(0xfff0a0, 0.5);
-    for (let i = 0; i < 26; i++) this.pix.push({ x: T.hx + (Math.random() - 0.5) * 120, y: T.hy + (Math.random() - 0.5) * 100, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 3, life: 40, s: 2 + Math.random() * 3, c: [0xfff0a0, 0xffffff, 0xffc0d0][i % 3] });
-    const who = (f.def && f.def.name) || 'YOU';
-    this.tvSay(['* ' + who + ' prayed from the bottom of their heart.', PRAYED[Math.min(PRAYED.length - 1, U.n - 1)]], 170);
-  }
-  /** Armour clangs while THE LAST STAND holds: a reminder that only prayers reach it now. */
-  onArmor(match) {
-    const T = this.tv; if (!T || !T.unreach || T.box) return;
-    this.tvSay(['* It can\'t be reached!', '* (TAUNT to PRAY)'], 90);
-  }
-
   // ------------------------------------------------------------------ attacks you can barely see
   // THOUGHT WAVE: the dream goes wild; a band of its own light snakes across the room, rising and falling - stay off it
   /** THOUGHT WAVE starts: a thin flicker where the band will be, the dream speeding up. */
@@ -230,8 +183,6 @@ export class WiperTVFx {
   }
 }
 
-// the windows' hit points (THE LAST STAND reopens them all)
-const TV = { hp: 2 };
 
 /** THE FACE hidden in the dream: a 160x90 mask - 1 = its outline (bright), 2 = a hole (eyes, mouth: black). */
 function faceMask() {
