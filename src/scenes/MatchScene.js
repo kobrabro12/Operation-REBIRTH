@@ -111,6 +111,8 @@ export class MatchScene extends Phaser.Scene {
     if ((data.boss?.id === 'hopple' || S.stage === 'happy-hills') && !this.textures.exists('hopple_scare')) this.load.image('hopple_scare', 'assets/stages/hopple/scare.png');   // (and his jumpscare)
     if (!demo && S.stage === 'underground') for (const [k, f] of [['ug_door', 'sfx/ug_door'], ['ug_crowd', 'sfx/ug_crowd'], ['voice_ug-welcome', 'voice/ug-welcome'], ['voice_ug-noise', 'voice/ug-noise']])   // (THE UNDERGROUND's opening)
       if (!this.cache.audio.exists(k)) this.load.audio(k, ['assets/audio/' + f + '.ogg', 'assets/audio/' + f + '.mp3']);
+    if (!demo && S.stage === 'zen-garden') for (const k of ['zen_drip', 'zen_tok', 'zen_bell', 'zen_gust'])   // (ZEN GARDEN's opening and its deer-scarer)
+      if (!this.cache.audio.exists(k)) this.load.audio(k, ['assets/audio/sfx/' + k + '.ogg', 'assets/audio/sfx/' + k + '.mp3']);
     if (!demo && (equippedStageFx() === 'fx-drawn' || extraOn('ext-eye'))) queueDrawn(this, false);   // (THE DRAWN ROOM / THE EYE's pictures)
   }
 
