@@ -250,7 +250,7 @@ export class WiperCinema {
     this.cut = null; this.glitchK = 0; this.bigBar = null; this.ramGrab = false; this.sayD = null; this.sweep = null; this.cdown = null; this.vignK = 0; C.now();
     if (C.kind === 'kill') { for (const h of this.hands) h.busy = false; this.play('idle'); return; }
     if (C.kind === 'eject') { for (const h of this.hands) h.busy = false; this.play('idle'); this.absorbK = 0; this.blackK = 0; this.tvBlueScreen(0); duckMusic(1); return; }   // (spat out: FULL SYSTEM WIPE starts next frame)
-    if (C.kind === 'absorb') { this.absorbK = 0; this.blackK = 0; duckMusic(1); this.startCard(match, { name: 'THE POP-UP HEART', title: 'INSIDE THE MACHINE', tag: '-  SECRET PHASE  -' }); this.play('idle'); return; }   // (THE FINAL KILL: `now` was the KO - no card)
+    if (C.kind === 'absorb') { this.stClear(); this.showFighters(match, true); this.absorbK = 0; this.blackK = 0; duckMusic(1); this.startCard(match, { name: 'THE POP-UP HEART', title: 'INSIDE THE MACHINE', tag: '-  SECRET PHASE  -' }); this.play('idle'); return; }   // (THE FINAL KILL: `now` was the KO - no card)
     if (C.kind === 'wipe') { duckMusic(1); if (this.voiceSnd && this.voiceSnd.key === 'wwv_wipe') this.hush(); }   // (skipped: his clip stops with it)
     for (const h of this.hands) h.busy = false;
     this.play('idle');

@@ -4,8 +4,8 @@
 // becomes a vortex that sucks every fighter in (ABSORB). Phase 2 is fought INSIDE HIS SCREEN: his own desktop, the
 // taskbar for a floor and two window title bars for ledges, against THE POP-UP HEART - a beating heart built out of
 // pop-up windows (+ a pixel heart, its CORE, inside). Its health is his phase-2 health (the bar reads WIPERWARE // POP-UP
-// HEART): each window takes TV.win.hp hits to close (and only does x TV.win.mult), and once TV.core.need of them are
-// closed THE CORE IS EXPOSED (x TV.core.mult) for TV.core.open frames - then SYSTEM RESTORE reopens every window. Its
+// HEART): nothing hurts it (wiperwareTVMem.js: Elias's files beat it); any hit closes a window, and once TV.core.need
+// of them are closed THE CORE (its huge eye) opens for TV.core.open frames - then SYSTEM RESTORE reopens every window. Its
 // attacks come out of the windows that are still open: ERROR CASCADE, HEARTBEAT, CLICK CLICK, ARE YOU SURE?,
 // DRAG & DROP and BLUE SCREEN. At PHASE.wipe it dies (EJECT: every window closes, the core cracks and bursts, a blue
 // screen, and you're spat back out of his cracked screen) and FULL SYSTEM WIPE starts as usual. All drawn in code.
@@ -20,12 +20,10 @@ import { isComputerSkin } from '../data/computerSkins.js';
 export const TV = {
   floor: [-300, 300], ledges: [[-245, -135, -96], [135, 245, -96]],
   heart: { y: -178, drift: 72, cell: [20, 15], cols: 11, rows: 10 },
-  win: { hp: 2, mult: 0.6, heavy: 13 }, core: { mult: 1.9, open: 330, need: 0.6, restore: 3 },
+  win: { hp: 1 }, core: { open: 480, need: 0.45, restore: 3 },
 };
 // his attacks in there (two of the common ones twice, so BLUE SCREEN is rarer)
 export const TV_PATTERN = ['hwave', 'hcascade', 'hpulse', 'hunseen', 'hcursor', 'hdialog', 'hwave', 'hdrag', 'hbsod', 'hcascade', 'hpulse', 'hunseen', 'hcursor'];
-// ABSORB (frames): scanning, ONE OF US, COME HOME, the pull, gone, CONNECTING..., inside, the heart building, its first beat
-const ABS = { n: 560, oneOfUs: 50, come: 128, pull: [150, 250], gone: 252, connect: 270, inside: 340, build: [372, 480], beat: 492 };
 // EJECT (frames): the windows closing, the core cracking, bursting, the blue screen, spat out, landing
 const EJ = { n: 290, close: [0, 96], crack: 100, burst: 134, bsod: [134, 180], out: 182, land: 240 };
 // its colours
@@ -36,11 +34,9 @@ export class WiperTV {
   // ------------------------------------------------------------------ getting in and out
   /** Is anyone in the fight wearing a computer / video-game costume (the secret phase)? */
   wantsTV(match) { return match.fighters.some((f) => f.def && isComputerSkin(f.def.id, f.skin)); }
-  /** ABSORB: his scan, the vortex, every fighter pulled into his screen, then the heart (watched) - or straight in (the sim). */
-  startAbsorb(match) { this.startCut(match, 'absorb', ABS.n, () => this.absorbNow(match)); }
   /** Inside his screen at once (ABSORB's end state): the desktop, its floor and ledges, the heart built and beating. */
   absorbNow(match) {
-    this.tvOn(match);
+    if (!this.tv) this.tvOn(match);
     for (const w of this.tv.wins) { w.open = true; w.pop = 1; }
     this.tv.ready = true;
     this.showFighters(match, true);
@@ -59,6 +55,7 @@ export class WiperTV {
     this.temps = []; this.clearFx(match); this.layout(match);
     for (const [i, f] of match.fighters.entries()) { if (!f.alive) continue; const sp = this.spawns[i % this.spawns.length]; f.x = sp.x; f.y = sp.y - 2; f.vx = 0; f.vy = 0; }
     if (this.barName) this.barName.setText('WIPERWARE // POP-UP HEART');
+    this.memOn();                                                                              // (Elias's files: the only way to beat it - wiperwareTVMem.js)
     this.tvShow(true);
   }
   /** Back out of his screen (EJECT's end state): his board, no RAM (phase 2's), his ribs gone so his heart is open for phase 3. */
@@ -66,6 +63,7 @@ export class WiperTV {
     this.tv = null; this.ramOn = false; this.open = true; this.fmtK = 1; this.ramIm.forEach((im) => im.setVisible(false));
     this.temps = []; this.layout(match); this.face = this.restFace();
     if (this.barName) this.barName.setText('WIPERWARE');
+    this.memHide();
     this.tvShow(false);
   }
   /** Shows or hides the inside-his-screen layers and texts. */
@@ -97,37 +95,6 @@ export class WiperTV {
   }
 
   // ------------------------------------------------------------------ the cutscenes
-  /** One frame of ABSORB (cutStep, kind 'absorb'). */
-  absorbCut(match, C, t, once) {
-    const s = this.screenAt(), A = ABS, live = match.fighters.filter((f) => f.alive);
-    this.tvMake(match);
-    if (t < A.connect) C.shot = t < A.pull[0] ? { x: s.x, y: s.y + 20, zoom: 2.1 } : t < A.gone - 30 ? { x: s.x * 0.5, y: -110, zoom: 1.0 } : { x: s.x, y: s.y, zoom: 1.6 + (t - (A.gone - 30)) / 40 };
-    else C.shot = { x: 0, y: -120, zoom: 1.0 };
-    once('scan', 1, () => { this.play('lean', { hold: true }); this.face = 'scanning'; this.say('SCANNING USER...', 30); sfx('dialup', 0.4, 1.3); this.glitchK = 0.5; });
-    once('one', A.oneOfUs, () => { this.glitchK = 0; this.face = 'smug'; this.say('OH? YOU\'RE ONE OF US.', 40); sfx('ding', 0.8, 0.8); sfx('laugh', 0.4, 0.8); });
-    once('come', A.come, () => { this.face = 'corrupted'; this.say('THEN COME HOME.', 40); sfx('roar', 0.7, 0.8); match.shake(6, 20); this.absorbK = 0.01; duckMusic(0.25); });
-    if (t > A.come && t < A.gone) this.absorbK = Math.min(1, (t - A.come) / 30);
-    if (t >= A.pull[0] && t < A.gone) {                                                       // THE PULL: everyone dragged into his screen, leaving pixels behind
-      const k = (t - A.pull[0]) / (A.pull[1] - A.pull[0]), e = k * k;
-      for (const f of live) {
-        if (f.absorbFrom === undefined) f.absorbFrom = { x: f.x, y: f.y };
-        f.x = f.absorbFrom.x + (s.x - f.absorbFrom.x) * e + (Math.random() - 0.5) * 3 * k; f.y = f.absorbFrom.y + (s.y + 20 - f.absorbFrom.y) * e + (Math.random() - 0.5) * 3 * k - Math.sin(k * Math.PI) * 30;
-        if (t % 2 === 0) this.pix.push({ x: f.x + (Math.random() - 0.5) * 20, y: f.y - Math.random() * 40, vx: (s.x - f.x) * 0.04, vy: (s.y - f.y) * 0.04, life: 24, s: 2 + Math.random() * 3, c: [f.color || 0xffffff, 0xffffff, 0xff3a3a][t % 3] });
-      }
-      if (t % 10 === 0) { sfx('rumble', 0.4, 0.6 + k); match.shake(2 + k * 4, 6); }
-    }
-    once('gone', A.gone, () => { this.showFighters(match, false); for (const f of live) delete f.absorbFrom; this.flash(0xffffff, 1); sfx('glass', 1, 0.5); sfx('bighit', 1, 0.5); match.shake(14, 14); this.absorbK = 0; });
-    once('connect', A.connect, () => { this.blackK = 1; this.bigBar = { text: 'CONNECTING TO WIPERWARE.EXE...', t: 0, n: A.inside - A.connect }; sfx('dialup', 0.7, 0.9); });
-    once('inside', A.inside, () => { this.blackK = 0; this.bigBar = null; this.tvOn(match); this.flash(0xffffff, 0.7); this.showFighters(match, true); sfx('glitch', 0.8, 0.6); this.say('WELCOME HOME, USER.', 40); for (const f of live) for (let i = 0; i < 16; i++) this.pix.push({ x: f.x + (Math.random() - 0.5) * 30, y: f.y - Math.random() * 50, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, life: 30, s: 3, c: f.color || 0xffffff }); });
-    const T = this.tv; if (!T) return;
-    this.stepTVLook();
-    if (t >= A.build[0] && t < A.build[1]) {                                                  // the heart builds itself, one pop-up at a time, from the middle out
-      const n = Math.floor((t - A.build[0]) / (A.build[1] - A.build[0]) * T.wins.length);
-      T.wins.slice(0, n + 1).forEach((w) => { if (!w.open) { w.open = true; w.pop = 0; if (Math.random() < 0.5) sfx('popup', 0.25, 0.8 + Math.random() * 0.6); } });
-    }
-    once('beat', A.beat, () => { for (const w of T.wins) w.open = true; T.ready = true; T.beat = 1; sfx('bighit', 1, 0.35); sfx('bighit', 0.7, 0.4); match.shake(10, 10); this.flash(0xff2a4a, 0.4); duckMusic(1); });
-    if (t > A.beat && (t - A.beat) % 54 === 12) { T.beat = 0.7; sfx('bighit', 0.5, 0.4); }
-  }
   /** One frame of EJECT (cutStep, kind 'eject'): the heart dies, the blue screen, spat out of his screen, his cracked face. */
   ejectCut(match, C, t, once) {
     const E = EJ, T = this.tv;
@@ -199,8 +166,8 @@ export class WiperTV {
         const w = T.wins.find((q) => !q.open);
         if (w) { w.open = true; w.pop = 0; w.hp = TV.win.hp; sfx('popup', 0.2, 1 + Math.random() * 0.4); } else T.restoring = -1;
       }
-    } else if (T.ready && !T.unreach && closed >= T.wins.length * TV.core.need) {
-      T.core = T.coreN = this.sp(TV.core.open); T.beat = 1; sfx('bighit', 1, 0.5); sfx('ding', 0.8, 1.4); match.popText({ x: T.hx, y: T.hy - 80 }, 'CORE EXPOSED', '#ff9aaa'); match.shake(6, 10);
+    } else if (T.ready && closed >= T.wins.length * TV.core.need) {
+      T.core = T.coreN = this.sp(TV.core.open); T.beat = 1; sfx('bighit', 1, 0.5); sfx('ding', 0.8, 1.4); match.popText({ x: T.hx, y: T.hy - 80 }, 'IT\'S LOOKING - GIVE IT BACK!', '#bfe0ff'); match.shake(6, 10);
     }
     if (T.blueWarn) { T.blueWarn.t++; this.tvBlueScreen(Math.min(0.55, T.blueWarn.t / T.blueWarn.n * 0.55), 'A FATAL EXCEPTION 0E HAS OCCURRED.\n\nEVERYTHING ON THE FLOOR WILL BE DELETED.\n\nPRESS ANY KEY TO... NO.'); }
     // the shots: error windows, the heartbeat's mini windows, the clicks, the zaps
@@ -220,21 +187,8 @@ export class WiperTV {
     if (!quiet || Math.random() < 0.4) sfx('popup', quiet ? 0.25 : 0.5, 0.5 + Math.random() * 0.3);
     for (let i = 0; i < 6; i++) this.pix.push({ x: x + (Math.random() - 0.5) * 18, y: y + (Math.random() - 0.5) * 12, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2.5, g: 0.15, life: 26, s: 2 + Math.random() * 2, c: [COL.win, COL.title, COL.ink][i % 3] });
   }
-  /** Where the heart can be hit: every open window (and THE CORE while it's exposed). Nothing until it's built. */
-  tvHurt() {
-    const T = this.tv; if (!T || !T.ready || this.cut || (T.hideK || 0) > 0.5) return [];           // (nothing while it's out of sight - YOU CANNOT SEE IT)
-    const [cw, ch] = TV.heart.cell, out = [];
-    if (T.unreach) return [{ x1: T.hx - 110, x2: T.hx + 110, y1: T.hy - 80, y2: T.hy + 80, mult: 0 }];   // (THE LAST STAND: attacks can't reach it - wiperwareTVFx.js)
-    if (T.core > 0) out.push({ x1: T.hx - 34, x2: T.hx + 34, y1: T.hy - 20, y2: T.hy + 22, mult: TV.core.mult, core: true });
-    for (const w of T.wins) if (w.open) { const x = T.hx + w.lx * T.sc, y = T.hy + w.ly * T.sc; out.push({ x1: x - cw / 2, x2: x + cw / 2, y1: y - ch / 2, y2: y + ch / 2, mult: TV.win.mult, win: w }); }
-    return out;
-  }
-  /** A real hit on the heart: a window loses a hit point (a heavy hit closes it outright); THE CORE thumps. */
-  tvOnHurt(match, r, d) {
-    const T = this.tv; if (!T) return;
-    if (r.win && r.win.open) { r.win.hp -= d >= TV.win.heavy ? 2 : 1; if (r.win.hp <= 0) this.shutWin(match, r.win); }
-    if (r.core) { T.beat = 1; sfx('bighit', 0.5, 0.8); }
-  }
+  /** Where the heart can be hit: nowhere - no attack hurts it in here (Elias's files do: wiperwareTVMem.js). */
+  tvHurt() { return []; }
   /** A random open window (where an attack comes out of), or the heart's middle. */
   tvSrc() { const T = this.tv, open = T.wins.filter((w) => w.open), w = open[Math.floor(Math.random() * open.length)]; return w ? { x: T.hx + w.lx * T.sc, y: T.hy + w.ly * T.sc, w } : { x: T.hx, y: T.hy }; }
   /** A new shot inside his screen. */
