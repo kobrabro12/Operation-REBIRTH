@@ -113,7 +113,7 @@ export function ensureSheets(scene, picks, opts = {}) {
  * Every fighter + costume a match setup could use, without drawing random numbers: a RANDOM pick counts as
  * each fighter it could turn out to be (MatchScene decides later, in create).
  * @param {object} S - the match settings (picks, skins, cpuCount, extraPads)
- * @param {{demo?: boolean, shopPreview?: boolean, soulSkin?: number}} how
+ * @param {{demo?: boolean, shopPreview?: boolean}} how
  */
 export function matchPicks(S, how = {}) {
   const avail = ROSTER.filter((f) => f.available).map((f) => f.id);
@@ -125,7 +125,6 @@ export function matchPicks(S, how = {}) {
     if (out.length > 200) return;
     if (i === slots) {
       const skins = how.shopPreview ? [...(S.skins || [])] : resolveSkins(ids, S.skins || []);
-      if (how.soulSkin !== undefined) skins[1] = how.soulSkin;
       ids.forEach((id, j) => { const k = id + '/' + (skins[j] || 0); if (!seen.has(k)) { seen.add(k); out.push({ id, skin: skins[j] || 0 }); } });
       return;
     }

@@ -264,10 +264,3 @@ Shadow Link’s open eyes use native per-frame eye masks: iris, sclera, and pupi
 
 TRIFORCE SLASH now launches a moving golden triangle. Only a collision starts the cinematic: twenty rapid cuts, then one large finishing slash, with the Triforce seal around the captured opponent. A miss expires without damage or a cutscene. Judgment is purchased in Costumes at Miracle rarity for 2,000 coins; its entrance, skull cannons, slippers and heart-and-bones victory scene are retained.
 
-### Soul Board
-
-Trinkets → Soul Board opens a shared eight-slot board for Main and Aid souls, with a five-minute rotation timer, power and difficulty ratings from one to five stars, and a details panel. Main Souls provide the foundation for strength and power; Aid Souls provide abilities. The live catalog contains Bill Cipher (Eternal, three Aid slots, +20% psychic damage), Cloud (Vengeful, two Aid slots, +10% sword damage), and Steve (Restless, three Aid slots, no damage bonus). Team Select at the top of the board saves one Main and up to three Aids in this browser. No Aid souls or encounter battles have been supplied yet.
-
-Future catalog records use `{id,name,kind:'main'|'aid',stars:1..5,difficultyStars?:1..5,description?,ability?}`. Rotation is deterministic within each wall-clock interval; reopening the board does not reroll its souls. Difficulty tiers are Wisp (1 star), Restless (2), Vengeful (3), Dread (4), and Eternal (5). Controller, keyboard and touch navigation are supported. Run `npm run test:soul-board` for catalog/rotation validation and UI navigation checks.
-
-Soul teams apply to P1 in regular matches and training; CPUs, title demos and shop previews keep their normal stats. Typed psychic hits (including Soul Hex / possession and curses) receive Bill’s multiplier; sword strikes, blade Limit slices, and thrown swords receive Cloud’s. Fireballs, bombs, grabs, and unrelated attacks do not receive these bonuses. Main swaps preserve valid Aids within the new capacity, clear locked slots, and prevent duplicate Aid placement. Portraits use a transparent reference-based atlas.

@@ -1,5 +1,5 @@
 // Loads the build's WebP copies of rich images instead of their PNGs (tools/build/webp.mjs).
-// Code keeps naming the .png ('assets/souls/medieval.png'); when the build made a smaller .webp of that
+// Code keeps naming the .png ('assets/stages/x.png'); when the build made a smaller .webp of that
 // file, the loader quietly fetches the .webp. In `npm run dev`, or in a browser without WebP, the list is
 // empty and nothing changes. main.js imports this before any scene so every load call goes through it.
 import WEBP from 'virtual:webp-manifest';

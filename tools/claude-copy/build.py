@@ -5,10 +5,8 @@ DIST = '/home/claude/operation-rebirth/dist'
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/rebirth-artifact'   # (outside the repo)
 TARGET = 1536 * 1024; CAP = 3 * 1024 * 1024
 SKIP = {'sw.js'}
-# the full-size soul pictures the game only uses baked (SOUL_ATLASES in src/souls/portraits.js - BootScene loads
-# assets/souls/baked/ unless baking is forced on), left out to keep the copy under claude.ai's 256 MiB
 import re
-SOUL_SOURCES = {'assets/souls/' + f[:-4] + ext for f in re.findall(r"file: '([^']+\.png)'", open('/home/claude/operation-rebirth/src/souls/portraits.js').read()) for ext in ('.png', '.webp')}
+SOUL_SOURCES = set()   # (files left out of the copy - the full-grid sheets below; the name is from the old soul pictures)
 # the full-grid fighter sheets that have a packed atlas (src/mobileAtlasManifest.js): the game loads the atlas on every
 # device (src/mobileTextures.js; only ?atlases=0 asks for the grids), so the copy leaves the grids out (~55 MiB)
 import subprocess

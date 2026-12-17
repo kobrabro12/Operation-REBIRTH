@@ -1,4 +1,3 @@
-import {makeOriginalSoulPortraits,SOUL_ATLASES} from '../souls/portraits.js';
 import {installMobileTextures} from '../mobileTextures.js';
 import {deferCostumeSheets} from '../fighters/lazySheets.js';
 import {PREMIUM_ANIMS} from '../fighters/premiumAnimsData.js';
@@ -32,13 +31,7 @@ export class BootScene extends Phaser.Scene {
     deferCostumeSheets(this);   // costume strips other than idle load per match (src/fighters/lazySheets.js)
     for(const k of ['idle','walk','run','jump','fall'])this.load.spritesheet('fists_'+k,'assets/fighters/fists/'+k+'_sheet.png',{frameWidth:96,frameHeight:96});
     this.load.spritesheet('fists_moves','assets/fighters/fists/moves_sheet.png',{frameWidth:192,frameHeight:192});
-    // (the soul battles' themes stream like every other track - music.js SOUL_TRACKS - and NU's long amp song loads when an amp first plays it: decoded at boot they were ~100 MB)
-    // soul portraits: the pre-made 96 px sheets (npm run bake:souls); ?bakeSouls=1 loads the full pictures to make them
-    const bakeSouls=/[?&]bakeSouls=1\b/.test(location.search);if(bakeSouls)globalThis.__soulBake={};
-    for(const a of SOUL_ATLASES)bakeSouls?this.load.image(a.key+'_source','assets/souls/'+a.file):this.load.image(a.key+'_baked','assets/souls/baked/'+a.key+'.png');
-    this.load.image('soul_shadow_young_link_source','assets/souls/shadow-young-link.png');
-    this.load.image('soul_healing_orb','assets/souls/healing-orb.png');
-    this.load.spritesheet('soul_portraits','assets/souls/portraits.png',{frameWidth:724,frameHeight:724});
+    // (NU's long amp song loads when an amp first plays it: decoded at boot it was ~100 MB)
     // The HTML image is visible before Phaser and remains above its canvas during asset loading.
     const loadingProgress=(value)=>{
       const percent=Math.round(value*100),bar=document.getElementById('loading-progress');
@@ -202,7 +195,6 @@ export class BootScene extends Phaser.Scene {
   create() {
     initSfx(this);
     makeItemTextures(this);
-    makeOriginalSoulPortraits(this);
     this.scene.start('Title');
     const loading=document.getElementById('loading');
     if(loading)requestAnimationFrame(()=>{loading.classList.add('ready');setTimeout(()=>loading.remove(),200);});

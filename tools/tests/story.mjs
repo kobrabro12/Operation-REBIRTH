@@ -13,7 +13,6 @@ try {
   var errors = []; const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', (e) => errors.push(String(e.stack || e)));
   await page.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()));
-  await page.addInitScript(() => { if (!localStorage.getItem('rebirth.soulCollection')) localStorage.setItem('rebirth.soulCollection', JSON.stringify(['bendy', 'cloud', 'healing-orb', 'mythic-grimoire', 'gearling', 'neon-kitsune'])); });   // (a few SOUL BOARD souls, for the SPIRITS page)
   await page.goto(url + '?sw=0'); await page.waitForFunction(() => window.game?.scene?.isActive('Title'), null, { timeout: 120000 });
   await page.evaluate(() => localStorage.removeItem('rebirth.story'));
   const shot = async (name) => { if (SHOTS) await page.screenshot({ path: SHOTS + '/' + name + '.png' }); };
@@ -108,10 +107,7 @@ try {
   await page.evaluate(() => window.game.scene.getScene('StoryCut').finish()); await active('Story'); await wait(1500); await shot('map-banner');
   await wait(3500); await shot('map-after');
   await page.evaluate(() => window.game.scene.getScene('Story').go('spirits')); await wait(800); await shot('spirits');
-  await page.evaluate(() => { const s = window.game.scene.getScene('Story'); s.switchTab(1); s.sp = 0; s.say(s.chooseSpirit()); s.sp = 2; s.say(s.chooseSpirit()); s.refresh(); }); await wait(900); await shot('spirits-souls');
-  const team = await page.evaluate(async () => { const T = await import('/src/souls/team.js'); return T.getSoulTeam(); });
-  if (!team.main) { console.log('FAIL choosing a SOUL BOARD main soul on the SPIRITS page', JSON.stringify(team)); fail++; }
-  await page.evaluate(() => { const s = window.game.scene.getScene('Story'); s.switchTab(1); s.go('map'); s.toggleZoom(); }); await wait(1500); await shot('map-zoom');
+  await page.evaluate(() => { const s = window.game.scene.getScene('Story'); s.go('map'); s.toggleZoom(); }); await wait(1500); await shot('map-zoom');
   await page.evaluate(() => window.game.scene.getScene('Story').toggleZoom()); await wait(600);
   // BATTLE PREP: FIGHT on an open spirit opens it; pick a MAIN spirit, then PRIMARY spirits, then F starts the match
   const prep = await page.evaluate(async () => {

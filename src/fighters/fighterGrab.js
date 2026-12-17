@@ -1,4 +1,3 @@
-import {applySoulAid} from '../souls/progression.js';
 // Fighter methods: Grabs, holding and throws.
 // Mixed into the Fighter class (Fighter.js) - `this` is the fighter.
 import { sfx } from '../audio/sfx.js';
@@ -57,7 +56,6 @@ export class FighterGrab {
   pummel(t) {
     const m = this.match, dmg = 2;
     if (m.mode === 'stamina') t.hp -= dmg; else t.percent = Math.min(999, t.percent + dmg);
-    if(m.mode!=='stamina'&&applySoulAid(t))m.popText(t,'HEAL -'+t.soulHealAmount+'%','#7dffc4');
     if (t.state !== 'limit') t.limit = Math.min(LIMIT_MAX, t.limit + dmg);
     t.stats.damageTaken += dmg; this.stats.damageDealt += dmg;
     t.flash = 3; t.hitstop = this.hitstop = 4; this.pummelCd = 12;
