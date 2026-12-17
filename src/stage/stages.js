@@ -31,6 +31,7 @@ import { KagariBossStage, drawNeonRooftopPreview } from './kagariBossStage.js';
 import { TakeStage, drawTakePreview } from './takeStage.js';
 import { StarBossStage, drawObservatoryPreview } from './starBossStage.js';
 import { UndergroundStage, drawUndergroundPreview } from './undergroundStage.js';
+import { ZenStage, drawZenPreview } from './zenStage.js';
 import { KingdomStage, drawKingdomPreview } from './kingdomStage.js';
 import { HanzBossStage, drawHanzPreview } from './hanzBossStage.js';
 import { WiperwareBossStage, drawWiperPreview } from './wiperwareBossStage.js';
@@ -168,6 +169,12 @@ export const STAGES = [
     blurb: ['A rap and rock show 300 feet under the city:', 'a floating stage over the pit, the crowd all round.'],
     hazard: 'NO STAGE HAZARDS.\nTONIGHT: BLACKTOP OR COFFIN NAILS LIVE.',
     preview: drawUndergroundPreview,
+  },
+  {
+    id: 'zen-garden', music: 'bgm_zen_garden', name: 'ZEN GARDEN', available: true, make: (scene) => new ZenStage(scene),
+    blurb: ['A raked stone garden on a floating terrace', 'at dawn: a koi pond, lanterns, a red gate.'],
+    hazard: 'NO STAGE HAZARDS - TOURNAMENT LEGAL.\nTHREE PLATFORMS, CLEAN LEDGES.',
+    preview: drawZenPreview,
   },
   {
     id: 'cartridge-kingdom', music: 'bgm_kingdom', name: 'CARTRIDGE KINGDOM', available: true, make: (scene) => new KingdomStage(scene),
