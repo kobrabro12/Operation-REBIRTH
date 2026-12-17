@@ -23,7 +23,7 @@ export const TV = {
   win: { hp: 2, mult: 0.6, heavy: 13 }, core: { mult: 1.9, open: 330, need: 0.6, restore: 3 },
 };
 // his attacks in there (two of the common ones twice, so BLUE SCREEN is rarer)
-export const TV_PATTERN = ['hcascade', 'hpulse', 'hcursor', 'hdialog', 'hdrag', 'hbsod', 'hcascade', 'hpulse', 'hcursor'];
+export const TV_PATTERN = ['hwave', 'hcascade', 'hpulse', 'hunseen', 'hcursor', 'hdialog', 'hwave', 'hdrag', 'hbsod', 'hcascade', 'hpulse', 'hunseen', 'hcursor'];
 // ABSORB (frames): scanning, ONE OF US, COME HOME, the pull, gone, CONNECTING..., inside, the heart building, its first beat
 const ABS = { n: 560, oneOfUs: 50, come: 128, pull: [150, 250], gone: 252, connect: 270, inside: 340, build: [372, 480], beat: 492 };
 // EJECT (frames): the windows closing, the core cracking, bursting, the blue screen, spat out, landing
@@ -189,6 +189,7 @@ export class WiperTV {
   stepTV(match, out) {
     const T = this.tv; if (!T) return;
     this.stepTVLook();
+    const A = this.boss.atk; if (A && A.id !== T.lastAtk) { T.lastAtk = A.id; this.tvAtkSay(A.name); }   // (the battle box says what it's doing)
     const closed = T.wins.filter((w) => !w.open).length;
     if (T.core > 0) {                                                                         // THE CORE IS EXPOSED - until it closes up
       if (--T.core <= 0) { T.restoring = 0; this.say('SYSTEM RESTORE...', 30); sfx('dialup', 0.4, 1.4); }
@@ -197,7 +198,7 @@ export class WiperTV {
         const w = T.wins.find((q) => !q.open);
         if (w) { w.open = true; w.pop = 0; w.hp = TV.win.hp; sfx('popup', 0.2, 1 + Math.random() * 0.4); } else T.restoring = -1;
       }
-    } else if (T.ready && closed >= T.wins.length * TV.core.need) {
+    } else if (T.ready && !T.unreach && closed >= T.wins.length * TV.core.need) {
       T.core = this.sp(TV.core.open); T.beat = 1; sfx('bighit', 1, 0.5); sfx('ding', 0.8, 1.4); match.popText({ x: T.hx, y: T.hy - 80 }, 'CORE EXPOSED', '#ff9aaa'); match.shake(6, 10);
     }
     if (T.blueWarn) { T.blueWarn.t++; this.tvBlueScreen(Math.min(0.55, T.blueWarn.t / T.blueWarn.n * 0.55), 'A FATAL EXCEPTION 0E HAS OCCURRED.\n\nEVERYTHING ON THE FLOOR WILL BE DELETED.\n\nPRESS ANY KEY TO... NO.'); }
@@ -220,8 +221,9 @@ export class WiperTV {
   }
   /** Where the heart can be hit: every open window (and THE CORE while it's exposed). Nothing until it's built. */
   tvHurt() {
-    const T = this.tv; if (!T || !T.ready || this.cut) return [];
+    const T = this.tv; if (!T || !T.ready || this.cut || (T.hideK || 0) > 0.5) return [];           // (nothing while it's out of sight - YOU CANNOT SEE IT)
     const [cw, ch] = TV.heart.cell, out = [];
+    if (T.unreach) return [{ x1: T.hx - 110, x2: T.hx + 110, y1: T.hy - 80, y2: T.hy + 80, mult: 0 }];   // (THE LAST STAND: attacks can't reach it - wiperwareTVFx.js)
     if (T.core > 0) out.push({ x1: T.hx - 24, x2: T.hx + 24, y1: T.hy - 22, y2: T.hy + 22, mult: TV.core.mult, core: true });
     for (const w of T.wins) if (w.open) { const x = T.hx + w.lx * T.sc, y = T.hy + w.ly * T.sc; out.push({ x1: x - cw / 2, x2: x + cw / 2, y1: y - ch / 2, y2: y + ch / 2, mult: TV.win.mult, win: w }); }
     return out;
@@ -357,36 +359,40 @@ export class WiperTV {
   drawTV(g, top) {
     const T = this.tv; g.clear(); if (!T) return;
     const t = T.t;
-    g.fillStyle(COL.desk, 1); g.fillRect(-1600, -1200, 3200, 2400);                              // his desktop, everywhere
-    for (let x = -1600; x < 1600; x += 40) { g.fillStyle(COL.grid, 0.5); g.fillRect(x, -1200, 1, 2400); }
-    for (let y = -1200; y < 1200; y += 40) { g.fillStyle(COL.grid, 0.5); g.fillRect(-1600, y, 3200, 1); }
-    for (let i = 0; i < 6; i++) { const x = -560 + i * 220, y = -330 + (i % 2) * 70; g.fillStyle(0xe6d27a, 0.8); g.fillRect(x, y, 30, 22); g.fillStyle(COL.deskHi, 1); g.fillRect(x - 4, y + 28, 38, 5); }   // (icons on his desktop)
-    const bx = 262, by = -40; g.fillStyle(0x9a9a9e, 1); g.fillRect(bx, by, 28, 34); g.fillStyle(0x6a6a70, 1); g.fillRect(bx - 3, by - 4, 34, 5);   // the RECYCLE BIN (DRAG & DROP throws you at it)
-    // the taskbar: the floor
-    g.fillStyle(COL.bar, 1); g.fillRect(TV.floor[0], 0, TV.floor[1] - TV.floor[0], 26); g.fillStyle(0xffffff, 0.7); g.fillRect(TV.floor[0], 0, TV.floor[1] - TV.floor[0], 2);
-    g.fillStyle(COL.barD, 1); g.fillRect(TV.floor[0], 26, TV.floor[1] - TV.floor[0], 40); g.fillStyle(COL.title, 1); g.fillRect(TV.floor[0] + 6, 5, 52, 16);
-    g.fillStyle(COL.barD, 1); g.fillRect(TV.floor[1] - 70, 5, 64, 16);
-    if (this.tvTx) this.tvTx.clock.setText('11:59 PM').setPosition(TV.floor[1] - 38, 13);
+    const ang = this.anger ? this.anger() : 0, wob = (y, k) => Math.round(Math.sin(y * 0.35 + t * 0.09 * (1 + ang)) * k * (1 + ang * 2));   // (the floor and ledges ripple like the dream, more as it gets angry)
+    const bx = 262, by = -40; g.fillStyle(0x9a9a9e, 1); g.fillRect(bx + wob(by, 1), by, 28, 34); g.fillStyle(0x6a6a70, 1); g.fillRect(bx - 3 + wob(by - 4, 1), by - 4, 34, 5);   // the RECYCLE BIN (DRAG & DROP throws you at it)
+    // the taskbar: the floor - drawn in strips, each slid by the dream's wave
+    const F0 = TV.floor[0], FW = TV.floor[1] - TV.floor[0];
+    for (let y = 0; y < 66; y += 3) { const o = wob(y, 1.5); g.fillStyle(y < 2 ? 0xffffff : y < 26 ? COL.bar : COL.barD, y < 26 ? 1 : 1 - (y - 26) / 50); g.fillRect(F0 + o, y, FW, 3); }
+    g.fillStyle(COL.title, 1); g.fillRect(F0 + 6 + wob(5, 1.5), 5, 52, 16);
+    g.fillStyle(COL.barD, 1); g.fillRect(TV.floor[1] - 70 + wob(5, 1.5), 5, 64, 16);
+    g.fillStyle(0x000000, 0.25); for (let x = F0; x < TV.floor[1]; x += 6) g.fillRect(x + ((t >> 2) % 6), 26, 2, 40);
+    if (this.tvTx) this.tvTx.clock.setText(t % 120 < 60 ? '11:59 PM' : '??:?? ??').setPosition(TV.floor[1] - 38, 13);
     // the ledges: two windows' title bars
-    for (const [x1, x2, y] of TV.ledges) { g.fillStyle(COL.ink, 1); g.fillRect(x1 - 1, y - 1, x2 - x1 + 2, 50); g.fillStyle(COL.win, 0.92); g.fillRect(x1, y, x2 - x1, 48); g.fillStyle(COL.title, 1); g.fillRect(x1, y, x2 - x1, 10); g.fillStyle(0xffffff, 1); g.fillRect(x2 - 9, y + 2, 6, 6); }
+    for (const [x1, x2, y] of TV.ledges) for (let r = 0; r < 48; r += 3) { const o = wob(y + r, 1.2); g.fillStyle(r < 9 ? COL.title : COL.win, r < 9 ? 1 : 0.85 - r / 120); g.fillRect(x1 + o, y + r, x2 - x1, 3); if (r === 0) { g.fillStyle(0xffffff, 1); g.fillRect(x2 - 9 + o, y + 2, 6, 6); } }
     // THE POP-UP HEART: its CORE (a pixel heart) under the windows
-    if (!T.gone) {
+    const hide = T.hideK || 0, U = T.unreach;
+    if (!T.gone && hide < 0.98) {
+      g.setAlpha(1 - hide);
+      if (U) for (let i = 0; i < 5; i++) { const r = 70 + i * 22 + Math.sin(t * 0.08 + i) * 8; g.lineStyle(3, [0xff2a2a, 0x2a0410, 0xffffff][i % 3], 0.35); g.strokeEllipse(T.hx, T.hy, r * 2.2, r * 1.6); }   // (THE LAST STAND: rings of black and red throb round it)
       const cb = 1 + T.beat * 0.25, open = T.core > 0, cr = T.crack || 0;
       this.pixHeart(g, T.hx, T.hy, 3.2 * cb * T.sc, open ? (t % 10 < 5 ? COL.coreHi : COL.core) : 0x6a1020, open ? 0xffffff : 0x3a0810);
       if (open) for (let i = 0; i < 3; i++) { g.lineStyle(2, COL.coreHi, 0.5 - i * 0.15); g.strokeCircle(T.hx, T.hy, 26 + i * 8 + (t % 20)); }
       if (cr > 0) { g.lineStyle(2, 0xffffff, 1); for (let i = 0; i < 6; i++) { const q = i * 1.05; g.lineBetween(T.hx, T.hy, T.hx + Math.cos(q) * 30 * cr, T.hy + Math.sin(q) * 26 * cr); } }
       const [cw, ch] = TV.heart.cell;
       for (const w of T.wins) {
-        const x = T.hx + w.lx * T.sc, y = T.hy + w.ly * T.sc + Math.sin(t * 0.1 + w.wob) * 0.8;
+        const swim = 2 + ang * 7 + (U ? 6 : 0), x = T.hx + w.lx * T.sc + Math.sin(w.ly * 0.12 + t * 0.09) * swim, y = T.hy + w.ly * T.sc + Math.sin(t * 0.1 + w.wob) * 0.8 + Math.cos(w.lx * 0.1 + t * 0.07) * swim * 0.4;   // (its windows swim in waves, like the dream)
         if (!w.open) { if (w.shut > 0) { const k = w.shut / 12; g.lineStyle(2, 0xffffff, k); g.lineBetween(x - 6, y - 5, x + 6, y + 5); g.lineBetween(x + 6, y - 5, x - 6, y + 5); } continue; }
         const p = w.pop, ww = (cw - 2) * p, hh = (ch - 2) * p, flash = T.flashSrc && T.flashSrc.w === w && T.flashSrc.f % 6 < 3;
         g.fillStyle(COL.ink, 1); g.fillRect(x - ww / 2 - 1, y - hh / 2 - 1, ww + 2, hh + 2);
-        g.fillStyle(flash ? 0xffffff : COL.win, 1); g.fillRect(x - ww / 2, y - hh / 2, ww, hh);
+        if ((t + w.i * 7) % 97 < 4 || U) { g.fillStyle(0xff2a2a, 0.35); g.fillRect(x - ww / 2 - 3, y - hh / 2, ww, hh); g.fillStyle(0x2ad8ff, 0.35); g.fillRect(x - ww / 2 + 3, y - hh / 2, ww, hh); }   // (a red / cyan split now and then)
+        g.fillStyle(flash ? 0xffffff : U ? (((t >> 2) + w.i) % 5 ? 0x14040a : 0xff2a2a) : COL.win, 1); g.fillRect(x - ww / 2, y - hh / 2, ww, hh);
         g.fillStyle(T.core > 0 ? COL.titleOff : COL.title, 1); g.fillRect(x - ww / 2, y - hh / 2, ww, 4 * p);
         if (p >= 1) { g.fillStyle(COL.core, 1); g.fillRect(x - 3, y - 1, 2, 2); g.fillRect(x + 1, y - 1, 2, 2); g.fillRect(x - 2, y + 1, 4, 2); g.fillRect(x - 1, y + 3, 2, 1); }   // (a tiny heart icon in each)
         if (w.hp < TV.win.hp) { g.lineStyle(1, COL.ink, 1); g.lineBetween(x - ww / 2, y - 2, x + 2, y + hh / 2); }   // (cracked: one more hit)
       }
     }
+    g.setAlpha(1);
     // the dialog (ARE YOU SURE?) - behind the fighters, over the floor
     const D = T.dialog;
     if (D) {

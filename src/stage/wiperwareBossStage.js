@@ -27,6 +27,7 @@ import { WiperKill, KILL_LINES } from './wiperwareKill.js';
 import { WiperOrigin } from './wiperwareOrigin.js';
 import { WiperInfect } from './wiperwareInfect.js';
 import { WiperTV, TV_PATTERN } from './wiperwareTV.js';
+import { WiperTVFx } from './wiperwareTVFx.js';
 
 const DIR = 'assets/stages/wiperware/';
 // every render is shown at 2x (one render pixel = 2 world px)
@@ -140,6 +141,7 @@ export class WiperwareBossStage extends BossArena {
     this.midG = s.add.graphics(); world.push(this.midG);                                // (on the board: marks, deleted sectors, webs, windows)
     this.handIm = this.hands.map((h) => { const im = s.add.image(h.x, h.y, 'ww_hand_open').setOrigin(0.5, 0.9).setScale(HANDS.sc).setFlipX(h.s < 0); world.push(im); return im; });
     this.orbIm = s.add.image(this.orb.x, this.orb.y, 'ww_orb', 0).setScale(ORB.sc); world.push(this.orbIm);
+    this.tvMakeBg(s, world);                                                           // (THE POP-UP HEART's dream background - wiperwareTVFx.js)
     this.tvG = s.add.graphics().setVisible(false); world.push(this.tvG);                 // (THE POP-UP HEART's world inside his screen, over all of him - wiperwareTV.js)
     this.cycle.makeBanner(s);
     this.renderHim();
@@ -155,7 +157,7 @@ export class WiperwareBossStage extends BossArena {
 
   /** The fight starts (bossBase.startBoss): the top layers and the wipe's bar on the UI layer. */
   makeBoss(match) {
-    this.makeTop(match); this.match = match;
+    this.makeTop(match); this.match = match; this.tvMakeBox(match);
     this.wipeG = match.add.graphics().setDepth(30);
     this.wipeT = match.add.text(VIEW_W / 2, 56, '', { fontFamily: FONT, fontSize: '7px', color: '#ffffff', stroke: '#14040a', strokeThickness: 3 }).setOrigin(0.5).setDepth(31);
     match.addUI(this.wipeG, this.wipeT);
@@ -319,7 +321,7 @@ export class WiperwareBossStage extends BossArena {
     if (!B.dying && !match.over) {
       if (this.tv && B.hp <= B.max * PHASE.wipe && !this.cut) this.startEject(match);                           // THE POP-UP HEART dies: spat back out (wiperwareTV.js)
       if (this.ph === 2 && !this.tv && B.hp <= B.max * PHASE.wipe && !B.atk && !this.cut) this.startWipe(match);
-      if (this.tv) this.stepTV(match, out);
+      if (this.tv) { this.stepTV(match, out); this.stepPray(match); this.stepTVText(); }
       if (this.ph === 3 && B.hp <= B.max * DECAY.at && !B.atk && !this.cut && !this.decaying) this.startDecay(match);   // DECAY MODE (wiperwareDecay.js)
       if (this.wipe) this.stepWipe(match);
       this.stepInfect(match);   // (the INFECTED BOARD from FORMAT C: on - wiperwareInfect.js)
@@ -725,7 +727,8 @@ export class WiperwareBossStage extends BossArena {
     const g = this.midG, t = this.topG, gl = this.glowG; g.clear(); if (t) { t.clear(); gl.clear(); }
     const T = t || g, GL = gl || g;
     this.drawInfect(g, T);
-    if (this.tvG && this.tv) this.drawTV(this.tvG, T);                   // (THE POP-UP HEART's world, its attacks)
+    if (this.match) this.tvPaintBg(this.match); this.drawTVText();
+    if (this.tvG && this.tv) { this.drawTV(this.tvG, T); if (t) this.drawTVFx(t); }                   // (THE POP-UP HEART's world, its attacks)
     if (T && this.absorbK) this.drawAbsorb(T);                                              // (the INFECTED BOARD and THE GLARE - wiperwareInfect.js)
     for (const d of this.dels) {                                       // DELETE: the bar filling, then the hole
       if (d.st === 'fill') {
@@ -817,7 +820,7 @@ export class WiperwareBossStage extends BossArena {
 }
 
 // THE VIRUSES (INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE) and THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
-for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin], ['wiperwareInfect.js', WiperInfect], ['wiperwareTV.js', WiperTV]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
+for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin], ['wiperwareInfect.js', WiperInfect], ['wiperwareTV.js', WiperTV], ['wiperwareTVFx.js', WiperTVFx]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
   if (n === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error(file + ' redefines ' + n);
   WiperwareBossStage.prototype[n] = M.prototype[n];
