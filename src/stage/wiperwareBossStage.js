@@ -28,6 +28,7 @@ import { WiperOrigin } from './wiperwareOrigin.js';
 import { WiperInfect } from './wiperwareInfect.js';
 import { WiperTV, TV_PATTERN } from './wiperwareTV.js';
 import { WiperTVFx } from './wiperwareTVFx.js';
+import { WiperTVHeart } from './wiperwareTVHeart.js';
 
 const DIR = 'assets/stages/wiperware/';
 // every render is shown at 2x (one render pixel = 2 world px)
@@ -142,7 +143,8 @@ export class WiperwareBossStage extends BossArena {
     this.handIm = this.hands.map((h) => { const im = s.add.image(h.x, h.y, 'ww_hand_open').setOrigin(0.5, 0.9).setScale(HANDS.sc).setFlipX(h.s < 0); world.push(im); return im; });
     this.orbIm = s.add.image(this.orb.x, this.orb.y, 'ww_orb', 0).setScale(ORB.sc); world.push(this.orbIm);
     this.tvMakeBg(s, world);                                                           // (THE POP-UP HEART's dream background - wiperwareTVFx.js)
-    this.tvG = s.add.graphics().setVisible(false); world.push(this.tvG);                 // (THE POP-UP HEART's world inside his screen, over all of him - wiperwareTV.js)
+    this.tvG = s.add.graphics().setVisible(false); world.push(this.tvG);
+    this.tvMakeHeart(s, world);                                                        // (the heart's body, its glitch ghosts, its windows' layer - wiperwareTVHeart.js)                 // (THE POP-UP HEART's world inside his screen, over all of him - wiperwareTV.js)
     this.cycle.makeBanner(s);
     this.renderHim();
   }
@@ -254,7 +256,7 @@ export class WiperwareBossStage extends BossArena {
   /** His core (the camera, the CPU's target): his screen, or his heart once it's open. */
   core() { if (this.tv) return { x: this.tv.hx, y: this.tv.hy }; if (!this.body) return { x: 0, y: -150 }; return this.ph === 1 || !this.open ? this.screenAt() : this.heartAt(); }
   /** Keep his head and the board in shot. */
-  camPoints() { if (this.tv) return [{ x: this.tv.hx, y: this.tv.hy - 80 }, { x: -260, y: 10 }, { x: 260, y: 10 }]; const s = this.screenAt(); return [{ x: s.x, y: s.y - 60 }, { x: -this.half, y: 10 }, { x: this.half, y: 10 }]; }
+  camPoints() { if (this.tv) return [{ x: this.tv.hx, y: this.tv.hy - 175 }, { x: -280, y: 10 }, { x: 280, y: 10 }]; /* (the whole heart, its arteries and the battle box's room) */ const s = this.screenAt(); return [{ x: s.x, y: s.y - 60 }, { x: -this.half, y: 10 }, { x: this.half, y: 10 }]; }
   /** What can be hit: his screen, his heart (a clang while the ribs cover it), his hands. Nothing in a cutscene. */
   hurt() {
     if (this.tv) return this.tvHurt();                                     // (THE POP-UP HEART's windows and core)
@@ -820,7 +822,7 @@ export class WiperwareBossStage extends BossArena {
 }
 
 // THE VIRUSES (INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE) and THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
-for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin], ['wiperwareInfect.js', WiperInfect], ['wiperwareTV.js', WiperTV], ['wiperwareTVFx.js', WiperTVFx]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
+for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin], ['wiperwareInfect.js', WiperInfect], ['wiperwareTV.js', WiperTV], ['wiperwareTVFx.js', WiperTVFx], ['wiperwareTVHeart.js', WiperTVHeart]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
   if (n === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error(file + ' redefines ' + n);
   WiperwareBossStage.prototype[n] = M.prototype[n];

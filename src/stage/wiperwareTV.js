@@ -19,7 +19,7 @@ import { isComputerSkin } from '../data/computerSkins.js';
 // exposed, how long it stays exposed, the share of windows that must be closed, frames between windows reopening)
 export const TV = {
   floor: [-300, 300], ledges: [[-245, -135, -96], [135, 245, -96]],
-  heart: { y: -196, drift: 72, cell: [20, 15], cols: 11, rows: 10 },
+  heart: { y: -178, drift: 72, cell: [20, 15], cols: 11, rows: 10 },
   win: { hp: 2, mult: 0.6, heavy: 13 }, core: { mult: 1.9, open: 330, need: 0.6, restore: 3 },
 };
 // his attacks in there (two of the common ones twice, so BLUE SCREEN is rarer)
@@ -71,6 +71,7 @@ export class WiperTV {
   /** Shows or hides the inside-his-screen layers and texts. */
   tvShow(on) {
     if (this.tvG) this.tvG.setVisible(on);
+    if (!on) { if (this.tvPen) this.tvPen.img.setVisible(false); if (this.tvGhost) this.tvGhost.forEach((im) => im.setVisible(false)); if (this.tvWinG) { this.tvWinG.clear(); this.tvWinG.setVisible(false); } }   // (the heart's body - wiperwareTVHeart.js)
     if (this.tvTx) for (const k in this.tvTx) this.tvTx[k].setVisible(false);
     if (on && this.tvTx) this.tvTx.clock.setVisible(true);
   }
@@ -199,7 +200,7 @@ export class WiperTV {
         if (w) { w.open = true; w.pop = 0; w.hp = TV.win.hp; sfx('popup', 0.2, 1 + Math.random() * 0.4); } else T.restoring = -1;
       }
     } else if (T.ready && !T.unreach && closed >= T.wins.length * TV.core.need) {
-      T.core = this.sp(TV.core.open); T.beat = 1; sfx('bighit', 1, 0.5); sfx('ding', 0.8, 1.4); match.popText({ x: T.hx, y: T.hy - 80 }, 'CORE EXPOSED', '#ff9aaa'); match.shake(6, 10);
+      T.core = T.coreN = this.sp(TV.core.open); T.beat = 1; sfx('bighit', 1, 0.5); sfx('ding', 0.8, 1.4); match.popText({ x: T.hx, y: T.hy - 80 }, 'CORE EXPOSED', '#ff9aaa'); match.shake(6, 10);
     }
     if (T.blueWarn) { T.blueWarn.t++; this.tvBlueScreen(Math.min(0.55, T.blueWarn.t / T.blueWarn.n * 0.55), 'A FATAL EXCEPTION 0E HAS OCCURRED.\n\nEVERYTHING ON THE FLOOR WILL BE DELETED.\n\nPRESS ANY KEY TO... NO.'); }
     // the shots: error windows, the heartbeat's mini windows, the clicks, the zaps
@@ -224,7 +225,7 @@ export class WiperTV {
     const T = this.tv; if (!T || !T.ready || this.cut || (T.hideK || 0) > 0.5) return [];           // (nothing while it's out of sight - YOU CANNOT SEE IT)
     const [cw, ch] = TV.heart.cell, out = [];
     if (T.unreach) return [{ x1: T.hx - 110, x2: T.hx + 110, y1: T.hy - 80, y2: T.hy + 80, mult: 0 }];   // (THE LAST STAND: attacks can't reach it - wiperwareTVFx.js)
-    if (T.core > 0) out.push({ x1: T.hx - 24, x2: T.hx + 24, y1: T.hy - 22, y2: T.hy + 22, mult: TV.core.mult, core: true });
+    if (T.core > 0) out.push({ x1: T.hx - 34, x2: T.hx + 34, y1: T.hy - 20, y2: T.hy + 22, mult: TV.core.mult, core: true });
     for (const w of T.wins) if (w.open) { const x = T.hx + w.lx * T.sc, y = T.hy + w.ly * T.sc; out.push({ x1: x - cw / 2, x2: x + cw / 2, y1: y - ch / 2, y2: y + ch / 2, mult: TV.win.mult, win: w }); }
     return out;
   }
@@ -371,30 +372,26 @@ export class WiperTV {
     // the ledges: two windows' title bars
     for (const [x1, x2, y] of TV.ledges) for (let r = 0; r < 48; r += 3) { const o = wob(y + r, 1.2); g.fillStyle(r < 9 ? COL.title : COL.win, r < 9 ? 1 : 0.85 - r / 120); g.fillRect(x1 + o, y + r, x2 - x1, 3); if (r === 0) { g.fillStyle(0xffffff, 1); g.fillRect(x2 - 9 + o, y + 2, 6, 6); } }
     // THE POP-UP HEART: its CORE (a pixel heart) under the windows
-    const hide = T.hideK || 0, U = T.unreach;
+    const hide = T.hideK || 0, U = T.unreach, wg = this.tvWinG || g;
+    wg.clear();
+    if (this.drawHeartBody) this.drawHeartBody(g, T, ang, U, hide);                        // (its body: wiperwareTVHeart.js)
     if (!T.gone && hide < 0.98) {
-      g.setAlpha(1 - hide);
-      if (U) for (let i = 0; i < 5; i++) { const r = 70 + i * 22 + Math.sin(t * 0.08 + i) * 8; g.lineStyle(3, [0xff2a2a, 0x2a0410, 0xffffff][i % 3], 0.35); g.strokeEllipse(T.hx, T.hy, r * 2.2, r * 1.6); }   // (THE LAST STAND: rings of black and red throb round it)
-      const cb = 1 + T.beat * 0.25, open = T.core > 0, cr = T.crack || 0;
-      this.pixHeart(g, T.hx, T.hy, 3.2 * cb * T.sc, open ? (t % 10 < 5 ? COL.coreHi : COL.core) : 0x6a1020, open ? 0xffffff : 0x3a0810);
-      if (open) for (let i = 0; i < 3; i++) { g.lineStyle(2, COL.coreHi, 0.5 - i * 0.15); g.strokeCircle(T.hx, T.hy, 26 + i * 8 + (t % 20)); }
-      if (cr > 0) { g.lineStyle(2, 0xffffff, 1); for (let i = 0; i < 6; i++) { const q = i * 1.05; g.lineBetween(T.hx, T.hy, T.hx + Math.cos(q) * 30 * cr, T.hy + Math.sin(q) * 26 * cr); } }
-      const [cw, ch] = TV.heart.cell;
+      wg.setAlpha(1 - hide);
+      if (U) for (let i = 0; i < 5; i++) { const r = 80 + i * 22 + Math.sin(t * 0.08 + i) * 8; wg.lineStyle(3, [0xff2a2a, 0x2a0410, 0xffffff][i % 3], 0.3); wg.strokeEllipse(T.hx, T.hy, r * 2.2, r * 1.6); }   // (THE LAST STAND: rings of black and red throb round it)
+      const [cw, ch] = TV.heart.cell, bk = T.bk || 0;
       for (const w of T.wins) {
-        const swim = 2 + ang * 7 + (U ? 6 : 0), x = T.hx + w.lx * T.sc + Math.sin(w.ly * 0.12 + t * 0.09) * swim, y = T.hy + w.ly * T.sc + Math.sin(t * 0.1 + w.wob) * 0.8 + Math.cos(w.lx * 0.1 + t * 0.07) * swim * 0.4;   // (its windows swim in waves, like the dream)
-        if (!w.open) { if (w.shut > 0) { const k = w.shut / 12; g.lineStyle(2, 0xffffff, k); g.lineBetween(x - 6, y - 5, x + 6, y + 5); g.lineBetween(x + 6, y - 5, x - 6, y + 5); } continue; }
-        const p = w.pop, ww = (cw - 2) * p, hh = (ch - 2) * p, flash = T.flashSrc && T.flashSrc.w === w && T.flashSrc.f % 6 < 3;
-        g.fillStyle(COL.ink, 1); g.fillRect(x - ww / 2 - 1, y - hh / 2 - 1, ww + 2, hh + 2);
-        if ((t + w.i * 7) % 97 < 4 || U) { g.fillStyle(0xff2a2a, 0.35); g.fillRect(x - ww / 2 - 3, y - hh / 2, ww, hh); g.fillStyle(0x2ad8ff, 0.35); g.fillRect(x - ww / 2 + 3, y - hh / 2, ww, hh); }   // (a red / cyan split now and then)
-        g.fillStyle(flash ? 0xffffff : U ? (((t >> 2) + w.i) % 5 ? 0x14040a : 0xff2a2a) : COL.win, 1); g.fillRect(x - ww / 2, y - hh / 2, ww, hh);
-        g.fillStyle(T.core > 0 ? COL.titleOff : COL.title, 1); g.fillRect(x - ww / 2, y - hh / 2, ww, 4 * p);
-        if (p >= 1) { g.fillStyle(COL.core, 1); g.fillRect(x - 3, y - 1, 2, 2); g.fillRect(x + 1, y - 1, 2, 2); g.fillRect(x - 2, y + 1, 4, 2); g.fillRect(x - 1, y + 3, 2, 1); }   // (a tiny heart icon in each)
-        if (w.hp < TV.win.hp) { g.lineStyle(1, COL.ink, 1); g.lineBetween(x - ww / 2, y - 2, x + 2, y + hh / 2); }   // (cracked: one more hit)
+        const d = Math.hypot(w.lx, w.ly), breath = 1 + 0.07 * Math.max(0, Math.sin(T.t * 0.11 - d * 0.04)) + bk * 0.05;   // (they breathe out in a wave from the middle)
+        const part = (T.coreOpen || 0) * Math.max(0, 1 - d / 90) * 34, pa = Math.atan2(w.ly * 1.4, w.lx || 0.01);   // (the core's eye opening pushes the windows near it aside)
+        const swim = 2 + ang * 7 + (U ? 6 : 0), x = Math.cos(pa) * part + T.hx + w.lx * T.sc * breath + Math.sin(w.ly * 0.12 + t * 0.09) * swim, y = T.hy + w.ly * T.sc * breath + Math.sin(t * 0.1 + w.wob) * 0.8 + Math.cos(w.lx * 0.1 + t * 0.07) * swim * 0.4 + Math.sin(pa) * part;   // (its windows swim in waves, like the dream)
+        if (!w.open) { if (w.shut > 0) { const k = w.shut / 12; wg.lineStyle(2, 0xffffff, k); wg.lineBetween(x - 6, y - 5, x + 6, y + 5); wg.lineBetween(x + 6, y - 5, x - 6, y + 5); } continue; }
+        const p = w.pop, flash = T.flashSrc && T.flashSrc.w === w && T.flashSrc.f % 6 < 3;
+        this.drawHeartWin(wg, w, x, y, (cw - 2) * p, (ch - 2) * p, T, U, flash);
       }
     }
+    wg.setAlpha(1);
     g.setAlpha(1);
     // the dialog (ARE YOU SURE?) - behind the fighters, over the floor
-    const D = T.dialog;
+    const D = T.dialog, G0 = g; g = this.tvWinG || g;
     if (D) {
       const w = 420 * D.k, h = 110 * D.k, x = -w / 2, y = -196;
       g.fillStyle(COL.ink, 1); g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle(COL.win, 0.95); g.fillRect(x, y, w, h); g.fillStyle(COL.title, 1); g.fillRect(x, y, w, 12);
@@ -408,6 +405,7 @@ export class WiperTV {
         this.tvTx.yes.setText('YES').setPosition(D.yesLeft ? -110 : 110, -135).setVisible(true); this.tvTx.no.setText('NO').setPosition(D.yesLeft ? 110 : -110, -135).setVisible(true);
       }
     } else if (this.tvTx) { this.tvTx.q.setVisible(false); this.tvTx.yes.setVisible(false); this.tvTx.no.setVisible(false); }
+    g = G0;
     if (top) this.drawTVTop(top);
   }
   /** The heart's attacks, in front of the fighters (topG): error windows, mini windows, cursors, clicks, zaps, the selection box. */
