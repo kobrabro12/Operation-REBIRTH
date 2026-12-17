@@ -52,9 +52,7 @@ export const TRACKS = [
   // costume outro music (tools/audio/outro_music.py)
   ...['shrine', 'rosebud', 'abyss', 'dialup', 'western', 'monster', 'ragtime', 'victory', 'weather', 'cartridge', 'bride', 'ember', 'murder', 'heartwood', 'forge', 'keeper', 'devoted', 'surf', 'tide', 'aero64', 'pop', 'exec', 'sunshine', 'campfire'].map((n) => 'outro_' + n),
 ];
-// the soul battles' themes (src/souls/encounters.js `music`), streamed from assets/audio/soul-battles/ like the rest
-const SOUL_TRACKS = ['bill-cipher', 'shadow-young-link'];
-const KNOWN = new Set([...TRACKS.map((n) => 'bgm_' + n), ...SOUL_TRACKS.map((n) => 'soul_music_' + n)]);
+const KNOWN = new Set(TRACKS.map((n) => 'bgm_' + n));
 // tracks whose file name isn't simply the key without 'bgm_'
 const FILES = { endless_castle: 'endless-castle' };
 // tracks played louder than the volume asked for (Web Audio only - a plain <audio> element stops at 1)
@@ -66,7 +64,6 @@ export function nowPlaying() { return currentKey; }
 let ext = null;
 function trackUrl(key) {
   if (!ext) ext = document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
-  if (key.startsWith('soul_music_')) return 'assets/audio/soul-battles/' + key.slice(11) + '.' + ext;
   const name = key.slice(4);
   return 'assets/audio/music/' + (FILES[name] || name) + '.' + ext;
 }
@@ -82,7 +79,7 @@ function setVol(t, v) {
 
 /**
  * Music that isn't one of the streamed TRACKS but was loaded into Phaser's audio cache (e.g. the soul
- * battle themes, `soul_music_<id>` in BootScene) plays through Phaser, the way all music used to.
+ * battle themes) plays through Phaser, the way all music used to.
  * Returns a track with the same shape as makeTrack's, or null when there's no such sound.
  */
 function makePhaserTrack(scene, key, loop) {
@@ -177,7 +174,7 @@ if (typeof document !== 'undefined') {
 
 /**
  * Plays one looping track: a streamed TRACKS key ('bgm_title'), or any music Phaser has loaded
- * ('soul_music_bill-cipher'). Asking for the track already playing does nothing.
+ * Asking for the track already playing does nothing.
  */
 export function playMusic(scene, key, volume = 0.6) {
   if (key && key === currentKey && current) return;

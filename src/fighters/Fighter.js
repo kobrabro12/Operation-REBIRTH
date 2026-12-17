@@ -5,7 +5,6 @@ import { FighterDevoted } from './fighterDevoted.js';
 // Most behaviour lives in the fighter*.js files next to this one (see the mix-in list at the bottom).
 import { PHYS, BLAST, LIMIT_MAX, PLAYER_COLORS, PLAYER_TINTS, FONT } from '../config.js';
 import { sfx } from '../audio/sfx.js';
-import {soulShieldRegenMultiplier,soulJumpMultiplier} from '../souls/team.js';
 import { Controller } from '../input/controllers.js';
 import { skinSheets, skinInfo, paletteFor } from './skins.js';
 import { newAttackId } from './attackIds.js';
@@ -118,11 +117,11 @@ export class Fighter {
   setState(s) { this.state = s; this.t = 0; }
   actionable() { return ['idle', 'run', 'air', 'land', 'shield'].includes(this.state) || (this.state === 'land' && this.t >= 2); }
   get cursedMult() { return this.curse > 0 ? 0.7 : 1; }
-  get dmgMult() { return (this.soulPowerDamage||1) * (this.soulBattleDamage||1) * this.cursedMult * (this.rage > 0 ? 1.2 : 1) * AERO_BOOST.dmg[this.aeroLevel] * this.modeDmg * (this.shaken > 0 ? 0.7 : 1) * (this.frenzy > 0 ? 1.3 : 1) * (this.axeLost > 0 ? 0.65 : 1) * (this.devoteDmg && !(this.move && this.move.cut && this.state === 'attack') ? this.devoteDmg : 1) * (this.demonDmg || 1) * (this.perfectHit && this.state === 'attack' ? 1.3 : 1) * (this.storyDmg || 1); }   // (THE DEVOTED: his stage makes him hit harder - except CROSS CUTS, which top out at 20%)   // ...and without its axe, 35% softer   // SEEN's SCREAM: SHAKEN hits 30% softer, its FRENZY 30% harder   // NU's RAGE MODE hits 20% harder; WHAT ONCE WAS in SEE mode 20%
+  get dmgMult() { return this.cursedMult * (this.rage > 0 ? 1.2 : 1) * AERO_BOOST.dmg[this.aeroLevel] * this.modeDmg * (this.shaken > 0 ? 0.7 : 1) * (this.frenzy > 0 ? 1.3 : 1) * (this.axeLost > 0 ? 0.65 : 1) * (this.devoteDmg && !(this.move && this.move.cut && this.state === 'attack') ? this.devoteDmg : 1) * (this.demonDmg || 1) * (this.perfectHit && this.state === 'attack' ? 1.3 : 1) * (this.storyDmg || 1); }   // (THE DEVOTED: his stage makes him hit harder - except CROSS CUTS, which top out at 20%)   // ...and without its axe, 35% softer   // SEEN's SCREAM: SHAKEN hits 30% softer, its FRENZY 30% harder   // NU's RAGE MODE hits 20% harder; WHAT ONCE WAS in SEE mode 20%
   get speedMult() { return (this.demonSlowUntil > this.age ? 0.6 : 1) * (this.curse > 0 ? 0.6 : 1) * (this.slow > 0 ? 0.5 : 1) * (this.swift > 0 ? 1.3 : 1) * AERO_BOOST.speed[this.aeroLevel] * this.modeSpeed * (this.shaken > 0 ? 0.6 : 1) * (this.frenzy > 0 ? 1.15 : 1) * (this.devoteSpeed || 1) * (this.demonSpeed || 1) * (this.storySpeed || 1); }   // WHAT ONCE WAS in INCOMING mode: 20% faster
-  get jumpMult() { return AERO_BOOST.jump[this.aeroLevel]*soulJumpMultiplier(this)*(this.storyJump||1); }
+  get jumpMult() { return AERO_BOOST.jump[this.aeroLevel]*(this.storyJump||1); }
   get kbTakenMult() { return AERO_BOOST.kb[this.aeroLevel] * (this.devoteKb || 1) * (this.demonKb || 1) * (this.storyKb || 1); }
-  get dmgTakenMult() { return (this.soulPowerTaken||1) * (this.soulBattleTaken||1) * AERO_BOOST.taken[this.aeroLevel] * (this.missingMark > 0 ? 1.2 : 1) * (this.def.takenMult || 1) * (this.state === 'attack' && this.move && this.move.scream ? this.move.scream.taken : 1) * (this.armoured() ? this.move.armor.taken : 1) * (this.storyTaken || 1); }   // (THE TANK dug in: less gets through)   // mid-SCREAM: wide open   // posted MISSING: takes 20% more
+  get dmgTakenMult() { return AERO_BOOST.taken[this.aeroLevel] * (this.missingMark > 0 ? 1.2 : 1) * (this.def.takenMult || 1) * (this.state === 'attack' && this.move && this.move.scream ? this.move.scream.taken : 1) * (this.armoured() ? this.move.armor.taken : 1) * (this.storyTaken || 1); }   // (THE TANK dug in: less gets through)   // mid-SCREAM: wide open   // posted MISSING: takes 20% more
   // AERO powered up: 1 = standing near one of his computers, 2 = FULL AERO. Every stat goes up.
   get aeroLevel() { return this.fullAero > 0 ? 2 : this.pcBuff > 0 ? 1 : 0; }
   get fxColor() { return skinInfo(this.def.id, this.skin).fx ?? this.def.fxColor ?? 0x78a0c6; }
@@ -191,7 +190,7 @@ export class Fighter {
     if (this.star > 0) this.star--;
     if (this.summonCooldown > 0) this.summonCooldown--;
     if (this.lastHitTimer > 0 && --this.lastHitTimer === 0) this.lastHitBy = null;
-    if (this.state !== 'shield' && this.shieldHp < 60) this.shieldHp = Math.min(60, this.shieldHp + 0.12*soulShieldRegenMultiplier(this));
+    if (this.state !== 'shield' && this.shieldHp < 60) this.shieldHp = Math.min(60, this.shieldHp + 0.12);
     if (this.limit >= LIMIT_MAX && !this.limitReadyShown) { this.limitReadyShown = true; this.match.combatCue(this, 'ready'); }
 
     if (this.def.id === 'last-seen') this.lastSeenTick();   // LAST SEEN: turning into SEEN when SIGHTINGS is full

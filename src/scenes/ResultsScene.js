@@ -17,7 +17,7 @@ import { ArcadeBg, panel, slant, hintBar, ARC, shade } from '../ui/arcade.js';
 export class ResultsScene extends Phaser.Scene {
   constructor() { super('Results'); }
   create(data) {
-    this.soulBattle=data.soulBattle;this.menu = new MenuInput(this); this.t = 0; this.leaving = false; this.rematch = data.rematch; this.choice = this.rematch ? 0 : 1;
+    this.menu = new MenuInput(this); this.t = 0; this.leaving = false; this.rematch = data.rematch; this.choice = this.rematch ? 0 : 1;
     playMusic(this, 'bgm_title');
     const win = data.results[0], wc = PLAYER_COLORS[win.slot];
     this.bgFx = new ArcadeBg(this, wc, { second: ARC.gold });
@@ -47,8 +47,7 @@ export class ResultsScene extends Phaser.Scene {
       const cols = [['#' + (i + 1), 62], [r.label, 116], [String(r.kos), 254], [String(r.falls), 310], [r.dealt + unit, 386], [r.taken + unit, 486]];
       for (const [txt, x] of cols) this.add.text(x, y, txt, { fontFamily: FONT, fontSize: '8px', color: x === 62 ? '#07060e' : x === 116 ? PLAYER_CSS[r.slot] : '#ffffff', stroke: x === 62 ? undefined : '#07060e', strokeThickness: x === 62 ? 0 : 3 });
     });
-    if(this.soulBattle){this.unlocks=[];this.add.text(60,268,data.soulWon?(data.soulEarned?'SOUL EARNED!  EQUIP IN TEAM SELECT.':'REPLAY COMPLETE! COINS + MAIN SOUL XP.'):'DEFEATED. TRY AGAIN FOR MORE REWARDS.',{fontFamily:FONT,fontSize:'8px',color:'#ffdb92'});}else this.milestones(data, g);
-    if(data.soulXP&&!this.unlocks.length){const p=data.soulXP.after;this.add.text(60,292,'MAIN SOUL +'+data.soulXP.gained+' XP / LV '+p.level+' / POWER '+p.power,{fontFamily:FONT,fontSize:'6px',color:'#7ddfff'});}
+    this.milestones(data, g);
     // the coins each human earned (for the shop: Trinkets > SHOP)
     if (data.coins && data.coins.length) {
       const txt = data.coins.map((c) => c.label + ' +' + c.coins).join('   ') + '   COINS  (' + data.total + ' IN THE BANK)';
@@ -59,7 +58,7 @@ export class ResultsScene extends Phaser.Scene {
     achievementToasts(this, checkAchievements(), { delay: 900 });   // anything this match unlocked (achievements.js)
     this.actions = [
       makeButton(this, 226, 334, 'REMATCH', () => this.choose(0), { originX: 0.5, size: '7px' }).setVisible(!!this.rematch),
-      makeButton(this, 428, 334, this.soulBattle?'SOUL BOARD':'CHANGE FIGHTERS / RULES', () => this.choose(1), { originX: 0.5, size: '7px' }),
+      makeButton(this, 428, 334, 'CHANGE FIGHTERS / RULES', () => this.choose(1), { originX: 0.5, size: '7px' }),
     ];
     sfx('limitready', 0.8);
     this.add.text(VIEW_W / 2, 355, 'LEFT/RIGHT CHOOSE   ENTER / A CONFIRM   ESC / B BACK', { fontFamily: FONT, fontSize: '5px', color: '#a8a4c0' }).setOrigin(0.5, 0);
@@ -68,7 +67,6 @@ export class ResultsScene extends Phaser.Scene {
   choose(choice) {
     if (this.t <= 40 || this.leaving) return;
     this.leaving = true; sfx('select', 0.8);
-    if(this.soulBattle)return this.scene.start(choice===0?'Match':'SoulBoard',choice===0?{soulBattle:this.soulBattle}:{});
     if (choice === 0 && this.rematch) {
       Object.assign(settings, this.rematch);
       return this.scene.start('Match');

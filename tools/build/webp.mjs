@@ -5,7 +5,7 @@
 // use a palette, so this step writes a LOSSLESS .webp next to each one in dist/ whenever it's smaller:
 // every pixel stays exactly the same (checked after encoding).
 // Why not lossy WebP: it was tried and measured. The soul art is mostly semi-transparent pixels, and the
-// game turns every pixel at least half opaque into a solid one (src/souls/portraits.js), which shows
+// game turns every pixel at least half opaque into a solid one (the old soul portraits did), which shows
 // the colours lossy WebP is free to change there: 38-85% of the 96 px portrait pixels came out visibly
 // different. Lossless keeps them all; the bigger saving for that art is shrinking it to its display size.
 // The PNGs in public/ stay the source (edit those, never the .webp), and the PNG in dist/ stays too as a

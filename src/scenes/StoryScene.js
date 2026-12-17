@@ -9,8 +9,8 @@
 //              to the whole map, K back. Walking onto a STAR CACHE opens it (coins).
 //              On the right, the battle's CARD: the spirit's picture, name, tier, POWER (theirs against yours),
 //              its rules as chips, the stage and a few lines of its story. Bottom left: who you are and what's
-//              helping you (your SUPPORT spirit and your SOUL BOARD main soul).
-//   SPIRITS  - STORY SPIRITS (J: SUPPORT) and SOUL BOARD (J: your soul team) - storySpirits.js.
+//              helping you (your SUPPORT spirit).
+//   SPIRITS  - the STORY SPIRITS (J: SUPPORT) - storySpirits.js.
 // The first visit plays the opening; MatchScene comes back here with { story: { node, won } } and a win frees what
 // the node held (a banner), plays its cutscene, and any region it opens plays that region's.
 import { VIEW_W, VIEW_H, FONT } from '../config.js';
@@ -29,8 +29,6 @@ import { StoryMap } from './storyMap.js';
 import { StorySpirits, GRID } from './storySpirits.js';
 import { StoryAtmos } from './storyAtmos.js';
 import { StoryPrep } from './storyPrep.js';
-import { getSoulTeam, mainSoul } from '../souls/team.js';
-import { portraitTexture } from '../souls/progression.js';
 import { REGIONS, MAP, TIERS, NODES, SPIRITS, RESCUES, ART, nodeById, spiritById, nodeState, lockReason, storySave, storeStory, winNode,
   freedFighters, supportSpirit, yourPower, seeCut, storyProgress, ruleLines, nodeMatch, skinIndex } from '../data/story.js';
 
@@ -124,7 +122,7 @@ export class StoryScene extends Phaser.Scene {
     T('bHead', VIEW_W / 2, 122, 16, '#ffffff', { align: 'center', strokeThickness: 6 }).setOrigin(0.5); T('bName', VIEW_W / 2, 150, 9, '#ffe08a', { align: 'center', strokeThickness: 5 }).setOrigin(0.5);
     T('bSub', VIEW_W / 2, 170, 6, '#ffffff', { align: 'center' }).setOrigin(0.5);
     T('note', VIEW_W / 2 - 100, 292, 6, '#ffe08a', { align: 'center' }).setOrigin(0.5);
-    this.tabTexts = ['STORY SPIRITS (Q)', 'SOUL BOARD (E)'].map((s) => this.add.text(0, 0, s, { fontFamily: FONT, fontSize: '5px', color: '#ffffff' }).setOrigin(0.5, 0).setDepth(22).setVisible(false));
+    this.tabTexts = ['STORY SPIRITS'].map((s) => this.add.text(0, 0, s, { fontFamily: FONT, fontSize: '5px', color: '#ffffff' }).setOrigin(0.5, 0).setDepth(22).setVisible(false));
     this.cardImg = this.add.image(CX, PANEL.y + 64, ART.key, 0).setDepth(22).setVisible(false);
     this.cardSpr = this.add.sprite(CX, PANEL.y + 100, 'ss_idle', 0).setDepth(22).setVisible(false);
     this.foes = [0, 1, 2].map(() => this.add.sprite(0, 0, 'ss_idle', 0).setDepth(22).setVisible(false));
@@ -289,14 +287,12 @@ export class StoryScene extends Phaser.Scene {
     this.spBtn.setText(sp ? '< MAP (T)' : 'SPIRITS (T)'); this.mapBtn.setVisible(!sp);
     T.prog.setText('SPIRITS ' + P.spirits + '/' + SPIRITS.length + '   FIGHTERS ' + P.fighters + '/' + Object.keys(RESCUES).length + '   WARDENS ' + P.bosses + '/' + P.bossesAll + '   CACHES ' + P.chests + '/' + P.chestsAll + '   ' + P.pct + '%');
     T.you.setText(you.name); T.youSkin.setText(skinInfo(you.id, this.skin).name + '  (Q E / R)');
-    const sup = supportSpirit(), main = mainSoul(getSoulTeam());
+    const sup = supportSpirit();
     T.sup.setText('SUPPORT'); T.supName.setText(sup ? sup.name.replace(/^THE /, '').slice(0, 15) : 'NONE (T)');
-    T.soul.setText('SOUL'); T.soulName.setText(main ? main.name.toUpperCase().slice(0, 14) : 'NONE');
+    T.soul.setText(''); T.soulName.setText('');
     T.power.setText('POWER ' + yourPower());
     this.supImg.setVisible(!sp && !!sup); if (sup) this.supImg.setTexture(ART.key, sup.art).setScale(24 / ART.size);
-    const mk = main && portraitTexture(main);
-    this.soulImg.setVisible(!sp && !!main && this.textures.exists(mk));
-    if (main && this.textures.exists(mk)) { this.soulImg.setTexture(mk, Number.isInteger(main.portrait) ? main.portrait : 0); this.soulImg.setScale(24 / Math.max(this.soulImg.frame.realWidth, this.soulImg.frame.realHeight)); }
+    this.soulImg.setVisible(false);
     if (pr) return this.refreshPrep();
     if (sp) return this.refreshSpirits();
     this.refreshCard();
@@ -410,7 +406,7 @@ export class StoryScene extends Phaser.Scene {
     if (this.step === 'map') {
       slant(g, DOCK.x, DOCK.y, DOCK.w, DOCK.h, 0x07060e, 0.88, 8); g.fillStyle(ACC, 1); g.fillRect(DOCK.x + 8, DOCK.y, DOCK.w - 16, 1);   // the dock
       for (const x of [134, 246]) { g.fillStyle(ACC, 0.4); g.fillRect(DOCK.x + x - 6, DOCK.y + 5, 1, DOCK.h - 10); }
-      for (const [img, on] of [[this.supImg, supportSpirit()], [this.soulImg, mainSoul(getSoulTeam())]]) { const x = img.x, y = img.y; p.fillStyle(0x07060e, 1); p.fillRect(x - 14, y - 14, 28, 28); p.fillStyle(on ? 0x2a2040 : 0x15101f, 1); p.fillRect(x - 13, y - 13, 26, 26); if (!on) { p.fillStyle(0x55506a, 1); p.fillRect(x - 1, y - 6, 2, 12); p.fillRect(x - 6, y - 1, 12, 2); } }
+      for (const [img, on] of [[this.supImg, supportSpirit()]]) { const x = img.x, y = img.y; p.fillStyle(0x07060e, 1); p.fillRect(x - 14, y - 14, 28, 28); p.fillStyle(on ? 0x2a2040 : 0x15101f, 1); p.fillRect(x - 13, y - 13, 26, 26); if (!on) { p.fillStyle(0x55506a, 1); p.fillRect(x - 1, y - 6, 2, 12); p.fillRect(x - 6, y - 1, 12, 2); } }
       showFighter(this.youSpr, you, Math.floor(t / 6), this.skin); this.youSpr.setScale((you.menuScale || 2.4) * 0.27);
       const n = nodeById(this.sel), CX = PANEL.x + PANEL.w / 2, col = this.panelColor || ACC;
       panel(g, PANEL.x, PANEL.y, PANEL.w, PANEL.h, col, { lit: true });     // the card

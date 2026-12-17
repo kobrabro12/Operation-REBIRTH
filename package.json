@@ -18,7 +18,6 @@
     "sim": "node tools/sim/sim.mjs",
     "replay": "node tools/replay/replay.mjs",
     "images": "node tools/build/webp.mjs public",
-    "bake:souls": "node tools/sprites/bake_soul_portraits.mjs",
     "test:priorities": "node tools/tests/priorities.mjs",
     "test:spirit-limit": "node tools/tests/spirit-limit.mjs",
     "test:master-sword": "node tools/tests/master-sword.mjs",
@@ -36,14 +35,7 @@
     "test:mobile": "python3 tools/tests/mobile-assets.py && node tools/tests/mobile.mjs",
     "build:mobile-assets": "python3 tools/sprites/mobile_atlases.py",
     "build:link-eyes": "python3 tools/sprites/young_link_eyes.py",
-    "test:soul-board": "node tools/tests/soul-board-data.mjs && node tools/tests/soul-team-data.mjs && node tools/tests/soul-progression.mjs && node tools/tests/soul-board.mjs && node tools/tests/soul-battles.mjs && node tools/tests/soul-setup.mjs && node tools/tests/soul-party.mjs && node tools/tests/soul-reward.mjs && node tools/tests/new-souls.mjs && node tools/tests/soul-evolution-data.mjs && node tools/tests/soul-evolution.mjs && node tools/tests/steampunk-data.mjs && node tools/tests/steampunk.mjs",
-    "test:soul-wave": "node tools/tests/soul-wave-data.mjs && node tools/tests/soul-wave.mjs",
-    "test:neo-japan": "node tools/tests/neo-japan-data.mjs && node tools/tests/neo-japan.mjs",
-    "test:fists": "python3 tools/tests/fists-assets.py && node tools/tests/fists.mjs",
-    "test:bendy": "node tools/tests/neo-japan-data.mjs && node tools/tests/neo-japan.mjs",
-    "test:grimoire": "node tools/tests/grimoire.mjs",
-    "test:soul-potions": "node tools/tests/soul-potions-data.mjs && node tools/tests/soul-potions.mjs",
-    "test:ninja-souls": "node tools/tests/ninja-souls-data.mjs && node tools/tests/ninja-souls.mjs"
+    "test:fists": "python3 tools/tests/fists-assets.py && node tools/tests/fists.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

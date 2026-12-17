@@ -1,6 +1,5 @@
 // Fighter methods: Shield, rolls, dodges, intangibility and hitstun.
 // Mixed into the Fighter class (Fighter.js) - `this` is the fighter.
-import {soulShieldDrainMultiplier} from '../souls/team.js';
 import { sfx } from '../audio/sfx.js';
 
 export class FighterDefense {
@@ -8,7 +7,7 @@ export class FighterDefense {
   // ---- defence
   st_shield(c) {
     if (this.shieldStun > 0) { this.shieldStun--; return; }
-    this.shieldHp -= 0.14*soulShieldDrainMultiplier(this);
+    this.shieldHp -= 0.14;
     if (this.shieldHp <= 0) { this.breakShield(); return; }
     if (this.shieldHp <= 15) this.match.combatCue(this, 'low');
     if (!c.held('shield')) { this.setState('land'); this.landLag = 6; return; }

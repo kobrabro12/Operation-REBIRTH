@@ -224,7 +224,7 @@ export class Recorder {
       format: 'operation-rebirth-recording', version: 1,
       game: { commit: GAME_COMMIT, url: (() => { try { return location.href; } catch (e) { return ''; } })(), userAgent: navigator.userAgent, screen: [screen.width, screen.height, devicePixelRatio] },
       startedAt: this.startedAt, frames: this.match.frame, seed: this.seed,
-      mode: this.match.mode, stage: this.match.stageId, training: !!this.match.training, soulBattle: !!this.match.soulBattle,
+      mode: this.match.mode, stage: this.match.stageId, training: !!this.match.training,
       setup: this.setup, storage: this.storage, fighters: this.fighters,
       buttons: BUTTONS, inputs: this.inputs, draws: this.draws, events: this.events, checkpoints: this.checkpoints, trace: this.trace,
       marks: this.marks, errors: this.errors, shots: this.shots.filter((s) => s.data).map((s) => ({ frame: s.frame, file: s.file, mark: s.keep })),

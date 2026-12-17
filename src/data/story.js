@@ -10,8 +10,6 @@
 import { skinsFor } from '../fighters/skins.js';
 import { addCoins } from '../progress.js';
 import { bossById } from './bosses.js';
-import { getSoulTeam, mainSoul } from '../souls/team.js';
-import { soulPower } from '../souls/progression.js';
 
 // the regions: name, where their name is written on the map, colours (ground, glow), the cutscene that plays the
 // first time you step into them, and the stage music... the map plays its own theme
@@ -569,10 +567,8 @@ export function primarySpirits() { const s = storySave(); return (s.primaries ||
 export function setPrimaries(ids) { const s = storySave(); s.primaries = [...new Set(ids)].filter((id) => id && id !== s.support).slice(0, PRIMARY.slots); storeStory(); }
 /** The perks you take into a battle: your main spirit's at its tier, each primary's a tier lower. [{ perk, tier }] */
 export function battlePerks() { const m = supportSpirit(); return [...(m ? [{ perk: m.perk, tier: m.tier }] : []), ...primarySpirits().map((p) => ({ perk: p.perk, tier: Math.max(1, p.tier - 1) }))]; }
-/** Your SOUL BOARD main soul's power (the soul team you set there or on the SPIRITS page; 0 without one). */
-export function soulTeamPower() { const m = mainSoul(getSoulTeam()); const p = m && soulPower(m.id); return p ? p.power : 0; }
-/** Your power in a battle: your MAIN spirit's (or the base), part of each PRIMARY spirit's, plus your soul team's main soul. */
-export function yourPower() { const sp = supportSpirit(); return (sp ? sp.power : STORY.basePower) + Math.round(primarySpirits().reduce((a, p) => a + p.power * PRIMARY.power, 0)) + soulTeamPower(); }
+/** Your power in a battle: your MAIN spirit's (or the base), plus part of each PRIMARY spirit's. */
+export function yourPower() { const sp = supportSpirit(); return (sp ? sp.power : STORY.basePower) + Math.round(primarySpirits().reduce((a, p) => a + p.power * PRIMARY.power, 0)); }
 /** Whether a cutscene has been seen; marks it seen. */
 export function seeCut(id) { const s = storySave(); const was = !!s.seen[id]; s.seen[id] = true; storeStory(); return was; }
 /** How far through you are: spirits, fighters, bosses, and the whole as a percent. */

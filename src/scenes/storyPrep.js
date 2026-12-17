@@ -15,7 +15,6 @@ import { stageById } from '../stage/stages.js';
 import { bossById } from '../data/bosses.js';
 import { fighterById, showFighter } from '../fighters/roster.js';
 import { freedFighters } from '../data/story.js';
-import { getSoulTeam, mainSoul } from '../souls/team.js';
 
 // the foe's panel, your three slots, and the grid of your freed spirits (screen px)
 const FOE = { x: 12, y: 46, w: 196, h: 254 };
@@ -107,8 +106,7 @@ export class StoryPrep {
     T.prYou.setText(you.name); T.prYouSkin.setText('Q E FIGHTER   R COSTUME');
     T.prHead.setText(this.prepStep === 0 ? 'STEP 1   CHOOSE YOUR MAIN SPIRIT' : 'STEP 2   CHOOSE YOUR PRIMARY SPIRITS').setColor(hex(STEP_COL[this.prepStep]));
     T.prSlot0.setText('MAIN'); for (let q = 0; q < PRIMARY.slots; q++) T['prSlot' + (q + 1)].setText('PRIMARY ' + (q + 1));
-    const team = mainSoul(getSoulTeam());
-    T.prTeam.setText('MAIN: ' + (sup ? sup.name : 'NONE') + '\n' + prim.map((p, i) => 'PRIMARY ' + (i + 1) + ': ' + p.name).join('\n') + (prim.length ? '\n' : '') + 'SOUL TEAM: ' + (team ? team.name.toUpperCase() : 'NONE') + '\nPOWER  ' + yourPower());
+    T.prTeam.setText('MAIN: ' + (sup ? sup.name : 'NONE') + '\n' + prim.map((p, i) => 'PRIMARY ' + (i + 1) + ': ' + p.name).join('\n') + (prim.length ? '\n' : '') + 'POWER  ' + yourPower());
     T.prPage.setText(list.length > per ? 'PAGE ' + (page + 1) + ' / ' + Math.ceil(list.length / per) : '');
     const s = list[this.prepI];
     T.prInfo.setText(!s ? (this.prepStep === 0 ? 'NO MAIN SPIRIT - J TO FIGHT WITH NONE' : 'J TO CLEAR YOUR PRIMARY SPIRITS') : s.name + '   ' + TIERS[s.tier - 1].name + '   POWER ' + s.power + '\n' + (this.prepStep === 0 ? 'MAIN: ' + PERK_TEXT[s.perk] + ', FULL POWER' : 'PRIMARY: ' + PERK_TEXT[s.perk] + ' (A TIER LOWER), ' + Math.round(PRIMARY.power * 100) + '% OF ITS POWER'));

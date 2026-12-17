@@ -2,12 +2,6 @@ import './phaser-global.js';                         // must stay the first impo
 import './fonts/fonts.css';                          // the pixel font, served with the game (no Google Fonts request)
 import { setupOffline } from './pwa.js';
 import './webp.js';                                  // load the build's WebP copies of rich images (before any scene)
-import {SoulUpgradeScene} from './scenes/SoulUpgradeScene.js';
-import {SoulEvolutionScene} from './scenes/SoulEvolutionScene.js';
-import {SoulRewardScene} from './scenes/SoulRewardScene.js';
-import {SoulBattleScene} from './scenes/SoulBattleScene.js';
-import {SoulTeamScene} from './scenes/SoulTeamScene.js';
-import {SoulBoardScene} from './scenes/SoulBoardScene.js';
 import {PHONE_DEVICE} from './performance.js';
 import { fixedStepScenes } from './fixedStep.js';
 // Operation REBIRTH - entry point.
@@ -53,7 +47,7 @@ const config = {
   fps:{target:60,limit:PHONE_DEVICE?60:0},
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: fixedStepScenes([BootScene, TitleScene, MenuScene, OptionsScene, OtherScene, ChallengesScene, TrinketsScene, SoulBoardScene, SoulTeamScene, SoulBattleScene, SoulRewardScene, SoulEvolutionScene, SoulUpgradeScene, AchievementsScene, TrophyHallScene, BossFightsScene, BossRewardScene, WiperLossScene, RecordsScene, FilesScene, ArchiveScene, MilestoneScene, TestFightersScene, ShopScene, LostScene, SetupScene, StageSelectScene, SelectScene, MatchScene, WinScene, ResultsScene, ClassicScene, ClassicEndingScene, StoryScene, StoryCutScene]),   // (every scene at 60 steps a second on any screen - fixedStep.js)
+  scene: fixedStepScenes([BootScene, TitleScene, MenuScene, OptionsScene, OtherScene, ChallengesScene, TrinketsScene, AchievementsScene, TrophyHallScene, BossFightsScene, BossRewardScene, WiperLossScene, RecordsScene, FilesScene, ArchiveScene, MilestoneScene, TestFightersScene, ShopScene, LostScene, SetupScene, StageSelectScene, SelectScene, MatchScene, WinScene, ResultsScene, ClassicScene, ClassicEndingScene, StoryScene, StoryCutScene]),   // (every scene at 60 steps a second on any screen - fixedStep.js)
 };
 
 // Wait (briefly) for the pixel font so text doesn't flash in a fallback font.
