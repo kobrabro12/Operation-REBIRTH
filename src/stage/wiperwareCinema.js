@@ -136,7 +136,7 @@ export class WiperCinema {
     if (this.clearDecay) this.clearDecay();
   }
   /** PHASE II at PHASE.format (bossBase's rage): FORMAT C:. */
-  onRage(match) { this.startCut(match, 'format', FMT.n, () => this.formatNow(match)); }
+  onRage(match) { if (this.wantsTV(match)) { this.startAbsorb(match); return; } this.startCut(match, 'format', FMT.n, () => this.formatNow(match)); }   // (a computer / video-game costume: THE POP-UP HEART instead - wiperwareTV.js)
   /** FORMAT C:'s end state: no RAM sticks, his ribs gone, his heart open - phase 2. */
   formatNow(match) {
     this.ph = 2; this.open = true; this.ramOn = false; this.fmtK = 1; this.ramIm.forEach((im) => im.setVisible(false)); this.infectNow(); this.face = this.restFace(); this.layout(match);
@@ -184,6 +184,10 @@ export class WiperCinema {
       this.decayCut(match, C, t, once);
     } else if (C.kind === 'wipe') {
       this.wipeCut(match, C, t, once, s);
+    } else if (C.kind === 'absorb') {
+      this.absorbCut(match, C, t, once);   // THE POP-UP HEART's way in (wiperwareTV.js)
+    } else if (C.kind === 'eject') {
+      this.ejectCut(match, C, t, once);    // ...and out
     } else if (C.kind === 'kill') {
       this.killCut(match, C, t, once);   // THE FINAL KILL (wiperwareKill.js)
     }
@@ -244,7 +248,9 @@ export class WiperCinema {
   endCut(match) {
     const C = this.cut; if (!C) return;
     this.cut = null; this.glitchK = 0; this.bigBar = null; this.ramGrab = false; this.sayD = null; this.sweep = null; this.cdown = null; this.vignK = 0; C.now();
-    if (C.kind === 'kill') { for (const h of this.hands) h.busy = false; this.play('idle'); return; }   // (THE FINAL KILL: `now` was the KO - no card)
+    if (C.kind === 'kill') { for (const h of this.hands) h.busy = false; this.play('idle'); return; }
+    if (C.kind === 'eject') { for (const h of this.hands) h.busy = false; this.play('idle'); this.absorbK = 0; this.blackK = 0; this.tvBlueScreen(0); duckMusic(1); return; }   // (spat out: FULL SYSTEM WIPE starts next frame)
+    if (C.kind === 'absorb') { this.absorbK = 0; this.blackK = 0; duckMusic(1); this.startCard(match, { name: 'THE POP-UP HEART', title: 'INSIDE THE MACHINE', tag: '-  SECRET PHASE  -' }); this.play('idle'); return; }   // (THE FINAL KILL: `now` was the KO - no card)
     if (C.kind === 'wipe') { duckMusic(1); if (this.voiceSnd && this.voiceSnd.key === 'wwv_wipe') this.hush(); }   // (skipped: his clip stops with it)
     for (const h of this.hands) h.busy = false;
     this.play('idle');
