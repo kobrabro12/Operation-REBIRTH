@@ -25,6 +25,7 @@ import { WiperToxic } from './wiperwareToxic.js';
 import { WiperDecay, DECAY } from './wiperwareDecay.js';
 import { WiperKill, KILL_LINES } from './wiperwareKill.js';
 import { WiperOrigin } from './wiperwareOrigin.js';
+import { WiperInfect } from './wiperwareInfect.js';
 
 const DIR = 'assets/stages/wiperware/';
 // every render is shown at 2x (one render pixel = 2 world px)
@@ -316,6 +317,7 @@ export class WiperwareBossStage extends BossArena {
       if (this.ph === 2 && B.hp <= B.max * PHASE.wipe && !B.atk && !this.cut) this.startWipe(match);
       if (this.ph === 3 && B.hp <= B.max * DECAY.at && !B.atk && !this.cut && !this.decaying) this.startDecay(match);   // DECAY MODE (wiperwareDecay.js)
       if (this.wipe) this.stepWipe(match);
+      this.stepInfect(match);   // (the INFECTED BOARD from FORMAT C: on - wiperwareInfect.js)
       if (this.dazed > 0) this.dazed--;
     }
     this.stepFx(match, B.dying || match.over ? null : out);
@@ -717,6 +719,7 @@ export class WiperwareBossStage extends BossArena {
     if (!this.midG) return;
     const g = this.midG, t = this.topG, gl = this.glowG; g.clear(); if (t) { t.clear(); gl.clear(); }
     const T = t || g, GL = gl || g;
+    this.drawInfect(g, T);                                              // (the INFECTED BOARD and THE GLARE - wiperwareInfect.js)
     for (const d of this.dels) {                                       // DELETE: the bar filling, then the hole
       if (d.st === 'fill') {
         const k = Math.max(0, d.t / d.fill), w = d.x2 - d.x1;
@@ -807,7 +810,7 @@ export class WiperwareBossStage extends BossArena {
 }
 
 // THE VIRUSES (INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE) and THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
-for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
+for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin], ['wiperwareInfect.js', WiperInfect]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
   if (n === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error(file + ' redefines ' + n);
   WiperwareBossStage.prototype[n] = M.prototype[n];

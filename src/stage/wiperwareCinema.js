@@ -16,7 +16,7 @@ import { VOICE_MOUTH, VOICE_RATE } from './wiperwareVoice.js';
 // orb arrive, his three lines
 const INTRO = { n: 560, type: 90, spam: 140, close: 220, rise: [226, 300], boot: [300, 346], hands: 352, orb: 396, l1: 410, l2: 466, l3: 520 };
 // FORMAT C: (frames)
-const FMT = { n: 450, angry: 70, reach: 150, grab: 190, crush: 256, rip: 300, see: 350 };
+const FMT = { n: 620, angry: 70, reach: 150, grab: 190, apart: 226, crush: 250, glare: 300, laugh: 392, rip: 450, see: 500 };   // (crush = the RAM sticks bashed together; glare = THE GLARE infects the board - wiperwareInfect.js)
 // FULL SYSTEM WIPE (frames)
 // FULL SYSTEM WIPE's cutscene: the crash, NOT RESPONDING, the quiet, ...JUST KIDDING, the wipe starts (`start`), then
 // Mason's clip (assets/audio/wiperware/wipe.ogg, from `voice`, 8.1 s) with the camera cutting in its pauses (`shots`:
@@ -139,7 +139,7 @@ export class WiperCinema {
   onRage(match) { this.startCut(match, 'format', FMT.n, () => this.formatNow(match)); }
   /** FORMAT C:'s end state: no RAM sticks, his ribs gone, his heart open - phase 2. */
   formatNow(match) {
-    this.ph = 2; this.open = true; this.ramOn = false; this.fmtK = 1; this.ramIm.forEach((im) => im.setVisible(false)); this.face = this.restFace(); this.layout(match);
+    this.ph = 2; this.open = true; this.ramOn = false; this.fmtK = 1; this.ramIm.forEach((im) => im.setVisible(false)); this.infectNow(); this.face = this.restFace(); this.layout(match);
   }
   /** PHASE III at PHASE.wipe: FULL SYSTEM WIPE. */
   startWipe(match) { this.startCut(match, 'wipe', WIPECUT.n, () => this.wipeNow(match)); this.ph = 3; }
@@ -156,19 +156,24 @@ export class WiperCinema {
     this.ambient(); this.stepSay(); this.stepFx(match, null);
     const s = this.screenAt(), hp = this.heartAt();
     if (C.kind === 'format') {
-      C.shot = t < FMT.reach ? { x: s.x, y: s.y + 20, zoom: 2.2 } : t < FMT.rip - 10 ? { x: 0, y: -130, zoom: 0.95 } : t < FMT.see + 40 ? { x: hp.x, y: hp.y, zoom: 2.4 } : { x: 0, y: -160, zoom: 1.3 };
+      C.shot = t < FMT.reach ? { x: s.x, y: s.y + 20, zoom: 2.2 } : t < FMT.glare ? { x: 0, y: -130, zoom: 0.95 } : t < FMT.laugh ? { x: 0, y: -80, zoom: 0.85 } : t < FMT.rip - 6 ? { x: s.x, y: s.y + 20, zoom: 2.0 } : t < FMT.see + 40 ? { x: hp.x, y: hp.y, zoom: 2.4 } : { x: 0, y: -160, zoom: 1.3 };
+      if (this.glare) this.stepGlare(match);
       once('err', 1, () => { this.play('slump', { hold: true }); this.face = 'corrupted'; this.say('ERROR. ERROR. ERR-', 30); sfx('glitch', 1, 0.6); this.glitchK = 1; });
       if (t < FMT.angry && t % 9 === 0) { sfx('glitch', 0.4, 0.5 + Math.random()); match.shake(3, 4); }
       once('angry', FMT.angry, () => { this.glitchK = 0; this.play('roar', { hold: true }); this.face = 'furious'; this.say('YOU ARE TAKING UP TOO MUCH SPACE.', 40); sfx('roar', 1, 0.7); match.shake(10, 20); });
       once('reach', FMT.reach, () => { this.play('idle'); this.hands.forEach((h) => this.aimHand(h, h.s * 165, -150, Math.PI / 2, 'open', 0.08)); sfx('servo', 1, 0.6); });
-      once('grab', FMT.grab, () => { this.hands.forEach((h) => { h.kind = 'fist'; h.ty = -112; }); sfx('clang', 0.9, 0.8); this.ramGrab = true; this.bigBar = { text: 'DELETING RAM...', t: 0, n: FMT.crush - FMT.grab }; });
+      once('grab', FMT.grab, () => { this.hands.forEach((h) => { h.kind = 'fist'; this.aimHand(h, h.s * 235, -150, Math.PI / 2, 'fist', 0.1); }); sfx('clang', 0.9, 0.8); this.ramGrab = true; this.bigBar = { text: 'DELETING RAM...', t: 0, n: FMT.crush - FMT.grab }; });   // (he grabs the sticks and pulls them wide...)
+      once('apart', FMT.apart, () => { this.hands.forEach((h) => this.aimHand(h, h.s * 24, -128, Math.PI / 2, 'fist', 0.3)); sfx('servo', 1, 1.4); });   // (...then BASHES them together)
       if (this.ramGrab) this.ramIm.forEach((im, i) => { const h = this.hands[i]; im.setPosition(h.x - 72 + Math.sin(t) * 2, h.y + 30); });
-      once('sweep', FMT.crush + 8, () => { this.sweep = { t: 0, n: FMT.rip - FMT.crush - 12, dir: 'v', col: 0xff2020, text: 'FORMATTING SECTOR ZERO', set: (k) => { this.fmtK = k; } }; sfx('dialup', 0.5, 0.7); sfx('rumble', 0.8, 0.5); });   // THE STAGE FORMATS: a red line sweeps down the screen, the void turns on alert behind it
+      once('sweep', FMT.crush + 8, () => { this.sweep = { t: 0, n: FMT.glare - FMT.crush - 12, dir: 'v', col: 0xff2020, text: 'FORMATTING SECTOR ZERO', set: (k) => { this.fmtK = k; } }; sfx('dialup', 0.5, 0.7); sfx('rumble', 0.8, 0.5); });   // THE STAGE FORMATS: a red line sweeps down the screen, the void turns on alert behind it
       once('crush', FMT.crush, () => {
         this.ramGrab = false; this.ramIm.forEach((im) => im.setVisible(false)); this.ramOn = false; this.layout(match); this.bigBar = null;
-        for (const h of this.hands) for (let i = 0; i < 24; i++) match.particles.push({ x: h.x + (Math.random() - 0.5) * 60, y: h.y + 40, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, life: 50 + Math.random() * 30, color: [0x1e5a34, 0xd0a03c, 0x1d1c22][i % 3], size: 3, grav: 0.2 });
-        sfx('glass', 1, 0.6); sfx('bighit', 1, 0.6); match.shake(10, 12); this.hands.forEach((h) => this.aimHand(h, h.s * 40, -60, -Math.PI / 2, 'claw', 0.07));
+        this.flash(0xffffff, 0.6);
+        for (let n = 0; n < 2; n++) for (let i = 0; i < 30; i++) match.particles.push({ x: (Math.random() - 0.5) * 70, y: -128 + 30 + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, life: 50 + Math.random() * 30, color: [0x1e5a34, 0xd0a03c, 0x1d1c22][i % 3], size: 3, grav: 0.2 });
+        sfx('glass', 1, 0.6); sfx('bighit', 1, 0.5); sfx('clang', 1, 0.6); match.shake(16, 14); this.hands.forEach((h) => this.aimHand(h, h.s * 150, -90, -Math.PI / 2, 'claw', 0.07));
       });
+      once('glare', FMT.glare, () => { this.play('lean', { hold: true }); this.face = 'scanning'; this.startGlare(); this.flash(0xff2020, 0.4); sfx('buzz', 1, 0.7); sfx('rumble', 0.9, 0.5); this.say('INFECTING SECTOR ZERO...', 30); });   // THE GLARE: a beam from his screen sweeps the board
+      once('laugh', FMT.laugh, () => { this.play('roar', { hold: true }); this.face = 'laughing'; this.say('ENJOY THE FLOOR. HAHAHAHA.', 40); sfx('laugh', 1, 0.55); sfx('laugh', 0.6, 0.8); match.shake(8, 16); });
       once('rip', FMT.rip, () => {
         this.open = true; this.beatV = 3; this.flash(0xffffff, 0.7); sfx('clang', 1, 0.5); sfx('bighit', 1, 0.45); sfx('roar', 0.9, 0.5); match.shake(16, 24);
         for (let i = 0; i < 16; i++) match.particles.push({ x: hp.x + (Math.random() - 0.5) * 50, y: hp.y + (Math.random() - 0.5) * 60, vx: (Math.random() - 0.5) * 9, vy: -2 - Math.random() * 5, life: 70, color: 0x8a8a96, size: 4, grav: 0.3 });

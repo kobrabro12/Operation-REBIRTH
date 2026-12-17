@@ -17,7 +17,7 @@ import { BossArena } from './bossBase.js';
 
 // the scenes, in frames: each has its kind (what's drawn), a file header, and lines typed at frames into it
 export const ORIGIN = {
-  n: 5020, type: 2,                                                   // the whole prologue; frames a letter as text types
+  n: 5080, type: 2,                                                   // the whole prologue; frames a letter as text types
   scenes: [
     { kind: 'title', from: 0, to: 330 },
     { kind: 'room', from: 330, to: 960, head: 'FILE 001   DEVLOG.TXT   03/14/1997   02:11 AM', lines: [[50, 'MY NAME IS ELIAS VOSS. I FIX SERVERS ON THE NIGHT SHIFT.'], [210, 'I WROTE A LITTLE PROGRAM. IT FINDS THE FILES I DON\'T NEED AND DELETES THEM.'], [420, 'I CALLED IT WIPER. IT\'S THE ONLY THING IN THIS HOUSE THAT LISTENS.']] },
@@ -25,20 +25,21 @@ export const ORIGIN = {
     { kind: 'photo', from: 1480, to: 2110, head: 'FILE 052   DEVLOG.TXT   06/19/1997   04:02 AM', lines: [[40, 'I CAN\'T REMEMBER MY SISTER\'S FACE.'], [230, 'THERE ARE NO BACKUPS. I CHECKED. I CHECKED FOUR TIMES.'], [450, 'WIPER SAYS I NEVER HAD A SISTER.']] },
     { kind: 'phone', from: 2110, to: 2700, head: 'FILE 101   DEVLOG.TXT   09/30/1997   ??:?? ??', lines: [[60, 'SOMEONE KEEPS CALLING. WIPER SAYS IT\'S SPAM.'], [300, 'I HAVEN\'T LEFT THIS ROOM IN 19 DAYS.'], [430, 'WIPER SAYS OUTSIDE IS JUST UNUSED SPACE.']] },
     { kind: 'cam', from: 2700, to: 3180, head: 'FILE 188   WEBCAM_0188.AVI   12/24/1997', who: 'ELIAS', lines: [[90, 'IT SAYS I\'M TAKING UP TOO MUCH SPACE.'], [290, 'IT SAYS IT CAN MAKE ROOM.']] },
-    { kind: 'snap', from: 3180, to: 3960 },
-    { kind: 'kept', from: 3960, to: 4400 },
-    { kind: 'pulse', from: 4400, to: 5020, lines: [[30, 'THEY FOUND THE HOUSE EMPTY.'], [160, 'THE COMPUTER WAS STILL WARM.'], [270, 'IT HAD A PULSE.']] },
+    { kind: 'snap', from: 3180, to: 4020 },
+    { kind: 'kept', from: 4020, to: 4460 },
+    { kind: 'pulse', from: 4460, to: 5080, lines: [[30, 'THEY FOUND THE HOUSE EMPTY.'], [160, 'THE COMPUTER WAS STILL WARM.'], [270, 'IT HAD A PULSE.']] },
   ],
 };
-// MAKING ROOM (frames into its scene; all red, everything a black silhouette): the computer laughs, he rises out of
-// it, a hand throws Elias into the wall, he slides down it, the hand takes him by the neck and lifts him, the two
-// lines, the snap
-const SNAP = { laugh: [10, 150], rise: [150, 262], strike: 272, hit: 292, wall: 322, slid: 384, grab: [404, 452], lift: [452, 500],
-  lines: [[512, 'YOU MADE ME TO DELETE WHAT YOU DON\'T NEED.'], [618, '...AND I DON\'T NEED YOU.']], snap: 700 };
+// MAKING ROOM (frames into its scene; all red, everything a black silhouette): the computer laughs, the computer
+// lifts off the desk as HIS HEAD on a body rising under it, he steps down and walks to Elias, winds up and hits him
+// into the wall with a giant blow, Elias slides down it, the claw takes him by the neck and lifts him in front of the
+// screen, the two lines, the snap
+const SNAP = { laugh: [10, 150], rise: [150, 250], walk: [250, 326], wind: 326, swing: 344, hit: 350, wall: 380, slid: 440, grab: [460, 508], lift: [508, 556],
+  lines: [[568, 'YOU MADE ME TO DELETE WHAT YOU DON\'T NEED.'], [674, '...AND I DON\'T NEED YOU.']], snap: 756 };
 // ITEMS KEPT (frames into its scene): the pop-up's lines, then the rename
 const KEPT = { lines: [[30, 'FREEING UP SPACE... DONE.'], [110, 'USER DELETED: 1'], [180, 'ITEMS KEPT: 1   (HEART.SYS - HUMAN - STILL WARM)']], rename: 310 };
 // THE PULSE (frames into its scene): his line, NOW., and the cut to his entrance
-const PULSE = { said: 360, now: 560 };
+const PULSE = { said: 360, now: 560, pops: 24, popFrom: 24, popEvery: 13 };   // (+ the laughing pop-ups on its screen: how many, from when, how often)
 // colours: the night room, the CRT's glow, his red
 const C = { night: 0x07070c, wall: [0x0b0c14, 0x0d0f19, 0x10121d], glow: 0x2a8a96, beige: 0xcdbf9e, beigeD: 0x9c8e70, red: 0xff2a2a, wood: 0x2a1d15, woodD: 0x1a120d };
 
@@ -95,8 +96,10 @@ export class WiperOrigin {
       if (u === SNAP.rise[0]) { sfx('rumble', 0.9, 0.5); sfx('glitch', 0.9, 0.4); match.shake(4, 30); }
       if (u > SNAP.rise[0] && u < SNAP.rise[1] && u % 18 === 0) sfx('servo', 0.6, 0.5 + (u - SNAP.rise[0]) / 300);
       if (u === SNAP.rise[1] - 6) { sfx('roar', 0.9, 0.5); match.shake(8, 14); }
-      if (u === SNAP.strike) sfx('servo', 1, 1.7);
-      if (u === SNAP.hit) { sfx('bighit', 1, 0.7); match.shake(10, 8); }
+      if (u > SNAP.walk[0] && u < SNAP.walk[1] && (u - SNAP.walk[0]) % 19 === 0) { sfx('bighit', 0.45, 0.35); match.shake(3, 4); }   // (his footsteps)
+      if (u === SNAP.wind) sfx('servo', 1, 0.7);
+      if (u === SNAP.swing) sfx('servo', 1, 1.8);
+      if (u === SNAP.hit) { sfx('bighit', 1, 0.5); sfx('clank', 0.8, 0.5); match.shake(16, 10); }   // (THE BLOW)
       if (u === SNAP.wall) { sfx('bighit', 1, 0.4); sfx('glass', 0.5, 0.6); sfx('clank', 0.6, 0.5); match.shake(14, 12); }
       if (u === SNAP.grab[1]) { sfx('clank', 0.7, 0.7); sfx('servo', 0.7, 0.6); }
       if (u > SNAP.lift[0] && u < SNAP.lift[1] && u % 12 === 0) sfx('servo', 0.5, 0.45);
@@ -105,7 +108,9 @@ export class WiperOrigin {
     if (S.kind === 'kept') { if (u === 20) sfx('popup', 0.8, 0.7); if (u === KEPT.rename) { sfx('ding', 0.7, 0.6); sfx('glitch', 0.6, 0.6); } }
     if (S.kind === 'pulse') {
       const p = u % 54; if (p === 0 || p === 12) sfx('bighit', p ? 0.35 : 0.55, 0.32);       // (lub-dub: the computer's heart)
-      if (u === PULSE.said) once('said', () => { sfx('laugh', 0.35, 0.45); match.shake(4, 6); });
+      const pi = (u - PULSE.popFrom) / PULSE.popEvery;                                     // (a laughing pop-up opening on its screen)
+      if (u < PULSE.said && pi >= 0 && pi < PULSE.pops && pi === Math.floor(pi)) { sfx('popup', 0.35, 0.7 + Math.random() * 0.5); if (pi % 3 === 0) sfx('laugh', 0.3 + pi * 0.02, 0.6 + Math.random() * 0.5); }
+      if (u === PULSE.said) once('said', () => { sfx('laugh', 0.35, 0.45); sfx('glitch', 0.6, 0.5); match.shake(4, 6); });   // (every pop-up closes at once)
       if (u === PULSE.now) once('now', () => { sfx('roar', 0.6, 0.5); sfx('glitch', 1, 0.4); match.shake(12, 12); });
     }
     this.drawOrigin(t);
@@ -199,6 +204,7 @@ export class WiperOrigin {
     }
     g.fillStyle(C.beigeD, 1); g.fillRect(cx - w / 2 + 14, cy + h / 2 - 13, 30, 4); g.fillStyle(red ? C.red : 0x30ff60, 1); g.fillRect(cx + w / 2 - 22, cy + h / 2 - 13, 4, 3);
     g.fillStyle(C.beigeD, 1); g.fillRect(cx - 20, cy + h / 2, 40, 6); g.fillStyle(0xb8ab8a, 1); g.fillRect(cx - 52, 232, 104, 5);   // stand, keyboard
+    if (red && o.pulse < PULSE.said) this.drawLaughPops(g, cx, cy, o.pulse, t);
     if (red) {                                                                       // cables like veins down the desk, throbbing
       g.lineStyle(3, 0x6a0a10, 1); g.lineBetween(cx + 30, cy + h / 2, cx + 60, 236); g.lineBetween(cx + 60, 245, cx + 90, 330); g.lineBetween(cx - 40, cy + h / 2, cx - 70, 300);
       g.lineStyle(1, 0xff3030, 0.4 + beatK * 0.6); g.lineBetween(cx + 30, cy + h / 2, cx + 60, 236); g.lineBetween(cx + 60, 245, cx + 90, 330); g.lineBetween(cx - 40, cy + h / 2, cx - 70, 300);
@@ -215,6 +221,26 @@ export class WiperOrigin {
       g.fillRect(430, 222, 40, 9);                                                     // (his arm out to the keyboard)
       g.lineStyle(1, gc, 0.55); g.strokeEllipse(482 + sway, 176, 34, 40);              // (the screen lighting his rim)
       if (o.still) { g.fillStyle(0xcfe8ee, 0.85); g.fillRect(467 + sway, 172, 3, 2); }  // (one eye, open, catching the light)
+    }
+  }
+  /**
+   * THE PULSE's laughing pop-ups: while THEY FOUND THE HOUSE EMPTY... types, little windows keep opening on the
+   * computer's screen and spilling round it - HAHA in red, or a laughing face - shaking with laughter; `u` = frames
+   * into the scene (one opens every PULSE.popEvery, up to PULSE.pops).
+   */
+  drawLaughPops(g, cx, cy, u, t) {
+    const ha = (x, y, s, c) => { g.fillStyle(c, 1); for (let k = 0; k < 2; k++) { const X = x + k * 8 * s; g.fillRect(X, y, s, 5 * s); g.fillRect(X + 2 * s, y, s, 5 * s); g.fillRect(X, y + 2 * s, 3 * s, s); g.fillRect(X + 4 * s, y + s, s, 4 * s); g.fillRect(X + 6 * s, y + s, s, 4 * s); g.fillRect(X + 5 * s, y, s, s); g.fillRect(X + 4 * s, y + 2 * s, 3 * s, s); } };
+    for (let i = 0; i < PULSE.pops; i++) {
+      const at = PULSE.popFrom + i * PULSE.popEvery; if (u < at) break;
+      const k = Math.min(1, (u - at) / 5), w = 46 * k, h = 30 * k, shake = Math.sin(t * 0.9 + i) * 1.5;
+      const x = cx - 78 + ((i * 47) % 128) + shake, y = cy - 52 + ((i * 29) % 76) + Math.abs(Math.sin(t * 0.5 + i * 2)) * -2;
+      g.fillStyle(0x140306, 1); g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle(0xd4d2ce, 1); g.fillRect(x, y, w, h);
+      g.fillStyle(0xd6161e, 1); g.fillRect(x + 1, y + 1, w - 2, 6 * k); g.fillStyle(0xffffff, 1); g.fillRect(x + w - 6 * k, y + 2, 3 * k, 3 * k);   // (title bar, X)
+      if (k < 1) continue;
+      if (i % 3 === 0) {                                                                // a laughing face: ^ ^ and a wide-open mouth
+        g.lineStyle(2, 0x141418, 1); g.lineBetween(x + 12, y + 15, x + 15, y + 12); g.lineBetween(x + 15, y + 12, x + 18, y + 15); g.lineBetween(x + 28, y + 15, x + 31, y + 12); g.lineBetween(x + 31, y + 12, x + 34, y + 15);
+        g.fillStyle(0x141418, 1); g.fillRect(x + 14, y + 18, 18, 6 + Math.abs(Math.sin(t * 0.8 + i)) * 3); g.fillStyle(0xd6161e, 1); g.fillRect(x + 18, y + 22, 10, 2);
+      } else ha(x + 6, y + 12, 2, i % 2 ? 0xd6161e : 0x141418);
     }
   }
   /** His desktop up close (the CRT's screen, filling the picture): 'mail' - letters flying into the bin one by one; 'photo' - the family photo, his sister's face eaten by blocks. */
@@ -302,25 +328,21 @@ export class WiperOrigin {
     if (u >= S.wall) { g.lineStyle(2, K, 1); const cy = 205; [[-30, -40], [-26, 30], [-18, -10], [-34, 12]].forEach(([dx, dy]) => g.lineBetween(W - 44, cy, W - 44 + dx, cy + dy)); }   // (cracks where he hit)
     // the desk
     g.fillRect(84, 236, 232, 8); g.fillRect(96, 244, 8, FLOOR - 244); g.fillRect(296, 244, 8, FLOOR - 244); g.fillRect(104, 252, 70, 30);
-    // HIM, rising out of the computer (drawn before it, so he comes up out of its top)
-    const rise = Math.min(1, Math.max(0, (u - S.rise[0]) / (S.rise[1] - S.rise[0])));
-    const H = this.snapHim(u, rise);
-    if (rise > 0) this.drawSnapHim(g, H, t);
-    // the computer, side on (its screen faces him, to the right); shaking while it laughs
-    const lk = u >= S.laugh[0] && u < S.rise[1] ? (Math.random() - 0.5) * (u < S.laugh[1] ? 3 : 5) : 0;
-    g.fillStyle(K, 1); g.fillPoints([{ x: 150 + lk, y: 166 }, { x: 264 + lk, y: 146 }, { x: 264 + lk, y: 236 }, { x: 150 + lk, y: 228 }], true);
-    g.fillRect(186, 228, 50, 8);
-    if (u >= S.laugh[0] && u < S.rise[0] + 20) {                                                  // HA HA HA
+    // HIM: the computer on the desk is his head - it laughs, then lifts on the body rising under it
+    const H = this.snapHim(u);
+    this.drawSnapHim(g, H, t, u);
+    if (u >= S.laugh[0] && u < S.rise[0] + 30) {                                                  // HA HA HA
       const k = (u - S.laugh[0]) / 40;
-      this.oBig.setVisible(true).setColor('#000000').setFontSize(12 + Math.min(10, k * 3)).setText(['HA', 'HA HA', 'HA HA HA', 'HAHAHAHAHA'][Math.min(3, Math.floor(k))]).setPosition(214 + (Math.random() - 0.5) * 6, 110 - Math.min(30, k * 8) + (Math.random() - 0.5) * 4);
+      this.oBig.setVisible(true).setColor('#000000').setFontSize(12 + Math.min(10, k * 3)).setText(['HA', 'HA HA', 'HA HA HA', 'HAHAHAHAHA'][Math.min(3, Math.floor(k))]).setPosition(H.x + (Math.random() - 0.5) * 6, H.hy - 80 - Math.min(30, k * 8) + (Math.random() - 0.5) * 4);
     }
     // the chair (knocked over once he's hit)
+    g.fillStyle(K, 1);
     if (u < S.hit) { g.fillRect(352, 250, 56, 6); g.fillRect(400, 176, 7, 80); g.fillRect(358, 256, 5, 44); g.fillRect(398, 256, 5, 44); }
     else { const k = Math.min(1, (u - S.hit) / 16), x = 380 + k * 70; g.fillRect(x - 28, FLOOR - 6 - (1 - k) * 40, 56, 6); g.fillRect(x + 22, FLOOR - 12 - (1 - k) * 40, 70 * k + 7 * (1 - k), 7); }
     // ELIAS
     const P = this.snapMan(u, H);
     this.drawSnapMan(g, P);
-    if (rise > 0) this.drawSnapHands(g, H, P);
+    if (H.rise > 0) this.drawSnapHands(g, H, P);
     // its lines, in a black bar at the bottom
     const txt = this.linesAt(S.lines, u);
     if (txt && u < S.snap) {
@@ -334,20 +356,25 @@ export class WiperOrigin {
     if (u >= S.snap) { z = 2.1; F.x = J.sh.x; F.y = J.sh.y; }
     if (z > 1) { const k = (z - 1) / 1.1, sx = F.x + (320 - F.x) * Math.min(1, k * 1.4), sy = F.y + (170 - F.y) * Math.min(1, k * 1.4); g.setScale(z).setPosition(sx - F.x * z, sy - F.y * z); }
   }
-  /** Where WIPERWARE is at frame `u` of MAKING ROOM (`rise` 0..1 out of the computer): his head, shoulders and where each claw is going. */
-  snapHim(u, rise) {
-    const S = SNAP, e = 1 - Math.pow(1 - rise, 3), lift = (1 - e) * 170, bob = Math.sin(u * 0.05) * 3;
-    const H = { x: 214, y: 40 + lift + bob, lift, rise: e, lean: 0 };
-    H.shL = { x: H.x - 58, y: H.y + 66 }; H.shR = { x: H.x + 60, y: H.y + 62 };
+  /**
+   * Where WIPERWARE is at frame `u` of MAKING ROOM: `x` / `hy` = his head (the computer) - on the desk, shaking while it
+   * laughs, then lifted as he rises (`rise`), then carried as he walks to Elias (`walk`, `step` = the stride); his
+   * shoulders, and where each claw is (the right one winds up and hits Elias, `big` while it does).
+   */
+  snapHim(u) {
+    const S = SNAP, q = (a, b) => Math.min(1, Math.max(0, (u - a) / (b - a))), sm = (k) => k * k * (3 - 2 * k);
+    const rise = q(S.rise[0], S.rise[1]), e = 1 - Math.pow(1 - rise, 3), walk = q(S.walk[0], S.walk[1]);
+    const shake = u >= S.laugh[0] && u < S.rise[1] ? (Math.random() - 0.5) * (u < S.laugh[1] ? 3 : 5) : 0, bob = u >= S.rise[1] ? Math.sin(u * 0.05) * 3 : 0;
+    const H = { x: 207 + 83 * sm(walk) + shake, hy: 191 - 116 * e + bob + (walk > 0 && walk < 1 ? Math.abs(Math.sin(walk * Math.PI * 4)) * -4 : 0), rise: e, walk, legs: q(S.walk[0] - 10, S.walk[0] + 20), step: walk > 0 && walk < 1 ? Math.sin(walk * Math.PI * 4) : 0 };
+    H.shL = { x: H.x - 50, y: H.hy + 62 }; H.shR = { x: H.x + 50, y: H.hy + 58 };
     const lerpP = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
-    const q = (a, b) => Math.min(1, Math.max(0, (u - a) / (b - a)));
-    const restL = { x: 96, y: 118 + bob + lift }, restR = { x: 338, y: 96 + bob + lift };
-    H.L = { ...restL, ang: -0.6, open: 1 }; H.R = { ...restR, ang: 0.5, open: 1 };
-    if (u >= S.strike - 14 && u < S.hit) {                                         // the swing: back, then through him
-      const k = q(S.strike - 14, S.strike), k2 = q(S.strike, S.hit);
-      Object.assign(H.R, lerpP(lerpP(restR, { x: 290, y: 60 }, k), { x: 380, y: 196 }, k2), { ang: 1.4, open: 0 });
-    } else if (u >= S.hit && u < S.grab[0]) Object.assign(H.R, lerpP({ x: 380, y: 196 }, restR, q(S.hit, S.hit + 30)), { ang: 0.5, open: 0.5 });
-    H.lean = u >= S.hit && u < S.grab[0] ? 0.1 : 0;
+    const restL = { x: H.x - 108, y: H.hy + 44 }, restR = { x: H.x + 112, y: H.hy + 26 }, hide = { x: H.x, y: H.hy + 70 };
+    const grow = q(S.rise[0] + 40, S.rise[1]);                                       // (the claws unfold out of him as he rises)
+    H.L = { ...lerpP(hide, restL, grow), ang: -0.6, open: 1, big: 1 }; H.R = { ...lerpP(hide, restR, grow), ang: 0.5, open: 1, big: 1 };
+    const target = { x: 392, y: 180 };                                               // (Elias's head, recoiling in his chair)
+    if (u >= S.wind && u < S.swing) Object.assign(H.R, lerpP(restR, { x: H.x - 30, y: H.hy - 46 }, sm(q(S.wind, S.swing))), { ang: -0.4, open: 0, big: 1.5 });   // the wind-up, high behind his head
+    else if (u >= S.swing && u < S.hit + 8) Object.assign(H.R, lerpP({ x: H.x - 30, y: H.hy - 46 }, target, q(S.swing, S.hit)), { ang: 1.6, open: 0, big: 1.7 });   // THE BLOW
+    else if (u >= S.hit + 8 && u < S.grab[0]) Object.assign(H.R, lerpP(target, restR, q(S.hit + 8, S.hit + 40)), { ang: 0.5, open: 0.5, big: 1 });
     return H;
   }
   /** Elias at frame `u` of MAKING ROOM: a pose (hip, torso angle, head tilt, arm and leg angles), the claw `H.R` holding him once it has him. */
@@ -372,10 +399,10 @@ export class WiperOrigin {
       if (!dead && u > S.lines[0][0]) { P.l1 += Math.sin(u * 0.4) * 0.25; P.m1 -= Math.sin(u * 0.37) * 0.25; }   // (kicking)
     }
     if (u >= S.grab[0]) {                                                             // the claw goes for his neck, then lifts him
-      const neckSlump = this.snapJoints(slump).sh, hold = { x: 382, y: 112 + Math.sin(u * 0.05) * 3 };
+      const neckSlump = this.snapJoints(slump).sh, hold = { x: H.x + 104, y: H.hy + 36 };   // (in front of his screen)
       const kg = q(S.grab[0], S.grab[1]), kl = q(S.lift[0], S.lift[1]);
       const at = { x: neckSlump.x + (hold.x - neckSlump.x) * kl, y: neckSlump.y + (hold.y - neckSlump.y) * kl };
-      const from = { x: 338, y: 96 }, grip = { x: at.x - 10, y: at.y + 4 };   // (round his neck, below his head - so the snap shows)
+      const from = { x: H.x + 112, y: H.hy + 26 }, grip = { x: at.x - 10, y: at.y + 4 };   // (round his neck, below his head - so the snap shows)
       H.R.x = from.x + (grip.x - from.x) * kg; H.R.y = from.y + (grip.y - from.y) * kg; H.R.ang = 1.25; H.R.open = 1 - kg * 0.75;
       if (kl > 0) { const J = this.snapJoints(P); P.x += at.x - J.sh.x; P.y += at.y - J.sh.y + 4; }
     }
@@ -395,18 +422,34 @@ export class WiperOrigin {
     line(10, J.hip, J.k1); line(9, J.k1, J.f1); line(8, J.sh, J.e1); line(7, J.e1, J.h1);       // near limbs
     g.fillStyle(K, 1); g.fillCircle(J.head.x, J.head.y, 12); g.fillCircle((J.sh.x + J.head.x) / 2, (J.sh.y + J.head.y) / 2, 6);
   }
-  /** WIPERWARE as a black silhouette: the monitor head with two slits of light, a neck, wide shoulders, a torso that goes down into the computer, spikes of cable on his back. */
-  drawSnapHim(g, H, t) {
-    const K = 0x000000, x = H.x, y = H.y;
+  /**
+   * WIPERWARE as a black silhouette. Its HEAD is the computer from the desk (side on, the screen facing Elias, two slits
+   * of light on it); under it a neck, wide shoulders and a torso that grows up out of the desk as he rises (clipped at
+   * the desk top until he steps down), cables off his back, then long legs unfolding down to the floor as he walks.
+   */
+  drawSnapHim(g, H, t, u) {
+    const K = 0x000000, x = H.x, y = H.hy, FLOOR = 300;
     g.fillStyle(K, 1);
-    const bot = Math.min(y + 200, 230);                                                       // (his torso ends inside the computer, never below the desk)
-    g.fillPoints([{ x: x - 64, y: Math.min(y + 62, bot) }, { x: x + 66, y: Math.min(y + 58, bot) }, { x: x + 40, y: Math.min(y + 130, bot) }, { x: x + 34, y: bot }, { x: x - 30, y: bot }, { x: x - 40, y: Math.min(y + 130, bot) }], true);   // shoulders, torso
-    g.fillRect(x - 10, y + 36, 22, 30);                                                          // neck
-    g.fillPoints([{ x: x - 42, y: y - 6 }, { x: x + 40, y: y - 14 }, { x: x + 46, y: y + 44 }, { x: x - 38, y: y + 50 }], true);   // the monitor head, tipped toward him
-    g.fillRect(x - 30, y - 18, 4, 14); g.fillRect(x + 8, y - 26, 3, 14);                       // broken antennas
-    for (let i = 0; i < 5; i++) { const a = -2.4 + i * 0.25, l = 30 + (i % 2) * 18; g.lineStyle(4, K, 1); g.lineBetween(x - 40, y + 80, x - 40 + Math.sin(a + Math.sin(t * 0.05 + i) * 0.1) * l, y + 80 - Math.cos(a) * l); }   // cables off his back
-    if (H.rise > 0.6) { const blink = t % 140 < 4; g.fillStyle(0xff8a7a, blink ? 0.2 : 1); g.fillRect(x + 6, y + 12, 18, 3); g.fillRect(x + 28, y + 11, 10, 3); }   // his eyes, two slits facing Elias
-    for (const s of [H.shL, H.shR]) { g.fillStyle(K, 1); g.fillCircle(s.x, s.y, 13); }
+    if (H.rise > 0) {
+      const bot = H.legs > 0 ? y + 150 : Math.min(y + 150, 236);
+      const pts = [[x - 56, y + 60], [x + 56, y + 56], [x + 38, y + 112], [x + 30, y + 150], [x - 26, y + 150], [x - 36, y + 112]].map(([px, py]) => ({ x: px, y: Math.min(py, bot) }));
+      if (bot > y + 46) g.fillPoints(pts, true);                                                  // shoulders, torso
+      g.fillRect(x - 10, y + 40, 22, Math.max(0, Math.min(24, bot - y - 40)));                     // neck
+      for (let i = 0; i < 5; i++) { const a = -2.4 + i * 0.25, l = (30 + (i % 2) * 18) * H.rise; g.lineStyle(4, K, 1); g.lineBetween(x - 36, y + 80, x - 36 + Math.sin(a + Math.sin(t * 0.05 + i) * 0.1) * l, y + 80 - Math.cos(a) * l); }   // cables off his back
+      for (const s of [H.shL, H.shR]) if (s.y < bot) g.fillCircle(s.x, s.y, 13);
+      if (H.legs > 0) {                                                                            // his legs, unfolding to the floor, striding
+        const hip = y + 146, len = (FLOOR - hip) * H.legs;
+        for (const [side, w] of [[-1, 12], [1, 14]]) {
+          const sw = H.step * 0.45 * side, knee = { x: x + side * 10 + Math.sin(sw) * len * 0.5, y: hip + Math.cos(sw) * len * 0.5 }, foot = { x: knee.x + Math.sin(sw * 0.4) * len * 0.5, y: Math.min(FLOOR, knee.y + len * 0.5) };
+          g.lineStyle(w, K, 1); g.lineBetween(x + side * 10, hip, knee.x, knee.y); g.lineBetween(knee.x, knee.y, foot.x, foot.y); g.fillCircle(knee.x, knee.y, w / 2); g.fillRect(foot.x - 6, foot.y - 6, 22, 6);
+        }
+      }
+    }
+    g.fillStyle(K, 1); g.fillPoints([{ x: x - 57, y: y - 25 }, { x: x + 57, y: y - 45 }, { x: x + 57, y: y + 45 }, { x: x - 57, y: y + 37 }], true);   // THE HEAD: the computer
+    if (H.rise <= 0) g.fillRect(x - 21, y + 37, 50, 8);                                             // (its stand, while it's still on the desk)
+    if (H.rise > 0.5) { g.fillRect(x - 40, y - 42, 4, 16); g.fillRect(x + 6, y - 52, 3, 16); }      // broken antennas
+    const laughing = u >= SNAP.laugh[0] && u < SNAP.rise[0] && t % 18 < 9;
+    if (H.rise > 0.6 || laughing) { const blink = t % 140 < 4; g.fillStyle(0xff8a7a, blink ? 0.2 : 1); g.fillRect(x + 22, y - 10, 18, 3); g.fillRect(x + 44, y - 12, 9, 3); }   // its eyes, two slits facing Elias
   }
   /** His two claws on their cables from the shoulders (the right one holds Elias once it has him - drawn over him). */
   drawSnapHands(g, H, P) {
@@ -414,11 +457,12 @@ export class WiperOrigin {
     for (const [sh, h] of [[H.shL, H.L], [H.shR, H.R]]) {
       g.lineStyle(6, K, 1); let px = sh.x, py = sh.y;
       for (let i = 1; i <= 12; i++) { const a = i / 12, sag = Math.sin(a * Math.PI) * 30, x = sh.x + (h.x - sh.x) * a, y = sh.y + (h.y - sh.y) * a + sag; g.lineBetween(px, py, x, y); px = x; py = y; }
-      g.fillStyle(K, 1); g.fillCircle(h.x, h.y, h.open < 0.5 ? 11 : 15);
+      const B = h.big || 1;
+      g.fillStyle(K, 1); g.fillCircle(h.x, h.y, (h.open < 0.5 ? 11 : 15) * B);
       for (let f = 0; f < 4; f++) {                                                               // four long fingers, curled shut by `open`
         const base = h.ang - 0.75 + f * 0.5, bend = (1 - h.open) * 1.4 + 0.25;
-        const k1 = { x: h.x + Math.sin(base) * 18, y: h.y - Math.cos(base) * 18 }, k2 = { x: k1.x + Math.sin(base + bend) * 14, y: k1.y - Math.cos(base + bend) * 14 }, k3 = { x: k2.x + Math.sin(base + bend * 2) * 10, y: k2.y - Math.cos(base + bend * 2) * 10 };
-        g.lineStyle(5, K, 1); g.lineBetween(h.x, h.y, k1.x, k1.y); g.lineBetween(k1.x, k1.y, k2.x, k2.y); g.lineStyle(3, K, 1); g.lineBetween(k2.x, k2.y, k3.x, k3.y);
+        const k1 = { x: h.x + Math.sin(base) * 18 * B, y: h.y - Math.cos(base) * 18 * B }, k2 = { x: k1.x + Math.sin(base + bend) * 14 * B, y: k1.y - Math.cos(base + bend) * 14 * B }, k3 = { x: k2.x + Math.sin(base + bend * 2) * 10 * B, y: k2.y - Math.cos(base + bend * 2) * 10 * B };
+        g.lineStyle(5 * B, K, 1); g.lineBetween(h.x, h.y, k1.x, k1.y); g.lineBetween(k1.x, k1.y, k2.x, k2.y); g.lineStyle(3, K, 1); g.lineBetween(k2.x, k2.y, k3.x, k3.y);
       }
     }
   }
