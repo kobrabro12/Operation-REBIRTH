@@ -17,7 +17,7 @@ function Match.new(opts)
 	self.opts = opts
 	self.lobby = opts.lobby == true
 	self.mode = opts.mode or "ffa"
-	self.stage = Stages.make(opts.stage or "sky-sanctum")
+	self.stage = Stages.make(opts.boss and ("boss:" .. opts.boss.id) or opts.stage or "sky-sanctum")
 	self.fighters = {}
 	self.projectiles, self.pools, self.souls = {}, {}, {}
 	self.hits = {}
@@ -112,6 +112,7 @@ function Match:tick()
 		end
 	end
 	self:resolveHits()
+	if self.boss then self.boss:tick(self.lastHbs) end
 	self:prune()
 	if self.story then self.story:tick() end
 	if not self.lobby then
@@ -191,6 +192,7 @@ function Match:resolveHits()
 			end
 		end
 	end
+	self.lastHbs = hbs -- (a boss is hit by the same attacks: Sim/Boss)
 	if self.hitCount > 4000 then
 		self.hits = {}
 		self.hitCount = 0
@@ -289,6 +291,26 @@ function Match:onKO(f)
 end
 
 function Match:checkEnd()
+	if self.boss then -- a boss fight: won once its death has played, lost when every player is out
+		local B = self.boss
+		local allOut = true
+		for _, f in self.fighters do
+			if not f.eliminated then allOut = false end
+		end
+		local won = B.dying >= B:deathLen()
+		if won or (allOut and B.dying == 0) then
+			self.over = true
+			self.result = self:standings()
+			self.bossWon = won
+			if not won then
+				local lines = B.K.TAUNTS or { "..." }
+				self:event({ k = "bossTaunt", s = lines[math.floor(self.rng:NextNumber() * #lines) + 1] })
+			end
+			self:event({ k = "game", winner = won and (self.result[1] and self.result[1].slot or 1) or 0 })
+			self:event({ k = "sfx", s = "game" })
+		end
+		return
+	end
 	if self.story then -- a story battle ends the story way (Sim/StoryRules)
 		if self.story:checkEnd() then
 			self.over = true
@@ -362,7 +384,7 @@ function Match:snapshot()
 	end
 	return {
 		f = self.frame, fs = fs, ps = ps, cd = self.countdown, tl = math.max(0, self.timeLeft), fz = self.frozen,
-		ov = self.over and 1 or 0, st = self.story and self.story:snap() or nil,
+		ov = self.over and 1 or 0, st = self.story and self.story:snap() or nil, bs = self.boss and self.boss:snap() or nil,
 	}
 end
 

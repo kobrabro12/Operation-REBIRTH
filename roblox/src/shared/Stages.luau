@@ -23,6 +23,11 @@ for id, art in StageArt do
 	table.insert(Stages.MATCH, id)
 end
 table.sort(Stages.MATCH)
+-- the boss arenas (tools/roblox/capture_boss.mjs): "boss:<boss id>"
+local BossArt = require(script.Parent.Generated.BossArt)
+for id, art in BossArt do
+	Stages.LIST["boss:" .. id] = { name = art.name, platforms = art.platforms, spawns = art.spawns }
+end
 
 function Stages.make(id)
 	local def = Stages.LIST[id] or Stages.LIST["sky-sanctum"]

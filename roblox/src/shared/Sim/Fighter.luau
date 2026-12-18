@@ -75,6 +75,7 @@ function Fighter:center()
 	return self.x, self.y - self.def.body.h / 2
 end
 function Fighter:setState(s)
+	if self.state == "limit" and s ~= "limit" and self.m.boss then self.m.boss:superHit(self) end -- (a Limit hits the boss too)
 	self.state = s
 	self.t = 0
 end

@@ -34,6 +34,11 @@ const FILES = [
   ['src/shared/Sim/Match.luau', 'ReplicatedStorage/Rebirth/Sim/Match', 'ModuleScript'],
   ['src/shared/Sim/Cpu.luau', 'ReplicatedStorage/Rebirth/Sim/Cpu', 'ModuleScript'],
   ['src/shared/Sim/StoryRules.luau', 'ReplicatedStorage/Rebirth/Sim/StoryRules', 'ModuleScript'],
+  ['src/shared/Sim/Boss.luau', 'ReplicatedStorage/Rebirth/Sim/Boss', 'ModuleScript'],
+  ['src/shared/Sim/Bosses/Colossus.luau', 'ReplicatedStorage/Rebirth/Sim/Bosses/Colossus', 'ModuleScript'],
+  ['src/shared/Sim/Bosses/Karnax.luau', 'ReplicatedStorage/Rebirth/Sim/Bosses/Karnax', 'ModuleScript'],
+  ['src/shared/Sim/Bosses/Thornward.luau', 'ReplicatedStorage/Rebirth/Sim/Bosses/Thornward', 'ModuleScript'],
+  ['src/shared/Generated/BossArt.luau', 'ReplicatedStorage/Rebirth/Generated/BossArt', 'ModuleScript'],
   ['src/server/PlayerData.luau', 'ServerScriptService/Rebirth/PlayerData', 'ModuleScript'],
   ['src/server/Main.server.luau', 'ServerScriptService/Rebirth/Main', 'Script'],
   ['src/client/Ui.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Ui', 'ModuleScript'],
@@ -42,6 +47,8 @@ const FILES = [
   ['src/client/Hud.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Hud', 'ModuleScript'],
   ['src/client/Screens.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Screens', 'ModuleScript'],
   ['src/client/StoryScreen.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/StoryScreen', 'ModuleScript'],
+  ['src/client/BossView.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/BossView', 'ModuleScript'],
+  ['src/client/BossMenu.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/BossMenu', 'ModuleScript'],
   ['src/client/Input.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Input', 'ModuleScript'],
   ['src/client/Main.client.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Main', 'LocalScript'],
 ];
@@ -137,6 +144,8 @@ async function main() {
   for (const m of (stageArt + lobbyMap).matchAll(/"(stage_[\w]+)"/g)) names.add(m[1]);
   const story = fs.readFileSync(R('src/shared/Generated/Story.luau'), 'utf8');
   for (const m of story.matchAll(/"(story_[\w]+)"/g)) names.add(m[1]);
+  const bossArt = fs.readFileSync(R('src/shared/Generated/BossArt.luau'), 'utf8');
+  for (const m of bossArt.matchAll(/"(boss_[\w]+)"/g)) names.add(m[1]);
   const packs = {};
   let total = 0;
   for (const name of [...names].sort()) {

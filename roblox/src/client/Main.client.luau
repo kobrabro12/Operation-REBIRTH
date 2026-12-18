@@ -16,6 +16,8 @@ local Hud = require(script.Parent.Hud)
 local Screens = require(script.Parent.Screens)
 local Input = require(script.Parent.Input)
 local StoryScreen = require(script.Parent.StoryScreen)
+local BossMenu = require(script.Parent.BossMenu)
+local BossView = require(script.Parent.BossView)
 
 local player = Players.LocalPlayer
 pcall(function()
@@ -42,6 +44,10 @@ local SOUNDS = {
 	count = { "rbxasset://sounds/button.wav", 0.6, 0.9 }, go = { "rbxasset://sounds/electronicpingshort.wav", 0.6, 1.4 },
 	game = { "rbxasset://sounds/Launching rocket.wav", 0.6, 0.8 }, win = { "rbxasset://sounds/electronicpingshort.wav", 0.6, 1.1 },
 	lose = { "rbxasset://sounds/button.wav", 0.5, 0.7 },
+	-- the bosses
+	whoosh = { "rbxasset://sounds/Rocket whoosh 01.wav", 0.5, 1.1 }, clang = { "rbxasset://sounds/unsheath.wav", 0.55, 0.8 },
+	ding = { "rbxasset://sounds/electronicpingshort.wav", 0.55, 1.8 }, laugh = { "rbxasset://sounds/swordlunge.wav", 0.4, 0.45 },
+	roar = { "rbxasset://sounds/Launching rocket.wav", 0.7, 0.5 },
 }
 local soundObjs = {}
 local function sfx(name)
@@ -91,6 +97,7 @@ Hud.init(gui, function(which)
 end)
 Screens.init(gui, request, function() return profile end, sfx)
 StoryScreen.init(gui, request, sfx, Screens.stagePicture)
+BossMenu.init(gui, request, sfx)
 Input.buildTouch(gui)
 Input.disableDefaultControls()
 
@@ -104,11 +111,11 @@ end
 
 ---------------------------------------------------------------------------- the city's menu spots: walk up, press E (or tap)
 local SPOT_VERB = { locker = "OPEN THE LOCKER", shop = "OPEN THE SHOP", pass = "OPEN THE BATTLE PASS", challenges = "SEE CHALLENGES",
-	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU", story = "STEP INTO THE RIFT  -  STORY" }
+	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU", story = "STEP INTO THE RIFT  -  STORY", boss = "ENTER THE BREACH  -  BOSS FIGHTS" }
 local spotNow = nil
 --- Opens what a menu spot is for.
 local function useSpot(spot)
-	if not spot or Screens.isOpen() then return end
+	if not spot or Screens.isOpen() or BossMenu.isOpen() then return end
 	sfx("menu")
 	if spot.id == "locker" then Screens.locker()
 	elseif spot.id == "shop" then Screens.shop()
@@ -116,7 +123,8 @@ local function useSpot(spot)
 	elseif spot.id == "challenges" then Screens.challenges()
 	elseif spot.id == "hall" then Screens.hall()
 	elseif spot.id == "training" then request("train")
-	elseif spot.id == "story" then task.spawn(request, "storyOpen") end
+	elseif spot.id == "story" then task.spawn(request, "storyOpen")
+	elseif spot.id == "boss" then task.spawn(BossMenu.open) end
 end
 local prompt, promptLabel = Ui.button({ Text = "", Color = Ui.GOLD, TextColor = Ui.INK, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -66), Size = UDim2.fromOffset(360, 52), Radius = 26, TextSize = 20, ZIndex = 30, Parent = gui }, function()
 	useSpot(spotNow)
@@ -128,6 +136,7 @@ local function setScreen(name)
 	Hud.mode(name == "match" and "match" or (name == "lobby" and "lobby" or "none"))
 	if name ~= "results" and Screens.isOpen() == "results" then Screens.close() end
 	if name ~= "story" then StoryScreen.close() end
+	if name ~= "lobby" then BossMenu.hide() end
 	Input.releaseAll()
 end
 
@@ -185,12 +194,17 @@ Net.State.OnClientEvent:Connect(function(kind, data)
 			Screens.close()
 			sfx("go")
 			if data.story then StoryScreen.matchBanner(data.story) end
+			if data.boss then BossView.card(data.boss.id, data.boss.tier) end
 		elseif data.name == "story" then
 			Screens.close()
 			StoryScreen.open(data.save, data.after)
 		end
 	elseif kind == "storyResult" then
 		StoryScreen.result(data)
+	elseif kind == "bossRooms" then
+		BossMenu.rooms(data)
+	elseif kind == "bossResult" then
+		BossMenu.result(data)
 	elseif kind == "results" then
 		setScreen("results")
 		task.delay(1.2, function() Screens.results(data, roster) end)
