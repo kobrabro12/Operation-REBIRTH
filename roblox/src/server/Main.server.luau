@@ -15,6 +15,7 @@ local FIGHTERS = require(Shared.Generated.Fighters)
 local Match = require(Shared.Sim.Match)
 local Controller = require(Shared.Sim.Controller)
 local Cpu = require(Shared.Sim.Cpu)
+local Stages = require(Shared.Stages)
 local PlayerData = require(script.Parent.PlayerData)
 
 Players.CharacterAutoLoads = false -- the game is 2D: nobody needs a 3D avatar
@@ -250,12 +251,12 @@ local function queueInfo()
 end
 
 ---------------------------------------------------------------------------- matches
-local function startMatch(padId, humans)
+local function startMatch(padId, humans, stageId)
 	local pad
 	for _, p in Config.PADS do
 		if p.id == padId then pad = p end
 	end
-	local m = Match.new({ stage = "sky-sanctum", mode = padId, stocks = Config.MATCH.stocks, seconds = Config.MATCH.seconds })
+	local m = Match.new({ stage = stageId or "sky-sanctum", mode = padId, stocks = Config.MATCH.stocks, seconds = Config.MATCH.seconds })
 	local slot = 0
 	for _, player in humans do
 		local s, d = session[player], PlayerData.get(player)
@@ -301,6 +302,90 @@ local function startMatch(padId, humans)
 	broadcastRoster(lobby)
 end
 
+---------------------------------------------------------------------------- the stage vote before every match
+local handlers = {} -- the menus' requests (more of them further down)
+local votes = {} -- open ballots: { pad, players, options, picks = { [player] = stageId }, ends }
+
+--- How many votes each stage on a ballot has, for the players' screens.
+local function tally(v)
+	local counts = {}
+	for _, id in v.options do counts[id] = 0 end
+	for _, id in v.picks do counts[id] = (counts[id] or 0) + 1 end
+	return counts
+end
+
+--- Opens a stage vote for a group about to play on `padId`: three random stages, Config.VOTE_SECONDS to pick.
+local function beginVote(padId, group)
+	local pool = table.clone(Stages.MATCH)
+	local options = {}
+	for _ = 1, math.min(Config.VOTE_CHOICES, #pool) do
+		table.insert(options, table.remove(pool, math.random(1, #pool)))
+	end
+	local v = { pad = padId, players = group, options = options, picks = {}, ends = os.clock() + Config.VOTE_SECONDS }
+	table.insert(votes, v)
+	local list = {}
+	for _, id in options do table.insert(list, { id = id, name = Stages.LIST[id].name }) end
+	for _, p in group do
+		local s = session[p]
+		if s then
+			s.where, s.vote = "voting", v
+			StateRemote:FireClient(p, "vote", { options = list, seconds = Config.VOTE_SECONDS, mode = padId })
+		end
+	end
+end
+
+--- Closes ballots that are done (time's up, or everyone voted) and starts their matches on the winning stage.
+local function updateVotes()
+	for i = #votes, 1, -1 do
+		local v = votes[i]
+		local here = {}
+		for _, p in v.players do
+			local s = session[p]
+			if s and s.where == "voting" and s.vote == v then table.insert(here, p) end
+		end
+		local voted = 0
+		for p in v.picks do
+			if table.find(here, p) then voted += 1 end
+		end
+		if #here == 0 then
+			table.remove(votes, i)
+		elseif os.clock() >= v.ends or voted >= #here then
+			table.remove(votes, i)
+			local counts = tally(v)
+			local best, top = -1, {}
+			for _, id in v.options do
+				if counts[id] > best then best, top = counts[id], { id } elseif counts[id] == best then table.insert(top, id) end
+			end
+			local stageId = top[math.random(1, #top)] -- (a tie, or nobody voted: one of the leaders at random)
+			for _, p in here do
+				session[p].vote = nil
+				StateRemote:FireClient(p, "voteResult", { id = stageId, name = Stages.LIST[stageId].name })
+			end
+			task.delay(1.6, function()
+				local still = {}
+				for _, p in here do
+					local s = session[p]
+					if s and s.where == "voting" then table.insert(still, p) end
+				end
+				if #still > 0 then startMatch(v.pad, still, stageId) end
+			end)
+		end
+	end
+end
+
+-- a vote for a stage on your ballot
+handlers.vote = function(player, stageId)
+	local s = session[player]
+	local v = s and s.vote
+	if not v or not table.find(v.options, stageId) then return false end
+	v.picks[player] = stageId
+	local counts = tally(v)
+	for _, p in v.players do
+		if session[p] and session[p].vote == v then StateRemote:FireClient(p, "voteTally", { counts = counts }) end
+	end
+	return true
+end
+
 local function updateQueues()
 	for _, pad in Config.PADS do
 		local q = queues[pad.id]
@@ -320,7 +405,7 @@ local function updateQueues()
 			for _, p in group do
 				leaveQueue(p)
 			end
-			startMatch(pad.id, group)
+			beginVote(pad.id, group)
 		end
 	end
 end
@@ -554,7 +639,6 @@ local function grantItem(player, itemId)
 	if d and Cosmetics.BY_ID[itemId] then d.owned[itemId] = true end
 end
 
-local handlers = {}
 handlers.profile = function(player)
 	return profileFor(player)
 end
@@ -792,6 +876,7 @@ RunService.Heartbeat:Connect(function(dt)
 				sendFrame(m)
 			end
 		end
+		if tickN % 15 == 0 then updateVotes() end
 		if tickN % 30 == 0 then
 			updateQueues()
 			local qi = queueInfo()

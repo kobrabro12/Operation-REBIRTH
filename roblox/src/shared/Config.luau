@@ -62,6 +62,8 @@ for _, p in LobbyMap.spots do
 end
 Config.PAD_JOIN_FRAMES = 45 -- standing on a pad this long joins its queue
 Config.QUEUE_WAIT = 12 -- seconds a queue waits for more players before CPUs fill the rest
+Config.VOTE_SECONDS = 10 -- the stage vote before every match (ends early once everyone has voted)
+Config.VOTE_CHOICES = 3 -- stages on the ballot
 
 -- Robux things. Make each one in the Creator Dashboard (Monetization), then put its ID here.
 -- 0 = not set up yet: the buttons say so (and in Studio they work with coins, so everything can be tested).

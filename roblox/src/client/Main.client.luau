@@ -188,6 +188,12 @@ Net.State.OnClientEvent:Connect(function(kind, data)
 		Screens.toast(data)
 	elseif kind == "queues" then
 		Renderer.setQueues(data)
+	elseif kind == "vote" then
+		Screens.vote(data)
+	elseif kind == "voteTally" then
+		Screens.voteTally(data)
+	elseif kind == "voteResult" then
+		Screens.voteResult(data)
 	end
 end)
 

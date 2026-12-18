@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Rebirth")
 local Config = require(Shared.Config)
 local Cosmetics = require(Shared.Cosmetics)
 local FIGHTERS = require(Shared.Generated.Fighters)
+local StageArt = require(Shared.Generated.StageArt)
 local Ui = require(script.Parent.Ui)
 local Sprites = require(script.Parent.Sprites)
 
@@ -40,6 +41,10 @@ local function idleSprite(parent, fighterId, lookId, fx, fy, scale, z)
 end
 
 function Screens.step(dt)
+	if open == "vote" and voteState and voteState.bar and not voteState.done then
+		local left = math.max(0, voteState.ends - os.clock())
+		voteState.bar.Size = UDim2.fromScale(left / voteState.total, 1)
+	end
 	for i = #animators, 1, -1 do
 		local a = animators[i]
 		if not a.im.Parent then
@@ -430,6 +435,93 @@ function Screens.pass()
 end
 
 --------------------------------------------------------------------------- CHALLENGES
+--------------------------------------------------------------------------- THE STAGE VOTE (before every match)
+local voteState = nil -- { cards = { [id] = { count, frame } }, mine, bar, ends }
+
+--- A little picture of a stage: its sky with its island on top, fitted into `parent`.
+local function stagePicture(parent, id, z)
+	local art = StageArt[id]
+	if not art then return end
+	local sky = Sprites.newLabel(parent, z)
+	sky.Image = Sprites.image(art.sky) or ""
+	sky.Size = UDim2.fromScale(1, 1)
+	sky.ScaleType = Enum.ScaleType.Crop
+	-- the island tiles, scaled to fit the card's width and sat in its lower part
+	local x1, x2, y1, y2 = 1e9, -1e9, 1e9, -1e9
+	for _, t in art.tiles do
+		x1, x2, y1, y2 = math.min(x1, t.x), math.max(x2, t.x + t.w), math.min(y1, t.y), math.max(y2, t.y + t.h)
+	end
+	local holder = Ui.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.98), Size = UDim2.fromScale(0.92, 0.86), ZIndex = z + 1, Parent = parent }, {
+		Ui.new("UIAspectRatioConstraint", { AspectRatio = (x2 - x1) / (y2 - y1) }),
+	})
+	for _, t in art.tiles do
+		local im = Sprites.newLabel(holder, z + 1)
+		im.Image = Sprites.image(t.img) or ""
+		im.Position = UDim2.fromScale((t.x - x1) / (x2 - x1), (t.y - y1) / (y2 - y1))
+		im.Size = UDim2.fromScale(t.w / (x2 - x1), t.h / (y2 - y1))
+	end
+end
+
+--- Opens the stage vote: three stage cards to click, live vote counts and a countdown.
+function Screens.vote(data)
+	local _, p = modal("VOTE FOR THE STAGE", Color3.fromRGB(120, 200, 255))
+	open = "vote"
+	voteState = { cards = {}, mine = nil, ends = os.clock() + data.seconds, total = data.seconds }
+	local row = Ui.new("Frame", { Position = UDim2.fromOffset(24, 60), Size = UDim2.new(1, -48, 1, -150), BackgroundTransparency = 1, ZIndex = 52, Parent = p })
+	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 18), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = row })
+	local n = #data.options
+	for i, o in data.options do
+		local card = Ui.new("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.new(1 / n, -14, 1, 0), BackgroundColor3 = Color3.fromRGB(28, 24, 44), LayoutOrder = i, ZIndex = 53, Parent = row }, { Ui.corner(14) })
+		local stroke = Ui.stroke(Color3.fromRGB(80, 70, 110), 4)
+		stroke.Parent = card
+		local pic = Ui.new("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 1, -96), BackgroundColor3 = Color3.fromRGB(10, 8, 20), ClipsDescendants = true, ZIndex = 54, Parent = card }, { Ui.corner(10) })
+		stagePicture(pic, o.id, 55)
+		Ui.text({ Text = o.name, Font = Ui.PIXEL, TextSize = 20, Position = UDim2.new(0, 0, 1, -82), Size = UDim2.new(1, 0, 0, 36), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 54, Stroke = 3, Parent = card })
+		local count = Ui.text({ Text = "0 VOTES", Font = Ui.BOLD, TextSize = 16, TextColor3 = Ui.DIM, Position = UDim2.new(0, 0, 1, -42), Size = UDim2.new(1, 0, 0, 28), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 54, Parent = card })
+		voteState.cards[o.id] = { count = count, stroke = stroke, card = card }
+		card.Activated:Connect(function()
+			if not voteState or voteState.done then return end
+			voteState.mine = o.id
+			for id, c in voteState.cards do
+				c.stroke.Color = (id == o.id) and Ui.GOLD or Color3.fromRGB(80, 70, 110)
+				c.stroke.Thickness = (id == o.id) and 6 or 4
+			end
+			if sfx then sfx("menu") end
+			task.spawn(request, "vote", o.id)
+		end)
+	end
+	local barBg = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), Size = UDim2.new(0.7, 0, 0, 14), BackgroundColor3 = Color3.fromRGB(40, 36, 60), ZIndex = 53, Parent = p }, { Ui.corner(7) })
+	voteState.bar = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(120, 200, 255), ZIndex = 54, Parent = barBg }, { Ui.corner(7) })
+	voteState.label = Ui.text({ Text = "CLICK A STAGE TO VOTE", Font = Ui.BOLD, TextSize = 16, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.fromOffset(600, 24), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 54, Parent = p })
+end
+
+--- New vote counts from the server.
+function Screens.voteTally(data)
+	if open ~= "vote" or not voteState then return end
+	for id, c in voteState.cards do
+		local n = data.counts[id] or 0
+		c.count.Text = n .. (n == 1 and " VOTE" or " VOTES")
+		c.count.TextColor3 = n > 0 and Ui.GOLD or Ui.DIM
+	end
+end
+
+--- The winner: its card lights up for a moment before the match starts.
+function Screens.voteResult(data)
+	if open ~= "vote" or not voteState then return end
+	voteState.done = true
+	for id, c in voteState.cards do
+		if id == data.id then
+			c.stroke.Color, c.stroke.Thickness = Ui.GOLD, 8
+			Ui.tween(c.card, 0.25, { BackgroundColor3 = Color3.fromRGB(70, 56, 20) })
+		else
+			c.card.BackgroundTransparency = 0.5
+		end
+	end
+	voteState.label.Text = data.name .. "!"
+	voteState.label.TextColor3 = Ui.GOLD
+	if sfx then sfx("go") end
+end
+
 --- THE HALL OF CHAMPIONS: the players with the most wins (asks the server; every server's best where data stores work).
 function Screens.hall()
 	local _, p = modal("HALL OF CHAMPIONS", Ui.GOLD)

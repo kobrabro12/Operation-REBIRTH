@@ -14,17 +14,15 @@ Stages.LIST = {
 		blast = LobbyMap.blast,
 		roam = LobbyMap.roam,
 	},
-	["sky-sanctum"] = {
-		name = "SKY SANCTUM",
-		platforms = {
-			{ x1 = -280, x2 = 280, y = 0, solid = true, bottom = 64 }, -- the floating island (ledges at both ends)
-			{ x1 = -205, x2 = -85, y = -92, solid = false }, -- clouds you can drop through
-			{ x1 = 85, x2 = 205, y = -92, solid = false },
-			{ x1 = -60, x2 = 60, y = -178, solid = false },
-		},
-		spawns = { { x = -150, y = 0 }, { x = 150, y = 0 }, { x = -50, y = 0 }, { x = 50, y = 0 } },
-	},
 }
+-- the match stages, from the web game (tools/roblox/capture_stage.mjs reads their platforms, spawns and pictures)
+local StageArt = require(script.Parent.Generated.StageArt)
+Stages.MATCH = {} -- ids, in a fixed order, for the map vote
+for id, art in StageArt do
+	Stages.LIST[id] = { name = art.name, platforms = art.platforms, spawns = art.spawns, blast = art.blast }
+	table.insert(Stages.MATCH, id)
+end
+table.sort(Stages.MATCH)
 
 function Stages.make(id)
 	local def = Stages.LIST[id] or Stages.LIST["sky-sanctum"]
