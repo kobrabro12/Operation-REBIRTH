@@ -35,7 +35,9 @@
     "test:mobile": "python3 tools/tests/mobile-assets.py && node tools/tests/mobile.mjs",
     "build:mobile-assets": "python3 tools/sprites/mobile_atlases.py",
     "build:link-eyes": "python3 tools/sprites/young_link_eyes.py",
-    "test:fists": "python3 tools/tests/fists-assets.py && node tools/tests/fists.mjs"
+    "test:fists": "python3 tools/tests/fists-assets.py && node tools/tests/fists.mjs",
+    "roblox:export": "node tools/roblox/export.mjs && node tools/roblox/capture_stage.mjs",
+    "roblox:plugin": "node tools/roblox/build_plugin.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
