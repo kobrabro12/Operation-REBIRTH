@@ -1,0 +1,725 @@
+-- Operation REBIRTH (Roblox) - the server: the lobby, the queues, the matches, rewards, the battle pass,
+-- the locker, purchases and badges. Every fight runs here (60 steps a second); the players' screens only draw.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MarketplaceService = game:GetService("MarketplaceService")
+local BadgeService = game:GetService("BadgeService")
+
+local Shared = ReplicatedStorage:WaitForChild("Rebirth")
+local Config = require(Shared.Config)
+local Cosmetics = require(Shared.Cosmetics)
+local FIGHTERS = require(Shared.Generated.Fighters)
+local Match = require(Shared.Sim.Match)
+local Controller = require(Shared.Sim.Controller)
+local Cpu = require(Shared.Sim.Cpu)
+local PlayerData = require(script.Parent.PlayerData)
+
+Players.CharacterAutoLoads = false -- the game is 2D: nobody needs a 3D avatar
+
+---------------------------------------------------------------------------- network
+local Net = Instance.new("Folder")
+Net.Name = "Net"
+local function remote(class, name)
+	local r = Instance.new(class)
+	r.Name = name
+	r.Parent = Net
+	return r
+end
+local InputRemote = remote("UnreliableRemoteEvent", "Input") -- player -> server: stick + buttons, every frame
+local SnapRemote = remote("UnreliableRemoteEvent", "Snap") -- server -> player: what to draw
+local EventRemote = remote("RemoteEvent", "Events") -- server -> player: hits, KOs, sounds (never dropped)
+local StateRemote = remote("RemoteEvent", "State") -- server -> player: screens, profile, results, toasts
+local RequestRemote = remote("RemoteFunction", "Request") -- player -> server: equip, buy, claim, ...
+Net.Parent = Shared
+
+---------------------------------------------------------------------------- helpers
+local session = {} -- [player] = { where = "lobby" | "match" | "results", fighter, ctrl, match, padId, padT, queue }
+local lobby = Match.new({ lobby = true, stage = "sky-sanctum", mode = "lobby" })
+local matches = {} -- running matches
+local queues = {} -- [padId] = { players = {}, since = os.clock() }
+for _, pad in Config.PADS do
+	queues[pad.id] = { players = {}, since = 0 }
+end
+local lobbyBots = {}
+
+local function hasPass(player, key)
+	local id = Config.GAMEPASS[key]
+	local d = PlayerData.get(player)
+	if key == "VIP" and d and d.vipStudio then return true end
+	if key == "PREMIUM_PASS" and d and d.premium then return true end
+	if id == 0 then return false end
+	local ok, owns = pcall(function()
+		return MarketplaceService:UserOwnsGamePassAsync(player.UserId, id)
+	end)
+	return ok and owns
+end
+local vipCache = {}
+local function isVip(player)
+	if vipCache[player] == nil then vipCache[player] = hasPass(player, "VIP") end
+	return vipCache[player]
+end
+
+local function tierOf(xp)
+	return math.min(Config.SEASON.tiers, math.floor(xp / Config.SEASON.xpPerTier))
+end
+
+-- can this player use this item?
+local function owns(player, itemId)
+	local it = Cosmetics.BY_ID[itemId]
+	local d = PlayerData.get(player)
+	if not it or not d then return false end
+	if it.get == "free" then return true end
+	if it.get.vip then return isVip(player) end
+	return d.owned[itemId] == true
+end
+
+local function awardBadge(player, key)
+	local d = PlayerData.get(player)
+	if not d or d.badges[key] then return end
+	d.badges[key] = true
+	StateRemote:FireClient(player, "toast", { kind = "badge", key = key })
+	local id = Config.BADGES[key]
+	if id and id ~= 0 then
+		pcall(function()
+			BadgeService:AwardBadge(player.UserId, id)
+		end)
+	end
+end
+
+-- what the player's screen needs about them (sent after every change)
+local function profileFor(player)
+	local d = PlayerData.get(player)
+	if not d then return nil end
+	PlayerData.refreshChallenges(player)
+	local daily, weekly = PlayerData.activeChallenges()
+	local function chList(list)
+		local out = {}
+		for _, c in list do
+			table.insert(out, { id = c.id, text = c.text, goal = c.goal, xp = c.xp, prog = math.min(c.goal, d.ch.prog[c.id] or 0), done = d.ch.done[c.id] == true })
+		end
+		return out
+	end
+	local ownedList = {}
+	for _, it in Cosmetics.ITEMS do
+		if owns(player, it.id) then ownedList[it.id] = true end
+	end
+	return {
+		coins = d.coins,
+		xp = d.xp,
+		tier = tierOf(d.xp),
+		premium = hasPass(player, "PREMIUM_PASS"),
+		vip = isVip(player),
+		owned = ownedList,
+		equip = d.equip,
+		stats = d.stats,
+		claimed = d.claimed,
+		daily = chList(daily),
+		weekly = chList(weekly),
+		dayEnds = (Cosmetics.dayNumber() + 1) * 86400,
+		weekEnds = (Cosmetics.weekNumber() + 1) * 7 * 86400 - 3 * 86400,
+		passIds = { VIP = Config.GAMEPASS.VIP, PREMIUM_PASS = Config.GAMEPASS.PREMIUM_PASS },
+		productIds = Config.PRODUCTS,
+		studio = RunService:IsStudio(),
+	}
+end
+local function sendProfile(player)
+	local p = profileFor(player)
+	if p then StateRemote:FireClient(player, "profile", p) end
+end
+
+local function cosmeticsOf(player)
+	local d = PlayerData.get(player)
+	local e = d and d.equip or Cosmetics.DEFAULT_EQUIP
+	return { ko = e.ko, plate = e.plate, trail = e.trail, vip = player and isVip(player) or false }
+end
+local function lookFor(fighterId, costumeItemId)
+	local it = Cosmetics.BY_ID[costumeItemId]
+	return it and it.look or "default"
+end
+
+-- who's in a match, for the players' screens: names, fighters, costumes, colours, cosmetics
+local function rosterOf(m)
+	local list = {}
+	for _, f in m.fighters do
+		table.insert(list, {
+			slot = f.slot, label = f.label, fighter = f.def.id, look = f.lookId, cpu = f.isCpu,
+			plate = f.cosmetics.plate, trail = f.cosmetics.trail, ko = f.cosmetics.ko, vip = f.cosmetics.vip, userId = f.userId,
+		})
+	end
+	return list
+end
+local function playersIn(m)
+	local out = {}
+	for p, s in session do
+		if s.match == m then table.insert(out, p) end
+	end
+	return out
+end
+local function broadcastRoster(m)
+	local r = rosterOf(m)
+	for _, p in playersIn(m) do
+		StateRemote:FireClient(p, "roster", { roster = r, you = session[p].fighter and session[p].fighter.slot or 0, lobby = m.lobby, mode = m.mode })
+	end
+end
+
+local function freeSlot(m)
+	local used = {}
+	for _, f in m.fighters do used[f.slot] = true end
+	local s = 1
+	while used[s] do s += 1 end
+	return s
+end
+
+---------------------------------------------------------------------------- the lobby
+local function enterLobby(player)
+	local s = session[player]
+	local d = PlayerData.get(player)
+	if not s or not d then return end
+	if s.fighter and s.match then s.match:removeFighter(s.fighter) end
+	local fid = d.equip.fighter
+	local def = FIGHTERS[fid] or FIGHTERS["soul-summoner"]
+	local ctrl = Controller.new()
+	local f = lobby:addFighter(def, ctrl, {
+		slot = freeSlot(lobby), label = string.sub(player.DisplayName, 1, 14), stocks = 99,
+		look = lookFor(fid, d.equip.costume[fid]), userId = player.UserId, cosmetics = cosmeticsOf(player),
+	})
+	s.where, s.fighter, s.ctrl, s.match, s.padId, s.padT = "lobby", f, ctrl, lobby, nil, 0
+	StateRemote:FireClient(player, "screen", { name = "lobby" })
+	broadcastRoster(lobby)
+	sendProfile(player)
+end
+
+local function leaveQueue(player)
+	for _, q in queues do
+		local i = table.find(q.players, player)
+		if i then table.remove(q.players, i) end
+	end
+	local s = session[player]
+	if s then s.queue = nil end
+end
+
+local function queueInfo()
+	local info = {}
+	for id, q in queues do
+		local wait = (#q.players > 0) and math.max(0, Config.QUEUE_WAIT - (os.clock() - q.since)) or 0
+		info[id] = { n = #q.players, wait = math.ceil(wait) }
+	end
+	return info
+end
+
+---------------------------------------------------------------------------- matches
+local function startMatch(padId, humans)
+	local pad
+	for _, p in Config.PADS do
+		if p.id == padId then pad = p end
+	end
+	local m = Match.new({ stage = "sky-sanctum", mode = padId, stocks = Config.MATCH.stocks, seconds = Config.MATCH.seconds })
+	local slot = 0
+	for _, player in humans do
+		local s, d = session[player], PlayerData.get(player)
+		if s and d then
+			slot += 1
+			if s.fighter and s.match then s.match:removeFighter(s.fighter) end
+			local fid = d.equip.fighter
+			local def = FIGHTERS[fid] or FIGHTERS["soul-summoner"]
+			local ctrl = Controller.new()
+			local f = m:addFighter(def, ctrl, {
+				slot = slot, label = string.sub(player.DisplayName, 1, 14), stocks = Config.MATCH.stocks,
+				look = lookFor(fid, d.equip.costume[fid]), userId = player.UserId, cosmetics = cosmeticsOf(player),
+			})
+			s.where, s.fighter, s.ctrl, s.match, s.queue = "match", f, ctrl, m, nil
+		end
+	end
+	if slot == 0 then return end
+	-- CPUs fill the empty slots
+	local want = pad and pad.players or 2
+	if padId == "cpu" then want = 2 end
+	local fighterIds = {}
+	for id in FIGHTERS do table.insert(fighterIds, id) end
+	table.sort(fighterIds)
+	while slot < want do
+		slot += 1
+		local fid = fighterIds[m.rng:NextInteger(1, #fighterIds)]
+		local def = FIGHTERS[fid]
+		local ctrl = Controller.new()
+		local looks = def.looks
+		local f = m:addFighter(def, ctrl, {
+			slot = slot, label = "CPU", isCpu = true, stocks = Config.MATCH.stocks,
+			look = looks[m.rng:NextInteger(1, #looks)].id, cosmetics = { ko = "ko-burst", plate = "plate-basic", trail = "trail-none" },
+		})
+		local cpu = Cpu.new(m, ctrl, Config.MATCH.cpuLevel)
+		cpu.fighter = f
+		f.cpu = cpu
+	end
+	table.insert(matches, m)
+	for _, p in playersIn(m) do
+		StateRemote:FireClient(p, "screen", { name = "match", mode = padId })
+	end
+	broadcastRoster(m)
+	broadcastRoster(lobby)
+end
+
+local function updateQueues()
+	for _, pad in Config.PADS do
+		local q = queues[pad.id]
+		-- players who left the lobby drop out of the queue
+		for i = #q.players, 1, -1 do
+			local s = session[q.players[i]]
+			if not s or s.where ~= "lobby" or s.padId ~= pad.id then table.remove(q.players, i) end
+		end
+		if #q.players == 0 then q.since = 0 end
+		local ready = #q.players >= pad.players or (#q.players > 0 and pad.id == "cpu")
+		local waited = #q.players > 0 and (os.clock() - q.since) >= Config.QUEUE_WAIT
+		if ready or waited then
+			local group = {}
+			for i = 1, math.min(pad.players, #q.players) do
+				table.insert(group, q.players[i])
+			end
+			for _, p in group do
+				leaveQueue(p)
+			end
+			startMatch(pad.id, group)
+		end
+	end
+end
+
+-- standing on a pad in the lobby joins its queue
+local function updatePads()
+	for player, s in session do
+		if s.where == "lobby" and s.fighter and s.fighter.alive then
+			local f = s.fighter
+			local on = nil
+			if f.grounded and f.platform == lobby.stage.platforms[1] then
+				for _, pad in Config.PADS do
+					if math.abs(f.x - pad.x) <= pad.w / 2 then on = pad.id end
+				end
+			end
+			if on ~= s.padId then
+				leaveQueue(player)
+				s.padId, s.padT = on, 0
+			elseif on then
+				s.padT += 1
+				if s.padT == Config.PAD_JOIN_FRAMES then
+					local q = queues[on]
+					if #q.players == 0 then q.since = os.clock() end
+					table.insert(q.players, player)
+					s.queue = on
+					StateRemote:FireClient(player, "toast", { kind = "queue", pad = on })
+				end
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------- rewards when a match ends
+local function progressChallenges(player, add)
+	local d = PlayerData.get(player)
+	local daily, weekly = PlayerData.activeChallenges()
+	local gained, finished = 0, {}
+	for _, list in { daily, weekly } do
+		for _, c in list do
+			if not d.ch.done[c.id] and add[c.stat] and add[c.stat] > 0 then
+				d.ch.prog[c.id] = (d.ch.prog[c.id] or 0) + add[c.stat]
+				if d.ch.prog[c.id] >= c.goal then
+					d.ch.done[c.id] = true
+					gained += c.xp
+					table.insert(finished, c.text)
+				end
+			end
+		end
+	end
+	return gained, finished
+end
+
+local function finishMatch(m)
+	local standings = m.result or m:standings()
+	local humans = {}
+	for _, f in m.fighters do
+		if not f.isCpu then humans[f] = true end
+	end
+	local nHumans = 0
+	for _ in humans do nHumans += 1 end
+	local places = {}
+	for i, f in standings do
+		table.insert(places, { slot = f.slot, label = f.label, fighter = f.def.id, look = f.lookId, kos = f.kos, falls = f.falls, dmg = f.stats.damageDealt, cpu = f.isCpu })
+	end
+	for _, player in playersIn(m) do
+		local s, d = session[player], PlayerData.get(player)
+		if not s or not d then continue end
+		local f = s.fighter
+		local place = table.find(standings, f) or #standings
+		local won = place == 1 and #standings > 1
+		local R = Config.REWARDS
+		local vip = isVip(player)
+		local lines = {}
+		local coins = R.coinsPlay + f.kos * R.coinsKO
+		table.insert(lines, { "Played", R.coinsPlay })
+		if f.kos > 0 then table.insert(lines, { f.kos .. " KO" .. (f.kos > 1 and "s" or ""), f.kos * R.coinsKO }) end
+		if won then
+			coins += R.coinsWin
+			table.insert(lines, { "Win", R.coinsWin })
+			local today = Cosmetics.dayNumber()
+			if d.lastWinDay ~= today then
+				d.lastWinDay = today
+				coins += R.dailyFirstWin
+				table.insert(lines, { "Daily first win", R.dailyFirstWin })
+			end
+		end
+		if vip then
+			local extra = math.floor(coins * (R.vipMultiplier - 1))
+			coins += extra
+			table.insert(lines, { "VIP bonus", extra })
+		end
+		local xp = (won and R.xpWin or R.xpPlay) + f.kos * R.xpKO
+		-- stats and challenges
+		local add = {
+			matches = 1, wins = won and 1 or 0, kos = f.kos, specialKos = f.stats.specialKos, limits = f.stats.limits,
+			damage = f.stats.damageDealt, winsSS = (won and f.def.id == "soul-summoner") and 1 or 0, winsMW = (won and f.def.id == "mr-wake") and 1 or 0,
+			flawless = (won and f.falls == 0) and 1 or 0, pvpWins = (won and nHumans > 1) and 1 or 0,
+		}
+		for k, v in add do
+			d.stats[k] = (d.stats[k] or 0) + v
+		end
+		local chXp, finished = progressChallenges(player, add)
+		local tierBefore = tierOf(d.xp)
+		d.xp += xp + chXp
+		d.coins += coins
+		local tierAfter = tierOf(d.xp)
+		local ls = player:FindFirstChild("leaderstats")
+		if ls then
+			ls.Wins.Value = d.stats.wins
+			ls.KOs.Value = d.stats.kos
+		end
+		-- badges
+		if won then awardBadge(player, "FIRST_BLOOD") end
+		if f.kos > 0 then awardBadge(player, "FIRST_KO") end
+		if f.stats.limits > 0 then awardBadge(player, "LIMIT_BREAK") end
+		if d.stats.kos >= 100 then awardBadge(player, "CENTURION") end
+		if won and f.falls == 0 then awardBadge(player, "FLAWLESS") end
+		if tierAfter >= 10 then awardBadge(player, "TIER_10") end
+		s.where = "results"
+		StateRemote:FireClient(player, "results", {
+			places = places, you = f.slot, won = won, place = place, coins = coins, lines = lines, xp = xp, chXp = chXp,
+			finished = finished, tierBefore = tierBefore, tierAfter = tierAfter, xpNow = d.xp, seconds = Config.MATCH.resultsSeconds,
+		})
+		sendProfile(player)
+		PlayerData.save(player)
+		task.delay(Config.MATCH.resultsSeconds, function()
+			local s2 = session[player]
+			if s2 and s2.where == "results" and s2.match == m then enterLobby(player) end
+		end)
+	end
+end
+
+---------------------------------------------------------------------------- players joining and leaving
+local function onPlayerAdded(player)
+	local d = PlayerData.load(player)
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	local w = Instance.new("IntValue")
+	w.Name = "Wins"
+	w.Value = d.stats.wins
+	w.Parent = ls
+	local k = Instance.new("IntValue")
+	k.Name = "KOs"
+	k.Value = d.stats.kos
+	k.Parent = ls
+	ls.Parent = player
+	session[player] = { where = "lobby" }
+	enterLobby(player)
+end
+
+local function onPlayerRemoving(player)
+	local s = session[player]
+	leaveQueue(player)
+	if s and s.fighter and s.match then
+		if s.match.lobby then
+			s.match:removeFighter(s.fighter)
+		elseif not s.match.over then
+			-- mid-match: a CPU takes over so the others can finish
+			local f = s.fighter
+			f.isCpu = true
+			f.label = f.label .. " (CPU)"
+			local cpu = Cpu.new(s.match, f.ctrl, Config.MATCH.cpuLevel)
+			cpu.fighter = f
+			f.cpu = cpu
+		end
+	end
+	session[player] = nil
+	vipCache[player] = nil
+	PlayerData.release(player)
+	broadcastRoster(lobby)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+Players.PlayerRemoving:Connect(onPlayerRemoving)
+for _, p in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, p)
+end
+game:BindToClose(function()
+	for p in PlayerData.all() do
+		PlayerData.save(p)
+	end
+end)
+task.spawn(function()
+	while true do
+		task.wait(120)
+		for p in PlayerData.all() do
+			task.spawn(PlayerData.save, p)
+		end
+	end
+end)
+
+-- Studio playtests: a couple of CPU strollers so the lobby doesn't feel empty
+if RunService:IsStudio() then
+	local names = { "pixelpanda", "moonbeam", "xNOVA", "jayjay77" }
+	for i = 1, Config.LOBBY_BOTS_IN_STUDIO do
+		local ids = { "soul-summoner", "mr-wake" }
+		local def = FIGHTERS[ids[(i % 2) + 1]]
+		local ctrl = Controller.new()
+		local f = lobby:addFighter(def, ctrl, {
+			slot = freeSlot(lobby), label = names[i], isCpu = true, stocks = 99, look = def.looks[(i % #def.looks) + 1].id,
+			cosmetics = { ko = "ko-burst", plate = "plate-basic", trail = "trail-none" },
+		})
+		local cpu = Cpu.new(lobby, ctrl, 2)
+		cpu.fighter = f
+		f.cpu = cpu
+		table.insert(lobbyBots, f)
+	end
+end
+
+---------------------------------------------------------------------------- input
+InputRemote.OnServerEvent:Connect(function(player, x, y, held, presses)
+	local s = session[player]
+	if not s or not s.ctrl then return end
+	if typeof(x) ~= "number" or typeof(y) ~= "number" or typeof(held) ~= "number" or typeof(presses) ~= "number" then return end
+	if x ~= x or y ~= y then return end -- NaN
+	s.ctrl:setFromNet(x, y, math.floor(held) % 128, math.floor(presses) % 128)
+end)
+
+---------------------------------------------------------------------------- requests from the menus
+local function grantItem(player, itemId)
+	local d = PlayerData.get(player)
+	if d and Cosmetics.BY_ID[itemId] then d.owned[itemId] = true end
+end
+
+local handlers = {}
+handlers.profile = function(player)
+	return profileFor(player)
+end
+-- pick the fighter you play as
+handlers.fighter = function(player, fid)
+	local d = PlayerData.get(player)
+	if not FIGHTERS[fid] then return false end
+	d.equip.fighter = fid
+	local s = session[player]
+	if s and s.where == "lobby" then enterLobby(player) end
+	return true
+end
+-- equip a cosmetic you own
+handlers.equip = function(player, itemId)
+	local d = PlayerData.get(player)
+	local it = Cosmetics.BY_ID[itemId]
+	if not it or not owns(player, itemId) then return false, "LOCKED" end
+	if it.kind == "costume" then
+		d.equip.costume[it.fighter] = itemId
+		d.equip.fighter = it.fighter
+	else
+		d.equip[it.kind] = itemId
+	end
+	local s = session[player]
+	if s and s.where == "lobby" then enterLobby(player) end
+	return true
+end
+-- buy a cosmetic with coins
+handlers.buy = function(player, itemId)
+	local d = PlayerData.get(player)
+	local it = Cosmetics.BY_ID[itemId]
+	if not it or type(it.get) ~= "table" or not it.get.coins then return false, "NOT FOR SALE" end
+	if owns(player, itemId) then return false, "OWNED" end
+	if d.coins < it.get.coins then return false, "NOT ENOUGH COINS" end
+	d.coins -= it.get.coins
+	grantItem(player, itemId)
+	PlayerData.save(player)
+	return true
+end
+-- claim a battle pass reward
+handlers.claim = function(player, tier, track)
+	local d = PlayerData.get(player)
+	if typeof(tier) ~= "number" or (track ~= "free" and track ~= "premium") then return false end
+	tier = math.floor(tier)
+	local reward = Cosmetics.PASS[tier]
+	if not reward then return false end
+	if tierOf(d.xp) < tier then return false, "REACH THIS TIER FIRST" end
+	if track == "premium" and not hasPass(player, "PREMIUM_PASS") then return false, "PREMIUM ONLY" end
+	local key = "t" .. tier
+	if d.claimed[track][key] then return false, "CLAIMED" end
+	d.claimed[track][key] = true
+	local r = reward[track]
+	if r.coins then d.coins += r.coins end
+	if r.item then grantItem(player, r.item) end
+	PlayerData.save(player)
+	return true, r
+end
+-- claim everything you've reached at once
+handlers.claimAll = function(player)
+	local d = PlayerData.get(player)
+	local n = 0
+	for t = 1, tierOf(d.xp) do
+		for _, track in { "free", "premium" } do
+			if (track == "free" or hasPass(player, "PREMIUM_PASS")) and not d.claimed[track]["t" .. t] then
+				local ok = handlers.claim(player, t, track)
+				if ok then n += 1 end
+			end
+		end
+	end
+	return n > 0, n
+end
+-- Robux: the client prompts the purchase itself when the ID is set; in Studio without one, coins stand in
+handlers.studioBuy = function(player, key)
+	local d = PlayerData.get(player)
+	if not RunService:IsStudio() then return false, "NOT SET UP" end
+	if key == "PREMIUM_PASS" then
+		if d.premium then return false, "OWNED" end
+		local price = Config.SEASON.premiumCoinsInStudio
+		if d.coins < price then return false, "NOT ENOUGH COINS" end
+		d.coins -= price
+		d.premium = true
+	elseif key == "VIP" then
+		if d.vipStudio then return false, "OWNED" end
+		if d.coins < 2000 then return false, "NOT ENOUGH COINS" end
+		d.coins -= 2000
+		d.vipStudio = true
+		vipCache[player] = true
+	elseif key == "COINS_500" or key == "COINS_1500" then
+		d.coins += Config.PRODUCT_COINS[key]
+	elseif key == "SKIP_TIER" then
+		d.xp = (tierOf(d.xp) + 1) * Config.SEASON.xpPerTier
+	else
+		return false
+	end
+	return true
+end
+-- back to the lobby from the results screen (or play the same mode again)
+handlers.lobby = function(player)
+	local s = session[player]
+	if s and s.where == "results" then enterLobby(player) end
+	return true
+end
+handlers.again = function(player)
+	local s = session[player]
+	if not s or s.where ~= "results" then return false end
+	local mode = s.match and s.match.mode or "cpu"
+	enterLobby(player)
+	local q = queues[mode]
+	if q then
+		if #q.players == 0 then q.since = os.clock() end
+		table.insert(q.players, player)
+		s.queue, s.padId = mode, mode
+		-- stand them on the pad so the queue keeps them
+		for _, pad in Config.PADS do
+			if pad.id == mode and s.fighter then
+				s.fighter.x, s.fighter.y = pad.x, -40
+			end
+		end
+		s.padT = Config.PAD_JOIN_FRAMES
+	end
+	return true
+end
+
+RequestRemote.OnServerInvoke = function(player, action, ...)
+	local h = handlers[action]
+	if not h or not PlayerData.get(player) then return false end
+	local res = table.pack(pcall(h, player, ...))
+	if not res[1] then
+		warn("[REBIRTH] request failed:", action, res[2])
+		return false, "ERROR"
+	end
+	if action ~= "profile" then sendProfile(player) end
+	return table.unpack(res, 2, res.n)
+end
+
+---------------------------------------------------------------------------- purchases (Robux)
+MarketplaceService.ProcessReceipt = function(info)
+	local player = Players:GetPlayerByUserId(info.PlayerId)
+	local d = player and PlayerData.get(player)
+	if not d then return Enum.ProductPurchaseDecision.NotProcessedYet end
+	local P = Config.PRODUCTS
+	if info.ProductId == P.COINS_500 and P.COINS_500 ~= 0 then
+		d.coins += Config.PRODUCT_COINS.COINS_500
+	elseif info.ProductId == P.COINS_1500 and P.COINS_1500 ~= 0 then
+		d.coins += Config.PRODUCT_COINS.COINS_1500
+	elseif info.ProductId == P.SKIP_TIER and P.SKIP_TIER ~= 0 then
+		d.xp = (tierOf(d.xp) + 1) * Config.SEASON.xpPerTier
+	else
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	PlayerData.save(player)
+	sendProfile(player)
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, bought)
+	if not bought then return end
+	if passId == Config.GAMEPASS.VIP then vipCache[player] = true end
+	local d = PlayerData.get(player)
+	if d and passId == Config.GAMEPASS.PREMIUM_PASS then d.premium = true end
+	sendProfile(player)
+	StateRemote:FireClient(player, "toast", { kind = "bought", key = passId == Config.GAMEPASS.VIP and "VIP" or "PREMIUM PASS" })
+end)
+
+---------------------------------------------------------------------------- the main loop: 60 steps a second
+local acc = 0
+local tickN = 0
+local function sendFrame(m)
+	local snap = m:snapshot()
+	local events = m:takeEvents()
+	for _, p in playersIn(m) do
+		SnapRemote:FireClient(p, snap)
+		if #events > 0 then EventRemote:FireClient(p, events) end
+	end
+end
+
+RunService.Heartbeat:Connect(function(dt)
+	acc = math.min(acc + dt, 0.25)
+	local steps = 0
+	while acc >= Config.STEP and steps < 4 do
+		acc -= Config.STEP
+		steps += 1
+		tickN += 1
+		lobby:tick()
+		updatePads()
+		for _, m in matches do
+			m:tick()
+		end
+		if tickN % 2 == 0 then -- 30 pictures a second
+			sendFrame(lobby)
+			for _, m in matches do
+				sendFrame(m)
+			end
+		end
+		if tickN % 30 == 0 then
+			updateQueues()
+			local qi = queueInfo()
+			for p, s in session do
+				if s.where == "lobby" then StateRemote:FireClient(p, "queues", { q = qi, mine = s.queue, pad = s.padId, padT = s.padT }) end
+			end
+		end
+	end
+	-- matches that ended: rewards, then drop them a little later
+	for i = #matches, 1, -1 do
+		local m = matches[i]
+		if m.over and not m.finished then
+			m.finished = true
+			m.overAt = os.clock()
+			sendFrame(m)
+			finishMatch(m)
+		end
+		if m.finished and os.clock() - m.overAt > Config.MATCH.resultsSeconds + 2 then
+			table.remove(matches, i)
+		end
+	end
+end)
+
+print("[REBIRTH] server ready")

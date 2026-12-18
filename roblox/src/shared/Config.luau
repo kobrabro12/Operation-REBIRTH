@@ -1,0 +1,109 @@
+-- Operation REBIRTH (Roblox) - rules and settings shared by the server and the players.
+-- All speeds are game pixels per frame and all timings are frames, at a fixed 60 steps a second,
+-- exactly like the web game (src/config.js), so the fighters' data carries straight over.
+
+local Config = {}
+
+-- the game's view in game pixels (the screen shows this much at zoom 1)
+Config.VIEW_W = 640
+Config.VIEW_H = 360
+Config.STEP = 1 / 60
+
+Config.PHYS = {
+	gravity = 0.42,
+	maxFall = 6.5,
+	fastFall = 9.5,
+	hitstunGravity = 0.35, -- fraction of gravity while flying from a hit
+	launchDecay = 0.075, -- launch speed lost per frame
+	hitstunPerKb = 4, -- hitstun frames per unit of knockback
+	tumbleKb = 6, -- knockback above this sends the target tumbling
+}
+
+-- crossing these lines is a KO
+Config.BLAST = { left = -600, right = 600, top = -380, bottom = 320 }
+
+-- a fighter's Limit unlocks after taking this much damage
+Config.LIMIT_MAX = 100
+
+-- CPU players: how fast they react (frames), how often they attack / shield, how well they aim
+Config.DIFFICULTY = {
+	{ name = "EASY", react = 26, aggression = 0.35, shieldChance = 0.08, accuracy = 0.6, mash = 0.08 },
+	{ name = "MEDIUM", react = 14, aggression = 0.6, shieldChance = 0.22, accuracy = 0.8, mash = 0.18 },
+	{ name = "HARD", react = 6, aggression = 0.85, shieldChance = 0.4, accuracy = 0.95, mash = 0.32 },
+}
+
+-- one colour per player slot (HUD plates, name tags)
+Config.SLOT_COLORS = {
+	Color3.fromRGB(255, 90, 90),
+	Color3.fromRGB(79, 168, 255),
+	Color3.fromRGB(255, 211, 79),
+	Color3.fromRGB(94, 224, 122),
+}
+
+-- matches
+Config.MATCH = {
+	stocks = 3, -- lives per player
+	seconds = 240, -- time limit (most stocks, then least damage, wins)
+	cpuLevel = 2, -- CPUs that fill empty slots (1 easy .. 3 hard)
+	resultsSeconds = 14, -- the results screen, before everyone is back in the lobby
+}
+
+-- the lobby's queue pads (x in game pixels, on the main floor)
+Config.PADS = {
+	{ id = "duel", name = "1 V 1", x = -200, w = 110, players = 2, color = Color3.fromRGB(80, 200, 255) },
+	{ id = "ffa", name = "FREE FOR ALL", x = 0, w = 110, players = 4, color = Color3.fromRGB(255, 120, 80) },
+	{ id = "cpu", name = "VS CPU", x = 200, w = 110, players = 1, color = Color3.fromRGB(200, 90, 255) },
+}
+Config.PAD_JOIN_FRAMES = 45 -- standing on a pad this long joins its queue
+Config.QUEUE_WAIT = 12 -- seconds a queue waits for more players before CPUs fill the rest
+
+-- Robux things. Make each one in the Creator Dashboard (Monetization), then put its ID here.
+-- 0 = not set up yet: the buttons say so (and in Studio they work with coins, so everything can be tested).
+Config.GAMEPASS = {
+	VIP = 0, -- gold name tag, 1.5x coins, the VOID name plate and SOUL FLAME KO effect
+	PREMIUM_PASS = 0, -- this season's premium battle pass track
+}
+Config.PRODUCTS = {
+	COINS_500 = 0,
+	COINS_1500 = 0,
+	SKIP_TIER = 0,
+}
+-- price shown on each button (set the same price in the dashboard)
+Config.ROBUX_PRICE = { VIP = 299, PREMIUM_PASS = 399, COINS_500 = 49, COINS_1500 = 129, SKIP_TIER = 75 }
+-- coins each developer product gives
+Config.PRODUCT_COINS = { COINS_500 = 500, COINS_1500 = 1500 }
+
+-- Badges: make each in the Creator Dashboard (Badges) and put its ID here (0 = skipped).
+Config.BADGES = {
+	FIRST_BLOOD = 0, -- win your first online match
+	FIRST_KO = 0,
+	LIMIT_BREAK = 0, -- land a Limit
+	CENTURION = 0, -- 100 KOs
+	FLAWLESS = 0, -- win without losing a stock
+	TIER_10 = 0, -- reach battle pass tier 10
+}
+
+-- coins and battle pass XP from a match
+Config.REWARDS = {
+	coinsWin = 60,
+	coinsPlay = 25,
+	coinsKO = 15,
+	dailyFirstWin = 50,
+	vipMultiplier = 1.5,
+	xpWin = 300,
+	xpPlay = 120,
+	xpKO = 40,
+}
+
+Config.SEASON = {
+	name = "SEASON 1: THE LONG NIGHT",
+	tiers = 30,
+	xpPerTier = 1000,
+	endsUtc = 1801526400, -- 2027-02-01: when the season ends (shown as a countdown)
+	premiumCoinsInStudio = 3000, -- Studio test price while PREMIUM_PASS isn't set up
+}
+
+-- Studio playtests: also put a few CPU "players" in the lobby so it doesn't feel empty
+Config.LOBBY_BOTS_IN_STUDIO = 2
+
+return Config
