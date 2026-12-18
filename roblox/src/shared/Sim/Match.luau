@@ -113,6 +113,7 @@ function Match:tick()
 	end
 	self:resolveHits()
 	self:prune()
+	if self.story then self.story:tick() end
 	if not self.lobby then
 		self.timeLeft -= 1
 		if self.timeLeft % 60 == 0 and self.timeLeft <= 600 and self.timeLeft > 0 then self:event({ k = "sfx", s = "tick" }) end
@@ -213,12 +214,12 @@ end
 
 function Match:applyHit(t, hb, srcX)
 	local h, owner = hb.h, hb.owner
-	local dmg = math.max(1, math.round(h.dmg or 0))
+	local dmg = math.max(1, math.round((h.dmg or 0) * (owner and owner.storyDmg or 1) * (t.storyTaken or 1)))
 	t.percent = math.min(999, t.percent + dmg)
 	if t.state ~= "limit" then t.limit = math.min(LIMIT_MAX, t.limit + dmg) end
 	t.stats.damageTaken += dmg
 	if owner then owner.stats.damageDealt += dmg end
-	local kb = ((h.base or 0) + (h.growth or 0) * t.percent / 100) / (t.def.weight or 1)
+	local kb = ((h.base or 0) + (h.growth or 0) * t.percent / 100) / (t.def.weight or 1) * (t.storyKb or 1)
 	local dir = hb.facing or 1
 	if not owner or h.radial then
 		dir = h.dirX or math.sign(t.x - srcX)
@@ -288,6 +289,16 @@ function Match:onKO(f)
 end
 
 function Match:checkEnd()
+	if self.story then -- a story battle ends the story way (Sim/StoryRules)
+		if self.story:checkEnd() then
+			self.over = true
+			self.result = self:standings()
+			self.storyWon = self.story.won
+			self:event({ k = "game", winner = self.story.won and self.story.you.slot or 0 })
+			self:event({ k = "sfx", s = "game" })
+		end
+		return
+	end
 	local left, teams = 0, {}
 	for _, f in self.fighters do
 		if not f.eliminated then
@@ -351,7 +362,7 @@ function Match:snapshot()
 	end
 	return {
 		f = self.frame, fs = fs, ps = ps, cd = self.countdown, tl = math.max(0, self.timeLeft), fz = self.frozen,
-		ov = self.over and 1 or 0,
+		ov = self.over and 1 or 0, st = self.story and self.story:snap() or nil,
 	}
 end
 

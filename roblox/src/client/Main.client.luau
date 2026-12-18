@@ -15,6 +15,7 @@ local Renderer = require(script.Parent.Renderer)
 local Hud = require(script.Parent.Hud)
 local Screens = require(script.Parent.Screens)
 local Input = require(script.Parent.Input)
+local StoryScreen = require(script.Parent.StoryScreen)
 
 local player = Players.LocalPlayer
 pcall(function()
@@ -89,6 +90,7 @@ Hud.init(gui, function(which)
 	elseif which == "shop" then Screens.shop() end
 end)
 Screens.init(gui, request, function() return profile end, sfx)
+StoryScreen.init(gui, request, sfx, Screens.stagePicture)
 Input.buildTouch(gui)
 Input.disableDefaultControls()
 
@@ -102,7 +104,7 @@ end
 
 ---------------------------------------------------------------------------- the city's menu spots: walk up, press E (or tap)
 local SPOT_VERB = { locker = "OPEN THE LOCKER", shop = "OPEN THE SHOP", pass = "OPEN THE BATTLE PASS", challenges = "SEE CHALLENGES",
-	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU" }
+	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU", story = "STEP INTO THE RIFT  -  STORY" }
 local spotNow = nil
 --- Opens what a menu spot is for.
 local function useSpot(spot)
@@ -113,7 +115,8 @@ local function useSpot(spot)
 	elseif spot.id == "pass" then Screens.pass()
 	elseif spot.id == "challenges" then Screens.challenges()
 	elseif spot.id == "hall" then Screens.hall()
-	elseif spot.id == "training" then request("train") end
+	elseif spot.id == "training" then request("train")
+	elseif spot.id == "story" then task.spawn(request, "storyOpen") end
 end
 local prompt, promptLabel = Ui.button({ Text = "", Color = Ui.GOLD, TextColor = Ui.INK, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -66), Size = UDim2.fromOffset(360, 52), Radius = 26, TextSize = 20, ZIndex = 30, Parent = gui }, function()
 	useSpot(spotNow)
@@ -124,6 +127,7 @@ local function setScreen(name)
 	screen = name
 	Hud.mode(name == "match" and "match" or (name == "lobby" and "lobby" or "none"))
 	if name ~= "results" and Screens.isOpen() == "results" then Screens.close() end
+	if name ~= "story" then StoryScreen.close() end
 	Input.releaseAll()
 end
 
@@ -180,7 +184,13 @@ Net.State.OnClientEvent:Connect(function(kind, data)
 		if data.name == "match" then
 			Screens.close()
 			sfx("go")
+			if data.story then StoryScreen.matchBanner(data.story) end
+		elseif data.name == "story" then
+			Screens.close()
+			StoryScreen.open(data.save, data.after)
 		end
+	elseif kind == "storyResult" then
+		StoryScreen.result(data)
 	elseif kind == "results" then
 		setScreen("results")
 		task.delay(1.2, function() Screens.results(data, roster) end)
@@ -240,6 +250,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	Screens.step(dt)
+	StoryScreen.step(dt)
 	if debugLabel.Visible then
 		debugLabel.Text = string.format("screen %s  menu %s  you %d\n%s  last key %s", screen, tostring(menu), you, Input.lastSent or "", Input.lastKey or "-")
 	end

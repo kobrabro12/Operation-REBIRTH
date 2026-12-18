@@ -423,6 +423,19 @@ end
 
 -- the hitboxes this fighter's attack has out this frame
 function Fighter:activeHitboxes(out)
+	local first = #out + 1
+	self:collectHitboxes(out)
+	local k = self.scale or 1
+	if k ~= 1 then -- a giant / tiny story foe: its attacks grow / shrink around its feet
+		for i = first, #out do
+			local b = out[i]
+			b.x1, b.x2 = self.x + (b.x1 - self.x) * k, self.x + (b.x2 - self.x) * k
+			b.y1, b.y2 = self.y + (b.y1 - self.y) * k, self.y + (b.y2 - self.y) * k
+		end
+	end
+end
+--- Adds this fighter's live hitboxes (normals, kit specials, ledge attack, up special) to `out`, unscaled.
+function Fighter:collectHitboxes(out)
 	local function add(h, special, grab)
 		local bx, by, bw, bh = h.box[1], h.box[2], h.box[3], h.box[4]
 		local x1 = self.facing > 0 and (self.x + bx) or (self.x - bx - bw)
@@ -474,7 +487,7 @@ function Fighter:physics(c)
 		local upb = d.moves.upb
 		local noGravity = (s == "upb" and self.t <= (upb.riseAt or 0)) or (s == "airdodge" and self.adDirected) or s == "limit" or s == "holding" or (s == "kit" and self.kitFloat)
 		if not noGravity then
-			local g = (s == "hitstun") and PHYS.gravity * PHYS.hitstunGravity or PHYS.gravity
+			local g = ((s == "hitstun") and PHYS.gravity * PHYS.hitstunGravity or PHYS.gravity) * (self.gravK or 1)
 			local cap = self.fastFalling and PHYS.fastFall or PHYS.maxFall
 			if self.fastFalling and s ~= "hitstun" and self.vy >= -1 then
 				self.vy = cap
