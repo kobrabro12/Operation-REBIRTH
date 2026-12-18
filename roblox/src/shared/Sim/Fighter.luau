@@ -368,9 +368,30 @@ function Fighter:startAttack(name)
 	if self.move.lunge and self.grounded then self.vx = self.facing * self.move.lunge end
 	self.m:event({ k = "sfx", s = (name == "jab") and "swingQuick" or "swing" })
 end
+-- which swoosh a move draws when it has no `fx` of its own (the web game's SWOOSH_BY_MOVE)
+local SWOOSH_BY_MOVE = { dashAttack = "low", jab = "jab", ftilt = "arc", utilt = "up", dtilt = "low", fsmash = "arc", usmash = "up", dsmash = "low2",
+	nair = "spin", fair = "arc", bair = "back", uair = "up", dair = "down", neutralB = "arc", sideB = "arc", downB = "low2", upb = "spin" }
+
+--- Tells the players' screens to draw the swing of hit `h` (a crescent, ring, sweep or streak in the fighter's colours)
+--- as its hit window opens. `name` = the move's name, `fx` = its own swoosh if it has one.
+function Fighter:emitSwoosh(h, name, fx)
+	fx = fx or SWOOSH_BY_MOVE[name] or "spin"
+	if fx == "grab" or fx == "none" or fx == "hex" then return end
+	local bx, by, bw, bh = h.box[1], h.box[2], h.box[3], h.box[4]
+	local x1 = self.facing > 0 and (self.x + bx) or (self.x - bx - bw)
+	self.m:event({ k = "swoosh", slot = self.slot, fx = fx, x = math.round(self.x), y = math.round(self.y), f = self.facing,
+		b = { math.round(x1), math.round(self.y + by), math.round(x1 + bw), math.round(self.y + by + bh) }, d = (h.to or h.from) - h.from + 1 })
+end
+
 function Fighter:st_attack(c)
 	local m = self.move
 	local M = self.def.moves
+	-- the swing's swoosh (LACY's own strips draw her sword swipes)
+	if m.hits and not m.grab and not m.anim then
+		for _, h in m.hits do
+			if h.from == self.t then self:emitSwoosh(h, self.moveName, m.fx) end
+		end
+	end
 	if m.hits and #m.hits > 1 then
 		for _, h in m.hits do
 			if h.from == self.t and self.t > 1 then self.attackId = self.m:newId() end -- each beat of a multi-hit hits again
@@ -926,6 +947,11 @@ function Fighter:startUpB(c)
 end
 function Fighter:st_upb(c)
 	local u = self.def.moves.upb
+	if u.hits and not (self.kit and self.kit.stripFor) then
+		for _, h in u.hits do
+			if h.from == self.t and not (u.jet and (h.angle or 0) < 0) then self:emitSwoosh(h, "upb", u.fx) end
+		end
+	end
 	if u.hits and #u.hits > 1 and self.t > (u.riseAt or 0) then
 		for _, h in u.hits do
 			if h.from == self.t then self.attackId = self.m:newId() end -- multi-hit: each window hits again

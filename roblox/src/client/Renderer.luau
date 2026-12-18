@@ -68,7 +68,7 @@ function Renderer.setStage(id)
 		sky, tiles = LobbyMap.sky, LobbyMap.tiles
 	else
 		local art = StageArt[id] or StageArt["sky-sanctum"]
-		sky, tiles = art.sky, { { img = art.island, x = art.x, y = art.y, w = art.w, h = art.h } }
+		sky, tiles = art.sky, art.tiles
 	end
 	Renderer.sky.Image = Sprites.image(sky) or ""
 	for _, t in tiles do
@@ -357,6 +357,109 @@ KFX.paper = function(e, P) bits(e.x, e.y, 8, { Color3.new(1, 1, 1), Color3.fromR
 KFX.glass = function(e, P) bits(e.x, e.y, 10, GLASS, { speed = 3.2, spin = 14, size = 4, grav = 0.06 }) end
 KFX.notes = function(e, P) bits(e.x, e.y, 4, { c3(P.light), Color3.new(1, 1, 1) }, { up = -1.4, speed = 0.8, size = 4, shape = "round" }) ring(e.x, e.y, 22, c3(P.light), 12, 2) end
 
+--------------------------------------------------------------------------- attack swooshes (the web game's fighterRender drawSwoosh)
+-- Each swing draws a pixel crescent (arc / up / back / down), a ring (spin), a sweep along the floor (low / low2) or
+-- streaks (jab / thrust) that follows the hit window and fades out after it, in the fighter's colours.
+local swooshes = {}
+local swooshPool, swooshUsed = {}, 0
+
+--- One square / bar of a swoosh this frame (world coords, centre and size in game pixels).
+local function swooshRect(cx, cy, w, h, color, alpha)
+	swooshUsed += 1
+	local f = swooshPool[swooshUsed]
+	if not f then
+		f = Ui.new("Frame", { BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6, Parent = layers.Front })
+		swooshPool[swooshUsed] = f
+	end
+	local sx, sy, s = toScreen(cx, cy)
+	f.Visible = true
+	f.Position = UDim2.fromOffset(sx, sy)
+	f.Size = UDim2.fromOffset(math.max(1, w * s * 0.5), math.max(1, h * s * 0.5))
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = 1 - math.clamp(alpha, 0, 1)
+end
+
+--- Draws every live swoosh for this frame and ages them (dtFrames = game frames since the last picture).
+local function drawSwooshes(dtFrames)
+	swooshUsed = 0
+	for i = #swooshes, 1, -1 do
+		local S = swooshes[i]
+		S.age += dtFrames
+		local total = S.d + 7
+		if S.age >= total then
+			table.remove(swooshes, i)
+			continue
+		end
+		local k = math.min(1, (S.age + 1) / S.d)
+		local fade = S.age < S.d and 1 or (1 - (S.age - S.d) / 7)
+		local P, f, b = S.pal, S.f, S.b
+		local x1, y1, x2, y2 = b[1], b[2], b[3], b[4]
+		local bx, by, bh = S.x, S.y, S.bh
+		local cols = { c3(P.deep or P.mid), c3(P.mid), c3(P.light), c3(P.core or 0xffffff) }
+		local cy = by - bh * 0.55
+		local reachX = math.max(math.abs(x1 - bx), math.abs(x2 - bx))
+		local function crescent(cx, ccy, r, a0, a1, w)
+			local lead = a0 + (a1 - a0) * k
+			local len, dir = math.abs(lead - a0), (a1 >= a0) and 1 or -1
+			if len < 0.05 then return end
+			local steps = math.clamp(math.floor(r * len / 4), 6, 28)
+			for j = 0, steps do
+				local q = j / steps
+				local a = lead - dir * len * q
+				local thick = math.max(2, w * (1 - q) ^ 0.8)
+				local rr = r - thick / 2
+				swooshRect(cx + math.cos(a) * rr * f, ccy + math.sin(a) * rr, thick, thick, cols[math.min(4, math.floor((1 - q) * 3) + 1)], fade * (0.95 - q * 0.6))
+			end
+		end
+		local fx = S.fx
+		if fx == "arc" or fx == "slash" or fx == "staff" or fx == "flame" or fx == "aurora" then
+			crescent(bx, cy, math.max(20, math.sqrt((reachX * 0.85) ^ 2 + ((y2 - y1) * 0.4) ^ 2)), -1.35, 0.75, 9)
+		elseif fx == "up" then
+			crescent(bx, cy + 6, math.max(20, math.min(by - y1 - bh * 0.35, 48)), 0.2, -3.35, 9)
+		elseif fx == "back" then
+			crescent(bx, cy, math.max(20, reachX * 0.9), -1.8, -4.2, 9)
+		elseif fx == "down" then
+			crescent(bx, cy, math.max(18, y2 - cy), 0.2, 2.9, 8)
+		elseif fx == "low" or fx == "low2" then
+			local front = f > 0 and x2 or x1
+			local runs = { { bx, front } }
+			if fx == "low2" then runs = { { bx, front }, { bx, f > 0 and x1 or x2 } } end
+			for _, r in runs do
+				local len = (r[2] - r[1]) * k
+				for j = 0, 2 do
+					local l = len * (1 - j * 0.22)
+					swooshRect(r[1] + l / 2, by - 3 - j * 4, math.abs(l), 2, cols[4 - j], fade * (0.9 - j * 0.2))
+				end
+			end
+		elseif fx == "jab" or fx == "thrust" or fx == "spear" or fx == "flare" then
+			local front = f > 0 and x2 or x1
+			local len = (front - bx) * (0.4 + 0.6 * k)
+			local yy = (y1 + y2) / 2
+			for _, L in { { 0, 1, 4, 2 }, { -4, 0.7, 3, 1 }, { 4, 0.6, 3, 1 }, { -8, 0.4, 2, 1 }, { 8, 0.35, 2, 1 } } do
+				local w = len * L[2]
+				swooshRect(bx + len - w / 2, yy + L[1], math.abs(w), L[4], cols[L[3]], fade * 0.9)
+			end
+			swooshRect(bx + len, yy, 4, 6, cols[4], fade)
+		else -- spin: a ring the swing goes round
+			crescent((x1 + x2) / 2, (y1 + y2) / 2, math.max(14, (x2 - x1) / 2), -1.6, -1.6 + math.pi * 2 * 0.9, 7)
+		end
+	end
+	for j = swooshUsed + 1, #swooshPool do
+		swooshPool[j].Visible = false
+	end
+end
+
+--- A swing's swoosh arrived from the server: drawn a moment later so it lines up with the (slightly delayed) picture.
+local function addSwoosh(e)
+	local entry = rosterBySlot[e.slot]
+	local def = entry and FIGHTERS[entry.fighter]
+	if not def then return end
+	task.delay(1 / 20, function()
+		table.insert(swooshes, { fx = e.fx, x = e.x, y = e.y, f = e.f, b = e.b, d = math.max(2, e.d), age = 0, pal = def.pal or DEFAULT_PAL, bh = def.body.h })
+		while #swooshes > 12 do table.remove(swooshes, 1) end
+	end)
+end
+
 --- Draws one special / Limit effect the server named (Sim/Kit events "kfx").
 local function kfx(e)
 	local P = palOf(e.slot)
@@ -392,6 +495,8 @@ function Renderer.onEvents(list)
 			puff(e.x, e.y, c3(e.c or 0xffffff), e.n)
 		elseif e.k == "kfx" then
 			kfx(e)
+		elseif e.k == "swoosh" then
+			addSwoosh(e)
 		elseif e.k == "super" then
 			superEvent(e)
 		elseif e.k == "shake" then
@@ -961,6 +1066,7 @@ function Renderer.update(dt)
 		end
 	end
 	drawProjectiles(s.ps)
+	drawSwooshes(dtFrames)
 	-- the Limit dark: eases toward its target, and lifts once nobody is in a Limit
 	local anyLimit = false
 	for _, fe in s.fs do

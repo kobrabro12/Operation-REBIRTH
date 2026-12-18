@@ -75,6 +75,7 @@ function Kit.install(Fighter)
 		if spec.hits then
 			for _, h in spec.hits do
 				if h.from == t and t > 1 then self.attackId = m:newId() end
+				if h.from == t and not spec.strip then self:emitSwoosh(h, self.kitName, nil) end
 			end
 		end
 		-- transient boxes from bursts last 2 frames
