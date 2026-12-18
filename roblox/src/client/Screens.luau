@@ -47,7 +47,7 @@ function Screens.step(dt)
 		else
 			a.t += dt
 			local size = a.parent.AbsoluteSize
-			local fr = Sprites.frame(a.sheet, math.floor(a.t * 10) % 32)
+			local fr = Sprites.frame(a.sheet, math.floor(a.t * 10) % math.max(1, math.min(32, Sprites.count(a.sheet))))
 			Sprites.place(a.im, fr, size.X * a.fx, size.Y * a.fy, a.scale, a.def.originX or 0.5, a.def.originY or 0.92, false)
 		end
 	end
@@ -296,11 +296,13 @@ function Screens.locker()
 	local top = 0
 	if lockerState.tab == "costume" then
 		top = 48
-		local chips = Ui.new("Frame", { Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, ZIndex = 52, Parent = right })
+		-- one chip per fighter, in a strip that scrolls sideways (12 fighters don't fit)
+		local chips = Ui.new("ScrollingFrame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, ScrollingDirection = Enum.ScrollingDirection.X,
+			AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 52, Parent = right })
 		Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), Parent = chips })
 		for i, f in Cosmetics.FIGHTERS do
 			local on = lockerState.fighter == f.id
-			Ui.button({ Text = f.name, Color = on and Ui.GOLD or Ui.PANEL2, TextColor = on and Ui.INK or Ui.WHITE, NoStroke = on, Size = UDim2.fromOffset(170, 36), Radius = 18, TextSize = 14, ZIndex = 53, LayoutOrder = i, Parent = chips }, function()
+			Ui.button({ Text = f.name, Color = on and Ui.GOLD or Ui.PANEL2, TextColor = on and Ui.INK or Ui.WHITE, NoStroke = on, Size = UDim2.fromOffset(124, 36), Radius = 18, TextSize = 13, ZIndex = 53, LayoutOrder = i, Parent = chips }, function()
 				lockerState.fighter, lockerState.sel = f.id, nil
 				Screens.locker()
 			end)
@@ -428,6 +430,31 @@ function Screens.pass()
 end
 
 --------------------------------------------------------------------------- CHALLENGES
+--- THE HALL OF CHAMPIONS: the players with the most wins (asks the server; every server's best where data stores work).
+function Screens.hall()
+	local _, p = modal("HALL OF CHAMPIONS", Ui.GOLD)
+	open = "hall"
+	local list = Ui.new("Frame", { Position = UDim2.fromOffset(40, 50), Size = UDim2.new(1, -80, 1, -80), BackgroundTransparency = 1, ZIndex = 52, Parent = p })
+	Ui.new("UIListLayout", { Padding = UDim.new(0, 8), Parent = list })
+	local loading = Ui.text({ Text = "LOADING...", Font = Ui.SEMI, TextSize = 18, TextColor3 = Ui.DIM, Size = UDim2.new(1, 0, 0, 30), ZIndex = 53, Parent = list })
+	task.spawn(function()
+		local top = request("hall")
+		if open ~= "hall" then return end
+		loading:Destroy()
+		if type(top) ~= "table" or #top == 0 then
+			Ui.text({ Text = "No champions yet. Win a match to be the first!", Font = Ui.SEMI, TextSize = 18, Size = UDim2.new(1, 0, 0, 30), ZIndex = 53, Parent = list })
+			return
+		end
+		local medal = { Ui.GOLD, Color3.fromRGB(210, 220, 235), Color3.fromRGB(230, 150, 90) }
+		for i, e in top do
+			local row = Ui.panel({ Size = UDim2.new(1, 0, 0, 44), Color = i <= 3 and Color3.fromRGB(40, 32, 64) or Color3.fromRGB(28, 24, 44), Radius = 10, ZIndex = 53, LayoutOrder = i, Parent = list })
+			Ui.text({ Text = "#" .. i, Font = Ui.PIXEL, TextSize = 20, TextColor3 = medal[i] or Ui.WHITE, Position = UDim2.fromOffset(16, 0), Size = UDim2.fromOffset(70, 44), ZIndex = 54, Parent = row })
+			Ui.text({ Text = tostring(e.name), Font = Ui.BOLD, TextSize = 20, Position = UDim2.fromOffset(90, 0), Size = UDim2.new(1, -260, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 54, Parent = row })
+			Ui.text({ Text = Ui.num(e.wins) .. " WINS", Font = Ui.BOLD, TextSize = 18, TextColor3 = Ui.GOLD, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 0), Size = UDim2.fromOffset(160, 44), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 54, Parent = row })
+		end
+	end)
+end
+
 function Screens.challenges()
 	local prof = getProfile()
 	if not prof then return end

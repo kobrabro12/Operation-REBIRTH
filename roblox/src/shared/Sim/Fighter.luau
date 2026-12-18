@@ -4,6 +4,7 @@
 
 local Config = require(script.Parent.Parent.Config)
 local Entities = require(script.Parent.Entities)
+local Kit = require(script.Parent.Kit)
 
 local PHYS, BLAST, LIMIT_MAX = Config.PHYS, Config.BLAST, Config.LIMIT_MAX
 local BUFFER = 7 -- frames an early button press is remembered
@@ -59,6 +60,8 @@ function Fighter.new(match, def, ctrl, opts)
 	self.possessed, self.possessImmune, self.possessDir = 0, 0, 1
 	self.landLag = 3
 	self.runPhase = 0
+	self.kit = Kit.forDef(def) -- the new fighters' specials / Limit (Sim/Specials); nil for Soul Summoner and Mr Wake
+	self.kitActive = {}
 	self.stats = { damageDealt = 0, damageTaken = 0, kos = 0, specialKos = 0, limits = 0, falls = 0 }
 	return self
 end
@@ -253,6 +256,17 @@ function Fighter:tryCommon(c, ground)
 	local M = self.def.moves
 	if self.buffer.special > 0 then
 		self.buffer.special = 0
+		local K = self.kit
+		if K then
+			if c:down() and K.downB then return self:startKit("downB", c) end
+			if c:up() and K.upb then
+				if self.usedUpB then return false end
+				self.usedUpB = true
+				return self:startKit("upb", c)
+			end
+			if math.abs(c.x) > 0.5 and not c:up() and not c:down() and K.sideB then return self:startKit("sideB", c) end
+			if not c:up() and not c:down() and math.abs(c.x) <= 0.5 and K.neutralB then return self:startKit("neutralB", c) end
+		end
 		if c:down() then
 			if M.summon then self:startSummon() elseif M.downB then self:startAttack("downB") end
 			return true
@@ -279,7 +293,10 @@ function Fighter:tryCommon(c, ground)
 		self.buffer.attack = 0
 		if ground then
 			local function sm(at) return self:smashed(at) or c.smash end
-			if c:up() then
+			if self.state == "run" and M.dashAttack and math.abs(self.vx) > self.def.walkSpeed * 0.6 and math.abs(c.x) > 0.5 and not c:up() and not c:down() and not sm(self.tapX) then
+				self.facing = math.sign(c.x)
+				self:startAttack("dashAttack")
+			elseif c:up() then
 				self:startAttack((M.usmash and sm(self.tapUp)) and "usmash" or "utilt")
 			elseif c:down() then
 				self:startAttack((M.dsmash and sm(self.tapDown)) and "dsmash" or "dtilt")
@@ -371,6 +388,9 @@ function Fighter:st_attack(c)
 		local pool = Entities.ShadowPool.new(self.m, self, m.pool)
 		if pool.alive then self.m:addPool(pool) end
 	end
+	if m.slide and self.t >= m.slide.from and self.t <= m.slide.to then
+		self.vx = self.facing * m.slide.vx * (1 - (self.t - m.slide.from) / (m.slide.to - m.slide.from + 4))
+	end
 	if self.t >= (m.frames or 20) then
 		self:setState(self.grounded and "idle" or "air")
 		return
@@ -393,6 +413,8 @@ function Fighter:activeHitboxes(out)
 		for _, h in self.move.hits do
 			if self.t >= h.from and self.t <= h.to then add(h, special, self.move.grab == true) end
 		end
+	elseif s == "kit" then
+		self:kitHitboxes(out, add)
 	elseif s == "ledgeattack" and self.t >= 14 and self.t <= 18 then
 		add(LEDGE_ATTACK, false, false)
 	elseif s == "upb" then
@@ -409,7 +431,7 @@ function Fighter:physics(c)
 	if s == "grabbed" or s == "seized" or s == "respawn" then return end
 	if string.sub(s, 1, 5) == "ledge" then return end
 	if self.dropTimer > 0 then self.dropTimer -= 1 end
-	local canSteerAir = (s == "air" or s == "helpless" or s == "attack" or s == "charge" or s == "summon") and not self.grounded
+	local canSteerAir = (s == "air" or s == "helpless" or s == "attack" or s == "charge" or s == "summon" or (s == "kit" and not self.kitNoSteer)) and not self.grounded
 	if self.grounded then
 		if s == "run" then
 			local target = c.x * d.walkSpeed * self:speedMult()
@@ -429,7 +451,7 @@ function Fighter:physics(c)
 			end
 		end
 		local upb = d.moves.upb
-		local noGravity = (s == "upb" and self.t <= (upb.riseAt or 0)) or (s == "airdodge" and self.adDirected) or s == "limit" or s == "holding"
+		local noGravity = (s == "upb" and self.t <= (upb.riseAt or 0)) or (s == "airdodge" and self.adDirected) or s == "limit" or s == "holding" or (s == "kit" and self.kitFloat)
 		if not noGravity then
 			local g = (s == "hitstun") and PHYS.gravity * PHYS.hitstunGravity or PHYS.gravity
 			local cap = self.fastFalling and PHYS.fastFall or PHYS.maxFall
@@ -518,6 +540,12 @@ function Fighter:onLand()
 		self.m:event({ k = "sfx", s = "land" })
 	elseif s == "hitstun" and self.t >= self.hitstun - 2 then
 		self:setState("idle")
+	elseif s == "kit" and self.kitSpec.helpless and self.t > 12 then
+		self:setState("land")
+		self.landLag = 10
+	elseif s == "kit" and self.kitSpec.landLag and self.t < self.kitSpec.frames - 4 and not self.kitSpec.hold then
+		self:setState("land")
+		self.landLag = self.kitSpec.landLag
 	elseif s == "upb" and self.t > 12 then
 		self:setState("land")
 		self.landLag = 10
@@ -533,7 +561,8 @@ function Fighter:dropThrough()
 end
 
 function Fighter:checkBlast()
-	if self.x < BLAST.left or self.x > BLAST.right or self.y > BLAST.bottom or (self.y < BLAST.top and self.state == "hitstun") then
+	local B = self.m.stage.blast or BLAST
+	if self.x < B.left or self.x > B.right or self.y > B.bottom or (self.y < B.top and self.state == "hitstun") then
 		self.m:onKO(self)
 	end
 end
@@ -948,6 +977,7 @@ function Fighter:startLimit()
 	return true
 end
 function Fighter:st_limit()
+	if self.kit and self.kit.limit then return self:stSuper() end
 	local L = self.def.limit
 	if L.type == "spirits" then
 		-- MARCH OF THE FALLEN: fifteen spirits rise and swoop at rivals
@@ -1025,7 +1055,8 @@ function Fighter:spriteFrame()
 	local look = self.look
 	local s = self.state
 	self.anim += 2 -- (asked every other game frame, when a picture goes out)
-	local sheet, frame = look.sheets.idle, math.floor(self.anim / 6) % 32
+	local FC = d.frameCounts
+	local sheet, frame = look.sheets.idle, math.floor(self.anim / 6) % (FC and FC.idle or 32)
 	local A = d.moveAnims
 	-- the drawn animation for this state, if there is one
 	local key = nil
@@ -1033,6 +1064,8 @@ function Fighter:spriteFrame()
 		key = (self.moveName == "throw") and ("throw_" .. (self.throwDir or "forward")) or self.moveName
 	elseif s == "dizzy" or s == "seized" then
 		key = (s == "seized") and "grabbed" or "hitstun"
+	elseif s == "kit" then
+		key = self.kitSpec.anim or self.kitName
 	elseif s == "charge" or s == "summon" or s == "upb" or s == "limit" or s == "hitstun" or s == "shield" or s == "grabbed" or s == "ledge" or s == "holding" then
 		key = s
 	elseif s == "taunt" then
@@ -1041,16 +1074,35 @@ function Fighter:spriteFrame()
 	if s ~= "run" then self.runPhase = 0 end
 	if s == "run" then
 		self.runPhase += (0.11 + math.abs(self.vx) * 0.035) * 2
-		local rc = d.runCycle or { 3, 5 }
+		local rc = d.runCycle or (FC and { 0, FC.run }) or { 3, 5 }
 		sheet, frame = look.sheets.run, rc[1] + math.floor(self.runPhase) % rc[2]
 	elseif s == "air" or s == "helpless" or s == "airdodge" then
-		sheet, frame = (self.vy < 0) and look.sheets.jump or look.sheets.fall, math.floor(self.anim / 5) % 4
+		sheet, frame = (self.vy < 0) and look.sheets.jump or look.sheets.fall, math.floor(self.anim / 5) % (FC and FC.jump or 4)
 	elseif s == "ledgeclimb" or s == "ledgeroll" or s == "ledgeattack" then
 		key = (s == "ledgeattack" and self.t >= 14) and "dtilt" or "ledge"
 	end
 	-- Soul Summoner's own drawn taunt strip (his default look)
 	if s == "taunt" and d.tauntSheet and self.lookId == "default" and d.taunt and d.taunt.anim then
 		return d.tauntSheet, math.min(d.taunt.anim[1] - 1, math.floor(self.t / d.taunt.anim[2])), false
+	end
+	-- LACY: her own strips (attack1 / attack2 / guard / counter / grab / hit) for what her moves sheet doesn't draw
+	local K = self.kit
+	if K and K.stripFor and not (key and A[key]) then
+		local strip, total, loop = nil, 30, false
+		if s == "attack" and self.move and self.move.anim then
+			strip, total = self.move.anim, self.move.frames or 30
+		elseif s == "kit" then
+			strip, total = self.kitSpec.strip, self.kitSpec.frames
+		elseif key or K.stripFor[s] then
+			strip = K.stripFor[key or s] or K.stripFor[s]
+			loop = true
+		end
+		local sk = strip and look.sheets[strip]
+		if sk then
+			local count = (d.frameCounts and d.frameCounts[strip]) or 4
+			local f = loop and (math.floor(self.anim / 6) % count) or math.min(count - 1, math.floor(self.t * count / math.max(1, total)))
+			return sk, f, false
+		end
 	end
 	if key and A[key] then
 		local a = A[key]
@@ -1062,5 +1114,7 @@ function Fighter:spriteFrame()
 	end
 	return sheet, frame, false
 end
+
+Kit.install(Fighter)
 
 return Fighter

@@ -3,6 +3,7 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
 local BadgeService = game:GetService("BadgeService")
@@ -29,6 +30,7 @@ local function remote(class, name)
 end
 local InputRemote = remote("UnreliableRemoteEvent", "Input") -- player -> server: stick + buttons, every frame
 local SnapRemote = remote("UnreliableRemoteEvent", "Snap") -- server -> player: what to draw
+local SnapBigRemote = remote("RemoteEvent", "SnapBig") -- (the same, when a picture is too big for an unreliable message: ~900 bytes)
 local EventRemote = remote("RemoteEvent", "Events") -- server -> player: hits, KOs, sounds (never dropped)
 local StateRemote = remote("RemoteEvent", "State") -- server -> player: screens, profile, results, toasts
 local RequestRemote = remote("RemoteFunction", "Request") -- player -> server: equip, buy, claim, ...
@@ -36,7 +38,7 @@ Net.Parent = Shared
 
 ---------------------------------------------------------------------------- helpers
 local session = {} -- [player] = { where = "lobby" | "match" | "results", fighter, ctrl, match, padId, padT, queue }
-local lobby = Match.new({ lobby = true, stage = "sky-sanctum", mode = "lobby" })
+local lobby = Match.new({ lobby = true, stage = Config.LOBBY_STAGE, mode = "lobby" })
 local matches = {} -- running matches
 local queues = {} -- [padId] = { players = {}, since = os.clock() }
 for _, pad in Config.PADS do
@@ -160,7 +162,7 @@ end
 local function broadcastRoster(m)
 	local r = rosterOf(m)
 	for _, p in playersIn(m) do
-		StateRemote:FireClient(p, "roster", { roster = r, you = session[p].fighter and session[p].fighter.slot or 0, lobby = m.lobby, mode = m.mode })
+		StateRemote:FireClient(p, "roster", { roster = r, you = session[p].fighter and session[p].fighter.slot or 0, lobby = m.lobby, mode = m.mode, stage = m.stage.id })
 	end
 end
 
@@ -170,6 +172,33 @@ local function freeSlot(m)
 	local s = 1
 	while used[s] do s += 1 end
 	return s
+end
+
+---------------------------------------------------------------------------- the HALL OF CHAMPIONS (most wins, all servers)
+local hallStore = nil
+pcall(function() hallStore = game:GetService("DataStoreService"):GetOrderedDataStore("RebirthWins_v1") end)
+local hallCache, hallAt = {}, -1e9
+--- The top 10 by wins from the ordered store (cached for a minute; empty where data stores aren't allowed, like Studio without API access).
+local function hallTop()
+	if os.clock() - hallAt < 60 or not hallStore then return hallCache end
+	hallAt = os.clock()
+	local ok, pages = pcall(function() return hallStore:GetSortedAsync(false, 10) end)
+	if ok and pages then
+		local list = {}
+		for _, e in pages:GetCurrentPage() do
+			local id = tonumber(e.key)
+			local name = "Player"
+			pcall(function() name = Players:GetNameFromUserIdAsync(id) end)
+			table.insert(list, { id = id, name = name, wins = e.value })
+		end
+		hallCache = list
+	end
+	return hallCache
+end
+--- Records a player's total wins for the hall.
+local function saveHallWins(player, wins)
+	if not hallStore then return end
+	pcall(function() hallStore:SetAsync(tostring(player.UserId), wins) end)
 end
 
 ---------------------------------------------------------------------------- the lobby
@@ -291,9 +320,9 @@ local function updatePads()
 		if s.where == "lobby" and s.fighter and s.fighter.alive then
 			local f = s.fighter
 			local on = nil
-			if f.grounded and f.platform == lobby.stage.platforms[1] then
+			if f.grounded then
 				for _, pad in Config.PADS do
-					if math.abs(f.x - pad.x) <= pad.w / 2 then on = pad.id end
+					if math.abs(f.x - pad.x) <= pad.w / 2 and math.abs(f.y - (pad.y or 0)) < 3 then on = pad.id end
 				end
 			end
 			if on ~= s.padId then
@@ -390,6 +419,7 @@ local function finishMatch(m)
 		local ls = player:FindFirstChild("leaderstats")
 		if ls then
 			ls.Wins.Value = d.stats.wins
+			task.spawn(saveHallWins, player, d.stats.wins)
 			ls.KOs.Value = d.stats.kos
 		end
 		-- badges
@@ -476,8 +506,10 @@ end)
 if RunService:IsStudio() then
 	local names = { "pixelpanda", "moonbeam", "xNOVA", "jayjay77" }
 	for i = 1, Config.LOBBY_BOTS_IN_STUDIO do
-		local ids = { "soul-summoner", "mr-wake" }
-		local def = FIGHTERS[ids[(i % 2) + 1]]
+		local ids = {}
+		for id in FIGHTERS do table.insert(ids, id) end
+		table.sort(ids)
+		local def = FIGHTERS[ids[((i * 5) % #ids) + 1]]
 		local ctrl = Controller.new()
 		local f = lobby:addFighter(def, ctrl, {
 			slot = freeSlot(lobby), label = names[i], isCpu = true, stocks = 99, look = def.looks[(i % #def.looks) + 1].id,
@@ -602,6 +634,41 @@ handlers.studioBuy = function(player, key)
 	end
 	return true
 end
+-- Studio testing only: fill your Limit gauge (P)
+handlers.testLimit = function(player)
+	local s = session[player]
+	if not RunService:IsStudio() or not s or not s.fighter then return false end
+	s.fighter.limit = Config.LIMIT_MAX
+	return true
+end
+-- the city's TRAINING yard: a warp to the VS CPU gate (standing there starts a practice match)
+handlers.train = function(player)
+	local s = session[player]
+	if not s or s.where ~= "lobby" or not s.fighter then return false end
+	for _, pad in Config.PADS do
+		if pad.id == "cpu" then
+			s.fighter:placeAt(pad.x, (pad.y or 0) - 40)
+			s.fighter.invincible = 30
+		end
+	end
+	return true
+end
+-- the HALL OF CHAMPIONS: the most wins (every server: an ordered data store; this server's players too)
+handlers.hall = function(player)
+	local list, seen = {}, {}
+	for _, e in hallTop() do
+		table.insert(list, e)
+		seen[e.id] = true
+	end
+	for _, p in Players:GetPlayers() do
+		local d = PlayerData.get(p)
+		if d and not seen[p.UserId] then table.insert(list, { id = p.UserId, name = p.DisplayName, wins = d.stats.wins or 0 }) end
+	end
+	table.sort(list, function(a, b) return a.wins > b.wins end)
+	local top = {}
+	for i = 1, math.min(10, #list) do top[i] = list[i] end
+	return top
+end
 -- back to the lobby from the results screen (or play the same mode again)
 handlers.lobby = function(player)
 	local s = session[player]
@@ -675,8 +742,10 @@ local tickN = 0
 local function sendFrame(m)
 	local snap = m:snapshot()
 	local events = m:takeEvents()
+	-- unreliable messages over ~900 bytes are dropped by Roblox: send big pictures the reliable way
+	local big = #HttpService:JSONEncode(snap) > 700
 	for _, p in playersIn(m) do
-		SnapRemote:FireClient(p, snap)
+		if big then SnapBigRemote:FireClient(p, snap) else SnapRemote:FireClient(p, snap) end
 		if #events > 0 then EventRemote:FireClient(p, events) end
 	end
 end

@@ -63,6 +63,12 @@ function Sprites.frame(key: string, i: number)
 	return fr
 end
 
+--- How many frames a sheet has (0 if it's unknown).
+function Sprites.count(key: string): number
+	local sh = SheetData.sheets[key]
+	return sh and sh.count or 0
+end
+
 -- A new ImageLabel set up for pixel art.
 function Sprites.newLabel(parent: Instance?, z: number?): ImageLabel
 	local im = Instance.new("ImageLabel")

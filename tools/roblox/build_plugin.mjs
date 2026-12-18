@@ -21,10 +21,13 @@ const FILES = [
   ['src/shared/Generated/Fighters.luau', 'ReplicatedStorage/Rebirth/Generated/Fighters', 'ModuleScript'],
   ['src/shared/Generated/Sheets.luau', 'ReplicatedStorage/Rebirth/Generated/Sheets', 'ModuleScript'],
   ['src/shared/Generated/StageArt.luau', 'ReplicatedStorage/Rebirth/Generated/StageArt', 'ModuleScript'],
+  ['src/shared/Generated/LobbyMap.luau', 'ReplicatedStorage/Rebirth/Generated/LobbyMap', 'ModuleScript'],
   ...fs.readdirSync(path.join(ROOT, 'roblox/src/shared/Generated')).filter((f) => f.startsWith('Frames_')).sort()
     .map((f) => ['src/shared/Generated/' + f, 'ReplicatedStorage/Rebirth/Generated/' + f.replace('.luau', ''), 'ModuleScript']),
   ['src/shared/Sim/Controller.luau', 'ReplicatedStorage/Rebirth/Sim/Controller', 'ModuleScript'],
   ['src/shared/Sim/Entities.luau', 'ReplicatedStorage/Rebirth/Sim/Entities', 'ModuleScript'],
+  ['src/shared/Sim/Specials.luau', 'ReplicatedStorage/Rebirth/Sim/Specials', 'ModuleScript'],
+  ['src/shared/Sim/Kit.luau', 'ReplicatedStorage/Rebirth/Sim/Kit', 'ModuleScript'],
   ['src/shared/Sim/Fighter.luau', 'ReplicatedStorage/Rebirth/Sim/Fighter', 'ModuleScript'],
   ['src/shared/Sim/Match.luau', 'ReplicatedStorage/Rebirth/Sim/Match', 'ModuleScript'],
   ['src/shared/Sim/Cpu.luau', 'ReplicatedStorage/Rebirth/Sim/Cpu', 'ModuleScript'],
@@ -120,21 +123,28 @@ async function main() {
     manifestFiles.push(`{ path = "${place}", class = "${cls}", src = "${name}" }`);
     bundle.files.push({ path: place, class: cls, source: text });
   });
-  // the art: every page the game uses (atlases, icons, stage)
+  // the art: every page the game uses (fighter atlases, stage), in art packs the plugin's UPLOAD ART reads
+  // (build/art/*.json, one per fighter; too much to carry inside the plugin itself)
   const sheets = fs.readFileSync(R('src/shared/Generated/Sheets.luau'), 'utf8');
   const stageArt = fs.readFileSync(R('src/shared/Generated/StageArt.luau'), 'utf8');
   const names = new Set();
-  for (const m of sheets.matchAll(/"((?:ss|mw)[a-z_]*_p\d+)"/g)) names.add(m[1]);
-  for (const m of sheets.matchAll(/(\w+_icon) = \{/g)) names.add(m[1]);
-  for (const m of stageArt.matchAll(/(?:sky|island) = "([\w]+)"/g)) names.add(m[1]);
-  let art = '', total = 0;
+  for (const m of sheets.matchAll(/"([a-z0-9_]+_p\d+)"/g)) names.add(m[1]);
+  const lobbyMap = fs.readFileSync(R('src/shared/Generated/LobbyMap.luau'), 'utf8');
+  for (const m of (stageArt + lobbyMap).matchAll(/"(stage_[\w]+)"/g)) names.add(m[1]);
+  const packs = {};
+  let total = 0;
   for (const name of [...names].sort()) {
     const file = R('assets/' + name + '.png');
     if (!fs.existsSync(file)) { console.warn('missing art', name); continue; }
     const e = await encodeImage(file);
     total += e.data.length + e.pal.length;
-    art += item('ModuleScript', name, `return { name = "${name}", w = ${e.w}, h = ${e.h}, bpp = ${e.bpp}, hash = "${e.hash}", pal = "${e.pal}",\ndata = "${e.data}" }\n`);
+    const group = name.startsWith('stage_') ? 'stages' : name.split('_')[0];
+    (packs[group] = packs[group] || []).push({ name, ...e });
   }
+  fs.rmSync(R('build/art'), { recursive: true, force: true });
+  fs.mkdirSync(R('build/art'), { recursive: true });
+  for (const [group, pages] of Object.entries(packs)) fs.writeFileSync(R('build/art/art_' + group + '.json'), JSON.stringify({ version, pages }));
+  const art = '';
   const manifest = `return { version = "${version}", files = {\n  ${manifestFiles.join(',\n  ')}\n} }\n`;
   const main = fs.readFileSync(R('plugin/Builder.server.luau'), 'utf8');
   const xml = `<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="4">\n`
@@ -142,7 +152,7 @@ async function main() {
   fs.mkdirSync(R('build'), { recursive: true });
   fs.writeFileSync(R('build/RebirthBuilder.rbxmx'), xml);
   fs.writeFileSync(R('build/scripts.json'), JSON.stringify(bundle));   // for the plugin's Update From File
-  console.log(`RebirthBuilder.rbxmx: ${FILES.length} scripts, ${names.size} art pages (${(total / 1e6).toFixed(1)} MB of art), ${(xml.length / 1e6).toFixed(1)} MB`);
+  console.log(`RebirthBuilder.rbxmx: ${FILES.length} scripts, ${(xml.length / 1e6).toFixed(1)} MB; art packs: ${Object.keys(packs).length} files, ${names.size} pages (${(total / 1e6).toFixed(1)} MB) in build/art/`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

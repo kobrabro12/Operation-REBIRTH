@@ -115,7 +115,7 @@ function Cpu:poll()
 	end
 	self.wait = L.react + self.rng:NextInteger(0, L.react)
 	-- Limit when someone is in reach
-	if me.limit >= Config.LIMIT_MAX and (not me.def.limit.groundOnly or me.grounded) and adx < (me.def.limit.reach or 300) and math.abs(dy) < 70 then
+	if me.limit >= Config.LIMIT_MAX and (not me.def.limit.groundOnly or me.grounded) and adx < ((me.kit and me.kit.limit and me.kit.limit.range.x * 0.8) or me.def.limit.reach or 300) and math.abs(dy) < 70 then
 		self:tap("limit")
 		return
 	end
@@ -136,6 +136,40 @@ function Cpu:poll()
 		c.y = 1
 		self:tap("special")
 		return
+	end
+	-- the new fighters' specials (Sim/Specials): shots from range, the rest up close
+	local K = me.kit
+	if K then
+		local function has(spec, what)
+			for _, ev in (spec and spec.ev) or {} do
+				if ev[what] then return true end
+			end
+			return false
+		end
+		if adx > 120 and math.abs(dy) < 60 and self:r() < 0.3 then
+			if has(K.neutralB, "shot") or has(K.neutralB, "zone") then
+				if me.facing ~= math.sign(dx) then c.x = math.sign(dx) return end
+				self:tap("special")
+				return
+			elseif has(K.sideB, "shot") or has(K.sideB, "blinkFoe") then
+				c.x = math.sign(dx)
+				self:tap("special")
+				return
+			end
+		end
+		if adx < 80 and math.abs(dy) < 50 and self:r() < 0.14 * L.aggression then
+			local pick = self:r()
+			if pick < 0.34 and K.downB and me.grounded then
+				c.y = 1
+			elseif pick < 0.67 and K.sideB then
+				c.x = math.sign(dx)
+			elseif me.facing ~= math.sign(dx) then
+				c.x = math.sign(dx)
+				return
+			end
+			self:tap("special")
+			return
+		end
 	end
 	-- ranged zoning
 	if adx > 130 and math.abs(dy) < 50 and self:r() < 0.35 then
@@ -288,7 +322,7 @@ function Cpu:wander(me)
 		if self:r() < 0.25 and me.grounded then self:tap("jump") end
 		if self:r() < 0.12 and me.grounded then self:tap("taunt") end
 	end
-	local P = self.m.stage.platforms[1]
+	local P = self.m.stage.roam or self.m.stage.platforms[1]
 	if (me.x < P.x1 + 40 and self.wanderDir < 0) or (me.x > P.x2 - 40 and self.wanderDir > 0) then self.wanderDir = -self.wanderDir end
 	c.x = self.wanderDir or 0
 end

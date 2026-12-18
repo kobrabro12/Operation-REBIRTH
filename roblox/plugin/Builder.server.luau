@@ -207,10 +207,25 @@ local function uploadArt(status)
 	uploading = true
 	local map = readAssets()
 	local done, failed = 0, 0
-	local pages = ART:GetChildren()
-	table.sort(pages, function(a, b) return a.Name < b.Name end)
-	for i, mod in pages do
-		local page = require(mod)
+	-- the pages: art packs picked from roblox/build/art/ (several at once), plus any carried in the plugin
+	local pages = {}
+	for _, mod in ART:GetChildren() do table.insert(pages, require(mod)) end
+	local StudioService = game:GetService("StudioService")
+	local HttpService = game:GetService("HttpService")
+	local okPick, files = pcall(function() return StudioService:PromptImportFilesAsync({ "json" }) end)
+	if okPick and files then
+		for _, file in files do
+			local okRead, pack = pcall(function() return HttpService:JSONDecode(file:GetBinaryContents()) end)
+			if okRead and pack and pack.pages then
+				for _, pg in pack.pages do table.insert(pages, pg) end
+			else
+				warn("[REBIRTH builder] couldn't read art pack " .. tostring(file.Name))
+			end
+		end
+	end
+	table.sort(pages, function(a, b) return a.name < b.name end)
+	status(("%d art pages to check"):format(#pages))
+	for i, page in pages do
 		local key = "rebirth_art_" .. page.name .. "_" .. page.hash
 		local cached = plugin:GetSetting(key)
 		if map[page.name] and (cached == nil or cached == map[page.name]) then
@@ -250,7 +265,7 @@ end
 --------------------------------------------------------------------------- the toolbar
 local toolbar = plugin:CreateToolbar("Operation REBIRTH")
 local installBtn = toolbar:CreateButton("Install Game", "Write every script of the Roblox version into this place", "")
-local artBtn = toolbar:CreateButton("Upload Art", "Upload the fighters' and stage's art to your account and link it to the game", "")
+local artBtn = toolbar:CreateButton("Upload Art", "Pick the art packs (roblox/build/art/*.json) to upload to your account and link to the game", "")
 installBtn.ClickableWhenViewportHidden = true
 local fileBtn = toolbar:CreateButton("Update From File", "Install newer scripts from roblox/build/scripts.json", "")
 fileBtn.ClickableWhenViewportHidden = true
@@ -275,4 +290,4 @@ artBtn.Click:Connect(function()
 	end)
 end)
 
-log(("loaded (version %s): %d scripts, %d art pages. Use the Operation REBIRTH toolbar: Install Game, then Upload Art."):format(MANIFEST.version, #MANIFEST.files, #ART:GetChildren()))
+log(("loaded (version %s): %d scripts. Use the Operation REBIRTH toolbar: Install Game, then Upload Art (pick every file in roblox/build/art)."):format(MANIFEST.version, #MANIFEST.files))

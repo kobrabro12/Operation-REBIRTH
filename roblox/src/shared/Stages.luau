@@ -3,7 +3,17 @@
 
 local Stages = {}
 
+local LobbyMap = require(script.Parent.Generated.LobbyMap)
+
 Stages.LIST = {
+	-- the lobby (no fighting): see tools/roblox/lobby_art.py
+	["sky-city"] = {
+		name = LobbyMap.name,
+		platforms = LobbyMap.platforms,
+		spawns = LobbyMap.spawns,
+		blast = LobbyMap.blast,
+		roam = LobbyMap.roam,
+	},
 	["sky-sanctum"] = {
 		name = "SKY SANCTUM",
 		platforms = {
@@ -22,7 +32,7 @@ function Stages.make(id)
 	for i, p in def.platforms do
 		platforms[i] = table.clone(p)
 	end
-	return { id = id, name = def.name, platforms = platforms, spawns = def.spawns }
+	return { id = id, name = def.name, platforms = platforms, spawns = def.spawns, blast = def.blast, roam = def.roam }
 end
 
 return Stages

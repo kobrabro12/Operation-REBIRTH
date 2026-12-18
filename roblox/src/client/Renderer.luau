@@ -8,6 +8,7 @@ local Config = require(Shared.Config)
 local Cosmetics = require(Shared.Cosmetics)
 local FIGHTERS = require(Shared.Generated.Fighters)
 local StageArt = require(Shared.Generated.StageArt)
+local LobbyMap = require(Shared.Generated.LobbyMap)
 local Sprites = require(script.Parent.Sprites)
 local Ui = require(script.Parent.Ui)
 
@@ -27,6 +28,7 @@ local padsDrawn = {}
 local padHooks = {} -- per-frame updaters of the pads' labels (remade with the pads)
 local onFrameHooks = {}
 local now = os.clock
+local dimTarget = 1 -- how dark the stage is (1 = not at all; a Limit sets it)
 
 local function c3(hex)
 	return Color3.fromRGB(bit32.rshift(hex, 16) % 256, bit32.rshift(hex, 8) % 256, hex % 256)
@@ -48,18 +50,40 @@ function Renderer.init(screenGui)
 	for i, name in { "Sky", "Island", "Back", "Fighters", "Front", "Tags" } do
 		layers[name] = Ui.new("Frame", { Name = name, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = i, Parent = world })
 	end
-	local art = StageArt["sky-sanctum"]
+	-- the dark that falls over the stage during a Limit
+	Renderer.dim = Ui.new("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 4, 20), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 100, Parent = layers.Back })
 	Renderer.sky = Sprites.newLabel(layers.Sky, 1)
-	Renderer.sky.Image = Sprites.image(art.sky) or ""
-	Renderer.island = Sprites.newLabel(layers.Island, 2)
-	Renderer.island.Image = Sprites.image(art.island) or ""
-	if Renderer.island.Image == "" then
-		Renderer.island.BackgroundTransparency = 0
-		Renderer.island.BackgroundColor3 = Color3.fromRGB(110, 76, 40)
+	Renderer.tiles = {}
+	Renderer.setStage(Config.LOBBY_STAGE)
+end
+
+--- Shows a stage's pictures: its sky and its art tiles (the lobby's SKY CITY is three tiles wide; a match stage is one island).
+function Renderer.setStage(id)
+	if Renderer.stageId == id then return end
+	Renderer.stageId = id
+	for _, t in Renderer.tiles do t.label:Destroy() end
+	Renderer.tiles = {}
+	local sky, tiles
+	if id == Config.LOBBY_STAGE then
+		sky, tiles = LobbyMap.sky, LobbyMap.tiles
+	else
+		local art = StageArt[id] or StageArt["sky-sanctum"]
+		sky, tiles = art.sky, { { img = art.island, x = art.x, y = art.y, w = art.w, h = art.h } }
+	end
+	Renderer.sky.Image = Sprites.image(sky) or ""
+	for _, t in tiles do
+		local label = Sprites.newLabel(layers.Island, 2)
+		label.Image = Sprites.image(t.img) or ""
+		if label.Image == "" then
+			label.BackgroundTransparency = 0
+			label.BackgroundColor3 = Color3.fromRGB(110, 76, 40)
+		end
+		table.insert(Renderer.tiles, { label = label, x = t.x, y = t.y, w = t.w, h = t.h })
 	end
 end
 
-function Renderer.setRoster(r, yourSlot, lobby)
+function Renderer.setRoster(r, yourSlot, lobby, stageId)
+	Renderer.setStage(stageId or (lobby and Config.LOBBY_STAGE or "sky-sanctum"))
 	roster = r or {}
 	rosterBySlot = {}
 	for _, e in roster do
@@ -78,7 +102,10 @@ function Renderer.setRoster(r, yourSlot, lobby)
 	for _, p in padsDrawn do p:Destroy() end
 	padsDrawn = {}
 	padHooks = {}
-	if lobby then Renderer.drawPads() end
+	if lobby then
+		Renderer.drawPads()
+		Renderer.drawSpots()
+	end
 end
 function Renderer.setQueues(q)
 	queueInfo = q
@@ -88,6 +115,9 @@ function Renderer.rosterEntry(slot) return rosterBySlot[slot] end
 function Renderer.onFrame(fn) table.insert(onFrameHooks, fn) end
 
 function Renderer.pushSnap(s)
+	-- (big pictures come the reliable way and can overtake small ones: keep them in order)
+	local last = snaps[#snaps]
+	if last and s.f and last.s.f and s.f <= last.s.f and last.s.f - s.f < 120 then return end
 	table.insert(snaps, { t = now(), s = s })
 	while #snaps > 6 do table.remove(snaps, 1) end
 end
@@ -99,7 +129,11 @@ end
 -- p: { x, y, vx, vy, life, size, color, grav, drag, shape = "square" | "round" | "ray", rot, spin, z, fade }
 local function addParticle(p)
 	local f = Ui.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = p.color or Color3.new(1, 1, 1), ZIndex = p.z or 8, AnchorPoint = Vector2.new(0.5, 0.5), Parent = layers.Front })
-	if p.shape == "round" then Ui.corner(UDim.new(0.5, 0)).Parent = f end
+	if p.shape == "round" or p.shape == "ring" then Ui.corner(UDim.new(0.5, 0)).Parent = f end
+	if p.shape == "ring" then
+		f.BackgroundTransparency = 1
+		p.stroke = Ui.new("UIStroke", { Thickness = p.thick or 3, Color = p.color or Color3.new(1, 1, 1), Parent = f })
+	end
 	p.gui = f
 	p.age = 0
 	p.maxLife = p.life
@@ -154,7 +188,12 @@ local function stepParticles(dtFrames)
 				if p.spin then f.Rotation += p.spin * dtFrames end
 			end
 			f.Position = UDim2.fromOffset(sx, sy)
-			f.BackgroundTransparency = p.fade == false and 0 or (1 - math.min(1, k * 1.6))
+			if p.stroke then
+				p.stroke.Transparency = 1 - math.min(1, k * 1.4)
+				p.stroke.Thickness = math.max(1, (p.thick or 3) * s * 0.5 * k)
+			else
+				f.BackgroundTransparency = p.fade == false and 0 or (1 - math.min(1, k * 1.6))
+			end
 		end
 	end
 end
@@ -260,6 +299,90 @@ function Renderer.koEffect(id, x, y, victim)
 end
 Renderer.KO = KO
 
+--------------------------------------------------------------------------- the new fighters' special and Limit effects
+local DEFAULT_PAL = { light = 0x9ad8f0, core = 0xffffff, deep = 0x3060c0, shade = 0x101030, mid = 0x6080e0, outline = 0x101018 }
+local function palOf(slot)
+	local e = rosterBySlot[slot]
+	local d = e and FIGHTERS[e.fighter]
+	return (d and d.pal) or DEFAULT_PAL
+end
+local function ring(x, y, r, color, life, thick)
+	addParticle({ x = x, y = y, vx = 0, vy = 0, life = life or 16, size = r * 0.6, grow = r * 0.12, shape = "ring", thick = thick or 4, color = color, z = 9 })
+end
+local function rays(x, y, n, speed, color, len, life)
+	for i = 1, n do
+		local a = (i / n) * math.pi * 2 + math.random() * 0.4
+		addParticle({ x = x, y = y, vx = math.cos(a) * speed * (0.7 + math.random() * 0.6), vy = math.sin(a) * speed * (0.7 + math.random() * 0.6), life = life or 14, size = 3, len = len or 12, shape = "ray", color = color, drag = 0.85, z = 9 })
+	end
+end
+local function bits(x, y, n, colors, opts)
+	opts = opts or {}
+	for _ = 1, n do
+		local a = math.random() * math.pi * 2
+		local sp = (opts.speed or 2) * (0.4 + math.random())
+		addParticle({ x = x + (math.random() - 0.5) * (opts.spread or 10), y = y + (math.random() - 0.5) * (opts.spread or 10), vx = math.cos(a) * sp, vy = math.sin(a) * sp + (opts.up or 0),
+			life = (opts.life or 24) + math.random() * 10, size = opts.size or 3, shape = opts.shape or "square", color = colors[math.random(1, #colors)], grav = opts.grav or 0, drag = 0.93, spin = opts.spin, z = 9 })
+	end
+end
+local GLASS = { Color3.fromRGB(180, 120, 255), Color3.fromRGB(255, 210, 90), Color3.fromRGB(90, 170, 255), Color3.fromRGB(255, 90, 120), Color3.fromRGB(120, 255, 190) }
+local KFX = {}
+KFX.burst = function(e, P) ring(e.x, e.y, e.r, c3(P.light), 16, 5) rays(e.x, e.y, 10, 3, c3(P.core), 14) bits(e.x, e.y, 8, { c3(P.mid), c3(P.light) }) end
+KFX.ring = function(e, P) ring(e.x, e.y, e.r, c3(P.light), 20, 6) ring(e.x, e.y, e.r * 0.6, c3(P.core), 14, 3) bits(e.x, e.y, 6, { c3(P.light) }, { shape = "round", up = -0.6 }) end
+KFX.pulse = function(e, P) ring(e.x, e.y, e.r, c3(P.mid), 18, 4) end
+KFX.pop = function(e, P) ring(e.x, e.y, e.r, Color3.new(1, 1, 1), 14, 6) rays(e.x, e.y, 12, 4, c3(P.light), 16) end
+KFX.counter = function(e, P) ring(e.x, e.y, e.r, Ui.GOLD, 18, 6) rays(e.x, e.y, 14, 4, Color3.new(1, 1, 1), 18) end
+KFX.blink = function(e, P) ring(e.x, e.y, e.r, c3(P.light), 12, 3) bits(e.x, e.y, 10, { c3(P.light), c3(P.core) }, { speed = 1.6, spread = 30 }) end
+KFX.dash = function(e, P) bits(e.x, e.y, 2, { c3(P.light), c3(P.mid) }, { speed = 0.4, spread = 16, life = 16 }) end
+KFX.slash = function(e, P)
+	for i = 1, 3 do
+		addParticle({ x = e.x, y = e.y + (i - 2) * 8, vx = (e.f or 1) * 6, vy = (i - 2) * 1.5, life = 10, size = 4, len = 30, shape = "ray", color = (i == 2) and Color3.new(1, 1, 1) or c3(P.light), drag = 0.8, z = 9 })
+	end
+end
+KFX.fire = function(e, P) bits(e.x, e.y, 12, { Color3.fromRGB(255, 120, 40), Color3.fromRGB(255, 210, 80), Color3.fromRGB(255, 70, 40) }, { up = -1, spread = 30, shape = "round", size = 4 }) end
+KFX.ice = function(e, P) ring(e.x, e.y, e.r, Color3.fromRGB(170, 230, 255), 18, 5) bits(e.x, e.y, 14, { Color3.fromRGB(200, 240, 255), Color3.new(1, 1, 1) }, { speed = 3, spin = 12 }) end
+KFX.lightning = function(e, P) rays(e.x, e.y, 4, 5, Color3.fromRGB(255, 240, 120), 20, 8) end
+KFX.void = function(e, P) ring(e.x, e.y, e.r, c3(P.light), 18, 6) bits(e.x, e.y, 10, { c3(P.void or 0x080610), c3(P.mid) }, { speed = 2.4 }) end
+-- Limit hits
+KFX.sound = function(e, P) ring(e.x, e.y, 30, c3(P.light), 16, 5) ring(e.x, e.y, 18, c3(P.core), 12, 3) end
+KFX.bubbles = function(e, P) for _ = 1, 4 do ring(e.x + (math.random() - 0.5) * 30, e.y + (math.random() - 0.5) * 30, 10, Color3.fromRGB(200, 240, 255), 20, 2) end end
+KFX.axe = function(e, P) KFX.slash(e, P) rays(e.x, e.y, 8, 4, c3(P.mid), 18) end
+KFX.stars = function(e, P) bits(e.x, e.y - 30, 6, { Color3.new(1, 1, 1), c3(P.light) }, { up = 2, speed = 1, spin = 10, size = 4 }) rays(e.x, e.y, 6, 3, c3(P.light), 12) end
+KFX.neon = function(e, P)
+	local a = math.random() * math.pi
+	for _, d in { -1, 1 } do
+		addParticle({ x = e.x, y = e.y, vx = math.cos(a) * 7 * d, vy = math.sin(a) * 7 * d, life = 10, size = 3, len = 40, shape = "ray", color = (d > 0) and Color3.fromRGB(60, 240, 255) or Color3.fromRGB(255, 50, 210), drag = 0.75, z = 9 })
+	end
+end
+KFX.paper = function(e, P) bits(e.x, e.y, 8, { Color3.new(1, 1, 1), Color3.fromRGB(240, 80, 60), Color3.fromRGB(230, 222, 205) }, { speed = 3, spin = 16, size = 5, grav = 0.05 }) KFX.slash(e, P) end
+KFX.glass = function(e, P) bits(e.x, e.y, 10, GLASS, { speed = 3.2, spin = 14, size = 4, grav = 0.06 }) end
+KFX.notes = function(e, P) bits(e.x, e.y, 4, { c3(P.light), Color3.new(1, 1, 1) }, { up = -1.4, speed = 0.8, size = 4, shape = "round" }) ring(e.x, e.y, 22, c3(P.light), 12, 2) end
+
+--- Draws one special / Limit effect the server named (Sim/Kit events "kfx").
+local function kfx(e)
+	local P = palOf(e.slot)
+	local fn = KFX[e.fx] or KFX.burst
+	fn(e, P)
+end
+
+--- A Limit starting, catching, finishing or missing: the dark, a flash and a shake.
+local function superEvent(e)
+	local P = palOf(e.slot)
+	if e.phase == "start" then
+		dimTarget = e.dark and 0.35 or 0.6
+		ring(e.x, e.y - 30, 60, c3(P.light), 24, 8)
+		rays(e.x, e.y - 30, 18, 5, c3(P.core), 22, 20)
+	elseif e.phase == "catch" then
+		ring(e.x, e.y - 30, 90, Color3.new(1, 1, 1), 18, 6)
+		shake = math.max(shake, 6)
+	elseif e.phase == "final" then
+		ring(e.x, e.y - 30, 140, c3(P.light), 26, 10)
+		rays(e.x, e.y - 30, 24, 7, Color3.new(1, 1, 1), 30, 24)
+		dimTarget = 1
+	else
+		dimTarget = 1
+	end
+end
+
 --------------------------------------------------------------------------- events from the server
 function Renderer.onEvents(list)
 	for _, e in list do
@@ -267,6 +390,10 @@ function Renderer.onEvents(list)
 			spark(e.x, e.y, e.s or 1)
 		elseif e.k == "puff" then
 			puff(e.x, e.y, c3(e.c or 0xffffff), e.n)
+		elseif e.k == "kfx" then
+			kfx(e)
+		elseif e.k == "super" then
+			superEvent(e)
 		elseif e.k == "shake" then
 			shake = math.max(shake, e.a or 6)
 		elseif e.k == "ko" then
@@ -287,6 +414,41 @@ function Renderer.onEvents(list)
 end
 
 --------------------------------------------------------------------------- the lobby's pads
+--- The city's menu spots (LOCKER, SHOP, ...): a name over each and a soft column of light; brighter when you're in it.
+function Renderer.drawSpots()
+	for _, spot in Config.SPOTS do
+		local glowF = Ui.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = spot.color, BackgroundTransparency = 0.75, ZIndex = 2, Parent = layers.Back }, {
+			Ui.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) }) }),
+		})
+		local label = Ui.text({ Text = spot.name, Font = Ui.PIXEL, TextSize = 16, TextColor3 = spot.color, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(300, 24), ZIndex = 4, Stroke = 3, Parent = layers.Tags })
+		table.insert(padsDrawn, glowF)
+		table.insert(padsDrawn, label)
+		table.insert(padHooks, function()
+			local x1, y1, s = toScreen(spot.x - spot.w / 2, spot.y)
+			local w = spot.w * s
+			local here = Renderer.spotHere == spot
+			glowF.Position = UDim2.fromOffset(x1, y1 - 60 * s)
+			glowF.Size = UDim2.fromOffset(w, 60 * s)
+			glowF.BackgroundTransparency = here and (0.45 + 0.1 * math.sin(os.clock() * 5)) or 0.8
+			label.Position = UDim2.fromOffset(x1 + w / 2, y1 - 112 * s)
+			label.TextSize = math.floor((here and 20 or 15) * math.clamp(s / 2.3, 0.7, 1.3))
+		end)
+	end
+end
+
+--- The menu spot you're standing in (lobby only), or nil.
+function Renderer.spotAt(s)
+	if not isLobby or not s then return nil end
+	for _, fe in s.fs do
+		if fe[1] == you then
+			for _, spot in Config.SPOTS do
+				if math.abs(fe[2] - spot.x) <= spot.w / 2 and math.abs(fe[3] - spot.y) < 6 then return spot end
+			end
+		end
+	end
+	return nil
+end
+
 function Renderer.drawPads()
 	for _, pad in Config.PADS do
 		local bar = Ui.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = pad.color, ZIndex = 3, Parent = layers.Back })
@@ -302,7 +464,7 @@ function Renderer.drawPads()
 		table.insert(padsDrawn, sub)
 		table.insert(padsDrawn, ring)
 		table.insert(padHooks, function()
-			local x1, y1, s = toScreen(pad.x - pad.w / 2, 0)
+			local x1, y1, s = toScreen(pad.x - pad.w / 2, pad.y or 0)
 			local w = pad.w * s
 			bar.Position = UDim2.fromOffset(x1, y1 - 3 * s)
 			bar.Size = UDim2.fromOffset(w, 4 * s)
@@ -310,14 +472,14 @@ function Renderer.drawPads()
 			glowF.Position = UDim2.fromOffset(x1, y1 - 90 * s)
 			glowF.Size = UDim2.fromOffset(w, 87 * s)
 			glowF.BackgroundTransparency = pulse
-			label.Position = UDim2.fromOffset(x1 + w / 2, y1 - 120 * s)
-			sub.Position = UDim2.fromOffset(x1 + w / 2, y1 - 104 * s)
+			label.Position = UDim2.fromOffset(x1 + w / 2, y1 - 172 * s)
+			sub.Position = UDim2.fromOffset(x1 + w / 2, y1 - 156 * s)
 			local qi = queueInfo and queueInfo.q and queueInfo.q[pad.id]
 			if qi and qi.n > 0 then
 				sub.Text = string.format("%d / %d  -  %s", qi.n, pad.players, (pad.id == "cpu") and "starting" or ("CPUs join in " .. qi.wait .. "s"))
 				sub.TextColor3 = Ui.GOLD
 			else
-				sub.Text = pad.id == "cpu" and "practice against a CPU" or "step on to queue"
+				sub.Text = pad.sub or (pad.id == "cpu" and "practice against a CPU" or "step on to queue")
 				sub.TextColor3 = Ui.DIM
 			end
 			-- your join progress while you stand on it
@@ -517,6 +679,108 @@ local function projGui(i)
 	return g
 end
 
+-- the look of each new fighter's shots and zones (Sim/Specials looks)
+local SOLID_LOOKS = { sword = true, axe = true, mic = true, fish = true, amp = true, pc = true }
+local function drawKitThing(g, pr, pal, isZone)
+	local look, t = pr[7], pr[6]
+	local sx, sy, s = toScreen(pr[2], pr[3])
+	local w, h = pr[4] * s, pr[8] * s
+	local f, core, stroke = g.frame, g.core, g.frame.S
+	f.Position = UDim2.fromOffset(sx, sy)
+	f.Size = UDim2.fromOffset(w, h)
+	f.BackgroundColor3, core.BackgroundColor3 = c3(pal.light), c3(pal.core)
+	stroke.Color = c3(pal.outline or 0x101018)
+	stroke.Transparency = 0
+	core.Size = UDim2.fromScale(0.5, 0.5)
+	core.Position = UDim2.fromScale(0.5, 0.5)
+	local rnd = math.random() < 0.5
+	if look == "wave" then
+		f.C.CornerRadius = UDim.new(0.5, 0)
+		f.BackgroundColor3 = c3(pal.mid)
+		f.BackgroundTransparency = 0.2
+		core.Size = UDim2.fromScale(0.4, 0.8)
+		if rnd then addParticle({ x = pr[2], y = pr[3] + (math.random() - 0.5) * pr[8], vx = -pr[9] * 0.6, vy = 0, life = 14, size = 3, shape = "ring", thick = 2, color = c3(pal.light), grow = 0.8, z = 6 }) end
+	elseif look == "bubble" then
+		f.BackgroundTransparency = 0.75
+		f.BackgroundColor3 = c3(pal.light)
+		stroke.Color = Color3.new(1, 1, 1)
+		core.Size = UDim2.fromScale(0.25, 0.25)
+		core.Position = UDim2.fromScale(0.32, 0.3)
+		local k = 1 + math.sin(t * 0.2) * 0.06
+		f.Size = UDim2.fromOffset(w * k, h / k)
+	elseif look == "sword" or look == "axe" or look == "mic" or look == "fish" then
+		f.C.CornerRadius = UDim.new(look == "mic" and 0.5 or 0.15, 0)
+		f.Rotation = (t * (look == "axe" and 24 or 30)) % 360
+		if look == "axe" then
+			f.BackgroundColor3, core.BackgroundColor3 = Color3.fromRGB(40, 36, 48), c3(pal.mid)
+			stroke.Color = c3(pal.light)
+		elseif look == "sword" then
+			f.BackgroundColor3, core.BackgroundColor3 = Color3.fromRGB(220, 226, 236), Color3.new(1, 1, 1)
+			core.Size = UDim2.fromScale(0.9, 0.3)
+		elseif look == "mic" then
+			f.BackgroundColor3, core.BackgroundColor3 = Color3.fromRGB(30, 30, 36), Color3.fromRGB(170, 170, 180)
+		else
+			f.BackgroundColor3, core.BackgroundColor3 = Color3.fromRGB(255, 150, 70), Color3.fromRGB(255, 230, 190)
+			f.Rotation = pr[9] < 0 and 180 or 0
+		end
+		if rnd then addParticle({ x = pr[2], y = pr[3], vx = 0, vy = 0, life = 10, size = 4, shape = "round", color = c3(pal.light), z = 6 }) end
+	elseif look == "crane" or look == "star" then
+		f.C.CornerRadius = UDim.new(0.1, 0)
+		f.Rotation = look == "star" and ((t * 4) % 360) or 45
+		f.BackgroundColor3 = look == "crane" and Color3.new(1, 1, 1) or c3(pal.light)
+		core.BackgroundColor3 = look == "crane" and c3(pal.mid) or Color3.new(1, 1, 1)
+		if look == "star" then
+			local k = 1 + math.sin(t * 0.15) * 0.15
+			f.Size = UDim2.fromOffset(w * k, h * k)
+			if math.random() < 0.15 then addParticle({ x = pr[2] + (math.random() - 0.5) * 20, y = pr[3] + (math.random() - 0.5) * 20, vx = 0, vy = -0.3, life = 20, size = 2, color = Color3.new(1, 1, 1), z = 6 }) end
+		end
+	elseif look == "moon" then
+		f.BackgroundColor3 = c3(pal.light)
+		core.BackgroundColor3 = c3(pal.void or 0x080610)
+		core.Size = UDim2.fromScale(0.85, 0.85)
+		core.Position = UDim2.fromScale(pr[9] < 0 and 0.62 or 0.38, 0.45)
+		if rnd then addParticle({ x = pr[2], y = pr[3], vx = -pr[9] * 0.4, vy = 0, life = 14, size = 3, shape = "round", color = c3(pal.mid), z = 6 }) end
+	elseif look == "comet" then
+		f.BackgroundColor3 = c3(pal.light)
+		addParticle({ x = pr[2], y = pr[3], vx = -pr[9] * 0.8, vy = (math.random() - 0.5) * 0.4, life = 18, size = 5, shape = "round", color = c3(math.random() < 0.5 and pal.mid or pal.core), z = 6 })
+	elseif look == "amp" or look == "pc" then
+		f.C.CornerRadius = UDim.new(0.08, 0)
+		if look == "amp" then
+			f.BackgroundColor3, core.BackgroundColor3 = Color3.fromRGB(24, 22, 30), Color3.fromRGB(70, 70, 84)
+			core.Size = UDim2.fromScale(0.75, 0.4)
+			stroke.Color = c3(pal.mid)
+		else
+			f.BackgroundColor3, core.BackgroundColor3 = Color3.fromRGB(220, 224, 230), c3(pal.mid)
+			core.Size = UDim2.fromScale(0.8, 0.6)
+			core.Position = UDim2.fromScale(0.5, 0.42)
+		end
+		core.UICorner.CornerRadius = UDim.new(0.1, 0)
+	elseif look == "void" then
+		local k = 1 + math.sin(t * 0.3) * 0.08
+		f.Size = UDim2.fromOffset(w * k, h * k)
+		f.BackgroundColor3, core.BackgroundColor3 = c3(pal.void or 0x080610), c3(pal.deep)
+		stroke.Color = c3(pal.light)
+		f.Rotation = t * 3
+		if math.random() < 0.4 then
+			local a = math.random() * math.pi * 2
+			addParticle({ x = pr[2] + math.cos(a) * pr[4], y = pr[3] + math.sin(a) * pr[4], vx = -math.cos(a) * 1.2, vy = -math.sin(a) * 1.2, life = 18, size = 2, color = c3(pal.light), z = 6 })
+		end
+	elseif look == "echo" or look == "ghost" then
+		f.C.CornerRadius = UDim.new(0.2, 0)
+		f.BackgroundColor3 = c3(pal.mid)
+		f.BackgroundTransparency = look == "ghost" and (0.45 + math.sin(t * 0.2) * 0.15) or 0.75
+		core.Visible = false
+		stroke.Color = c3(pal.light)
+		stroke.Transparency = 0.3
+	else
+		f.BackgroundTransparency = 0.6
+		stroke.Color = c3(pal.light)
+	end
+	if isZone and pr[10] and pr[10] < 20 then
+		f.BackgroundTransparency = math.max(f.BackgroundTransparency, 1 - pr[10] / 20)
+	end
+end
+
 local function drawProjectiles(list)
 	local used = 0
 	for _, pr in list do
@@ -531,6 +795,9 @@ local function drawProjectiles(list)
 		g.frame.C.CornerRadius = UDim.new(0.5, 0)
 		g.frame.S.Transparency = 0.3
 		g.core.Visible = true
+		g.core.Size, g.core.Position = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+		g.core.UICorner.CornerRadius = UDim.new(0.5, 0)
+		g.frame.S.Color = Color3.new(1, 1, 1)
 		g.frame.BackgroundTransparency = 0
 		if kind == "fireball" then
 			local sx, sy, s = toScreen(pr[2], pr[3])
@@ -579,6 +846,8 @@ local function drawProjectiles(list)
 			g.core.BackgroundColor3 = c3(pal.mid)
 			g.frame.C.CornerRadius = UDim.new(0.5, 0)
 			if math.random() < 0.15 then addParticle({ x = pr[2] + math.random() * (pr[4] - pr[2]), y = pr[3] - 2, vx = 0, vy = -0.4, life = 20, size = 3, shape = "round", color = c3(pal.light), z = 6 }) end
+		elseif kind == "shot" or kind == "zone" then
+			drawKitThing(g, pr, pal, kind == "zone")
 		elseif kind == "soul" or kind == "spirit" then
 			g.frame.Visible = false
 			g.img.Visible = true
@@ -600,11 +869,16 @@ end
 local function updateCamera(s, dt)
 	local tx, ty, tz
 	if isLobby then
-		tx, ty, tz = 0, -95, 1.12
-		-- follow you a little in the lobby
+		-- the city: follow you, but never show past its edges
+		tz = 1.15
+		tx, ty = 0, -95
 		for _, fe in s.fs do
-			if fe[1] == you then tx = math.clamp(fe[2] * 0.35, -120, 120) end
+			if fe[1] == you then tx, ty = fe[2], fe[3] - 70 end
 		end
+		local B = LobbyMap.bounds
+		local halfW, halfH = screenW / 2 / (unit * tz), screenH / 2 / (unit * tz)
+		tx = math.clamp(tx, B.x1 + halfW, math.max(B.x1 + halfW, B.x2 - halfW))
+		ty = math.clamp(ty, B.y1 + halfH, math.max(B.y1 + halfH, B.y2 - halfH))
 	else
 		local x1, x2, y1, y2 = 1e9, -1e9, 1e9, -1e9
 		local n = 0
@@ -662,14 +936,17 @@ function Renderer.update(dt)
 		shake *= 0.88 ^ dtFrames
 	end
 	world.Position = UDim2.fromOffset(shx, shy)
-	-- sky (a little parallax) and the island
-	local art = StageArt["sky-sanctum"]
-	local skyScale = math.max(screenW / 640, screenH / 360) * 1.12
+	-- sky (a little parallax) and the stage's art tiles
+	local wide = Renderer.stageId == Config.LOBBY_STAGE
+	local skyScale = math.max(screenW / 640, screenH / 360) * (wide and 1.3 or 1.12)
 	Renderer.sky.Size = UDim2.fromOffset(640 * skyScale, 360 * skyScale)
-	Renderer.sky.Position = UDim2.fromOffset((screenW - 640 * skyScale) / 2 - cam.x * 0.08 * unit, (screenH - 360 * skyScale) / 2 - (cam.y + 90) * 0.05 * unit)
-	local ix, iy, sc = toScreen(art.x, art.y)
-	Renderer.island.Position = UDim2.fromOffset(ix, iy)
-	Renderer.island.Size = UDim2.fromOffset(art.w * sc, art.h * sc)
+	local par = wide and 0.025 or 0.08
+	Renderer.sky.Position = UDim2.fromOffset((screenW - 640 * skyScale) / 2 - cam.x * par * unit, (screenH - 360 * skyScale) / 2 - (cam.y + 90) * 0.05 * unit)
+	for _, t in Renderer.tiles do
+		local ix, iy, sc = toScreen(t.x, t.y)
+		t.label.Position = UDim2.fromOffset(ix, iy)
+		t.label.Size = UDim2.fromOffset(t.w * sc + 1, t.h * sc)
+	end
 	-- fighters (blend positions between the two snapshots)
 	local prevBySlot = {}
 	for _, fe in a.s.fs do prevBySlot[fe[1]] = fe end
@@ -684,6 +961,14 @@ function Renderer.update(dt)
 		end
 	end
 	drawProjectiles(s.ps)
+	-- the Limit dark: eases toward its target, and lifts once nobody is in a Limit
+	local anyLimit = false
+	for _, fe in s.fs do
+		if has(fe[8], FLAG.limit) then anyLimit = true end
+	end
+	if not anyLimit then dimTarget = 1 end
+	local dim = Renderer.dim
+	dim.BackgroundTransparency += (dimTarget - dim.BackgroundTransparency) * math.min(1, dt * 8)
 	stepParticles(dtFrames)
 	for _, fn in padHooks do fn() end
 	for _, fn in onFrameHooks do fn(s, dt) end

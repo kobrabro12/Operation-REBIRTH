@@ -100,6 +100,26 @@ if next(require(script.Parent.Sprites).assets) == nil then
 	loadingText.Text = "LOADING...  (the art hasn't been uploaded yet: run the REBIRTH plugin's UPLOAD ART)"
 end
 
+---------------------------------------------------------------------------- the city's menu spots: walk up, press E (or tap)
+local SPOT_VERB = { locker = "OPEN THE LOCKER", shop = "OPEN THE SHOP", pass = "OPEN THE BATTLE PASS", challenges = "SEE CHALLENGES",
+	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU" }
+local spotNow = nil
+--- Opens what a menu spot is for.
+local function useSpot(spot)
+	if not spot or Screens.isOpen() then return end
+	sfx("menu")
+	if spot.id == "locker" then Screens.locker()
+	elseif spot.id == "shop" then Screens.shop()
+	elseif spot.id == "pass" then Screens.pass()
+	elseif spot.id == "challenges" then Screens.challenges()
+	elseif spot.id == "hall" then Screens.hall()
+	elseif spot.id == "training" then request("train") end
+end
+local prompt, promptLabel = Ui.button({ Text = "", Color = Ui.GOLD, TextColor = Ui.INK, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -66), Size = UDim2.fromOffset(360, 52), Radius = 26, TextSize = 20, ZIndex = 30, Parent = gui }, function()
+	useSpot(spotNow)
+end)
+prompt.Visible = false
+
 local function setScreen(name)
 	screen = name
 	Hud.mode(name == "match" and "match" or (name == "lobby" and "lobby" or "none"))
@@ -108,6 +128,9 @@ local function setScreen(name)
 end
 
 ---------------------------------------------------------------------------- messages from the server
+Net.SnapBig.OnClientEvent:Connect(function(s)
+	Renderer.pushSnap(s)
+end)
 Net.Snap.OnClientEvent:Connect(function(s)
 	Renderer.pushSnap(s)
 	if curtain and curtain.Parent then
@@ -151,7 +174,7 @@ Net.State.OnClientEvent:Connect(function(kind, data)
 		Screens.refresh()
 	elseif kind == "roster" then
 		roster, you, inLobby = data.roster, data.you, data.lobby
-		Renderer.setRoster(roster, you, inLobby)
+		Renderer.setRoster(roster, you, inLobby, data.stage)
 	elseif kind == "screen" then
 		setScreen(data.name)
 		if data.name == "match" then
@@ -180,6 +203,8 @@ end)
 local debugLabel = Ui.text({ Text = "", Font = Ui.SEMI, TextSize = 14, TextColor3 = Ui.GOLD, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -60), Size = UDim2.fromOffset(520, 60), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 150, Stroke = 2, Visible = false, Parent = gui })
 Input.onKey = function(key)
 	if key == Enum.KeyCode.F2 and RunService:IsStudio() then debugLabel.Visible = not debugLabel.Visible end
+	if key == Enum.KeyCode.P and RunService:IsStudio() and screen == "match" then task.spawn(request, "testLimit") end
+	if (key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonY) and screen == "lobby" and spotNow then useSpot(spotNow) end
 end
 
 ---------------------------------------------------------------------------- every frame
@@ -190,11 +215,22 @@ RunService.RenderStepped:Connect(function(dt)
 	Input.send(Net.Input)
 	Renderer.update(dt)
 	local s = Renderer.latest()
+	-- a menu spot under you: show the prompt
+	spotNow = (screen == "lobby") and Renderer.spotAt(s) or nil
+	Renderer.spotHere = spotNow
+	prompt.Visible = spotNow ~= nil and menu == nil
+	if spotNow then
+		local verb = SPOT_VERB[spotNow.id] or spotNow.name
+		promptLabel.Text = (Input.touchUi and "TAP:  " or "E  -  ") .. verb
+	end
 	if s then
 		Hud.update(s, roster, you)
 		-- glow the touch Limit button when yours is full
 		for _, fe in s.fs do
-			if fe[1] == you then Input.setLimitReady(fe[11] >= Config.LIMIT_MAX) end
+			if fe[1] == you then
+				Input.setLimitReady(fe[11] >= Config.LIMIT_MAX)
+				Input.facing = fe[4]
+			end
 		end
 	end
 	Screens.step(dt)

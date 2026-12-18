@@ -326,4 +326,205 @@ function Soul:snap()
 end
 Entities.Soul = Soul
 
+--------------------------------------------------------------------------- Shot (the new fighters' projectiles: Sim/Specials)
+-- spec: speed, vy, grav, decel, life, w / h or r, grow (size at full charge), hit, look, ret = { after, speed, hit },
+-- home (turn rate toward the nearest foe), every (hits again every n frames), pierce (keeps going after a hit), dy, spin
+local Shot = {}
+Shot.__index = Shot
+--- A projectile fired by `owner` from its hand; k = how charged it was (0..1), hit = the (scaled) hit.
+function Shot.new(m, owner, spec, k, hit)
+	local self = setmetatable({ kind = "shot", m = m, owner = owner, spec = spec, alive = true, t = 0, look = spec.look or "orb" }, Shot)
+	self.dir = owner.facing
+	self.x = owner.x + owner.facing * (owner.def.handOffset.x + 4)
+	self.y = owner.y + owner.def.handOffset.y + (spec.dy or 0)
+	local grow = 1 + (spec.grow and (spec.grow / math.max(1, spec.h or spec.r or 10)) * k or 0)
+	self.w = (spec.w or (spec.r or 8) * 2) * (spec.h and 1 or grow)
+	self.h = (spec.h or (spec.r or 8) * 2) * grow
+	self.vx = self.dir * (spec.speed or 0) * (1 + 0.3 * k)
+	self.vy = spec.vy or 0
+	self.life = spec.life or 60
+	self.hit = hit or spec.hit
+	self.returning = false
+	self.id = m:newId()
+	return self
+end
+--- Where it can hit this frame.
+function Shot:hitbox()
+	local h = self.hit
+	if self.returning and self.spec.ret and self.spec.ret.hit then h = self.spec.ret.hit end
+	return { x1 = self.x - self.w / 2, x2 = self.x + self.w / 2, y1 = self.y - self.h / 2, y2 = self.y + self.h / 2, h = h, owner = self.owner, id = self.id,
+		facing = self.returning and -self.dir or self.dir, projectile = self, special = true, persist = self.spec.pierce or self.spec.every ~= nil or self.spec.ret ~= nil }
+end
+--- One frame of flight: slow down, fall, home in, come back.
+function Shot:step(m)
+	local s = self.spec
+	self.t += 1
+	if s.every and self.t % s.every == 0 then self.id = m:newId() end
+	local ret = s.ret
+	if ret and not self.returning and self.t >= ret.after then
+		self.returning = true
+		self.id = m:newId()
+	end
+	if self.returning then
+		local o = self.owner
+		local tx, ty = o.x, o.y - o.def.body.h / 2
+		local dx, dy = tx - self.x, ty - self.y
+		local d = math.sqrt(dx * dx + dy * dy)
+		local sp = ret.speed + self.t * 0.05
+		if d < 16 or not o.alive then
+			self.alive = false
+			return
+		end
+		self.vx, self.vy = dx / d * sp, dy / d * sp
+	else
+		if s.decel and s.decel > 0 then
+			local sp = math.max(0, math.abs(self.vx) - s.decel)
+			self.vx = math.sign(self.vx) * sp
+		end
+		if s.grav then self.vy += s.grav end
+		if s.home then
+			local best, bd = nil, 260
+			for _, f in m.fighters do
+				if f ~= self.owner and f.alive and f.team ~= self.owner.team then
+					local d = math.abs(f.x - self.x) + math.abs(f.y - self.y)
+					if d < bd then best, bd = f, d end
+				end
+			end
+			if best then
+				local want = (best.y - best.def.body.h / 2) - self.y
+				self.vy += math.clamp(want * s.home * 0.1, -0.4, 0.4)
+				self.vy = math.clamp(self.vy, -3, 3)
+			end
+		end
+		if not ret and inIsland(m, self.x, self.y) then self:kill() end
+	end
+	self.x += self.vx
+	self.y += self.vy
+	self.life -= 1
+	if self.life <= 0 and not (ret and self.returning) then self:kill() end
+	if self.t > 400 then self:kill() end
+end
+--- Ends it with a puff.
+function Shot:kill()
+	if not self.alive then return end
+	self.alive = false
+	self.m:event({ k = "puff", x = self.x, y = self.y, c = self.owner.def.fxColor or 0xffffff, n = 6 })
+end
+--- What the players' screens need: look, place, size, owner, age, heading.
+function Shot:snap()
+	return { "shot", math.round(self.x), math.round(self.y), math.round(self.w), self.owner.slot, self.t, self.look, math.round(self.h), self.vx >= 0 and 1 or -1 }
+end
+Entities.Shot = Shot
+
+--------------------------------------------------------------------------- Zone (traps, stars, amps, void holes: Sim/Specials)
+-- spec: dx, dy (from the fighter's feet), w / h or r, life, every, delay, hit, pull, pop, look, once,
+-- drop = { from, g, hit } (falls from `from` pixels above first and crushes whoever it lands on)
+local Zone = {}
+Zone.__index = Zone
+--- An area `owner` leaves in the world; k = charge (unused by most).
+function Zone.new(m, owner, spec, k)
+	local self = setmetatable({ kind = "zone", m = m, owner = owner, spec = spec, alive = true, t = 0, look = spec.look or "ring", k = k }, Zone)
+	self.x = owner.x + owner.facing * (spec.dx or 0)
+	self.y = owner.y + (spec.dy or 0)
+	self.w = spec.w or (spec.r or 20) * 2
+	self.h = spec.h or (spec.r or 20) * 2
+	self.r = spec.r
+	self.life = spec.life or 120
+	self.id = m:newId()
+	self.falling = false
+	if spec.drop then
+		self.falling = true
+		self.y -= spec.drop.from
+		self.vy = 0
+	end
+	return self
+end
+--- Hits while it's active: its own box (falling) or its reach (pulses).
+function Zone:hitbox()
+	local s = self.spec
+	if self.falling then
+		return { x1 = self.x - self.w / 2, x2 = self.x + self.w / 2, y1 = self.y - self.h / 2, y2 = self.y + self.h / 2, h = s.drop.hit, owner = self.owner, id = self.id, facing = self.owner.facing, projectile = self, persist = true, special = true }
+	end
+	if self.t < (s.delay or 0) or self.spent then return nil end
+	local active = (not s.every) or (self.t % s.every) < 4
+	if not active then return nil end
+	local rw, rh = self.w / 2, self.h / 2
+	if s.r and s.every and s.look ~= "void" and s.look ~= "star" then rw, rh = s.r, s.r * 0.6 end
+	local h = table.clone(s.hit)
+	h.radial = true
+	return { x1 = self.x - rw, x2 = self.x + rw, y1 = self.y - rh, y2 = self.y + rh, h = h, owner = self.owner, id = self.id, facing = self.owner.facing, projectile = self, persist = not s.once, special = true }
+end
+--- One frame: fall, pull foes in, pulse, pop at the end.
+function Zone:step(m)
+	local s = self.spec
+	self.t += 1
+	if self.falling then
+		self.vy = math.min(11, self.vy + s.drop.g)
+		self.y += self.vy
+		local P = m.stage.platforms[1]
+		local ground = nil
+		for _, pl in m.stage.platforms do
+			if self.x > pl.x1 and self.x < pl.x2 and self.y + self.h / 2 >= pl.y and self.y + self.h / 2 - self.vy <= pl.y + 2 then ground = pl end
+		end
+		if ground then
+			self.y = ground.y - self.h / 2
+			self.falling = false
+			self.t = 0
+			self.id = m:newId()
+			m:event({ k = "shake", a = 5 })
+			m:event({ k = "puff", x = self.x, y = ground.y, c = 0xd0d0d0, n = 10 })
+		elseif self.y > P.y + 400 then
+			self:kill()
+		end
+		return
+	end
+	if s.every and self.t % s.every == 0 then
+		self.id = m:newId()
+		if self.t >= (s.delay or 0) then m:event({ k = "kfx", fx = "pulse", x = self.x, y = self.y, r = s.r or self.w / 2, slot = self.owner.slot }) end
+	end
+	if s.delay and self.t == s.delay and not s.every then m:event({ k = "kfx", fx = self.look, x = self.x, y = self.y, r = self.w / 2, slot = self.owner.slot }) end
+	if s.pull then
+		for _, f in m.fighters do
+			if f ~= self.owner and f.alive and f.team ~= self.owner.team and f.state ~= "seized" then
+				local dx, dy = self.x - f.x, self.y - (f.y - f.def.body.h / 2)
+				local d = math.sqrt(dx * dx + dy * dy)
+				if d < (s.r or 40) * 2.6 and d > 4 then
+					f.x += dx / d * s.pull
+					f.y += dy / d * s.pull * 0.5
+				end
+			end
+		end
+	end
+	if self.t >= (s.delay or 0) then self.life -= 1 end -- (a delayed zone's life starts when it wakes)
+	if self.life <= 0 then
+		if s.pop then
+			local r = (s.r or 30) + 10
+			local h = table.clone(s.pop)
+			h.radial = true
+			for _, f in m.fighters do
+				if f ~= self.owner and f.alive and f.team ~= self.owner.team and not f:isIntangible() and math.abs(f.x - self.x) < r and math.abs((f.y - f.def.body.h / 2) - self.y) < r then
+					m:applyHit(f, { h = h, owner = self.owner, facing = self.owner.facing, id = m:newId(), special = true, projectile = self }, self.x)
+				end
+			end
+			m:event({ k = "kfx", fx = "pop", x = self.x, y = self.y, r = r, slot = self.owner.slot })
+		end
+		self:kill()
+	end
+end
+--- Spends a one-hit zone once it lands (`once`), then fades.
+function Zone:onHit()
+	if self.spec.once then self.spent = true self.life = math.min(self.life, 10) end
+end
+--- Ends it.
+function Zone:kill()
+	if not self.alive then return end
+	self.alive = false
+	self.m:event({ k = "puff", x = self.x, y = self.y, c = self.owner.def.fxColor or 0xffffff, n = 5 })
+end
+--- What the players' screens need.
+function Zone:snap()
+	return { "zone", math.round(self.x), math.round(self.y), math.round(self.w), self.owner.slot, self.t, self.look, math.round(self.h), self.falling and 1 or 0, self.life }
+end
+Entities.Zone = Zone
+
 return Entities

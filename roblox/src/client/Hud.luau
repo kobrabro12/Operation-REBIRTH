@@ -60,8 +60,8 @@ function Hud.init(gui, onButton)
 		})
 		Hud.dots[b[3]] = dot
 	end
-	Hud.hint = Ui.panel({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(520, 40), Color = Color3.fromRGB(18, 18, 24), Radius = 20, BackgroundTransparency = 0.2, ZIndex = 21, Parent = lobbyUi })
-	Ui.text({ Text = "Walk onto a pad to play  -  A/D move, W/Space jump, 1 taunt", Font = Ui.SEMI, TextSize = 15, Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 22, Parent = Hud.hint })
+	Hud.hint = Ui.panel({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(760, 40), Color = Color3.fromRGB(18, 18, 24), Radius = 20, BackgroundTransparency = 0.2, ZIndex = 21, Parent = lobbyUi })
+	Ui.text({ Text = "Explore the city - the ARENA GATES (east) start matches  -  A/D move, W/Space jump, 1 taunt", Font = Ui.SEMI, TextSize = 15, Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 22, Parent = Hud.hint })
 end
 
 function Hud.mode(name)
