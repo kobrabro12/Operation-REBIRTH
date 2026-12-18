@@ -16,6 +16,16 @@ Cosmetics.RARITY_ORDER = { "COMMON", "RARE", "EPIC", "LEGENDARY", "MIRACLE" }
 Cosmetics.FIGHTERS = {
 	{ id = "soul-summoner", name = "SOUL SUMMONER", blurb = "Zoner. Fireballs, curses, a soul army." },
 	{ id = "mr-wake", name = "MR WAKE", blurb = "Trickster. Void orbs, drifting souls, a shadow pool." },
+	{ id = "hero-knight", name = "LACY", blurb = "Swordfighter. A charged home-run swing, a spinning sword, a counter." },
+	{ id = "nu", name = "NU", blurb = "Frontman. Walls of sound, a mic on a cord, an amp that drops from the sky." },
+	{ id = "aero", name = "AERO", blurb = "Floaty. Bubbles that trap, a boomerang fish, a little computer helper." },
+	{ id = "gnash", name = "GNASH", blurb = "Heavy. A giant axe he throws, a psycho scream, ground-shaking slams." },
+	{ id = "lumen", name = "LUMEN", blurb = "Star caster. Plants stars, fires comets, blinks through the sky." },
+	{ id = "vanta", name = "VANTA", blurb = "Neon samurai. A quick-draw cut, ghost dashes with echoes, a save state." },
+	{ id = "kami", name = "KAMI", blurb = "Paper fighter. Homing cranes, a paper cut dash, a paper wall counter." },
+	{ id = "vitrail", name = "VITRAIL", blurb = "Glass monk. Fire, ice, lightning and a void that pulls you in." },
+	{ id = "null", name = "NULL", blurb = "Swordsman. Moon slashes, a counter cut, a blade he rides upward." },
+	{ id = "melodie", name = "MELODIE", blurb = "Songblade. Resonance rings, a mirror step behind you, a stun guard." },
 }
 
 -- kind: costume | ko | plate | trail
@@ -32,6 +42,46 @@ Cosmetics.ITEMS = {
 	{ id = "mw-sakura", kind = "costume", fighter = "mr-wake", look = "sakura", name = "SAKURA", rarity = "RARE", get = { pass = 12, premium = false } },
 	{ id = "mw-vampire", kind = "costume", fighter = "mr-wake", look = "vampire", name = "VAMPIRE", rarity = "EPIC", get = { coins = 2500 } },
 	{ id = "mw-pharaoh", kind = "costume", fighter = "mr-wake", look = "pharaoh", name = "SUN PHARAOH", rarity = "LEGENDARY", get = { pass = 22, premium = true } },
+	-- hero-knight
+	{ id = "hk-default", kind = "costume", fighter = "hero-knight", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
+	{ id = "hk-samurai", kind = "costume", fighter = "hero-knight", look = "samurai", name = "SAMURAI", rarity = "RARE", get = { coins = 1500 } },
+	{ id = "hk-cyber", kind = "costume", fighter = "hero-knight", look = "cyber", name = "CYBERBLADE", rarity = "EPIC", get = { pass = 13, premium = true } },
+	-- nu
+	{ id = "nu-default", kind = "costume", fighter = "nu", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
+	{ id = "nu-inferno", kind = "costume", fighter = "nu", look = "inferno", name = "INFERNO", rarity = "RARE", get = { coins = 1200 } },
+	{ id = "nu-street", kind = "costume", fighter = "nu", look = "street", name = "BLOCK BOSS", rarity = "RARE", get = { pass = 6, premium = false } },
+	-- aero
+	{ id = "aero-default", kind = "costume", fighter = "aero", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
+	{ id = "aero-midnight", kind = "costume", fighter = "aero", look = "midnight", name = "MIDNIGHT", rarity = "RARE", get = { coins = 1500 } },
+	{ id = "aero-sunset", kind = "costume", fighter = "aero", look = "sunset", name = "SUNSET", rarity = "EPIC", get = { pass = 17, premium = true } },
+	-- gnash
+	{ id = "gn-default", kind = "costume", fighter = "gnash", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
+	{ id = "gn-arcade", kind = "costume", fighter = "gnash", look = "arcade", name = "HIGH SCORE", rarity = "EPIC", get = { coins = 2000 } },
+	{ id = "gn-gravemoon", kind = "costume", fighter = "gnash", look = "gravemoon", name = "GRAVEMOON", rarity = "LEGENDARY", get = { pass = 25, premium = true } },
+	-- lumen
+	{ id = "lm-default", kind = "costume", fighter = "lumen", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
+	{ id = "lm-nebula", kind = "costume", fighter = "lumen", look = "nebula", name = "NEBULA", rarity = "RARE", get = { coins = 1500 } },
+	{ id = "lm-phoenix", kind = "costume", fighter = "lumen", look = "phoenix", name = "PHOENIX", rarity = "LEGENDARY", get = { pass = 29, premium = true } },
+	-- vanta
+	{ id = "vt-default", kind = "costume", fighter = "vanta", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
+	{ id = "vt-redline", kind = "costume", fighter = "vanta", look = "redline", name = "REDLINE", rarity = "RARE", get = { coins = 1500 } },
+	{ id = "vt-chrome", kind = "costume", fighter = "vanta", look = "chrome", name = "CHROME", rarity = "EPIC", get = { pass = 21, premium = true } },
+	-- kami
+	{ id = "km-default", kind = "costume", fighter = "kami", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
+	{ id = "km-gold", kind = "costume", fighter = "kami", look = "gold", name = "GOLD LEAF", rarity = "RARE", get = { pass = 16, premium = false } },
+	{ id = "km-kitsune", kind = "costume", fighter = "kami", look = "kitsune", name = "KITSUNE", rarity = "EPIC", get = { coins = 2500 } },
+	-- vitrail
+	{ id = "vr-default", kind = "costume", fighter = "vitrail", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
+	{ id = "vr-ember", kind = "costume", fighter = "vitrail", look = "ember", name = "THE BURNING ROSE", rarity = "RARE", get = { coins = 1500 } },
+	{ id = "vr-abyss", kind = "costume", fighter = "vitrail", look = "abyss", name = "THE DROWNED WINDOW", rarity = "EPIC", get = { pass = 23, premium = true } },
+	-- null
+	{ id = "nl-default", kind = "costume", fighter = "null", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
+	{ id = "nl-crystal", kind = "costume", fighter = "null", look = "crystal", name = "CRYSTAL HERO", rarity = "RARE", get = { pass = 11, premium = false } },
+	{ id = "nl-reaper", kind = "costume", fighter = "null", look = "reaper", name = "REAPER", rarity = "LEGENDARY", get = { pass = 27, premium = true } },
+	-- melodie
+	{ id = "ml-default", kind = "costume", fighter = "melodie", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
+	{ id = "ml-astral", kind = "costume", fighter = "melodie", look = "astral", name = "ASTRAL", rarity = "EPIC", get = { coins = 3000 } },
+	{ id = "ml-seraph", kind = "costume", fighter = "melodie", look = "seraph", name = "SERAPH", rarity = "EPIC", get = { pass = 19, premium = true } },
 	-- KO effects (play where your opponent flies off the screen)
 	{ id = "ko-burst", kind = "ko", name = "BURST", rarity = "COMMON", get = "free" },
 	{ id = "ko-fireworks", kind = "ko", name = "FIREWORKS", rarity = "COMMON", get = { pass = 3, premium = false } },
@@ -62,7 +112,8 @@ end
 -- what everyone starts with equipped
 Cosmetics.DEFAULT_EQUIP = {
 	fighter = "soul-summoner",
-	costume = { ["soul-summoner"] = "ss-default", ["mr-wake"] = "mw-default" },
+	costume = { ["soul-summoner"] = "ss-default", ["mr-wake"] = "mw-default",
+		["hero-knight"] = "hk-default", ["nu"] = "nu-default", ["aero"] = "aero-default", ["gnash"] = "gn-default", ["lumen"] = "lm-default", ["vanta"] = "vt-default", ["kami"] = "km-default", ["vitrail"] = "vr-default", ["null"] = "nl-default", ["melodie"] = "ml-default" },
 	ko = "ko-burst",
 	plate = "plate-basic",
 	trail = "trail-none",

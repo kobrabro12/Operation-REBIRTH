@@ -17,6 +17,10 @@ local presses = 0
 local stick = { x = 0, y = 0 }
 local keysDown = {}
 local touchStick = { id = nil, x = 0, y = 0 }
+-- Studio testing only: F6 / F7 / F8 = side / up / down special in one key (the test tools can press one key at a time)
+local inject = { x = 0, y = 0, frames = 0 }
+local TEST_KEYS = { [Enum.KeyCode.F6] = { 1, 0 }, [Enum.KeyCode.F7] = { 0, -1 }, [Enum.KeyCode.F8] = { 0, 1 } }
+Input.facing = 1
 Input.enabled = true
 Input.touchUi = nil
 Input.limitReady = false
@@ -60,6 +64,12 @@ UserInputService.InputBegan:Connect(function(io, processed)
 		-- focused text box should stop a key here - typing() above)
 		local b = KEYMAP[io.KeyCode]
 		if b and Input.enabled then press(b) end
+		local tk = TEST_KEYS[io.KeyCode]
+		if tk and Input.enabled and game:GetService("RunService"):IsStudio() then
+			inject.x, inject.y, inject.frames = tk[1] * Input.facing, tk[2], 4
+			press("special")
+			task.delay(0.05, function() release("special") end)
+		end
 		Input.lastKey = io.KeyCode.Name
 		if Input.onKey then Input.onKey(io.KeyCode) end
 	end
@@ -95,6 +105,11 @@ local function readStick()
 	if touchStick.id then
 		x += touchStick.x
 		y += touchStick.y
+	end
+	if inject.frames > 0 then
+		inject.frames -= 1
+		x += inject.x
+		y += inject.y
 	end
 	return math.clamp(x, -1, 1), math.clamp(y, -1, 1)
 end

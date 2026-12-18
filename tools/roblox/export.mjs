@@ -22,22 +22,30 @@ const PAGE = 1024;   // the biggest picture Roblox draws at full detail on scree
 // The fighters in the Roblox version: their sheets (texture key -> file, frame size), the atlas they pack into,
 // and the drawn costumes that come along (each its own atlas, sheet keys <prefix>_<costume>_<strip>).
 const STRIPS = (dir, prefix, roles, sizes) => Object.fromEntries(roles.map((r) => [prefix + '_' + r, [dir + r + '_sheet.png', ...(sizes[r] || sizes.strip)]]));
+const TRIO = { strip: [64, 64], moves: [112, 104] };
+const ROLES = ['idle', 'run', 'jump', 'fall', 'moves'];
+/** One fighter's export entry: its def module, the atlas / sheet-key prefix, its folder, strips, frame sizes and costumes. */
+const F = (module, exp, prefix, dir, costumes, more = {}) => ({ module, export: exp, atlas: prefix, prefix, dir: FIG + dir + '/', roles: ROLES, sizes: TRIO, extra: {}, costumes, ...more });
 const FIGHTERS = [
-  {
-    module: 'src/fighters/soulSummoner.js', export: 'SOUL_SUMMONER', atlas: 'ss', prefix: 'ss', dir: FIG + 'soul-summoner/',
-    roles: ['idle', 'run', 'jump', 'fall', 'moves'], sizes: { strip: [64, 64], moves: [112, 104] },
-    extra: { ss_taunt: [FIG + 'soul-summoner/taunt_sheet.png', 64, 64], soul_minion: [FIG + 'soul-summoner/soul_minion_sheet.png', 60, 68] },
-    costumes: ['eclipse', 'aurora', 'celestial', 'storm'],
-  },
-  {
-    module: 'src/fighters/mrWake.js', export: 'MR_WAKE', atlas: 'mw', prefix: 'wake', dir: FIG + 'mr-wake/',
-    roles: ['idle', 'run', 'jump', 'fall', 'moves'], sizes: { strip: [64, 64], moves: [176, 120] },
-    extra: {},
-    costumes: ['vampire', 'roses', 'sakura', 'pharaoh'],
-  },
+  F('src/fighters/soulSummoner.js', 'SOUL_SUMMONER', 'ss', 'soul-summoner', ['eclipse', 'aurora', 'celestial', 'storm'], {
+    sizes: { strip: [64, 64], moves: [112, 104] },
+    extra: { ss_taunt: [FIG + 'soul-summoner/taunt_sheet.png', 64, 64], soul_minion: [FIG + 'soul-summoner/soul_minion_sheet.png', 60, 68] } }),
+  F('src/fighters/mrWake.js', 'MR_WAKE', 'wake', 'mr-wake', ['vampire', 'roses', 'sakura', 'pharaoh'], { atlas: 'mw', sizes: { strip: [64, 64], moves: [176, 120] } }),
+  // LACY: her own strips (150x90, feet at 66,86) plus the tilts / aerials sheet (180x140)
+  F('src/fighters/heroKnight.js', 'HERO_KNIGHT', 'hk', 'hero-knight', ['samurai', 'cyber'], {
+    roles: ['idle', 'run', 'jump', 'fall', 'attack1', 'attack2', 'guard', 'counter', 'grab', 'hit', 'moves'], sizes: { strip: [150, 90], moves: [180, 140] } }),
+  F('src/fighters/nu.js', 'NU', 'nu', 'nu', ['inferno', 'street']),
+  F('src/fighters/aero.js', 'AERO', 'aero', 'aero', ['midnight', 'sunset']),
+  F('src/fighters/gnash.js', 'GNASH', 'gn', 'gnash', ['arcade', 'gravemoon'], { sizes: { strip: [160, 96], moves: [180, 168] } }),
+  F('src/fighters/lumen.js', 'LUMEN', 'lm', 'lumen', ['phoenix', 'nebula']),
+  F('src/fighters/vanta.js', 'VANTA', 'vt', 'vanta', ['redline', 'chrome']),
+  F('src/fighters/kami.js', 'KAMI', 'km', 'kami', ['gold', 'kitsune']),
+  F('src/fighters/vitrail.js', 'VITRAIL', 'vr', 'vitrail', ['ember', 'abyss']),
+  F('src/fighters/null.js', 'NULL', 'nl', 'null', ['crystal', 'reaper']),
+  F('src/fighters/melodie.js', 'MELODIE', 'ml', 'melodie', ['seraph', 'astral'], { sizes: { strip: [64, 80], moves: [112, 104] } }),
 ];
-// small pictures for the menus (one page)
-const ICONS = { ss_icon: FIG + 'soul-summoner/icon.png', mw_icon: FIG + 'mr-wake/icon.png' };
+// Luau's reserved words can't be bare table keys ({ end = 28 } doesn't parse): they're written as ["end"]
+const LUA_WORDS = new Set(['and', 'break', 'continue', 'do', 'else', 'elseif', 'end', 'false', 'for', 'function', 'if', 'in', 'local', 'nil', 'not', 'or', 'repeat', 'return', 'then', 'true', 'until', 'while']);
 
 /** Turns a JS value into Luau source (tables with `key = value`, 1-based lists). */
 export function toLuau(v, ind = '') {
@@ -52,7 +60,7 @@ export function toLuau(v, ind = '') {
   }
   const keys = Object.keys(v).filter((k) => v[k] !== undefined && typeof v[k] !== 'function');
   if (!keys.length) return '{}';
-  return '{\n' + keys.map((k) => next + (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) ? k : '[' + JSON.stringify(k) + ']') + ' = ' + toLuau(v[k], next) + ',').join('\n') + '\n' + ind + '}';
+  return '{\n' + keys.map((k) => next + (/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && !LUA_WORDS.has(k) ? k : '[' + JSON.stringify(k) + ']') + ' = ' + toLuau(v[k], next) + ',').join('\n') + '\n' + ind + '}';
 }
 
 /** The parts of a fighter def the Roblox simulation uses (plain data only: no lore, sounds or costume tables). */
@@ -119,6 +127,7 @@ async function packAtlas(name, items) {
 async function main() {
   fs.mkdirSync(OUT_ASSETS, { recursive: true }); fs.mkdirSync(OUT_GEN, { recursive: true });
   const fighters = {}, sheets = {}, atlases = {};
+  const { SKINS } = await import(path.join(ROOT, 'src/fighters/skins.js'));
   for (const F of FIGHTERS) {
     const mod = await import(path.join(ROOT, F.module));
     const def = mod[F.export];
@@ -145,7 +154,8 @@ async function main() {
       for (const k of Object.keys(look.sheets)) { const L = sheets[k].frames; while (L.length < sheets[k].count * 7) L.push(0); }
       // which sheet key plays each strip in this look
       const roleKeys = Object.fromEntries(F.roles.map((r) => [r, look.id === 'default' ? F.prefix + '_' + r : F.prefix + '_' + look.id + '_' + r]));
-      lookOut.push({ id: look.id, atlas: look.atlas, sheets: roleKeys });
+      const skin = (SKINS[def.id] || []).find((k) => k.sheetSet === look.id);
+      lookOut.push({ id: look.id, name: look.id === 'default' ? 'DEFAULT' : (skin ? skin.name : look.id.toUpperCase()), atlas: look.atlas, sheets: roleKeys });
       console.log(`${def.id}/${look.id}: ${items.length} frames on ${names.length} page(s)`);
     }
     const out = pickDef(def, F.atlas, sizes);
@@ -153,12 +163,6 @@ async function main() {
     if (F.extra.ss_taunt) out.tauntSheet = 'ss_taunt';
     if (F.extra.soul_minion) out.minionSheet = 'soul_minion';
     fighters[def.id] = out;
-  }
-  // menu icons: their own little page
-  const icons = {};
-  for (const [k, file] of Object.entries(ICONS)) {
-    await sharp(path.join(ROOT, file)).png().toFile(path.join(OUT_ASSETS, k + '.png'));
-    const m = await sharp(path.join(ROOT, file)).metadata(); icons[k] = { w: m.width, h: m.height };
   }
   const head = '-- GENERATED by tools/roblox/export.mjs from the web game - do not edit by hand (npm run roblox:export).\n';
   fs.writeFileSync(path.join(OUT_GEN, 'Fighters.luau'), head + 'return ' + toLuau(fighters) + '\n');
@@ -177,8 +181,8 @@ async function main() {
       'return ' + toLuau(part) + '\n');
   }
   fs.writeFileSync(path.join(OUT_GEN, 'Sheets.luau'), head +
-    '-- Every sheet (frame size, atlas, frame count; the frames themselves are in Frames_<atlas>), the atlas pages, the menu icons.\n' +
-    'return ' + toLuau({ sheets: index, atlases, icons }) + '\n');
+    '-- Every sheet (frame size, atlas, frame count; the frames themselves are in Frames_<atlas>), the atlas pages.\n' +
+    'return ' + toLuau({ sheets: index, atlases }) + '\n');
   console.log('wrote', path.relative(ROOT, OUT_GEN), 'and', path.relative(ROOT, OUT_ASSETS));
 }
 

@@ -2,7 +2,13 @@
 
 A 2D Roblox version of Operation REBIRTH: same pixel art and fighting, drawn in a ScreenGui, plus Roblox features (lobby you walk around, queues, coins, a battle pass, daily/weekly challenges, a cosmetic locker, game passes, badges). It is **separate from the web game**: nothing here is in `npm run build`, and the web game never imports it.
 
-Roster so far: Soul Summoner and Mr Wake (base look + 4 costumes each). Stage: Sky Sanctum.
+Roster: all 12 main fighters, all free - Soul Summoner and Mr Wake (base + 4 costumes, their full ports), and LACY, NU, AERO, GNASH, LUMEN, VANTA, KAMI, VITRAIL, NULL, MELODIE (base + 2 costumes each; specials and Limits through `Sim/Kit`). Match stage: Sky Sanctum. Lobby: THE SKY CITY.
+
+## The new fighters' specials (`Sim/Specials` + `Sim/Kit`)
+The web game gives each newer fighter its own big code file; the Roblox version plays their specials through a few shared building blocks instead: shots (`Entities.Shot`: boomerangs, homing cranes, bubbles, axes), zones (`Entities.Zone`: NU's amp, LUMEN's stars, VITRAIL's void, VANTA's echo / save-state ghost), bursts, boxes, dashes, rises, flights, blinks (to the stick / behind the nearest foe), counters and heals, at set frames, with hold-to-charge. Each fighter's four specials + Limit are a spec in `Specials.luau`, numbers taken from the web def where they fit. Every Limit is the same shape: catch everyone in range (and in front, for some), hit them N times, launch them; `fx` picks its look (slash / sound / bubbles / axe / stars / neon / paper / glass / void / notes) and `dark` dims the stage. LACY is drawn with her own strips (`stripFor`), not a moves sheet.
+
+## THE SKY CITY (the lobby)
+`tools/roblox/lobby_art.py` draws it AND writes its collision (`Generated/LobbyMap.luau`), so they can't drift: three isles (west: TRAINING yard + LOCKER boutique; PLAZA: star statue, fountain, CHALLENGES board; east: the ARENA with three gates = the queue pads), rope bridges, cloud decks (SHOP tent, BATTLE PASS tower, sky garden, HALL OF CHAMPIONS balcony). Walk into a menu spot and press E (or tap the prompt) to open it; the TRAINING spot warps you to the VS CPU gate; the HALL shows the most wins (ordered data store `RebirthWins_v1`). The camera follows you between the city's bounds. Edit the layout in the script's `ISLES` / `BRIDGES` / `CLOUDS` / `PADS` / `SPOTS`, rerun it and `npm run roblox:plugin`.
 
 ## Layout
 | Path | What |
@@ -20,9 +26,9 @@ Networking: the server owns the match. Clients send input every frame (`Input`, 
 
 ## Building and installing
 1. `npm run roblox:export` - trims the fighter frames into 1024 px pages (`roblox/assets/`, git-ignored) and writes `src/shared/Generated/`; then renders Sky Sanctum from the web game (needs Chrome).
-2. `npm run roblox:plugin` - packs every script + every page into `roblox/build/RebirthBuilder.rbxmx` (the plugin, ~7 MB) and `roblox/build/scripts.json` (scripts only). Fails if a script is over the 200,000-character limit.
+2. `python3 tools/roblox/lobby_art.py` (the city), then `npm run roblox:plugin` - packs every script into `roblox/build/RebirthBuilder.rbxmx` (the plugin) and `roblox/build/scripts.json`, and the art pages into art packs `roblox/build/art/art_<fighter>.json` (one per fighter + `art_stages`; ~29 MB, too much to carry inside the plugin). Fails if a script is over the 200,000-character limit.
 3. In Studio (once): right-click ServerStorage > Insert > Import Roblox Model > the .rbxmx, then right-click it > Save / Export > **Save as Local Plugin**, and delete the copy. Studio Settings > "Allow Local Plugins To Create Assets" must be on.
-4. The **Operation REBIRTH** toolbar: **Install Game** (writes every script into the place), **Upload Art** (uploads the pages as images and writes `ReplicatedStorage.Rebirth.Assets`; skips pages already uploaded), **Update From File** (pick `scripts.json`: replaces the scripts, keeps the art - the fast loop after a code change).
+4. The **Operation REBIRTH** toolbar: **Install Game** (writes every script into the place), **Upload Art** (pick every file in `roblox/build/art/` - type the names into the file box as `"a.json" "b.json"`; uploads each page as an image and writes `ReplicatedStorage.Rebirth.Assets`; skips pages already uploaded, so re-running after a failure only does the rest), **Update From File** (pick `scripts.json`: replaces the scripts, keeps the art - the fast loop after a code change).
 5. F5 to playtest. In Studio, 2 CPU strollers fill the lobby and F2 shows what input is being sent.
 
 Mason's place is saved as `Documents\OperationREBIRTH.rbxl`.
@@ -36,5 +42,6 @@ Mason's place is saved as `Documents\OperationREBIRTH.rbxl`.
 ## Gotchas
 - Fonts have no star / sparkle glyphs: draw icons from Frames (see `DRAWN_KO` in Screens), don't use Unicode symbols beyond ✓ ★ ▼ ▦.
 - `UDim2` has no `.Scale` - use `.X.Scale` / `.Y.Scale`.
+- Snapshots: an `UnreliableRemoteEvent` drops anything over ~900 bytes, so a big snapshot (lots of shots / zones) goes through the reliable `SnapBig` instead; the client keeps them in frame order.
 - A negative `ImageRectSize.X` flips a sprite (used for facing left).
 - Keep match logic on frame counts and the match's `Random` - same rule as the web game.

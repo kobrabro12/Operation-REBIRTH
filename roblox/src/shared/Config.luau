@@ -48,12 +48,18 @@ Config.MATCH = {
 	resultsSeconds = 14, -- the results screen, before everyone is back in the lobby
 }
 
--- the lobby's queue pads (x in game pixels, on the main floor)
-Config.PADS = {
-	{ id = "duel", name = "1 V 1", x = -200, w = 110, players = 2, color = Color3.fromRGB(80, 200, 255) },
-	{ id = "ffa", name = "FREE FOR ALL", x = 0, w = 110, players = 4, color = Color3.fromRGB(255, 120, 80) },
-	{ id = "cpu", name = "VS CPU", x = 200, w = 110, players = 1, color = Color3.fromRGB(200, 90, 255) },
-}
+-- the lobby: THE SKY CITY (Generated/LobbyMap, drawn by tools/roblox/lobby_art.py). Its queue pads are the arena's
+-- three gates (x, y in game pixels), and its menu spots open the locker, shop, pass, challenges and the hall.
+Config.LOBBY_STAGE = "sky-city"
+local LobbyMap = require(script.Parent.Generated.LobbyMap)
+Config.PADS = {}
+for _, p in LobbyMap.pads do
+	table.insert(Config.PADS, { id = p.id, name = p.name, x = p.x, y = p.y, w = p.w, players = p.players, sub = p.sub, color = Color3.fromRGB(p.color[1], p.color[2], p.color[3]) })
+end
+Config.SPOTS = {}
+for _, p in LobbyMap.spots do
+	table.insert(Config.SPOTS, { id = p.id, name = p.name, x = p.x, y = p.y, w = p.w, color = Color3.fromRGB(p.color[1], p.color[2], p.color[3]) })
+end
 Config.PAD_JOIN_FRAMES = 45 -- standing on a pad this long joins its queue
 Config.QUEUE_WAIT = 12 -- seconds a queue waits for more players before CPUs fill the rest
 
@@ -104,6 +110,6 @@ Config.SEASON = {
 }
 
 -- Studio playtests: also put a few CPU "players" in the lobby so it doesn't feel empty
-Config.LOBBY_BOTS_IN_STUDIO = 2
+Config.LOBBY_BOTS_IN_STUDIO = 4
 
 return Config

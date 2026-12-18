@@ -166,9 +166,13 @@ function Match:resolveHits()
 					if hb.owner.state == "attack" and t.grounded then hb.owner:onGrab(t) end
 					continue
 				end
+				if t.countering and t:countering() and hb.owner ~= t then
+					t:counterStrike(hb)
+					continue
+				end
 				local blocked = t.state == "shield"
 				if blocked then self:shieldHit(t, hb) else self:applyHit(t, hb, (hb.x1 + hb.x2) / 2) end
-				if hb.projectile and (not hb.persist or blocked) then hb.projectile:kill() end
+				if hb.projectile and (not hb.persist or (blocked and hb.projectile.kind ~= "zone")) then hb.projectile:kill() end
 				if hb.soul then hb.soul:onBite(t) end
 			end
 		end
@@ -328,14 +332,15 @@ function Match:snapshot()
 		if f.state == "limit" then flags += 32 end
 		if f.eliminated then flags += 64 end
 		if f.possessed > 0 then flags += 128 end
-		if f.state == "charge" then flags += 256 end
+		local holding = f.state == "kit" and f.kitSpec.hold and f.t == f.kitSpec.hold.at and f.kitHold > 0
+		if f.state == "charge" or holding then flags += 256 end
 		if f.state == "upb" and f.def.moves.upb.jet then flags += 512 end
 		if f.state == "dizzy" then flags += 1024 end
 		if f.state == "seized" then flags += 2048 end
 		if f.state == "run" or (not f.grounded and f.alive) then flags += 4096 end
 		table.insert(fs, {
 			f.slot, math.round(f.x * 10) / 10, math.round(f.y * 10) / 10, f.facing, sheet, frame, moves and 1 or 0, flags,
-			f.percent, f.stocks, math.floor(f.limit), math.floor(f.shieldHp), f.state == "limit" and f.t or (f.state == "charge" and f.charge or 0),
+			f.percent, f.stocks, math.floor(f.limit), math.floor(f.shieldHp), f.state == "limit" and f.t or (f.state == "charge" and f.charge or (holding and math.round(f.kitHold / f.kitSpec.hold.max * 84) or 0)),
 		})
 	end
 	local ps = {}
