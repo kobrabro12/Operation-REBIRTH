@@ -52,6 +52,12 @@ function Renderer.init(screenGui)
 	end
 	-- the dark that falls over the stage during a Limit
 	Renderer.dim = Ui.new("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 4, 20), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 100, Parent = layers.Back })
+	-- STORY: the fog / the bell's dark (a ring of dark round you: a huge stroke on a round frame) and the survive clock
+	Renderer.fog = Ui.new("Frame", { Name = "Fog", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 50, Parent = layers.Front }, {
+		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		Ui.new("UIStroke", { Color = Color3.fromRGB(5, 4, 12), Thickness = 1600, Transparency = 0.08 }),
+	})
+	Renderer.survive = Ui.text({ Text = "", Font = Ui.PIXEL, TextSize = 30, TextColor3 = Ui.WHITE, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(500, 40), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 60, Stroke = 3, Visible = false, Parent = gui })
 	Renderer.sky = Sprites.newLabel(layers.Sky, 1)
 	Renderer.tiles = {}
 	Renderer.setStage(Config.LOBBY_STAGE)
@@ -671,13 +677,17 @@ local function drawFighter(fe, prevFe, alpha, dtFrames)
 	else
 		ox, oy = def.originX or 0.5, def.originY or 0.92
 	end
-	Sprites.place(p.img, fr, sx, sy, s, ox, oy, fe[4] < 0)
+	local sz = entry.scale or 1 -- a giant / tiny story foe
+	Sprites.place(p.img, fr, sx, sy, s * sz, ox, oy, fe[4] < 0)
 	local transp = 0
 	if has(flags, FLAG.intangible) then transp = (math.floor(os.clock() * 20) % 2 == 0) and 0.55 or 0.3 end
 	if has(flags, FLAG.flash) then transp = 0.25 end
 	if has(flags, FLAG.seized) then transp = 0.5 end
+	if entry.invisible and not has(flags, FLAG.respawn) then -- an invisible story foe: a shimmer, seen when hit
+		transp = has(flags, FLAG.flash) and 0.15 or (0.88 + 0.05 * math.sin(os.clock() * 12))
+	end
 	p.img.ImageTransparency = transp
-	p.img.ImageColor3 = has(flags, FLAG.possessed) and Color3.fromRGB(200, 150, 255) or (has(flags, FLAG.dizzy) and Color3.fromRGB(255, 240, 170) or Color3.new(1, 1, 1))
+	p.img.ImageColor3 = entry.tint and c3(entry.tint):Lerp(Color3.new(1, 1, 1), 0.25) or has(flags, FLAG.possessed) and Color3.fromRGB(200, 150, 255) or (has(flags, FLAG.dizzy) and Color3.fromRGB(255, 240, 170) or Color3.new(1, 1, 1))
 	-- shield bubble
 	if has(flags, FLAG.shield) then
 		local k = math.clamp(fe[12] / 60, 0.2, 1)
@@ -739,7 +749,7 @@ local function drawFighter(fe, prevFe, alpha, dtFrames)
 		p.img.ImageTransparency = math.clamp(t / L.melt, 0, 0.9)
 	end
 	-- the name tag (and an arrow over you)
-	local tagY = sy - (def.headTop or 50) * s - 16
+	local tagY = sy - (def.headTop or 50) * s * sz - 16
 	p.tag.Visible = true
 	p.tag.Position = UDim2.fromOffset(sx, tagY)
 	local name = entry.label
@@ -749,6 +759,7 @@ local function drawFighter(fe, prevFe, alpha, dtFrames)
 	else
 		p.tag.Text = slot == you and "YOU" or name
 		p.tag.TextColor3 = Config.SLOT_COLORS[((slot - 1) % 4) + 1]
+		if entry.invisible then p.tag.Visible = has(flags, FLAG.flash) end
 	end
 	if slot == you then
 		p.arrow.Visible = true
@@ -1075,6 +1086,23 @@ function Renderer.update(dt)
 	if not anyLimit then dimTarget = 1 end
 	local dim = Renderer.dim
 	dim.BackgroundTransparency += (dimTarget - dim.BackgroundTransparency) * math.min(1, dt * 8)
+	-- STORY: the fog round you, the survive clock
+	local st = s.st
+	Renderer.fog.Visible = st ~= nil and st.d == 1
+	if Renderer.fog.Visible then
+		for _, fe in s.fs do
+			if fe[1] == you then
+				local fx, fy, sc = toScreen(fe[2], fe[3] - 30)
+				Renderer.fog.Position = UDim2.fromOffset(fx, fy)
+				Renderer.fog.Size = UDim2.fromOffset(150 * sc, 150 * sc)
+			end
+		end
+	end
+	Renderer.survive.Visible = st ~= nil and st.s ~= nil
+	if Renderer.survive.Visible then
+		Renderer.survive.Text = "SURVIVE " .. st.s
+		Renderer.survive.TextColor3 = (st.s <= 10 and math.floor(os.clock() * 4) % 2 == 0) and Ui.RED or Ui.WHITE
+	end
 	stepParticles(dtFrames)
 	for _, fn in padHooks do fn() end
 	for _, fn in onFrameHooks do fn(s, dt) end

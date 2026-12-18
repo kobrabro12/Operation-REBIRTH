@@ -16,6 +16,9 @@ local Match = require(Shared.Sim.Match)
 local Controller = require(Shared.Sim.Controller)
 local Cpu = require(Shared.Sim.Cpu)
 local Stages = require(Shared.Stages)
+local StoryLogic = require(Shared.StoryLogic)
+local StoryRules = require(Shared.Sim.StoryRules)
+local Story = StoryLogic.data
 local PlayerData = require(script.Parent.PlayerData)
 
 Players.CharacterAutoLoads = false -- the game is 2D: nobody needs a 3D avatar
@@ -160,6 +163,7 @@ local function rosterOf(m)
 		table.insert(list, {
 			slot = f.slot, label = f.label, fighter = f.def.id, look = f.lookId, cpu = f.isCpu,
 			plate = f.cosmetics.plate, trail = f.cosmetics.trail, ko = f.cosmetics.ko, vip = f.cosmetics.vip, userId = f.userId,
+			scale = f.scale, tint = f.tint, invisible = f.invisible, ally = f.storyAlly,
 		})
 	end
 	return list
@@ -458,7 +462,162 @@ local function progressChallenges(player, add)
 	return gained, finished
 end
 
+---------------------------------------------------------------------------- STORY MODE (THE LONG NIGHT, solo)
+-- The map lives on the player's screen; the server keeps the save (`d.story`, Shared/StoryLogic), checks every
+-- request against it and plays the battles as matches with Sim/StoryRules.
+
+--- A player's story save (made / upgraded on first use).
+local function storyOf(player)
+	local d = PlayerData.get(player)
+	if not d then return nil end
+	d.story = StoryLogic.upgrade(d.story)
+	return d.story
+end
+
+--- Puts a player on the STORY map screen (out of the lobby).
+local function enterStory(player, extra)
+	local s = session[player]
+	local st = storyOf(player)
+	if not s or not st then return false end
+	leaveQueue(player)
+	if s.fighter and s.match then s.match:removeFighter(s.fighter) end
+	if s.match == lobby then broadcastRoster(lobby) end
+	s.where, s.fighter, s.ctrl, s.match, s.padId = "story", nil, nil, nil, nil
+	st.started = true
+	StateRemote:FireClient(player, "screen", { name = "story", save = st, after = extra })
+	return true
+end
+
+--- A CPU on a story match: its fighter, costume (by the web costume's name, else the default), level and side.
+local function addStoryCpu(m, slot, fid, costume, level, label, ally)
+	local def = FIGHTERS[fid] or FIGHTERS.lumen
+	local look = "default"
+	for _, L in def.looks do
+		if costume and string.upper(L.name or "") == string.upper(costume) then look = L.id end
+	end
+	local ctrl = Controller.new()
+	local f = m:addFighter(def, ctrl, { slot = slot, label = label, isCpu = true, stocks = 1, look = look,
+		cosmetics = { ko = "ko-burst", plate = "plate-basic", trail = "trail-none" } })
+	f.storyAlly = ally == true
+	local cpu = Cpu.new(m, ctrl, level)
+	cpu.fighter = f
+	f.cpu = cpu
+	return f
+end
+
+--- Starts the battle for a story node (the player fights as `fid`, one of their freed fighters).
+local function startStoryMatch(player, n, fid)
+	local s, d, st = session[player], PlayerData.get(player), storyOf(player)
+	local B = StoryLogic.battle(n)
+	if not B then return false end
+	local m = Match.new({ stage = B.stage, mode = "story", stocks = Story.STORY.yourStocks, seconds = 600 })
+	m.storyPlayer, m.storyNode = player, n.id
+	local def = FIGHTERS[fid] or FIGHTERS.lumen
+	local ctrl = Controller.new()
+	local you = m:addFighter(def, ctrl, { slot = 1, label = string.sub(player.DisplayName, 1, 14), stocks = B.yourStocks or Story.STORY.yourStocks,
+		look = lookFor(fid, d.equip.costume[fid]), userId = player.UserId, cosmetics = cosmeticsOf(player) })
+	local level = math.clamp((B.cpu or 1) + 1, 1, 3)
+	local slot = 1
+	for _, foe in B.foes do
+		slot += 1
+		local id = foe[1] == "$you" and fid or foe[1]
+		addStoryCpu(m, slot, id, foe[2], level, B.label or "ECHO", false)
+	end
+	if B.rules.ally then
+		slot += 1
+		addStoryCpu(m, slot, B.rules.ally, nil, level, "ALLY", true)
+	end
+	local sup = StoryLogic.support(st)
+	m.story = StoryRules.new(m, { rules = B.rules, power = B.power, yourPower = StoryLogic.power(st), perk = sup and sup.perk, perkTier = sup and sup.tier,
+		label = B.kind == "spirit" and "ECHO" or B.label })
+	m.story:apply(you)
+	s.where, s.fighter, s.ctrl, s.match = "match", you, ctrl, m
+	table.insert(matches, m)
+	StateRemote:FireClient(player, "screen", { name = "match", mode = "story", story = { title = B.title, lines = B.ruleText or {}, color = B.color } })
+	broadcastRoster(m)
+	return true
+end
+
+--- A story battle ended: win = free what the node held and pay out; then back to the map.
+local function finishStory(m)
+	local player = m.storyPlayer
+	if not player then return end
+	local s, d = session[player], PlayerData.get(player)
+	if not s or not d or s.match ~= m then return end
+	local st = storyOf(player)
+	local won = m.storyWon == true
+	local out = { won = won, node = m.storyNode }
+	if won then
+		local res = StoryLogic.win(st, m.storyNode)
+		local coins = res.coins
+		if hasBoost(player, "COINS2X") then coins *= 2 end
+		d.coins += coins
+		local xp = (res.first and 150 or 40) * (hasBoost(player, "XP2X") and 2 or 1)
+		d.xp += xp
+		res.coins, res.xp = coins, xp
+		out.res = res
+		if res.first then
+			local n = StoryLogic.byId[m.storyNode]
+			out.cuts = {}
+			if n.kind == "fighter" then table.insert(out.cuts, "join:" .. n.ref) end
+			if n.after then table.insert(out.cuts, n.after) end
+		end
+	end
+	d.stats.matches += 1
+	s.where = "storyResults"
+	StateRemote:FireClient(player, "storyResult", out)
+	sendProfile(player)
+	PlayerData.save(player)
+	task.delay(4, function()
+		local s2 = session[player]
+		if s2 and s2.where == "storyResults" and s2.match == m then enterStory(player, out) end
+	end)
+end
+
+handlers.storyOpen = function(player)
+	local s = session[player]
+	if not s or (s.where ~= "lobby" and s.where ~= "storyResults" and s.where ~= "story") then return false end
+	return enterStory(player)
+end
+handlers.storyLeave = function(player)
+	local s = session[player]
+	if not s or (s.where ~= "story" and s.where ~= "storyResults") then return false end
+	enterLobby(player)
+	return true
+end
+handlers.storySeen = function(player, cutId)
+	local st = storyOf(player)
+	if st and type(cutId) == "string" and Story.CUTS[cutId] then st.seen[cutId] = true end
+	return true
+end
+handlers.storySupport = function(player, spiritId)
+	local st = storyOf(player)
+	if not st then return false end
+	if spiritId == nil or (type(spiritId) == "string" and st.spirits[spiritId]) then st.support = spiritId end
+	return st
+end
+-- fight a node (or open a STAR CACHE): returns false + why if it can't be done
+handlers.storyFight = function(player, nodeId, fid)
+	local s, d, st = session[player], PlayerData.get(player), storyOf(player)
+	if not s or s.where ~= "story" or not st or type(nodeId) ~= "string" then return false, "NOT ON THE MAP" end
+	local n = StoryLogic.byId[nodeId]
+	if not n then return false, "NO SUCH PLACE" end
+	local state = StoryLogic.state(st, nodeId)
+	if state ~= "open" and not (state == "cleared" and n.kind ~= "chest" and n.kind ~= "start") then return false, "LOCKED" end
+	if n.kind == "chest" then
+		local res = StoryLogic.win(st, nodeId)
+		local coins = res.coins * (hasBoost(player, "COINS2X") and 2 or 1)
+		d.coins += coins
+		res.coins = coins
+		PlayerData.save(player)
+		return st, res
+	end
+	if type(fid) ~= "string" or not st.freed[fid] or not FIGHTERS[fid] then fid = Story.STORY.start end
+	return startStoryMatch(player, n, fid)
+end
+
 local function finishMatch(m)
+	if m.storyNode then finishStory(m) return end
 	local standings = m.result or m:standings()
 	local humans = {}
 	for _, f in m.fighters do
@@ -568,6 +727,8 @@ local function onPlayerRemoving(player)
 	if s and s.fighter and s.match then
 		if s.match.lobby then
 			s.match:removeFighter(s.fighter)
+		elseif s.match.storyNode then
+			s.match.over, s.match.storyPlayer = true, nil -- a story battle just stops
 		elseif not s.match.over then
 			-- mid-match: a CPU takes over so the others can finish
 			local f = s.fighter

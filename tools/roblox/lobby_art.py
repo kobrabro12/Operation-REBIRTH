@@ -24,8 +24,8 @@ OUT_ASSETS = os.path.join(ROOT, 'roblox', 'assets')
 OUT_GEN = os.path.join(ROOT, 'roblox', 'src', 'shared', 'Generated')
 
 # the picture covers this part of the world
-X0, Y0 = -1340, -440
-W, H = 2700, 700
+X0, Y0 = -1340, -580
+W, H = 2700, 840
 TILE = 1024
 
 # ---------------------------------------------------------------- the map (game pixels)
@@ -40,7 +40,7 @@ CLOUDS = [  # pass-through decks: x1, x2, y, what stands on it
     dict(x1=110, x2=300, y=-150, kind='pass'),
     dict(x1=-280, x2=-215, y=-76, kind='step'),
     dict(x1=215, x2=280, y=-76, kind='step'),
-    dict(x1=-90, x2=90, y=-290, kind='garden'),
+    dict(x1=-130, x2=130, y=-290, kind='rift'),
     dict(x1=-1080, x2=-880, y=-150, kind='hall'),
     dict(x1=-850, x2=-800, y=-76, kind='step'),
 ]
@@ -56,6 +56,7 @@ SPOTS = [  # walk up to these to open a menu
     dict(id='shop', name='SHOP', x=-205, y=-150, w=120, color=(255, 120, 110)),
     dict(id='pass', name='BATTLE PASS', x=205, y=-150, w=120, color=(255, 205, 60)),
     dict(id='hall', name='HALL OF CHAMPIONS', x=-980, y=-150, w=150, color=(255, 230, 140)),
+    dict(id='story', name='THE RIFT', x=0, y=-290, w=150, color=(200, 130, 255)),
 ]
 SPAWNS = [(-90, 0), (90, 0), (-40, 0), (40, 0)]
 
@@ -265,6 +266,79 @@ def banner(x, y, h, color):
         rect(x + 2, y - h + 4 + i, x + 2 + max(2, wdt), y - h + 5 + i, color if i % 9 else tuple(min(255, v + 40) for v in color[:3]) + (255,))
 
 
+def rift(cx, base):
+    """THE RIFT (STORY MODE's door): a giant broken portal on the top cloud - a shattered stone ring around a jagged
+    tear into the long night, cracks of light, shards floating loose."""
+    rr = random.Random(11)
+    cy, R = base - 118, 104
+    glow(cx, cy, 150, (170, 90, 255))
+    glow(cx, cy, 90, (255, 110, 230))
+    # the broken ring: stone blocks round the circle, some missing, some drifting loose
+    stone, stone2, stone3 = hexc(0x5a4a7a), hexc(0x3e3258), hexc(0x8a78b0)
+    for i in range(30):
+        a0 = i / 30 * 2 * math.pi
+        if i in (4, 5, 12, 20, 21, 22, 27):
+            continue  # gaps where the ring broke
+        drift = 14 if i in (3, 6, 11, 19, 23, 26) else 0
+        ox, oy = math.cos(a0 + 0.1) * drift, math.sin(a0 + 0.1) * drift
+        a1 = a0 + (2 * math.pi / 30) * 0.84
+        def quad(r1, r2, col):
+            pts = [P(cx + ox + math.cos(a) * r, cy + oy + math.sin(a) * r) for (a, r) in ((a0, r1), (a1, r1), (a1, r2), (a0, r2))]
+            d.polygon(pts, fill=col)
+        quad(R - 10, R + 10, OUT)
+        quad(R - 8, R + 8, stone)
+        quad(R + 3, R + 8, stone2)
+        quad(R - 8, R - 5, stone3)
+        # a glowing rune on every third block
+        if i % 3 == 0:
+            a = a0 + 0.1
+            put(*P(cx + ox + math.cos(a) * (R), cy + oy + math.sin(a) * R), hexc(0xff8af0))
+            put(*P(cx + ox + math.cos(a) * (R + 1), cy + oy + math.sin(a) * (R + 1)), hexc(0xff8af0))
+    # the tear: a jagged slit of night, layers inside it
+    def tear(scale, col):
+        left, right = [], []
+        steps = 16
+        for j in range(steps + 1):
+            t = j / steps
+            y = cy - R * 0.92 + t * R * 1.84
+            wide = math.sin(t * math.pi) * 40 * scale
+            jag = (rr.uniform(-1, 1) * 9 * scale) if 0 < j < steps else 0
+            left.append(P(cx - wide + jag - 6 * math.sin(t * 9), y))
+            right.append(P(cx + wide + jag * 0.6 - 6 * math.sin(t * 9), y))
+        d.polygon(left + right[::-1], fill=col)
+    tear(1.25, hexc(0xff5ad8))
+    tear(1.1, hexc(0x2a0a4a))
+    tear(0.85, hexc(0x0c0418))
+    tear(0.45, hexc(0x5a2aa8))
+    tear(0.18, hexc(0x8ff6ff))
+    for _ in range(40):  # stars seen through it
+        y = cy + rr.uniform(-R * 0.7, R * 0.7)
+        put(*P(cx + rr.uniform(-18, 18), y), (255, 255, 255, 220))
+    # cracks of light running out across the ring
+    for a in (0.5, 1.4, 2.6, 3.5, 4.4, 5.6):
+        x, y = cx, cy
+        for step in range(10):
+            a += rr.uniform(-0.35, 0.35)
+            nx, ny = x + math.cos(a) * 13, y + math.sin(a) * 13
+            if step > 2:
+                d.line([P(x, y), P(nx, ny)], fill=hexc(0xff8af0), width=2)
+            x, y = nx, ny
+    # loose shards floating round it
+    for _ in range(22):
+        a, rad = rr.uniform(0, 2 * math.pi), rr.uniform(R + 14, R + 46)
+        x, y = cx + math.cos(a) * rad, cy + math.sin(a) * rad * 0.9
+        sz = rr.uniform(3, 7)
+        col = hexc(0xb48aff) if rr.random() < 0.5 else hexc(0x8ff6ff)
+        d.polygon([P(x, y - sz), P(x + sz * 0.6, y), P(x, y + sz * 0.8), P(x - sz * 0.5, y)], fill=col, outline=OUT)
+    # the broken plinth it stands on
+    rect(cx - 70, base - 16, cx + 70, base, stone2)
+    rect(cx - 62, base - 22, cx + 52, base - 16, stone)
+    rect(cx - 62, base - 22, cx + 52, base - 20, stone3)
+    for k in range(5):
+        x = cx - 60 + k * 30 + rr.uniform(-4, 4)
+        d.line([P(x, base - 22), P(x + rr.uniform(-6, 6), base - 2)], fill=OUT, width=1)
+
+
 # ---------------------------------------------------------------- paint the city, back to front
 # distant floating rocks behind everything
 for _ in range(18):
@@ -421,7 +495,7 @@ for bxp in (760, 1000, 545, 1255):
 
 # --- the clouds above, and what stands on them
 for c in CLOUDS:
-    cloud(c['x1'], c['x2'], c['y'], big=c['kind'] in ('garden', 'hall'))
+    cloud(c['x1'], c['x2'], c['y'], big=c['kind'] in ('garden', 'hall', 'rift'))
     cx, y = (c['x1'] + c['x2']) / 2, c['y']
     if c['kind'] == 'shop':
         # a striped tent with a coin counter
@@ -453,6 +527,8 @@ for c in CLOUDS:
             rect(cx - 14, y - 76 + i * 11, cx + 14, y - 70 + i * 11, hexc(0xffe49a) if i == 0 else hexc(0x7a6ab8))
         glow(cx, y - 100, 60, (255, 220, 120))
         banner(cx + 40, y, 120, hexc(0xffcc44))
+    elif c['kind'] == 'rift':
+        rift(cx, y)
     elif c['kind'] == 'garden':
         # a blossom tree and a bench at the very top
         rect(cx - 3, y - 54, cx + 3, y, hexc(0x6a4422))
@@ -534,7 +610,7 @@ out = dict(
     pads=[dict(id=p['id'], name=p['name'], x=p['x'], y=0, w=p['w'], players=p['players'], sub=p['sub'], color=list(p['color'])) for p in PADS],
     spots=[dict(id=s['id'], name=s['name'], x=s['x'], y=s['y'], w=s['w'], color=list(s['color'])) for s in SPOTS],
     roam=dict(x1=-1160, x2=1240),
-    bounds=dict(x1=-1320, x2=1340, y1=-420, y2=120),
+    bounds=dict(x1=-1320, x2=1340, y1=-560, y2=120),
     blast=dict(left=-1500, right=1500, top=-700, bottom=420),
     sky='stage_city_sky',
     tiles=tiles,

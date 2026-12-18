@@ -22,6 +22,8 @@ const FILES = [
   ['src/shared/Generated/Sheets.luau', 'ReplicatedStorage/Rebirth/Generated/Sheets', 'ModuleScript'],
   ['src/shared/Generated/StageArt.luau', 'ReplicatedStorage/Rebirth/Generated/StageArt', 'ModuleScript'],
   ['src/shared/Generated/LobbyMap.luau', 'ReplicatedStorage/Rebirth/Generated/LobbyMap', 'ModuleScript'],
+  ['src/shared/Generated/Story.luau', 'ReplicatedStorage/Rebirth/Generated/Story', 'ModuleScript'],
+  ['src/shared/StoryLogic.luau', 'ReplicatedStorage/Rebirth/StoryLogic', 'ModuleScript'],
   ...fs.readdirSync(path.join(ROOT, 'roblox/src/shared/Generated')).filter((f) => f.startsWith('Frames_')).sort()
     .map((f) => ['src/shared/Generated/' + f, 'ReplicatedStorage/Rebirth/Generated/' + f.replace('.luau', ''), 'ModuleScript']),
   ['src/shared/Sim/Controller.luau', 'ReplicatedStorage/Rebirth/Sim/Controller', 'ModuleScript'],
@@ -31,6 +33,7 @@ const FILES = [
   ['src/shared/Sim/Fighter.luau', 'ReplicatedStorage/Rebirth/Sim/Fighter', 'ModuleScript'],
   ['src/shared/Sim/Match.luau', 'ReplicatedStorage/Rebirth/Sim/Match', 'ModuleScript'],
   ['src/shared/Sim/Cpu.luau', 'ReplicatedStorage/Rebirth/Sim/Cpu', 'ModuleScript'],
+  ['src/shared/Sim/StoryRules.luau', 'ReplicatedStorage/Rebirth/Sim/StoryRules', 'ModuleScript'],
   ['src/server/PlayerData.luau', 'ServerScriptService/Rebirth/PlayerData', 'ModuleScript'],
   ['src/server/Main.server.luau', 'ServerScriptService/Rebirth/Main', 'Script'],
   ['src/client/Ui.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Ui', 'ModuleScript'],
@@ -38,6 +41,7 @@ const FILES = [
   ['src/client/Renderer.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Renderer', 'ModuleScript'],
   ['src/client/Hud.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Hud', 'ModuleScript'],
   ['src/client/Screens.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Screens', 'ModuleScript'],
+  ['src/client/StoryScreen.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/StoryScreen', 'ModuleScript'],
   ['src/client/Input.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Input', 'ModuleScript'],
   ['src/client/Main.client.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Main', 'LocalScript'],
 ];
@@ -131,6 +135,8 @@ async function main() {
   for (const m of sheets.matchAll(/"([a-z0-9_]+_p\d+)"/g)) names.add(m[1]);
   const lobbyMap = fs.readFileSync(R('src/shared/Generated/LobbyMap.luau'), 'utf8');
   for (const m of (stageArt + lobbyMap).matchAll(/"(stage_[\w]+)"/g)) names.add(m[1]);
+  const story = fs.readFileSync(R('src/shared/Generated/Story.luau'), 'utf8');
+  for (const m of story.matchAll(/"(story_[\w]+)"/g)) names.add(m[1]);
   const packs = {};
   let total = 0;
   for (const name of [...names].sort()) {

@@ -462,6 +462,8 @@ local function stagePicture(parent, id, z)
 	end
 end
 
+Screens.stagePicture = stagePicture
+
 --- Opens the stage vote: three stage cards to click, live vote counts and a countdown.
 function Screens.vote(data)
 	local _, p = modal("VOTE FOR THE STAGE", Color3.fromRGB(120, 200, 255))
