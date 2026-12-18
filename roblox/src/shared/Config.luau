@@ -66,8 +66,10 @@ Config.QUEUE_WAIT = 12 -- seconds a queue waits for more players before CPUs fil
 -- Robux things. Make each one in the Creator Dashboard (Monetization), then put its ID here.
 -- 0 = not set up yet: the buttons say so (and in Studio they work with coins, so everything can be tested).
 Config.GAMEPASS = {
-	VIP = 0, -- gold name tag, 1.5x coins, the VOID name plate and SOUL FLAME KO effect
-	PREMIUM_PASS = 0, -- this season's premium battle pass track
+	VIP = 2129894691, -- gold name tag, 1.5x coins, the VOID name plate and SOUL FLAME KO effect
+	PREMIUM_PASS = 2132078600, -- this season's premium battle pass track
+	XP2X = 2130620650, -- double battle pass XP from matches and challenges
+	COINS2X = 2129086714, -- double coins from matches (stacks with VIP)
 }
 Config.PRODUCTS = {
 	COINS_500 = 0,
@@ -75,7 +77,7 @@ Config.PRODUCTS = {
 	SKIP_TIER = 0,
 }
 -- price shown on each button (set the same price in the dashboard)
-Config.ROBUX_PRICE = { VIP = 299, PREMIUM_PASS = 399, COINS_500 = 49, COINS_1500 = 129, SKIP_TIER = 75 }
+Config.ROBUX_PRICE = { VIP = 299, PREMIUM_PASS = 399, XP2X = 199, COINS2X = 249, COINS_500 = 49, COINS_1500 = 129, SKIP_TIER = 75 }
 -- coins each developer product gives
 Config.PRODUCT_COINS = { COINS_500 = 500, COINS_1500 = 1500 }
 

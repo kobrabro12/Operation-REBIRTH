@@ -51,6 +51,7 @@ local function hasPass(player, key)
 	local d = PlayerData.get(player)
 	if key == "VIP" and d and d.vipStudio then return true end
 	if key == "PREMIUM_PASS" and d and d.premium then return true end
+	if d and d.studioPasses and d.studioPasses[key] then return true end
 	if id == 0 then return false end
 	local ok, owns = pcall(function()
 		return MarketplaceService:UserOwnsGamePassAsync(player.UserId, id)
@@ -61,6 +62,14 @@ local vipCache = {}
 local function isVip(player)
 	if vipCache[player] == nil then vipCache[player] = hasPass(player, "VIP") end
 	return vipCache[player]
+end
+-- the boosters (2x coins, 2x XP): asked once per player per server, set when bought
+local boostCache = {}
+--- Does this player own the booster pass `key` ("COINS2X" / "XP2X")? Cached per server.
+local function hasBoost(player, key)
+	boostCache[player] = boostCache[player] or {}
+	if boostCache[player][key] == nil then boostCache[player][key] = hasPass(player, key) end
+	return boostCache[player][key]
 end
 
 local function tierOf(xp)
@@ -113,6 +122,8 @@ local function profileFor(player)
 		tier = tierOf(d.xp),
 		premium = hasPass(player, "PREMIUM_PASS"),
 		vip = isVip(player),
+		coins2x = hasBoost(player, "COINS2X"),
+		xp2x = hasBoost(player, "XP2X"),
 		owned = ownedList,
 		equip = d.equip,
 		stats = d.stats,
@@ -121,7 +132,7 @@ local function profileFor(player)
 		weekly = chList(weekly),
 		dayEnds = (Cosmetics.dayNumber() + 1) * 86400,
 		weekEnds = (Cosmetics.weekNumber() + 1) * 7 * 86400 - 3 * 86400,
-		passIds = { VIP = Config.GAMEPASS.VIP, PREMIUM_PASS = Config.GAMEPASS.PREMIUM_PASS },
+		passIds = Config.GAMEPASS,
 		productIds = Config.PRODUCTS,
 		studio = RunService:IsStudio(),
 	}
@@ -401,7 +412,12 @@ local function finishMatch(m)
 			coins += extra
 			table.insert(lines, { "VIP bonus", extra })
 		end
+		if hasBoost(player, "COINS2X") then
+			table.insert(lines, { "2x COINS", coins })
+			coins *= 2
+		end
 		local xp = (won and R.xpWin or R.xpPlay) + f.kos * R.xpKO
+		local xpMult = hasBoost(player, "XP2X") and 2 or 1
 		-- stats and challenges
 		local add = {
 			matches = 1, wins = won and 1 or 0, kos = f.kos, specialKos = f.stats.specialKos, limits = f.stats.limits,
@@ -413,7 +429,7 @@ local function finishMatch(m)
 		end
 		local chXp, finished = progressChallenges(player, add)
 		local tierBefore = tierOf(d.xp)
-		d.xp += xp + chXp
+		d.xp += (xp + chXp) * xpMult
 		d.coins += coins
 		local tierAfter = tierOf(d.xp)
 		local ls = player:FindFirstChild("leaderstats")
@@ -479,6 +495,7 @@ local function onPlayerRemoving(player)
 	end
 	session[player] = nil
 	vipCache[player] = nil
+	boostCache[player] = nil
 	PlayerData.release(player)
 	broadcastRoster(lobby)
 end
@@ -625,6 +642,11 @@ handlers.studioBuy = function(player, key)
 		d.coins -= 2000
 		d.vipStudio = true
 		vipCache[player] = true
+	elseif key == "COINS2X" or key == "XP2X" then
+		d.studioPasses = d.studioPasses or {}
+		if d.studioPasses[key] then return false, "OWNED" end
+		d.studioPasses[key] = true
+		boostCache[player] = nil
 	elseif key == "COINS_500" or key == "COINS_1500" then
 		d.coins += Config.PRODUCT_COINS[key]
 	elseif key == "SKIP_TIER" then
@@ -732,8 +754,10 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passI
 	if passId == Config.GAMEPASS.VIP then vipCache[player] = true end
 	local d = PlayerData.get(player)
 	if d and passId == Config.GAMEPASS.PREMIUM_PASS then d.premium = true end
+	boostCache[player] = nil
 	sendProfile(player)
-	StateRemote:FireClient(player, "toast", { kind = "bought", key = passId == Config.GAMEPASS.VIP and "VIP" or "PREMIUM PASS" })
+	local names = { [Config.GAMEPASS.VIP] = "VIP", [Config.GAMEPASS.PREMIUM_PASS] = "PREMIUM PASS", [Config.GAMEPASS.XP2X] = "2x XP", [Config.GAMEPASS.COINS2X] = "2x COINS" }
+	StateRemote:FireClient(player, "toast", { kind = "bought", key = names[passId] or "PASS" })
 end)
 
 ---------------------------------------------------------------------------- the main loop: 60 steps a second
