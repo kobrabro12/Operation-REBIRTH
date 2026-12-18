@@ -526,8 +526,8 @@ function Screens.shop()
 	end
 	offer(1, "VIP", Ui.GOLD, { "Gold [VIP] name tag", "1.5x coins from every match", "VOID name plate", "SOUL FLAME KO effect" }, "VIP", price("VIP", "2,000 COINS (STUDIO)"), prof.vip)
 	offer(2, "PREMIUM PASS", Color3.fromRGB(255, 160, 60), { "This season's premium track", "ECLIPSE, CELESTIAL, SUN PHARAOH", "Rare KO effects + trails", "Pays out tiers you reached" }, "PREMIUM_PASS", price("PREMIUM_PASS", "3,000 COINS (STUDIO)"), prof.premium)
-	offer(3, "500 COINS", Color3.fromRGB(120, 200, 255), { "Spend on costumes,", "KO effects and plates", "in the Locker" }, "COINS_500", price("COINS_500", "FREE (STUDIO)"), false)
-	offer(4, "1,500 COINS", Color3.fromRGB(150, 255, 160), { "The best deal", "Spend in the Locker" }, "COINS_1500", price("COINS_1500", "FREE (STUDIO)"), false)
+	offer(3, "2x XP", Color3.fromRGB(120, 200, 255), { "Double battle pass XP", "From matches AND challenges", "Forever" }, "XP2X", price("XP2X", "FREE (STUDIO)"), prof.xp2x)
+	offer(4, "2x COINS", Color3.fromRGB(150, 255, 160), { "Double coins from every match", "Stacks with VIP", "Forever" }, "COINS2X", price("COINS2X", "FREE (STUDIO)"), prof.coins2x)
 end
 
 --------------------------------------------------------------------------- RESULTS

@@ -13,7 +13,7 @@ The web game gives each newer fighter its own big code file; the Roblox version 
 ## Layout
 | Path | What |
 |---|---|
-| `src/shared/Config.luau` | Physics (`PHYS`, from `src/config.js`), blast zones, `MATCH` rules, lobby `PADS`, `GAMEPASS` / `PRODUCTS` / `BADGES` ids (0 = not set up: Studio falls back to coins), `SEASON` (30 tiers x 1000 XP, end date) |
+| `src/shared/Config.luau` | Physics (`PHYS`, from `src/config.js`), blast zones, `MATCH` rules, lobby `PADS`, `GAMEPASS` ids (VIP, PREMIUM_PASS, XP2X, COINS2X - live on Roblox) / `PRODUCTS` / `BADGES` ids (0 = not set up: Studio falls back to coins), `SEASON` (30 tiers x 1000 XP, end date) |
 | `src/shared/Cosmetics.luau` | Every item (costumes, KO effects, name plates, trails), rarity, how it's earned (`get`), the battle pass track `PASS`, daily / weekly challenge pools |
 | `src/shared/Sim/` | The game itself, ported from the web game: `Fighter`, `Entities` (fireball, energy bolt, void orb, shadow pool, souls), `Match` (tick, hits, KOs, snapshot), `Cpu`, `Controller`. Runs on the server at 60 steps a second. |
 | `src/shared/Generated/` | **Generated** by `tools/roblox/export.mjs` / `capture_stage.mjs`: fighter defs + frame tables (one `Frames_<atlas>` module per sheet page, because a Roblox script's Source is capped at 200,000 characters), stage art. Don't hand-edit. |
@@ -36,7 +36,7 @@ The game page's icon (512) and four 1920x1080 thumbnails come from `python3 tool
 
 ## Before publishing (Mason's side)
 - Game Settings > Security: **Enable Studio Access to API Services** (DataStore saving).
-- Create the game passes (VIP, Premium Pass), developer products (coin packs, tier skip) and badges, and put their ids in `Config.luau`.
+- Game passes are made: VIP 299, Premium Pass - Season 1 399, 2x Battle Pass XP 199, 2x Coins 249 (ids in `Config.GAMEPASS`; no pass pictures yet). Still to make: developer products (coin packs, tier skip) and badges.
 - Music: the plugin can't upload audio; upload the tracks in the Creator Hub and add their ids.
 - Only original content: YOUNG LINK / Navi / Triforce and any other borrowed characters must never come over.
 
