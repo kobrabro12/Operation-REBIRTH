@@ -9,8 +9,10 @@ local Cosmetics = require(Shared.Cosmetics)
 local FIGHTERS = require(Shared.Generated.Fighters)
 local StageArt = require(Shared.Generated.StageArt)
 local LobbyMap = require(Shared.Generated.LobbyMap)
+local BossArt = require(Shared.Generated.BossArt)
 local Sprites = require(script.Parent.Sprites)
 local Ui = require(script.Parent.Ui)
+local BossView = require(script.Parent.BossView)
 
 local Renderer = {}
 
@@ -60,6 +62,7 @@ function Renderer.init(screenGui)
 	Renderer.survive = Ui.text({ Text = "", Font = Ui.PIXEL, TextSize = 30, TextColor3 = Ui.WHITE, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(500, 40), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 60, Stroke = 3, Visible = false, Parent = gui })
 	Renderer.sky = Sprites.newLabel(layers.Sky, 1)
 	Renderer.tiles = {}
+	BossView.init(gui, layers.Island, toScreen)
 	Renderer.setStage(Config.LOBBY_STAGE)
 end
 
@@ -70,7 +73,13 @@ function Renderer.setStage(id)
 	for _, t in Renderer.tiles do t.label:Destroy() end
 	Renderer.tiles = {}
 	local sky, tiles
-	if id == Config.LOBBY_STAGE then
+	local bossId = string.match(id, "^boss:(.+)$")
+	if bossId and BossArt[bossId] then -- a boss arena: what's behind the boss (z 2) and in front of it (z 4)
+		local art = BossArt[bossId]
+		sky, tiles = art.sky, {}
+		for _, t in art.back do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 2 }) end
+		for _, t in art.front do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 4 }) end
+	elseif id == Config.LOBBY_STAGE then
 		sky, tiles = LobbyMap.sky, LobbyMap.tiles
 	else
 		local art = StageArt[id] or StageArt["sky-sanctum"]
@@ -78,7 +87,7 @@ function Renderer.setStage(id)
 	end
 	Renderer.sky.Image = Sprites.image(sky) or ""
 	for _, t in tiles do
-		local label = Sprites.newLabel(layers.Island, 2)
+		local label = Sprites.newLabel(layers.Island, t.z or 2)
 		label.Image = Sprites.image(t.img) or ""
 		if label.Image == "" then
 			label.BackgroundTransparency = 0
@@ -513,6 +522,13 @@ function Renderer.onEvents(list)
 			if entry and e.killer ~= e.slot and not isLobby then
 				textBurst(e.x, e.y - 30, "KO!", Ui.GOLD, 40, 60)
 			end
+		elseif e.k == "btext" then
+			textBurst(e.x, e.y, e.s, c3(e.c or 0xffffff), 20, 70)
+		elseif e.k == "bossRage" then
+			BossView.rage(e.s)
+		elseif e.k == "bossTaunt" then
+			local l = Renderer.latest()
+			BossView.taunt(e.s, l and l.bs and l.bs.id)
 		elseif e.k == "text" then
 			local s = Renderer.latest()
 			if s then
@@ -1005,6 +1021,11 @@ local function updateCamera(s, dt)
 				n += 1
 			end
 		end
+		if s.bs then -- a boss fight: keep the whole arena and the boss in view
+			local top = s.bs.id == "colossus" and -330 or -260
+			x1, x2, y1, y2 = math.min(x1, -250), math.max(x2, 250), math.min(y1, top), math.max(y2, 10)
+			n = math.max(n, 1)
+		end
 		if n == 0 then
 			tx, ty, tz = 0, -80, 1
 		else
@@ -1014,7 +1035,7 @@ local function updateCamera(s, dt)
 			tx = math.clamp(tx, -260, 260)
 			-- keep the lowest fighter above the player plates (the bottom ~25% of the screen)
 			ty = math.max(ty, y2 - 70 / tz)
-			ty = math.clamp(ty, -230, 40)
+			ty = math.clamp(ty, s.bs and -260 or -230, 40)
 		end
 	end
 	local k = 1 - math.exp(-dt * 4)
@@ -1077,6 +1098,7 @@ function Renderer.update(dt)
 		end
 	end
 	drawProjectiles(s.ps)
+	BossView.draw(not isLobby and s.bs or nil)
 	drawSwooshes(dtFrames)
 	-- the Limit dark: eases toward its target, and lifts once nobody is in a Limit
 	local anyLimit = false

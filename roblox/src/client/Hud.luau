@@ -156,6 +156,7 @@ function Hud.update(s, roster, you)
 			p.lim.BackgroundColor3 = limit >= Config.LIMIT_MAX and Color3.new(1, 1, 1):Lerp(Ui.GOLD, 0.5 + 0.5 * math.sin(os.clock() * 10)) or Ui.GOLD
 		end
 	end
+	timerText.Visible = s.bs == nil and s.st == nil -- (boss fights and story battles have no clock)
 	local secs = math.ceil(s.tl / 60)
 	timerText.Text = string.format("%d:%02d", secs // 60, secs % 60)
 	timerText.TextColor3 = secs <= 10 and Ui.RED or Ui.WHITE

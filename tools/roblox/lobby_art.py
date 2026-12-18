@@ -25,7 +25,7 @@ OUT_GEN = os.path.join(ROOT, 'roblox', 'src', 'shared', 'Generated')
 
 # the picture covers this part of the world
 X0, Y0 = -1340, -580
-W, H = 2700, 840
+W, H = 3440, 840
 TILE = 1024
 
 # ---------------------------------------------------------------- the map (game pixels)
@@ -33,8 +33,9 @@ ISLES = [  # solid floors with ledges: x1, x2, top y, how deep the rock hangs
     dict(name='west', x1=-1200, x2=-520, y=0, depth=210),
     dict(name='plaza', x1=-370, x2=370, y=0, depth=250),
     dict(name='arena', x1=520, x2=1280, y=0, depth=220),
+    dict(name='breach', x1=1430, x2=2000, y=0, depth=240),
 ]
-BRIDGES = [(-520, -370), (370, 520)]  # rope bridges at floor height (pass-through)
+BRIDGES = [(-520, -370), (370, 520), (1280, 1430)]  # rope bridges at floor height (pass-through)
 CLOUDS = [  # pass-through decks: x1, x2, y, what stands on it
     dict(x1=-300, x2=-110, y=-150, kind='shop'),
     dict(x1=110, x2=300, y=-150, kind='pass'),
@@ -57,6 +58,7 @@ SPOTS = [  # walk up to these to open a menu
     dict(id='pass', name='BATTLE PASS', x=205, y=-150, w=120, color=(255, 205, 60)),
     dict(id='hall', name='HALL OF CHAMPIONS', x=-980, y=-150, w=150, color=(255, 230, 140)),
     dict(id='story', name='THE RIFT', x=0, y=-290, w=150, color=(200, 130, 255)),
+    dict(id='boss', name='THE BREACH  -  BOSS FIGHTS', x=1720, y=0, w=190, color=(255, 64, 84)),
 ]
 SPAWNS = [(-90, 0), (90, 0), (-40, 0), (40, 0)]
 
@@ -359,7 +361,7 @@ for wx in (-330, 330):
 
 isles = {}
 for isle in ISLES:
-    floor = {'west': 'grass', 'plaza': 'marble', 'arena': 'slate'}[isle['name']]
+    floor = {'west': 'grass', 'plaza': 'marble', 'arena': 'slate', 'breach': 'slate'}[isle['name']]
     island(isle['x1'], isle['x2'], isle['y'], isle['depth'], floor)
 
 # rope bridges
@@ -556,6 +558,144 @@ for c in CLOUDS:
             tx = cx - 40 + k * 40
             rect(tx - 5, y - 108, tx + 5, y - 102, GOLD[k])
 
+# --- THE BREACH: the evil portal on the east isle (BOSS FIGHTS), and the corruption it spreads
+def infect(cx, cy, R, strength):
+    """The breach's corruption creeping over what's already painted: inside a ragged blob round (cx, cy) the colours
+    drain to ash and blood, with dark veins and glowing red cracks; it thins out toward the edge (`strength` 0..1)."""
+    rr = random.Random(int(cx * 7 + cy))
+    edge = [R * (0.75 + 0.35 * rr.random()) for _ in range(36)]
+    x0, x1, y0, y1 = int(cx - R * 1.2), int(cx + R * 1.2), int(cy - R * 1.2), int(cy + R * 1.2)
+    for wy in range(y0, y1):
+        for wx in range(x0, x1):
+            px_, py_ = P(wx, wy)
+            if not (0 <= px_ < W and 0 <= py_ < H):
+                continue
+            o = px[px_, py_]
+            if o[3] < 200:
+                continue
+            dx, dy = wx - cx, (wy - cy) * 1.4
+            dd = math.hypot(dx, dy)
+            a = (math.atan2(dy, dx) + math.pi) / (2 * math.pi) * 36
+            lim = edge[int(a) % 36] * (1 - (a % 1)) + edge[(int(a) + 1) % 36] * (a % 1)
+            if dd > lim:
+                continue
+            k = strength * (1 - (dd / lim) ** 2)
+            lum = (o[0] * 0.3 + o[1] * 0.5 + o[2] * 0.2) / 255
+            tgt = (int(40 + 90 * lum), int(10 + 20 * lum), int(30 + 40 * lum))
+            c = tuple(int(o[i] * (1 - k) + tgt[i] * k) for i in range(3))
+            px[px_, py_] = (*c, o[3])
+    # veins and cracks of red light
+    for _ in range(int(14 * strength) + 3):
+        a = rr.uniform(0, 2 * math.pi)
+        x, y = cx, cy
+        for step in range(int(R / 9)):
+            a += rr.uniform(-0.5, 0.5)
+            nx, ny = x + math.cos(a) * 9, y + math.sin(a) * 9 * 0.5
+            px_, py_ = P(nx, ny)
+            if 0 <= px_ < W and 0 <= py_ < H and px[px_, py_][3] > 200:
+                d.line([P(x, y), P(nx, ny)], fill=hexc(0x1a0610), width=2)
+                if step % 3 == 0:
+                    put(*P(nx, ny), hexc(0xff3a4a))
+            x, y = nx, ny
+
+
+def evil_portal(cx, base):
+    """THE BREACH: a giant evil portal - a jagged obsidian frame bristling with spikes, a crimson vortex swirling into
+    black with a burning slit of an eye in it, black tendrils curling out over the ground, red lightning, corrupted
+    crystals and torn-up rocks being pulled toward it."""
+    rr = random.Random(66)
+    cy, R = base - 160, 128
+    glow(cx, cy, 230, (255, 40, 70))
+    glow(cx, cy, 150, (120, 0, 40))
+    # rocks torn up and drifting in
+    for _ in range(14):
+        a, rad = rr.uniform(0, 2 * math.pi), rr.uniform(R + 40, R + 120)
+        x, y = cx + math.cos(a) * rad, cy + math.sin(a) * rad * 0.75
+        sz = rr.uniform(5, 12)
+        d.polygon([P(x - sz, y), P(x - sz * 0.3, y - sz * 0.8), P(x + sz, y - sz * 0.2), P(x + sz * 0.4, y + sz * 0.7)], fill=hexc(0x2a1a24), outline=OUT)
+        put(*P(x - sz * 0.2, y - sz * 0.5), hexc(0xff3a4a))
+    # the vortex: rings from blood red to black, spiral arms, then the eye
+    for i, (rad, col) in enumerate(((R, 0x5a0a1e), (R * 0.86, 0x8a1028), (R * 0.7, 0x3a0614), (R * 0.52, 0x14020a), (R * 0.3, 0x050106))):
+        d.ellipse([*P(cx - rad, cy - rad), *P(cx + rad, cy + rad)], fill=hexc(col))
+    for arm in range(5):
+        a0 = arm / 5 * 2 * math.pi
+        pts = []
+        for k in range(40):
+            t = k / 40
+            a = a0 + t * 4.2
+            rad = R * (0.95 - t * 0.75)
+            pts.append(P(cx + math.cos(a) * rad, cy + math.sin(a) * rad))
+        d.line(pts, fill=hexc(0xd8203a), width=3)
+        d.line(pts[::2], fill=hexc(0xff6a6a), width=1)
+    # the eye: a burning slit with a glowing iris
+    d.ellipse([*P(cx - 34, cy - 18), *P(cx + 34, cy + 18)], fill=hexc(0xff3a2a))
+    d.ellipse([*P(cx - 28, cy - 13), *P(cx + 28, cy + 13)], fill=hexc(0xffb03a))
+    d.ellipse([*P(cx - 6, cy - 16), *P(cx + 6, cy + 16)], fill=hexc(0x0a0204))
+    rect(cx - 2, cy - 12, cx + 1, cy - 6, hexc(0xfff0c0))
+    # the obsidian frame: jagged blocks round the rim, with spikes thrusting outward
+    for i in range(28):
+        a0, a1 = i / 28 * 2 * math.pi, (i + 0.86) / 28 * 2 * math.pi
+        quad = lambda r1, r2: [P(cx + math.cos(a) * r, cy + math.sin(a) * r) for (a, r) in ((a0, r1), (a1, r1), (a1, r2), (a0, r2))]
+        d.polygon(quad(R - 4, R + 16), fill=OUT)
+        d.polygon(quad(R - 2, R + 14), fill=hexc(0x2a1830))
+        d.polygon(quad(R - 2, R + 3), fill=hexc(0x4a2a50))
+        if i % 2 == 0:
+            am = (a0 + a1) / 2
+            L = rr.uniform(22, 46) if i % 4 == 0 else rr.uniform(12, 24)
+            tip = P(cx + math.cos(am) * (R + 14 + L), cy + math.sin(am) * (R + 14 + L))
+            b1 = P(cx + math.cos(am - 0.07) * (R + 12), cy + math.sin(am - 0.07) * (R + 12))
+            b2 = P(cx + math.cos(am + 0.07) * (R + 12), cy + math.sin(am + 0.07) * (R + 12))
+            d.polygon([b1, tip, b2], fill=hexc(0x1a0e20), outline=OUT)
+            put(*P(cx + math.cos(am) * (R + 18), cy + math.sin(am) * (R + 18)), hexc(0xff3a4a))
+    # black tendrils curling out from the rim and down over the ground
+    for k in range(7):
+        a = math.pi * (0.15 + 0.7 * k / 6)
+        x, y = cx + math.cos(a) * (R + 6), cy + math.sin(a) * (R + 6)
+        ang = a
+        w = 9
+        for step in range(26):
+            ang += rr.uniform(-0.25, 0.3) * (1 if k % 2 else -1)
+            nx, ny = x + math.cos(ang) * 7, min(base - 1, y + abs(math.sin(ang)) * 6 + 2)
+            d.line([P(x, y), P(nx, ny)], fill=OUT, width=int(w) + 2)
+            d.line([P(x, y), P(nx, ny)], fill=hexc(0x24101e), width=int(w))
+            if step % 4 == 0:
+                put(*P(nx, ny - 1), hexc(0xff3a4a))
+            x, y = nx, ny
+            w = max(2, w - 0.3)
+    # red lightning arcing off the frame
+    for a in (0.3, 1.9, 3.3, 4.6, 5.6):
+        x, y = cx + math.cos(a) * (R + 16), cy + math.sin(a) * (R + 16)
+        for _ in range(7):
+            nx, ny = x + math.cos(a) * 10 + rr.uniform(-7, 7), y + math.sin(a) * 10 + rr.uniform(-7, 7)
+            d.line([P(x, y), P(nx, ny)], fill=hexc(0xff5a6a), width=2)
+            x, y = nx, ny
+    # corrupted crystals jutting from the ground, and a cracked dais under it
+    for gx in (cx - 210, cx - 160, cx + 150, cx + 205, cx - 250, cx + 245):
+        h = rr.randint(22, 46)
+        d.polygon([P(gx - 9, base), P(gx - 3, base - h), P(gx + 2, base - h - 6), P(gx + 9, base)], fill=hexc(0x3a0a1e), outline=OUT)
+        d.polygon([P(gx - 3, base - 2), P(gx - 1, base - h + 4), P(gx + 3, base - 2)], fill=hexc(0xd8203a))
+    rect(cx - 120, base - 14, cx + 120, base, hexc(0x1e1222))
+    rect(cx - 110, base - 20, cx + 110, base - 14, hexc(0x2e1a34))
+    hline(cx - 110, cx + 110, base - 20, hexc(0x5a2a50))
+    for k in range(9):
+        x = cx - 100 + k * 25
+        d.line([P(x, base - 20), P(x + rr.uniform(-8, 8), base - 1)], fill=hexc(0xff3a4a), width=1)
+    # dead trees on the isle
+    for tx in (1480, 1960):
+        d.line([P(tx, 0), P(tx + 4, -60)], fill=hexc(0x1a0e14), width=5)
+        for (bx, by, ex, ey) in ((tx + 3, -40, tx - 16, -62), (tx + 4, -52, tx + 22, -78), (tx + 2, -30, tx + 18, -40)):
+            d.line([P(bx, by), P(ex, ey)], fill=hexc(0x1a0e14), width=2)
+
+
+evil_portal(1720, 0)
+# the corruption creeping out: thickest round the portal, over the bridge, onto the arena's east edge and its rock
+infect(1720, -40, 330, 0.9)
+infect(1700, 160, 260, 0.8)
+infect(1360, -10, 120, 0.7)
+infect(1230, 40, 110, 0.55)
+infect(1130, 100, 80, 0.35)
+infect(1720, -170, 180, 0.0)
+
 # ---------------------------------------------------------------- the sky
 sky = Image.new('RGBA', (640, 360))
 sd = ImageDraw.Draw(sky)
@@ -610,8 +750,8 @@ out = dict(
     pads=[dict(id=p['id'], name=p['name'], x=p['x'], y=0, w=p['w'], players=p['players'], sub=p['sub'], color=list(p['color'])) for p in PADS],
     spots=[dict(id=s['id'], name=s['name'], x=s['x'], y=s['y'], w=s['w'], color=list(s['color'])) for s in SPOTS],
     roam=dict(x1=-1160, x2=1240),
-    bounds=dict(x1=-1320, x2=1340, y1=-560, y2=120),
-    blast=dict(left=-1500, right=1500, top=-700, bottom=420),
+    bounds=dict(x1=-1320, x2=2080, y1=-560, y2=120),
+    blast=dict(left=-1500, right=2300, top=-700, bottom=420),
     sky='stage_city_sky',
     tiles=tiles,
 )

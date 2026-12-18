@@ -19,6 +19,7 @@ local Stages = require(Shared.Stages)
 local StoryLogic = require(Shared.StoryLogic)
 local StoryRules = require(Shared.Sim.StoryRules)
 local Story = StoryLogic.data
+local Boss = require(Shared.Sim.Boss)
 local PlayerData = require(script.Parent.PlayerData)
 
 Players.CharacterAutoLoads = false -- the game is 2D: nobody needs a 3D avatar
@@ -616,8 +617,168 @@ handlers.storyFight = function(player, nodeId, fid)
 	return startStoryMatch(player, n, fid)
 end
 
+---------------------------------------------------------------------------- BOSS FIGHTS (solo or up to 4 together)
+-- A player picks a boss and a difficulty at THE BREACH (the evil portal, spot `boss`): that opens a ROOM with a short
+-- countdown that anyone else in the city can join (up to 4); the host can start at once. The fight is a Match with a
+-- `boss` (Sim/Boss); winning pays coins (x the difficulty, full the first time on that difficulty, then 40%).
+local BOSS_ROOM = { wait = 20, max = 4, repeatPay = 0.4, firstBonus = 1.0, xp = 300 }
+local bossRooms = {} -- [room id] = { id, boss, tier, host, members = { player }, startAt }
+local bossRoomN = 0
+
+--- What the lobby sees of the rooms: { { id, boss, tier, host name, members, seconds left } }.
+local function bossRoomList()
+	local out = {}
+	for _, r in bossRooms do
+		local names = {}
+		for _, p in r.members do table.insert(names, p.DisplayName) end
+		table.insert(out, { id = r.id, boss = r.boss, tier = r.tier, host = r.host.DisplayName, hostId = r.host.UserId, members = names, left = math.max(0, math.ceil(r.startAt - os.clock())) })
+	end
+	return out
+end
+local function sendBossRooms()
+	local list = bossRoomList()
+	for p, s in session do
+		if s.where == "lobby" then StateRemote:FireClient(p, "bossRooms", list) end
+	end
+end
+--- The room a player is in, if any.
+local function bossRoomOf(player)
+	for _, r in bossRooms do
+		if table.find(r.members, player) then return r end
+	end
+	return nil
+end
+local function leaveBossRoom(player)
+	local r = bossRoomOf(player)
+	if not r then return end
+	table.remove(r.members, table.find(r.members, player))
+	if #r.members == 0 then
+		bossRooms[r.id] = nil
+	elseif r.host == player then
+		r.host = r.members[1]
+	end
+end
+
+--- The fight starts: every member in the boss's arena with their equipped fighter and look.
+local function startBossMatch(r)
+	bossRooms[r.id] = nil
+	local T = Boss.TIERS[r.tier]
+	local players = {}
+	for _, p in r.members do
+		if session[p] and session[p].where == "lobby" then table.insert(players, p) end
+	end
+	if #players == 0 then return end
+	local m = Match.new({ boss = { id = r.boss, tier = r.tier, players = #players }, mode = "boss", stocks = T.stocks, seconds = 99 * 60 })
+	m.bossFight = { id = r.boss, tier = r.tier }
+	for i, player in players do
+		local s, d = session[player], PlayerData.get(player)
+		leaveQueue(player)
+		if s.fighter and s.match then s.match:removeFighter(s.fighter) end
+		local fid = d.equip.fighter
+		local def = FIGHTERS[fid] or FIGHTERS["soul-summoner"]
+		local ctrl = Controller.new()
+		local f = m:addFighter(def, ctrl, { slot = i, label = string.sub(player.DisplayName, 1, 14), stocks = T.stocks,
+			look = lookFor(fid, d.equip.costume[fid]), userId = player.UserId, cosmetics = cosmeticsOf(player) })
+		f.team = 1
+		s.where, s.fighter, s.ctrl, s.match, s.queue = "match", f, ctrl, m, nil
+	end
+	m.boss = Boss.new(m, r.boss, r.tier, #players)
+	broadcastRoster(lobby)
+	table.insert(matches, m)
+	for _, p in playersIn(m) do
+		StateRemote:FireClient(p, "screen", { name = "match", mode = "boss", boss = { id = r.boss, tier = r.tier } })
+	end
+	broadcastRoster(m)
+	sendBossRooms()
+end
+
+--- Every half second: rooms whose countdown ran out (or that are full) start.
+local function updateBossRooms()
+	for _, r in bossRooms do
+		for i = #r.members, 1, -1 do
+			local p = r.members[i]
+			if not session[p] or session[p].where ~= "lobby" then table.remove(r.members, i) end
+		end
+		if #r.members == 0 then
+			bossRooms[r.id] = nil
+		elseif os.clock() >= r.startAt or #r.members >= BOSS_ROOM.max then
+			startBossMatch(r)
+		end
+	end
+end
+
+handlers.bossInfo = function(player)
+	local d = PlayerData.get(player)
+	return { rooms = bossRoomList(), beaten = d and d.bosses or {}, mine = bossRoomOf(player) and bossRoomOf(player).id or nil }
+end
+-- open a room for a boss on a difficulty (you're its host)
+handlers.bossHost = function(player, id, tier)
+	local s = session[player]
+	if not s or s.where ~= "lobby" or not table.find(Boss.LIST, id) or type(tier) ~= "number" or not Boss.TIERS[tier] then return false end
+	leaveQueue(player)
+	leaveBossRoom(player)
+	bossRoomN += 1
+	local r = { id = "r" .. bossRoomN, boss = id, tier = tier, host = player, members = { player }, startAt = os.clock() + BOSS_ROOM.wait }
+	bossRooms[r.id] = r
+	sendBossRooms()
+	return r.id
+end
+handlers.bossJoin = function(player, roomId)
+	local s, r = session[player], bossRooms[roomId]
+	if not s or s.where ~= "lobby" or not r or #r.members >= BOSS_ROOM.max then return false end
+	leaveQueue(player)
+	leaveBossRoom(player)
+	table.insert(r.members, player)
+	sendBossRooms()
+	return true
+end
+handlers.bossGo = function(player)
+	local r = bossRoomOf(player)
+	if not r or r.host ~= player then return false end
+	startBossMatch(r)
+	return true
+end
+handlers.bossLeave = function(player)
+	leaveBossRoom(player)
+	sendBossRooms()
+	return true
+end
+
+--- A boss fight ended: everyone who was in it gets the result (and coins if it fell), then back to the city.
+local function finishBoss(m)
+	local F, B = m.bossFight, Boss.info(m.bossFight.id)
+	local T = Boss.TIERS[F.tier]
+	for _, p in playersIn(m) do
+		local s, d = session[p], PlayerData.get(p)
+		if s and d then
+			d.bosses = type(d.bosses) == "table" and d.bosses or {}
+			local out = { won = m.bossWon == true, id = F.id, tier = F.tier, seconds = math.floor(m.boss.time / 60) }
+			if m.bossWon then
+				local first = (d.bosses[F.id] or 0) < F.tier
+				local coins = math.round(B.COINS * T.coins * (first and (1 + BOSS_ROOM.firstBonus) or BOSS_ROOM.repeatPay))
+				if hasBoost(p, "COINS2X") then coins *= 2 end
+				local xp = BOSS_ROOM.xp * (hasBoost(p, "XP2X") and 2 or 1)
+				d.coins += coins
+				d.xp += xp
+				if first then d.bosses[F.id] = F.tier end
+				out.coins, out.xp, out.first = coins, xp, first
+			end
+			d.stats.matches += 1
+			s.where = "bossResults"
+			StateRemote:FireClient(p, "bossResult", out)
+			sendProfile(p)
+			PlayerData.save(p)
+			task.delay(Config.MATCH.resultsSeconds, function()
+				local s2 = session[p]
+				if s2 and s2.where == "bossResults" and s2.match == m then enterLobby(p) end
+			end)
+		end
+	end
+end
+
 local function finishMatch(m)
 	if m.storyNode then finishStory(m) return end
+	if m.bossFight then finishBoss(m) return end
 	local standings = m.result or m:standings()
 	local humans = {}
 	for _, f in m.fighters do
@@ -724,6 +885,7 @@ end
 local function onPlayerRemoving(player)
 	local s = session[player]
 	leaveQueue(player)
+	leaveBossRoom(player)
 	if s and s.fighter and s.match then
 		if s.match.lobby then
 			s.match:removeFighter(s.fighter)
@@ -1039,6 +1201,11 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		if tickN % 15 == 0 then updateVotes() end
 		if tickN % 30 == 0 then
+			local before = next(bossRooms) ~= nil
+			updateBossRooms()
+			if before then sendBossRooms() end
+		end
+		if tickN % 30 == 0 then
 			updateQueues()
 			local qi = queueInfo()
 			for p, s in session do
@@ -1049,6 +1216,7 @@ RunService.Heartbeat:Connect(function(dt)
 	-- matches that ended: rewards, then drop them a little later
 	for i = #matches, 1, -1 do
 		local m = matches[i]
+		if m.bossFight and not m.over and #playersIn(m) == 0 then m.over = true end -- (everyone left a boss fight)
 		if m.over and not m.finished then
 			m.finished = true
 			m.overAt = os.clock()

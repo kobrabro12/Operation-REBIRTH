@@ -21,6 +21,12 @@ return {
 		solid = true,
 		bottom = 60,
 	}, {
+		x1 = 1430,
+		x2 = 2000,
+		y = 0,
+		solid = true,
+		bottom = 60,
+	}, {
 		x1 = -520,
 		x2 = -370,
 		y = 0,
@@ -28,6 +34,11 @@ return {
 	}, {
 		x1 = 370,
 		x2 = 520,
+		y = 0,
+		solid = false,
+	}, {
+		x1 = 1280,
+		x2 = 1430,
 		y = 0,
 		solid = false,
 	}, {
@@ -156,6 +167,13 @@ return {
 		y = -290,
 		w = 150,
 		color = { 200, 130, 255 },
+	}, {
+		id = "boss",
+		name = "THE BREACH  -  BOSS FIGHTS",
+		x = 1720,
+		y = 0,
+		w = 190,
+		color = { 255, 64, 84 },
 	} },
 	roam = {
 		x1 = -1160,
@@ -163,13 +181,13 @@ return {
 	},
 	bounds = {
 		x1 = -1320,
-		x2 = 1340,
+		x2 = 2080,
 		y1 = -560,
 		y2 = 120,
 	},
 	blast = {
 		left = -1500,
-		right = 1500,
+		right = 2300,
 		top = -700,
 		bottom = 420,
 	},
@@ -190,7 +208,13 @@ return {
 		img = "stage_city_p3",
 		x = 708,
 		y = -580,
-		w = 652,
+		w = 1024,
+		h = 840,
+	}, {
+		img = "stage_city_p4",
+		x = 1732,
+		y = -580,
+		w = 368,
 		h = 840,
 	} },
 }
