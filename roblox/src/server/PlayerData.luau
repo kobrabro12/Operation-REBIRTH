@@ -42,6 +42,8 @@ local function defaults()
 		dailyDone = 0,
 		bosses = {},
 		classic = {}, -- CLASSIC MODE clears: [fighter] = { normal, hard, nightmare }
+		secrets = {}, -- secret places found: under = THE UNDERCITY
+		trades = 0, -- trades finished at the TRADING POST
 	}
 end
 

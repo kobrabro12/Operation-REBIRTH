@@ -138,6 +138,13 @@ Cosmetics.ITEMS = {
 	{ id = "title-daily", kind = "title", name = "BREACH WALKER", rarity = "EPIC", get = { earn = "Clear 5 DAILY BREACHES" }, color = Color3.fromRGB(200, 60, 120) },
 	{ id = "title-master", kind = "title", name = "GRANDMASTER", rarity = "MIRACLE", get = { earn = "Reach mastery 10 with 3 fighters" }, color = Color3.fromRGB(255, 240, 160) },
 	{ id = "title-vip", kind = "title", name = "VIP", rarity = "LEGENDARY", get = { vip = true }, color = Color3.fromRGB(255, 205, 60) },
+	-- THE UNDERCITY's things (secret = hidden in the locker until owned; the coin ones are only sold at $@L'S STALL down
+	-- there, so they can only spread through trading)
+	{ id = "title-underdweller", kind = "title", name = "UNDERDWELLER", rarity = "MIRACLE", get = { earn = "Find the way into THE UNDERCITY" }, secret = true, color = Color3.fromRGB(138, 240, 255) },
+	{ id = "plate-lantern", kind = "plate", name = "LANTERNLIGHT", rarity = "EPIC", get = { coins = 3000 }, secret = true, color = Color3.fromRGB(14, 20, 28), trim = Color3.fromRGB(255, 200, 110) },
+	{ id = "e-hush", kind = "emote", name = "SHHH...", rarity = "EPIC", get = { coins = 2000 }, secret = true, color = Color3.fromRGB(138, 240, 255), anim = "shake" },
+	{ id = "trail-spores", kind = "trail", name = "CAVE SPORES", rarity = "LEGENDARY", get = { coins = 4500 }, secret = true, colors = { Color3.fromRGB(138, 240, 255), Color3.fromRGB(255, 168, 232), Color3.fromRGB(255, 240, 160) } },
+	{ id = "plate-sleeper", kind = "plate", name = "THE SLEEPER", rarity = "MIRACLE", get = { coins = 9000 }, secret = true, color = Color3.fromRGB(20, 14, 34), trim = Color3.fromRGB(180, 106, 255) },
 }
 
 -- each fighter's mastery titles (Shared/Extras MASTERY_REWARDS: level 5 ADEPT, level 8 MASTER)
@@ -150,6 +157,13 @@ end
 Cosmetics.BY_ID = {}
 for _, it in Cosmetics.ITEMS do
 	Cosmetics.BY_ID[it.id] = it
+end
+
+--- Can this item change hands at the TRADING POST? Only things bought with coins or won on the battle pass: free
+--- items everyone has, VIP items come with the game pass, and earned titles / emotes (and pack / streak rewards) are
+--- given again when the game checks, so trading them would copy them.
+function Cosmetics.tradable(it): boolean
+	return type(it) == "table" and type(it.get) == "table" and (it.get.coins ~= nil or it.get.pass ~= nil)
 end
 
 -- what everyone starts with equipped

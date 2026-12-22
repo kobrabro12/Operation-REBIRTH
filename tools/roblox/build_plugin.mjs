@@ -50,6 +50,7 @@ const FILES = [
   ['src/server/Features/Progress.luau', 'ServerScriptService/Rebirth/Features/Progress', 'ModuleScript'],
   ['src/server/Features/Social.luau', 'ServerScriptService/Rebirth/Features/Social', 'ModuleScript'],
   ['src/server/Features/Classic.luau', 'ServerScriptService/Rebirth/Features/Classic', 'ModuleScript'],
+  ['src/server/Features/Trade.luau', 'ServerScriptService/Rebirth/Features/Trade', 'ModuleScript'],
   ['src/server/Main.server.luau', 'ServerScriptService/Rebirth/Main', 'Script'],
   ['src/client/Ui.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Ui', 'ModuleScript'],
   ['src/client/Gfx.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Gfx', 'ModuleScript'],
@@ -62,6 +63,7 @@ const FILES = [
   ['src/client/BossMenu.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/BossMenu', 'ModuleScript'],
   ['src/client/SocialUi.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/SocialUi', 'ModuleScript'],
   ['src/client/ClassicScreen.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/ClassicScreen', 'ModuleScript'],
+  ['src/client/TradeUi.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/TradeUi', 'ModuleScript'],
   ['src/client/Input.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Input', 'ModuleScript'],
   ['src/client/Main.client.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Main', 'LocalScript'],
 ];

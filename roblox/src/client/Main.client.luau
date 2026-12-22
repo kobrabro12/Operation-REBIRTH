@@ -20,6 +20,7 @@ local BossMenu = require(script.Parent.BossMenu)
 local BossView = require(script.Parent.BossView)
 local SocialUi = require(script.Parent.SocialUi)
 local ClassicScreen = require(script.Parent.ClassicScreen)
+local TradeUi = require(script.Parent.TradeUi)
 
 local player = Players.LocalPlayer
 pcall(function()
@@ -119,6 +120,7 @@ StoryScreen.init(gui, request, sfx, Screens.stagePicture)
 BossMenu.init(gui, request, sfx)
 SocialUi.init(gui, request, function() return profile end, sfx)
 ClassicScreen.init(gui, request, sfx)
+TradeUi.init(gui, request, function() return profile end, sfx)
 Input.buildTouch(gui)
 Input.disableDefaultControls()
 
@@ -132,11 +134,12 @@ end
 
 ---------------------------------------------------------------------------- the city's menu spots: walk up, press E (or tap)
 local SPOT_VERB = { locker = "OPEN THE LOCKER", shop = "OPEN THE SHOP", pass = "OPEN THE BATTLE PASS", challenges = "SEE CHALLENGES",
-	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU", story = "STEP INTO THE RIFT  -  STORY", boss = "ENTER THE BREACH  -  BOSS FIGHTS", classic = "CLASSIC MODE" }
+	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU", story = "STEP INTO THE RIFT  -  STORY", boss = "ENTER THE BREACH  -  BOSS FIGHTS", classic = "CLASSIC MODE",
+	trade = "TRADE WITH SOMEONE", lost = "BROWSE $@L'S STALL", surface = "CLIMB BACK UP" }
 local spotNow = nil
 --- Opens what a menu spot is for.
 local function useSpot(spot)
-	if not spot or Screens.isOpen() or BossMenu.isOpen() then return end
+	if not spot or Screens.isOpen() or BossMenu.isOpen() or TradeUi.isOpen() then return end
 	sfx("menu")
 	if spot.id == "locker" then Screens.locker()
 	elseif spot.id == "shop" then Screens.shop()
@@ -146,7 +149,13 @@ local function useSpot(spot)
 	elseif spot.id == "training" then request("train")
 	elseif spot.id == "story" then task.spawn(request, "storyOpen")
 	elseif spot.id == "boss" then task.spawn(BossMenu.open)
-	elseif spot.id == "classic" then task.spawn(request, "classicOpen") end
+	elseif spot.id == "classic" then task.spawn(request, "classicOpen")
+	elseif spot.id == "trade" then TradeUi.openPost()
+	elseif spot.id == "lost" then Screens.lostStall()
+	elseif spot.id == "surface" then
+		task.spawn(request, "surface")
+		sfx("whoosh")
+	end
 end
 local prompt, promptLabel = Ui.button({ Text = "", Color = Ui.GOLD, TextColor = Ui.INK, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -66), Size = UDim2.fromOffset(360, 52), Radius = 26, TextSize = 20, ZIndex = 30, Parent = gui }, function()
 	useSpot(spotNow)
@@ -161,6 +170,7 @@ local function setScreen(name)
 	if name ~= "classic" then ClassicScreen.close() end
 	if name ~= "lobby" then BossMenu.hide() end
 	SocialUi.setLobby(name == "lobby")
+	TradeUi.setLobby(name == "lobby")
 	Input.releaseAll()
 end
 
@@ -271,6 +281,24 @@ Net.State.OnClientEvent:Connect(function(kind, data)
 		SocialUi.invite(data)
 	elseif kind == "daily" then
 		task.delay(1, SocialUi.daily, data)
+	elseif kind == "tradeRequest" then
+		TradeUi.request(data)
+	elseif kind == "trade" then
+		Screens.close()
+		TradeUi.update(data)
+	elseif kind == "tradeDone" then
+		TradeUi.done(data)
+	elseif kind == "tradeClosed" then
+		TradeUi.closed(data)
+	elseif kind == "secret" then -- THE UNDERCITY: the grate giving way, then the fall in
+		if data.phase == "rumble" then
+			sfx("rumble")
+			Hud.big("...", Ui.DIM, 0.8)
+		elseif data.phase == "in" then
+			sfx("glitch")
+			sfx("whoosh")
+			Hud.big(data.first and "YOU FOUND THE UNDERCITY" or "THE UNDERCITY", Color3.fromRGB(138, 240, 255), 2.5, data.first and 40 or 64)
+		end
 	end
 end)
 
@@ -295,7 +323,7 @@ end
 ---------------------------------------------------------------------------- every frame
 RunService.RenderStepped:Connect(function(dt)
 	local menu = Screens.isOpen()
-	Input.enabled = (screen == "lobby" or screen == "match") and (menu == nil) and not SocialUi.partyOpen()
+	Input.enabled = (screen == "lobby" or screen == "match") and (menu == nil) and not SocialUi.partyOpen() and not TradeUi.isOpen()
 	Input.showTouch(Input.enabled)
 	SocialUi.showTouch(Input.enabled and Input.touchUi ~= nil and Input.touchUi.Visible)
 	Input.send(Net.Input)
@@ -304,7 +332,7 @@ RunService.RenderStepped:Connect(function(dt)
 	-- a menu spot under you: show the prompt
 	spotNow = (screen == "lobby") and Renderer.spotAt(s) or nil
 	Renderer.spotHere = spotNow
-	prompt.Visible = spotNow ~= nil and menu == nil
+	prompt.Visible = spotNow ~= nil and menu == nil and not TradeUi.isOpen()
 	if spotNow then
 		local verb = SPOT_VERB[spotNow.id] or spotNow.name
 		promptLabel.Text = (Input.touchUi and "TAP:  " or "E  -  ") .. verb

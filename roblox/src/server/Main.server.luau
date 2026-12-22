@@ -26,6 +26,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Progress = require(script.Parent.Features.Progress)
 local Social = require(script.Parent.Features.Social)
 local ClassicMode = require(script.Parent.Features.Classic)
+local Trade = require(script.Parent.Features.Trade)
 
 Players.CharacterAutoLoads = false -- the game is 2D: nobody needs a 3D avatar
 
@@ -447,6 +448,25 @@ local function joinQueue(player, padId, carry)
 	StateRemote:FireClient(player, "toast", { kind = "queue", pad = padId })
 end
 
+--- Drops a player through the grate into THE UNDERCITY. The first time: the UNDERDWELLER title, a badge, and
+--- $@L'S STALL opens for them (its things can only be bought by someone who has been down there).
+local function enterUndercity(player)
+	local s, d = session[player], PlayerData.get(player)
+	if not s or not d or not s.fighter then return end
+	local A = Config.SECRET.arrive
+	s.fighter:placeAt(A.x, A.y - 60)
+	s.fighter.invincible = 60
+	local first = not d.secrets.under
+	d.secrets.under = true
+	if first then
+		Progress.give(player, "title-underdweller")
+		awardBadge(player, "SECRET_UNDERCITY")
+		PlayerData.save(player)
+		sendProfile(player)
+	end
+	StateRemote:FireClient(player, "secret", { phase = "in", first = first })
+end
+
 -- standing on a pad in the lobby joins its queue
 local function updatePads()
 	for player, s in session do
@@ -470,6 +490,18 @@ local function updatePads()
 					joinQueue(player, on)
 					Social.onQueue(player, on) -- (a party leader brings the party)
 				end
+			end
+			-- THE UNDERCITY's way in: kneel (hold down) on NEON ALLEY's sewer grate
+			local G = Config.SECRET.grate
+			if f.grounded and s.ctrl and s.ctrl.y > 0.6 and math.abs(f.x - G.x) <= G.w / 2 and math.abs(f.y - G.y) < 3 then
+				s.kneel = (s.kneel or 0) + 1
+				if s.kneel == 50 then StateRemote:FireClient(player, "secret", { phase = "rumble" }) end
+				if s.kneel >= Config.SECRET_KNEEL then
+					s.kneel = 0
+					enterUndercity(player)
+				end
+			else
+				s.kneel = 0
 			end
 		end
 	end
@@ -969,6 +1001,7 @@ local function onPlayerRemoving(player)
 	leaveQueue(player)
 	leaveBossRoom(player)
 	Social.onLeave(player)
+	Trade.onLeave(player)
 	if s and s.fighter and s.match then
 		if s.match.lobby then
 			s.match:removeFighter(s.fighter)
@@ -1077,6 +1110,7 @@ handlers.buy = function(player, itemId)
 	local d = PlayerData.get(player)
 	local it = Cosmetics.BY_ID[itemId]
 	if not it or type(it.get) ~= "table" or not it.get.coins then return false, "NOT FOR SALE" end
+	if it.secret and not d.secrets.under then return false, "NOT FOR SALE" end -- ($@L only sells to those who found him)
 	if owns(player, itemId) then return false, "OWNED" end
 	if d.coins < it.get.coins then return false, "NOT ENOUGH COINS" end
 	d.coins -= it.get.coins
@@ -1171,6 +1205,15 @@ handlers.train = function(player)
 	end
 	return true
 end
+-- THE UNDERCITY's ladder: back up through the grate into NEON ALLEY
+handlers.surface = function(player)
+	local s = session[player]
+	if not s or s.where ~= "lobby" or not s.fighter then return false end
+	local G = Config.SECRET.grate
+	s.fighter:placeAt(G.x + 50, -40)
+	s.fighter.invincible = 30
+	return true
+end
 -- the HALL OF CHAMPIONS: the most wins (every server: an ordered data store; this server's players too)
 handlers.hall = function(player)
 	local list, seen = {}, {}
@@ -1232,6 +1275,7 @@ Progress.init(ctx)
 ctx.mastery = Progress.mastery
 Social.init(ctx)
 ClassicMode.init(ctx)
+Trade.init(ctx)
 for _, p in Players:GetPlayers() do
 	if session[p] then task.spawn(Progress.onJoin, p) end
 end
@@ -1305,6 +1349,7 @@ RunService.Heartbeat:Connect(function(dt)
 		tickN += 1
 		lobby:tick()
 		updatePads()
+		if tickN % 30 == 0 then Trade.step() end
 		for _, m in matches do
 			m:tick()
 		end

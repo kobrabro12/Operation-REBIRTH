@@ -1235,6 +1235,8 @@ local function drawProjectiles(list)
 end
 
 --------------------------------------------------------------------------- camera and the frame
+local lastZone = nil -- the lobby zone the camera kept to last frame
+local snapCam = false -- jump straight to the target (no easing) this frame
 local function updateCamera(s, dt)
 	local tx, ty, tz
 	if isLobby then
@@ -1244,7 +1246,19 @@ local function updateCamera(s, dt)
 		for _, fe in s.fs do
 			if fe[1] == you then tx, ty = fe[2], fe[3] - 70 end
 		end
+		-- the part of the map you're in (the city, or THE UNDERCITY far off to the east): its edges; a hard cut when you
+		-- move from one to the other (the grate, the ladder)
 		local B = LobbyMap.bounds
+		for _, z in LobbyMap.zones or {} do
+			if tx >= z.x1 - 300 and tx <= z.x2 + 300 then
+				B = z
+				break
+			end
+		end
+		if B ~= lastZone then
+			if lastZone ~= nil then snapCam = true end
+			lastZone = B
+		end
 		local halfW, halfH = screenW / 2 / (unit * tz), screenH / 2 / (unit * tz)
 		tx = math.clamp(tx, B.x1 + halfW, math.max(B.x1 + halfW, B.x2 - halfW))
 		ty = math.clamp(ty, B.y1 + halfH, math.max(B.y1 + halfH, B.y2 - halfH))
@@ -1279,6 +1293,10 @@ local function updateCamera(s, dt)
 	if cm then -- a boss's cutscene shot (WIPERWARE): its own camera, eased in, or a hard cut
 		tx, ty, tz = cm[1], cm[2], cm[3]
 		if cm[4] == 1 then cam.x, cam.y, cam.z = tx, ty, tz end
+	end
+	if snapCam then
+		snapCam = false
+		cam.x, cam.y, cam.z = tx, ty, tz
 	end
 	local k = 1 - math.exp(-dt * 4)
 	cam.x += (tx - cam.x) * k
