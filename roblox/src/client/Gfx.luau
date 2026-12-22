@@ -395,7 +395,7 @@ function Gfx:image(x, y, pic, o)
 	im.Image = Sprites.image(pic.img) or ""
 	im.ImageRectOffset = Vector2.new(o.flip and pic.x + pic.w or pic.x, pic.y)
 	im.ImageRectSize = Vector2.new(o.flip and -pic.w or pic.w, pic.h)
-	im.Size = UDim2.fromOffset(pic.w * k, pic.h * k)
+	im.Size = UDim2.fromOffset(pic.w * k * (o.sx or 1), pic.h * k * (o.sy or 1)) -- (sx / sy: stretched, e.g. WIPERWARE's face on his screen)
 	im.Position = UDim2.fromOffset(px, py)
 	im.Rotation = math.deg((o.rot or 0) + self.rot)
 	im.ImageTransparency = 1 - (o.alpha or 1)

@@ -87,6 +87,10 @@ Config.ROBUX_PRICE = { VIP = 299, PREMIUM_PASS = 399, XP2X = 199, COINS2X = 249,
 Config.PRODUCT_COINS = { COINS_500 = 500, COINS_1500 = 1500 }
 
 -- Badges: make each in the Creator Dashboard (Badges) and put its ID here (0 = skipped).
+-- WIPERWARE's voice: Mason's clips (public/assets/audio/wiperware/<name>.ogg) once uploaded in the Creator Hub
+-- (0 = silent: his talking face still mouths them)
+Config.WIPER_VOICE = { death = 0, wipe = 0, mistake = 0, bored = 0 }
+
 Config.BADGES = {
 	FIRST_BLOOD = 0, -- win your first online match
 	FIRST_KO = 0,
@@ -101,6 +105,7 @@ Config.BADGES = {
 	BOSS_HOPPLE = 0, -- beat HOPPLE
 	BOSS_STAREATER = 0, -- beat VESPERION
 	BOSS_KAGARI = 0, -- beat KAGARI
+	BOSS_WIPERWARE = 0, -- beat WIPERWARE
 	NIGHTMARE = 0, -- beat a boss on NIGHTMARE
 	DAILY_BREACH = 0, -- clear a DAILY BREACH
 	STORY_DONE = 0, -- finish STORY MODE

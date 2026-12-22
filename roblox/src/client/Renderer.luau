@@ -1242,7 +1242,7 @@ local function updateCamera(s, dt)
 			end
 		end
 		if s.bs then -- a boss fight: keep the whole arena and the boss in view
-			local top = s.bs.id == "colossus" and -330 or -260
+			local top = s.bs.top or (s.bs.id == "colossus" and -330 or -260)
 			x1, x2, y1, y2 = math.min(x1, -250), math.max(x2, 250), math.min(y1, top), math.max(y2, 10)
 			n = math.max(n, 1)
 		end
@@ -1257,6 +1257,11 @@ local function updateCamera(s, dt)
 			ty = math.max(ty, y2 - 70 / tz)
 			ty = math.clamp(ty, s.bs and -260 or -230, 40)
 		end
+	end
+	local cm = s.bs and s.bs.cm
+	if cm then -- a boss's cutscene shot (WIPERWARE): its own camera, eased in, or a hard cut
+		tx, ty, tz = cm[1], cm[2], cm[3]
+		if cm[4] == 1 then cam.x, cam.y, cam.z = tx, ty, tz end
 	end
 	local k = 1 - math.exp(-dt * 4)
 	cam.x += (tx - cam.x) * k

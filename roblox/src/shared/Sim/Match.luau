@@ -95,6 +95,10 @@ function Match:tick()
 		if f.cpu then f.cpu:poll() end
 	end
 	if self.countdown > 0 then
+		if self.boss and self.boss.cut and self.boss.cut.intro then -- (a boss's entrance plays before the countdown: WIPERWARE)
+			self.boss:cutTick()
+			return
+		end
 		self.countdown -= 1
 		if self.countdown % 60 == 0 then self:event({ k = "count", n = self.countdown // 60 }) end
 		return

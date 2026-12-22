@@ -40,6 +40,7 @@ const FILES = [
   ...fs.readdirSync(path.join(ROOT, 'roblox/src/shared/Sim/Bosses')).filter((f) => f.endsWith('.luau')).sort()
     .map((f) => ['src/shared/Sim/Bosses/' + f, 'ReplicatedStorage/Rebirth/Sim/Bosses/' + f.replace('.luau', ''), 'ModuleScript']),
   ['src/shared/Generated/BossArt.luau', 'ReplicatedStorage/Rebirth/Generated/BossArt', 'ModuleScript'],
+  ['src/shared/Generated/WiperFrames.luau', 'ReplicatedStorage/Rebirth/Generated/WiperFrames', 'ModuleScript'],
   ['src/shared/Generated/Classic.luau', 'ReplicatedStorage/Rebirth/Generated/Classic', 'ModuleScript'],
   ['src/shared/Sim/Items.luau', 'ReplicatedStorage/Rebirth/Sim/Items', 'ModuleScript'],
   ['src/shared/Sim/StageHz.luau', 'ReplicatedStorage/Rebirth/Sim/StageHz', 'ModuleScript'],
