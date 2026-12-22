@@ -62,6 +62,8 @@ local SOUNDS = {
 	buzz = { "rbxasset://sounds/clickfast.wav", 0.6, 0.35 }, airhorn = { "rbxasset://sounds/Launching rocket.wav", 0.5, 1.4 },
 	popup = { "rbxasset://sounds/electronicpingshort.wav", 0.5, 1.2 }, scream = { "rbxasset://sounds/swordlunge.wav", 0.8, 0.35 },
 	glass = { "rbxasset://sounds/unsheath.wav", 0.5, 1.9 },
+	shing = { "rbxasset://sounds/unsheath.wav", 0.6, 1.4 }, slash = { "rbxasset://sounds/swordslash.wav", 0.6, 0.85 },
+	shuriken = { "rbxasset://sounds/swordlunge.wav", 0.45, 1.6 },
 }
 local soundObjs = {}
 local function sfx(name)

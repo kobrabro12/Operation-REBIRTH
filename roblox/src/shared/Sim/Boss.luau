@@ -35,7 +35,7 @@ local PER_PLAYER = 0.6
 
 local KINDS = {}
 -- boss id -> its module in Sim/Bosses
-Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine", stareater = "Vesperion", hopple = "Hopple" }
+Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine", stareater = "Vesperion", hopple = "Hopple", kagari = "Kagari" }
 --- The boss modules by id (filled lazily so the Bosses folder can require this one).
 local function kindOf(id)
 	if not KINDS[id] then
@@ -47,7 +47,7 @@ local function kindOf(id)
 end
 
 -- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV, V, VIII, IX)
-Boss.LIST = { "colossus", "demon", "knight", "machine", "stareater", "hopple" }
+Boss.LIST = { "colossus", "demon", "knight", "machine", "stareater", "hopple", "kagari" }
 -- each boss's number in the web game's BOSS FIGHTS
 Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", stareater = "VIII", hopple = "IX", kagari = "X", wiperware = "XI" }
 --- A boss's module (its NAME, TITLE, COLOR, COINS, BLURB...).
@@ -95,7 +95,7 @@ end
 function Boss:bhit(id, x1, y1, x2, y2, dmg, kb, more)
 	more = more or {}
 	table.insert(self.out, { x1 = x1, y1 = y1, x2 = x2, y2 = y2, id = id,
-		h = { dmg = self:dmg(dmg), angle = kb[1], base = kb[2] * (self.kbK or 1), growth = kb[3] * GROWTH * (self.kbK or 1), dirX = more.dirX, radial = more.radial } })
+		h = { dmg = self:dmg(dmg), angle = kb[1], base = kb[2] * (self.kbK or 1), growth = kb[3] * GROWTH * (self.kbK or 1), dirX = more.dirX, radial = more.radial, daze = more.daze } })
 end
 --- The nearest living player to x (or nil).
 function Boss:nearest(x)

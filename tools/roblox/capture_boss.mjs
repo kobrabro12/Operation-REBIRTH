@@ -17,7 +17,7 @@ import { toLuau } from './export.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 // the bosses in the Roblox version, with their arenas
-export const ROBLOX_BOSSES = { colossus: 'brass-foundry', demon: 'burning-keep', knight: 'elder-grove', machine: 'desktop', hopple: 'happy-hills', stareater: 'star-observatory' };
+export const ROBLOX_BOSSES = { colossus: 'brass-foundry', demon: 'burning-keep', knight: 'elder-grove', machine: 'desktop', hopple: 'happy-hills', stareater: 'star-observatory', kagari: 'neon-rooftop' };
 const ONLY = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(ROBLOX_BOSSES);
 const CHROME = process.env.SIM_CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => fs.existsSync(p));
 const PAGE = 1024;
@@ -114,6 +114,15 @@ function jobsInPage(id) {
     add('pose', [-330, -470, 330, 30], (g) => { S.t = 0; S.ecl = 0; Object.assign(S.v, { vis: 1, scale: 1, slump: 0, eye: 1, corona: 1, shell: 1, mouth: 0, shake: 0 }); S.restHands(false); S.hands.forEach((h) => { h.x = h.tx; h.y = h.ty; h.a = h.ta; h.fist = h.tf; }); const j = S.joints(); S.drawBody(g, j, false); g.save(); g.translateCanvas(j.head.x, j.head.y); S.drawHead(g, false); g.restore(); S.hands.forEach((h) => S.drawHand(g, h, j, false)); });
     return { jobs, preSky: () => S.skyG.clear(), back: (g) => S.paintBack(g), front: (g) => S.paintFloor(g), lostFront: (g) => S.paintInner(g) };
   }
+  if (id === 'kagari') {
+    // KAGARI is drawn live (Sim/Bosses/Kagari + KagariDraw): the roof's back and front are captured, the sky without
+    // its live searchlights (preSky); his menu picture is the hunter in the fox mask, in his stance
+    add('pose', [-150, -200, 150, 40], (g) => {
+      Object.assign(S.k, { x: 0, y: 0, dir: 1, alpha: 1, size: 1, form: 'man', mask: 'fox', hidden: false, sink: 0 });
+      S.aim('stance', 1); S.speedLines = 0; S.belt = 1; S.held = null; S.charge = 0; S.t = 0; S.drawHunter(g, false, 0);
+    });
+    return { jobs, preSky: () => { S.drawSearchlights = () => {}; S.drawCityNeon = () => {}; S.lightG.clear(); if (S.cityNeon) S.cityNeon.clear(); }, back: (g) => S.paintRoofBack(g), front: (g) => S.paintRoofFront(g) };
+  }
   return { jobs: [] };
 }
 
@@ -138,7 +147,7 @@ async function main() {
         await page.evaluate(([bid, st]) => {
           const setup = { mode: 'stock', stocks: 3, hp: 150, minutes: 3, items: false, hazards: true, stage: st, track: 'auto', picks: ['soul-summoner'], skins: [0], cpuCount: 0, difficulty: 1, cpuLevels: [], extraPads: [], from: 'BossFights' };
           window.game.scene.getScenes(true).forEach((q) => window.game.scene.stop(q.scene.key));
-          window.game.scene.start('Match', { boss: { id: bid, tier: 0, setup } });
+          window.__bid = bid; window.game.scene.start('Match', { boss: { id: bid, tier: 0, setup } });
         }, [id, stage]);
         try { await page.waitForFunction((st) => window.game.scene.isActive('Match') && window.game.scene.getScene('Match').stage?.boss && window.game.scene.getScene('Match').stageId === st, stage, { timeout: 30000 }); break; } catch { /* again */ }
       }
