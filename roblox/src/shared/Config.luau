@@ -46,6 +46,7 @@ Config.MATCH = {
 	seconds = 240, -- time limit (most stocks, then least damage, wins)
 	cpuLevel = 2, -- CPUs that fill empty slots (1 easy .. 3 hard)
 	resultsSeconds = 14, -- the results screen, before everyone is back in the lobby
+	items = true, -- items drop from the sky in arena matches (Sim/Items; the web game's default)
 }
 
 -- the lobby: THE SKY CITY (Generated/LobbyMap, drawn by tools/roblox/lobby_art.py). Its queue pads are the arena's
@@ -102,6 +103,7 @@ Config.BADGES = {
 	STREAK_7 = 0, -- log in 7 days in a row
 	MASTERY_10 = 0, -- reach mastery 10 with a fighter
 	PARTY_WIN = 0, -- win a match with your party
+	CLASSIC_CLEAR = 0, -- clear CLASSIC MODE (earn a CLASSIC TROPHY)
 }
 
 -- coins and battle pass XP from a match

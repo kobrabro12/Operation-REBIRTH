@@ -188,6 +188,9 @@ function StoryRules:checkEnd()
 	local ended = you.eliminated or foesOut or m.timeLeft <= 0
 	if not ended then return false end
 	self.won = (not you.eliminated) and foesOut
+	if not self.won and not you.eliminated and m.timeLeft <= 0 and self.S.timeoutStandings then -- (CLASSIC: time up = whoever leads)
+		self.won = m:standings()[1] == you
+	end
 	return true
 end
 

@@ -41,6 +41,7 @@ local function defaults()
 		xpBoostUntil = 0,
 		dailyDone = 0,
 		bosses = {},
+		classic = {}, -- CLASSIC MODE clears: [fighter] = { normal, hard, nightmare }
 	}
 end
 

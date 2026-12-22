@@ -10,6 +10,7 @@ local FIGHTERS = require(Shared.Generated.Fighters)
 local StageArt = require(Shared.Generated.StageArt)
 local LobbyMap = require(Shared.Generated.LobbyMap)
 local BossArt = require(Shared.Generated.BossArt)
+local Items = require(Shared.Sim.Items)
 local Sprites = require(script.Parent.Sprites)
 local Ui = require(script.Parent.Ui)
 local BossView = require(script.Parent.BossView)
@@ -522,6 +523,11 @@ function Renderer.onEvents(list)
 			if entry and e.killer ~= e.slot and not isLobby then
 				textBurst(e.x, e.y - 30, "KO!", Ui.GOLD, 40, 60)
 			end
+		elseif e.k == "cards" then -- the MYSTERY BOX's TA-DA!: a burst of playing cards
+			for i = 0, 23 do
+				local a = i / 24 * math.pi * 2
+				addParticle({ x = e.x, y = e.y, vx = math.cos(a) * 4, vy = math.sin(a) * 4 - 1, life = 30, color = ({ Color3.new(1, 1, 1), c3(0xe02a3a), c3(0x8a40d0), c3(0xf3c358) })[i % 4 + 1], size = 3, grav = 0.1 })
+			end
 		elseif e.k == "emote" then
 			Renderer.emote(e.slot, e.id)
 		elseif e.k == "btext" then
@@ -663,7 +669,7 @@ local function partsFor(slot)
 	return p
 end
 
-local FLAG = { alive = 1, shield = 2, intangible = 4, flash = 8, respawn = 16, limit = 32, out = 64, possessed = 128, charge = 256, jet = 512, dizzy = 1024, seized = 2048, moving = 4096 }
+local FLAG = { alive = 1, shield = 2, intangible = 4, flash = 8, respawn = 16, limit = 32, out = 64, possessed = 128, charge = 256, jet = 512, dizzy = 1024, seized = 2048, moving = 4096, star = 8192, curse = 16384, swift = 32768 }
 local function has(flags, bitv) return bit32.band(flags, bitv) ~= 0 end
 Renderer.FLAG = FLAG
 
@@ -717,16 +723,22 @@ local function drawFighter(fe, prevFe, alpha, dtFrames)
 	local sz = entry.scale or 1 -- a giant / tiny story foe
 	Sprites.place(p.img, fr, sx, sy, s * sz, ox, oy, fe[4] < 0)
 	local transp = 0
-	if has(flags, FLAG.intangible) then transp = (math.floor(os.clock() * 20) % 2 == 0) and 0.55 or 0.3 end
+	if has(flags, FLAG.intangible) and not has(flags, FLAG.star) then transp = (math.floor(os.clock() * 20) % 2 == 0) and 0.55 or 0.3 end
 	if has(flags, FLAG.flash) then transp = 0.25 end
 	if has(flags, FLAG.seized) then transp = 0.5 end
 	if entry.invisible and not has(flags, FLAG.respawn) then -- an invisible story foe: a shimmer, seen when hit
 		transp = has(flags, FLAG.flash) and 0.15 or (0.88 + 0.05 * math.sin(os.clock() * 12))
 	end
 	p.img.ImageTransparency = transp
-	p.img.ImageColor3 = entry.tint and c3(entry.tint):Lerp(Color3.new(1, 1, 1), 0.25)
+	p.img.ImageColor3 = has(flags, FLAG.star) and Color3.fromHSV((os.clock() * 1.5) % 1, 0.55, 1) -- STAR CANDY: every colour
+		or has(flags, FLAG.curse) and Color3.fromRGB(176, 122, 208) -- CURSED SKULL
+		or entry.tint and c3(entry.tint):Lerp(Color3.new(1, 1, 1), 0.25)
 		or entry.gold and Color3.fromRGB(255, 214, 110):Lerp(Color3.new(1, 1, 1), 0.35 + 0.15 * math.sin(os.clock() * 3)) -- MASTERY 10's GOLD look
 		or has(flags, FLAG.possessed) and Color3.fromRGB(200, 150, 255) or (has(flags, FLAG.dizzy) and Color3.fromRGB(255, 240, 170) or Color3.new(1, 1, 1))
+	-- SWIFT FEATHER: green streaks behind a running fighter
+	if has(flags, FLAG.swift) and has(flags, FLAG.moving) and math.random() < 0.35 * dtFrames then
+		addParticle({ x = x - fe[4] * 10, y = y - 6 - math.random() * 30, vx = -fe[4] * 0.8, vy = 0, life = 12, color = Color3.fromRGB(94, 224, 122), size = 2, grav = 0 })
+	end
 	-- shield bubble
 	if has(flags, FLAG.shield) then
 		local k = math.clamp(fe[12] / 60, 0.2, 1)
@@ -967,6 +979,46 @@ local function drawKitThing(g, pr, pal, isZone)
 	end
 end
 
+-- ITEMS (Sim/Items): each kind's 8 x 8 picture, built once from its pixel map, then one per item on the stage
+local itemGuis = {} -- [item id] = frame
+local ITEM_PX = 2 -- game pixels per item pixel (the web game draws them x2)
+--- Builds an item's picture: 64 little squares from its map in Sim/Items.
+local function itemPicture(kind)
+	local f = Ui.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromScale(0, 0), ZIndex = 6, Parent = layers.Fighters })
+	for y, row in Items.MAPS[kind] do
+		for x = 1, #row do
+			local col = Items.COLORS[string.sub(row, x, x)]
+			if col then
+				Ui.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = c3(col), Position = UDim2.fromScale((x - 1) / 8, (y - 1) / 8), Size = UDim2.fromScale(1 / 8 + 0.005, 1 / 8 + 0.005), ZIndex = 6, Parent = f })
+			end
+		end
+	end
+	return f
+end
+--- Places every item in the snapshot (new ones get a picture; gone ones lose theirs).
+local function drawItems(list)
+	local seen = {}
+	for _, it in list or {} do
+		local id = it[1]
+		seen[id] = true
+		local g = itemGuis[id]
+		if not g then
+			g = itemPicture(it[2])
+			itemGuis[id] = g
+		end
+		local sx, sy, s = toScreen(it[3], it[4])
+		g.Position = UDim2.fromOffset(sx, sy)
+		g.Size = UDim2.fromOffset(8 * ITEM_PX * s, 8 * ITEM_PX * s)
+		g.Visible = it[5] ~= 1
+	end
+	for id, g in itemGuis do
+		if not seen[id] then
+			g:Destroy()
+			itemGuis[id] = nil
+		end
+	end
+end
+
 local function drawProjectiles(list)
 	local used = 0
 	for _, pr in list do
@@ -1152,6 +1204,7 @@ function Renderer.update(dt)
 		end
 	end
 	drawProjectiles(s.ps)
+	drawItems(not isLobby and s.it or nil)
 	BossView.draw(not isLobby and s.bs or nil)
 	drawSwooshes(dtFrames)
 	-- the Limit dark: eases toward its target, and lifts once nobody is in a Limit

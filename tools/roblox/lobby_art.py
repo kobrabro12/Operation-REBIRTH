@@ -44,6 +44,8 @@ CLOUDS = [  # pass-through decks: x1, x2, y, what stands on it
     dict(x1=-130, x2=130, y=-290, kind='rift'),
     dict(x1=-1080, x2=-880, y=-150, kind='hall'),
     dict(x1=-850, x2=-800, y=-76, kind='step'),
+    dict(x1=735, x2=785, y=-110, kind='step'),
+    dict(x1=690, x2=830, y=-230, kind='classic'),
 ]
 PADS = [  # the arena gates: stand on one to queue
     dict(id='duel', name='1 V 1', x=640, w=110, color=(74, 160, 255), players=2, sub='step on to queue'),
@@ -59,6 +61,7 @@ SPOTS = [  # walk up to these to open a menu
     dict(id='hall', name='HALL OF CHAMPIONS', x=-980, y=-150, w=150, color=(255, 230, 140)),
     dict(id='story', name='THE RIFT', x=0, y=-290, w=150, color=(200, 130, 255)),
     dict(id='boss', name='THE BREACH  -  BOSS FIGHTS', x=1720, y=0, w=190, color=(255, 64, 84)),
+    dict(id='classic', name='CLASSIC', x=760, y=-230, w=130, color=(255, 214, 90)),
 ]
 SPAWNS = [(-90, 0), (90, 0), (-40, 0), (40, 0)]
 
@@ -546,6 +549,33 @@ for c in CLOUDS:
         d.line([P(cx, y - 28), P(cx - 10, y)], fill=hexc(0x3a3040), width=2)
         d.line([P(cx, y - 28), P(cx + 10, y)], fill=hexc(0x3a3040), width=2)
         d.line([P(cx - 14, y - 40), P(cx + 16, y - 26)], fill=GOLD[2], width=6)
+    elif c['kind'] == 'classic':
+        # CLASSIC MODE: a gold champion statue on a pedestal, under a laurel arch, two flame bowls
+        glow(cx, y - 60, 70, (255, 220, 120))
+        rect(cx - 26, y - 22, cx + 26, y, hexc(0x5a3a18))
+        rect(cx - 30, y - 26, cx + 30, y - 20, GOLD[1])
+        hline(cx - 30, cx + 30, y - 27, GOLD[3])
+        rect(cx - 18, y - 14, cx + 18, y - 8, GOLD[2])
+        # the statue: a fighter raising a fist
+        d.ellipse([*P(cx - 8, y - 78), *P(cx + 8, y - 62)], fill=GOLD[2], outline=OUT)
+        d.polygon([P(cx - 12, y - 62), P(cx + 12, y - 62), P(cx + 9, y - 42), P(cx - 9, y - 42)], fill=GOLD[1], outline=OUT)
+        d.polygon([P(cx - 9, y - 42), P(cx - 2, y - 42), P(cx - 5, y - 26), P(cx - 12, y - 26)], fill=GOLD[1], outline=OUT)
+        d.polygon([P(cx + 2, y - 42), P(cx + 9, y - 42), P(cx + 12, y - 26), P(cx + 5, y - 26)], fill=GOLD[1], outline=OUT)
+        d.polygon([P(cx + 10, y - 60), P(cx + 15, y - 62), P(cx + 22, y - 86), P(cx + 16, y - 88)], fill=GOLD[2], outline=OUT)
+        d.ellipse([*P(cx + 14, y - 96), *P(cx + 25, y - 85)], fill=GOLD[3], outline=OUT)
+        d.polygon([P(cx - 10, y - 60), P(cx - 15, y - 60), P(cx - 20, y - 44), P(cx - 14, y - 42)], fill=GOLD[1], outline=OUT)
+        # the laurel arch
+        for i in range(15):
+            a = math.pi + i / 14 * math.pi
+            lx, ly = cx + math.cos(a) * 52, y - 52 + math.sin(a) * 52
+            d.ellipse([*P(lx - 5, ly - 3), *P(lx + 5, ly + 3)], fill=hexc(0x5ac04a) if i % 2 else hexc(0x3f8a2e))
+        # flame bowls either side
+        for fx in (cx - 56, cx + 56):
+            rect(fx - 3, y - 30, fx + 3, y, hexc(0x4a3a2a))
+            rect(fx - 9, y - 36, fx + 9, y - 30, GOLD[1])
+            for (r, c) in ((8, 0xff5a1a), (5, 0xffb040), (2, 0xfff0a0)):
+                d.polygon([P(fx - r, y - 36), P(fx + r, y - 36), P(fx, y - 36 - r * 3)], fill=hexc(c))
+            glow(fx, y - 44, 22, (255, 160, 60))
     elif c['kind'] == 'hall':
         # the champions' board on two posts
         rect(cx - 70, y - 100, cx + 70, y - 24, hexc(0x2a2040))
