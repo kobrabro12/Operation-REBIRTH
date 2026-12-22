@@ -115,160 +115,468 @@ GOLD = [hexc(0xffe49a), hexc(0xf2c14e), hexc(0xc08a24), hexc(0x7a5214)]
 OUT = hexc(0x1a1220)
 
 
+# ---------------------------------------------------------------- the look: GOLDEN DUSK over the SKY CITY
+# Everything is lit by a low sun from the right (warm rim light on right-facing edges, cool violet shade on the
+# left), pixel-hard bands only, dithered with a 4x4 Bayer matrix where colours meet.
+BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+SUN = hexc(0xffb45a)
+RIM = hexc(0xffd38a)
+SHADE = hexc(0x3c2456)
+ROCKS = [hexc(0xe0a070), hexc(0xc47a58), hexc(0xa05e4e), hexc(0x7e4648), hexc(0x5e3242), hexc(0x40223a), hexc(0x2a1630)]
+MOSS = [hexc(0xc6f26a), hexc(0x8ad84a), hexc(0x52a83e), hexc(0x2e7a3a)]
+CRYS_C = [hexc(0xd8ffff), hexc(0x6ff0ff), hexc(0x24a8d8), hexc(0x14607a)]
+CRYS_P = [hexc(0xffe0ff), hexc(0xff8ae8), hexc(0xc83ab8), hexc(0x6a1a6a)]
+WARM = [hexc(0xfff2c0), hexc(0xffd070), hexc(0xff9a3a), hexc(0xc85a1a)]
+NEON = {'pink': hexc(0xff4aa8), 'cyan': hexc(0x3af0ff), 'gold': hexc(0xffd040), 'lime': hexc(0xb4ff4a), 'violet': hexc(0xb46aff)}
+
+
+def dith(k, x, y):
+    """True if a pixel at (x, y) takes the second colour of a blend k (0..1) - ordered dithering."""
+    return k * 16 > BAYER[int(y) & 3][int(x) & 3] + 0.5
+
+
+def lerpc(a, b, k):
+    return tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3)) + (255,)
+
+
+def disc(cx, cy, r, c):
+    d.ellipse([*P(cx - r, cy - r), *P(cx + r, cy + r)], fill=c)
+
+
+def poly(pts, c, outline=None):
+    d.polygon([P(x, y) for (x, y) in pts], fill=c, outline=outline)
+
+
+def line(x1, y1, x2, y2, c, w=1):
+    d.line([P(x1, y1), P(x2, y2)], fill=c, width=w)
+
+
+def glow(cx, cy, R, color, k=1.0):
+    """A soft round glow: stacked see-through discs with dithered edges (hard pixel steps, no smooth gradient)."""
+    for i, r in enumerate((R, R * 0.72, R * 0.46, R * 0.24)):
+        a = int((16 + i * 9) * k)
+        for yy in range(int(cy - r), int(cy + r) + 1):
+            for xx in range(int(cx - r), int(cx + r) + 1):
+                dd = (xx - cx) ** 2 + (yy - cy) ** 2
+                if dd <= r * r and (dd <= (r * 0.85) ** 2 or dith(0.5, xx, yy)):
+                    put(*P(xx, yy), (*color[:3], a))
+
+
+def beam(x, y, ang, L, w0, w1, color, a=30):
+    """A light beam (a spotlight, a sunbeam) as a see-through wedge."""
+    c, s = math.cos(ang), math.sin(ang)
+    nx, ny = -s, c
+    pts = [(x + nx * w0, y + ny * w0), (x - nx * w0, y - ny * w0), (x + c * L - nx * w1, y + s * L - ny * w1), (x + c * L + nx * w1, y + s * L + ny * w1)]
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(lay).polygon([P(*p) for p in pts], fill=(*color[:3], a))
+    img.alpha_composite(lay)
+
+
+# a tiny 3x5 pixel font for signs
+FONT = {
+    'A': ['010', '101', '111', '101', '101'], 'B': ['110', '101', '110', '101', '110'], 'C': ['011', '100', '100', '100', '011'],
+    'D': ['110', '101', '101', '101', '110'], 'E': ['111', '100', '110', '100', '111'], 'F': ['111', '100', '110', '100', '100'],
+    'G': ['011', '100', '101', '101', '011'], 'H': ['101', '101', '111', '101', '101'], 'I': ['111', '010', '010', '010', '111'],
+    'J': ['001', '001', '001', '101', '010'], 'K': ['101', '110', '100', '110', '101'], 'L': ['100', '100', '100', '100', '111'],
+    'M': ['101', '111', '111', '101', '101'], 'N': ['110', '101', '101', '101', '101'], 'O': ['010', '101', '101', '101', '010'],
+    'P': ['110', '101', '110', '100', '100'], 'R': ['110', '101', '110', '101', '101'], 'S': ['011', '100', '010', '001', '110'],
+    'T': ['111', '010', '010', '010', '010'], 'U': ['101', '101', '101', '101', '111'], 'V': ['101', '101', '101', '010', '010'],
+    'W': ['101', '101', '111', '111', '101'], 'X': ['101', '101', '010', '101', '101'], 'Y': ['101', '101', '010', '010', '010'],
+    'Z': ['111', '001', '010', '100', '111'], ' ': ['000', '000', '000', '000', '000'], '!': ['1', '1', '1', '0', '1'], '+': ['000', '010', '111', '010', '000'],
+    '1': ['010', '110', '010', '010', '111'], '.': ['0', '0', '0', '0', '1'],
+}
+
+
+def text(cx, y, s, c, scale=2, shadow=OUT):
+    """Pixel letters centred on cx, top at y (scale = pixels per font pixel)."""
+    widths = [len(FONT.get(ch, FONT[' '])[0]) for ch in s]
+    total = sum(w + 1 for w in widths) * scale - scale
+    x = cx - total / 2
+    for ch, w in zip(s, widths):
+        rows = FONT.get(ch, FONT[' '])
+        for j, row in enumerate(rows):
+            for i, bit in enumerate(row):
+                if bit == '1':
+                    if shadow:
+                        rect(x + i * scale + 1, y + j * scale + 1, x + i * scale + scale + 1, y + j * scale + scale + 1, shadow)
+                    rect(x + i * scale, y + j * scale, x + i * scale + scale, y + j * scale + scale, c)
+        x += (w + 1) * scale
+
+
+# ---------------------------------------------------------------- pieces
+def crystal(cx, base, h, pal, lean=0.0):
+    """A faceted crystal growing from (cx, base) - light face, mid face, dark face, a glint."""
+    w = max(3, h * 0.28)
+    tip = (cx + lean * h, base - h)
+    poly([(cx - w, base), tip, (cx, base + 2)], pal[1], OUT)
+    poly([(cx, base + 2), tip, (cx + w, base)], pal[2], OUT)
+    line(cx - w * 0.4, base - 2, tip[0] - 1, tip[1] + 3, pal[0])
+    put(*P(tip[0], tip[1] + 2), hexc(0xffffff))
+
+
+def cluster(cx, base, n, size, pal, flip=1):
+    """A clump of crystals with a glow behind it."""
+    glow(cx, base - size * 0.6, size * 1.6, pal[1], 0.8)
+    for i in range(n):
+        off = (i - (n - 1) / 2) * size * 0.45
+        h = size * (1.0 - abs(off) / (size * 1.6)) * rng.uniform(0.7, 1.1)
+        crystal(cx + off, base + abs(off) * 0.2 * flip, h, pal, lean=off / size * 0.5)
+
+
+def lantern(x, y, c=WARM, chain=0):
+    """A paper lantern hanging at (x, y) (with a chain of `chain` px above it)."""
+    if chain:
+        line(x, y - chain, x, y - 6, hexc(0x2a1a30))
+    glow(x, y, 16, c[1], 0.9)
+    disc(x, y, 5, OUT)
+    d.ellipse([*P(x - 4, y - 5), *P(x + 4, y + 5)], fill=c[1])
+    rect(x - 4, y - 1, x + 4, y + 1, c[2])
+    rect(x - 2, y - 6, x + 3, y - 4, hexc(0x3a2030))
+    rect(x - 2, y + 5, x + 3, y + 7, hexc(0x3a2030))
+    put(*P(x - 2, y - 3), c[0])
+
+
+def string_lights(x1, y1, x2, y2, sag, cols, every=9):
+    """A sagging wire of little bulbs between two points."""
+    n = int(math.hypot(x2 - x1, y2 - y1))
+    for i in range(n + 1):
+        t = i / max(1, n)
+        x, y = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t + math.sin(t * math.pi) * sag
+        put(*P(x, y), hexc(0x2a1a30))
+        if i % every == every // 2:
+            c = cols[(i // every) % len(cols)]
+            glow(x, y + 3, 6, c, 0.6)
+            rect(x - 1, y + 1, x + 2, y + 5, c)
+            put(*P(x, y + 2), hexc(0xffffff))
+
+
+def bunting(x1, y1, x2, y2, sag, cols):
+    """Little triangle flags on a string."""
+    n = int((x2 - x1) / 10)
+    for i in range(n):
+        t0, t1 = i / n, (i + 1) / n
+        ax, ay = x1 + (x2 - x1) * t0, y1 + (y2 - y1) * t0 + math.sin(t0 * math.pi) * sag
+        bx, by = x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1 + math.sin(t1 * math.pi) * sag
+        line(ax, ay, bx, by, hexc(0x3a2030))
+        poly([(ax + 1, ay), (bx - 1, by), ((ax + bx) / 2, (ay + by) / 2 + 9)], cols[i % len(cols)], OUT)
+
+
+def flower(x, y, c):
+    put(*P(x, y), c)
+    put(*P(x - 1, y), c)
+    put(*P(x + 1, y), c)
+    put(*P(x, y - 1), c)
+    put(*P(x, y + 1), hexc(0x2e7a3a))
+    put(*P(x, y), hexc(0xfff2a0))
+
+
+def tree(tx, base, h, kind='round'):
+    """A stylised tree: a curvy trunk and a stack of rim-lit canopy blobs (round / blossom / pine)."""
+    for i in range(h):
+        wob = math.sin(i * 0.12) * 2
+        rect(tx + wob - 3, base - i, tx + wob + 3, base - i + 1, hexc(0x5a3426))
+        put(*P(tx + wob + 2, base - i), hexc(0x8a5a3a))
+    top = base - h
+    if kind == 'pine':
+        for k in range(5):
+            w, y = 26 - k * 4, top + 12 - k * 12
+            poly([(tx - w, y + 14), (tx + w, y + 14), (tx, y - 6)], MOSS[3] if k % 2 else hexc(0x2a6a44), OUT)
+            poly([(tx, y - 6), (tx + w, y + 14), (tx + w * 0.4, y + 14)], hexc(0x5aa84a))
+        return
+    cols = ([hexc(0xff9ac8), hexc(0xffc4e0), hexc(0xd85a9a), hexc(0x8a2a6a)] if kind == 'blossom' else [MOSS[1], MOSS[0], MOSS[2], MOSS[3]])
+    blobs = [(0, 0, 22), (-18, 8, 15), (18, 8, 15), (-8, -14, 14), (10, -12, 13), (0, 14, 14)]
+    for (ox, oy, r) in blobs:
+        disc(tx + ox, top + oy, r + 1, OUT)
+    for (ox, oy, r) in blobs:
+        disc(tx + ox, top + oy, r, cols[2])
+        disc(tx + ox + 2, top + oy - 2, r * 0.75, cols[0])
+        disc(tx + ox + r * 0.35, top + oy - r * 0.4, r * 0.32, cols[1])
+    if kind == 'blossom':
+        for _ in range(26):
+            a, rr2 = rng.uniform(0, 6.28), rng.uniform(4, 30)
+            put(*P(tx + math.cos(a) * rr2, top + math.sin(a) * rr2 * 0.8), hexc(0xffffff))
+        for _ in range(8):  # petals drifting down
+            put(*P(tx + rng.uniform(-40, 40), base - rng.uniform(0, h)), hexc(0xffc4e0))
+
+
 def island(x1, x2, y, depth, floor='grass'):
-    """A floating isle: a walkable top, an earth band, then rock tapering down to a point with roots and crystals."""
+    """A floating isle, GOLDEN DUSK style: a lit walkable top, a thick soil lip, then layered sandstone strata hanging
+    down in several stalactite lobes - warm rim light on the sun side, violet shade on the other - with glowing crystal
+    clusters, hanging lanterns, round windows of little homes dug into the rock, roots and flowering vines."""
     w = x2 - x1
     cx = (x1 + x2) / 2
-    # the hanging rock, row by row
-    left_off, right_off = 0.0, 0.0
-    for dy in range(8, depth):
-        k = dy / depth
-        half = (w / 2) * (1 - k ** 1.35) + 4
-        left_off += rng.uniform(-1.2, 1.2)
-        right_off += rng.uniform(-1.2, 1.2)
-        left_off *= 0.92
-        right_off *= 0.92
-        lx = int(cx - half + left_off * 3)
-        rx = int(cx + half + right_off * 3)
-        if rx - lx < 3:
-            break
-        band = min(len(ROCK) - 1, int(k * len(ROCK) + 0.15 * math.sin(dy * 0.3)))
-        for x in range(lx, rx):
-            c = ROCK[band]
-            t = (x - lx) / max(1, rx - lx)
-            if t > 0.72:
-                c = ROCK[min(len(ROCK) - 1, band + 1)]
-            if t > 0.9:
-                c = ROCK_SHADE
-            if t < 0.06:
-                c = ROCK[max(0, band - 1)]
-            # strata lines
-            if (dy + int(x * 0.05)) % 23 == 0:
-                c = ROCK[min(len(ROCK) - 1, band + 1)]
+    rr = random.Random(int(x1 * 7 + depth))
+    # the underside's outline: a big belly plus a few lobes, then spikes
+    lobes = [(rr.uniform(0.15, 0.85), rr.uniform(0.25, 0.5), rr.uniform(0.5, 0.95)) for _ in range(3)]
+    bottom = {}
+    for x in range(int(x1), int(x2) + 1):
+        t = (x - x1) / w
+        b = (math.sin(t * math.pi) ** 0.7) * depth * 0.62
+        for (lc, lw, lh) in lobes:
+            q = (t - lc) / lw
+            if abs(q) < 1:
+                b = max(b, (1 - q * q) ** 1.4 * depth * lh)
+        b += math.sin(x * 0.21) * 2 + math.sin(x * 0.05 + x1) * 4
+        bottom[x] = max(12, b)
+    for _ in range(int(w / 70)):  # stalactite spikes
+        sx = rr.uniform(x1 + w * 0.08, x2 - w * 0.08)
+        L, sw = rr.uniform(14, 46), rr.uniform(6, 16)
+        base0 = bottom.get(int(sx), depth * 0.5)
+        for x in range(int(sx - sw), int(sx + sw) + 1):
+            if x in bottom:
+                q = max(0.0, 1 - abs(x - sx) / sw)
+                bottom[x] = max(bottom[x], base0 + L * q ** 1.6 - (1 - q) * 6)
+    xs = sorted(bottom)
+    for x in xs:
+        bmax = bottom[x]
+        lb, rb = bottom.get(x - 3, 0), bottom.get(x + 3, 0)
+        for dy in range(10, int(bmax)):
+            k = dy / bmax
+            band = min(len(ROCKS) - 1, int(k * 5.2 + 0.9 * math.sin(x * 0.03 + dy * 0.08)))
+            c = ROCKS[band]
+            if (dy + int(math.sin(x * 0.04) * 6)) % 17 in (0, 1):  # strata lines
+                c = ROCKS[min(len(ROCKS) - 1, band + 1)]
+            # sun side: a rim on the right-hand faces, violet shade on the left-hand ones
+            if rb < dy and rb < bmax:
+                c = RIM if dith(0.6, x, dy) else ROCKS[0]
+            elif lb < dy and lb < bmax:
+                c = SHADE
+            elif x > cx + w * 0.3 and dith((x - cx - w * 0.3) / (w * 0.2), x, dy):
+                c = ROCKS[max(0, band - 1)]
+            elif x < cx - w * 0.25 and dith(min(1, (cx - w * 0.25 - x) / (w * 0.25)), x, dy):
+                c = ROCKS[min(len(ROCKS) - 1, band + 1)]
+            if dy > bmax - 3:
+                c = ROCKS[-1]
             put(*P(x, y + dy), c)
-        put(*P(lx - 1, y + dy), OUT)
-        put(*P(rx, y + dy), OUT)
-    # crystals stuck in the rock
-    for _ in range(max(2, w // 90)):
-        gx = rng.uniform(x1 + w * 0.2, x2 - w * 0.2)
-        gy = y + rng.uniform(30, depth * 0.55)
-        h = rng.randint(8, 16)
-        for i in range(h):
-            for j in range(-(h - i) // 3, (h - i) // 3 + 1):
-                c = CRYSTAL[0] if j < 0 else (CRYSTAL[1] if j == 0 else CRYSTAL[2])
-                put(*P(gx + j, gy - i), c)
-    # roots and vines hanging off the edges
-    for _ in range(w // 40):
-        vx = rng.uniform(x1 + 6, x2 - 6)
-        L = rng.randint(10, 46)
-        wob = rng.uniform(0, 6.28)
+        put(*P(x, y + bmax), OUT)
+    for x in (int(x1), int(x2)):
+        for dy in range(0, 12):
+            put(*P(x, y + dy), OUT)
+    # little homes dug into the rock: round windows with warm light, a door with a step
+    nh = max(1, int(w / 260))
+    for k in range(nh):
+        hx = x1 + w * (k + 1) / (nh + 1) + rr.uniform(-20, 20)
+        hy = y + rr.uniform(30, min(80, bottom[int(hx)] * 0.5))
+        glow(hx, hy, 26, WARM[1], 0.8)
+        rect(hx - 22, hy + 12, hx + 22, hy + 15, hexc(0x8a5a3a))  # a little ledge
+        rect(hx - 20, hy + 15, hx - 18, hy + 22, hexc(0x5a3426))
+        rect(hx + 18, hy + 15, hx + 20, hy + 22, hexc(0x5a3426))
+        disc(hx - 8, hy, 8, OUT)  # a round window
+        disc(hx - 8, hy, 7, hexc(0x5a3426))
+        disc(hx - 8, hy, 5, WARM[1])
+        rect(hx - 13, hy, hx - 3, hy + 1, hexc(0x5a3426))
+        rect(hx - 8, hy - 5, hx - 7, hy + 5, hexc(0x5a3426))
+        put(*P(hx - 10, hy - 2), WARM[0])
+        d.pieslice([*P(hx + 3, hy - 6), *P(hx + 17, hy + 8)], 180, 360, fill=OUT)  # an arched door
+        rect(hx + 3, hy + 1, hx + 17, hy + 12, OUT)
+        d.pieslice([*P(hx + 4, hy - 5), *P(hx + 16, hy + 7)], 180, 360, fill=hexc(0xa8643a))
+        rect(hx + 4, hy + 1, hx + 16, hy + 12, hexc(0xa8643a))
+        put(*P(hx + 13, hy + 6), GOLD[1])
+        lantern(hx + 22, hy - 4)
+    # crystal clusters in the rock (cyan on the plaza side, pink elsewhere)
+    for i in range(max(2, int(w / 160))):
+        gx = rr.uniform(x1 + w * 0.15, x2 - w * 0.15)
+        gy = y + rr.uniform(26, max(30, bottom[int(gx)] * 0.7))
+        cluster(gx, gy, rr.randint(3, 5), rr.uniform(14, 24), CRYS_C if i % 2 == 0 else CRYS_P)
+    # crystals hanging from the lowest tips
+    for x in xs[::int(max(8, w / 9))]:
+        if bottom[x] > depth * 0.45:
+            for k in range(rr.randint(1, 3)):
+                hx = x + k * 5 - 5
+                h = rr.uniform(6, 14)
+                by = y + bottom.get(int(hx), bottom[x]) - 1
+                poly([(hx - 3, by), (hx + 3, by), (hx, by + h)], CRYS_C[1] if k % 2 else CRYS_P[1], OUT)
+    # lanterns on chains from the underside
+    for _ in range(max(1, int(w / 180))):
+        lx = rr.uniform(x1 + w * 0.15, x2 - w * 0.15)
+        ly = y + bottom[int(lx)] + rr.uniform(12, 34)
+        lantern(lx, ly, chain=ly - (y + bottom[int(lx)]) + 2)
+    # roots and flowering vines over the lip
+    for _ in range(int(w / 26)):
+        vx = rr.uniform(x1 + 4, x2 - 4)
+        L, wob = rr.randint(10, 60), rr.uniform(0, 6.28)
         for i in range(L):
-            put(*P(vx + math.sin(wob + i * 0.25) * 1.5, y + 8 + i), GRASS[3] if i % 5 else GRASS[2])
-    # earth band + the top
-    rect(x1, y + 4, x2, y + 10, ROCK[0])
-    hline(x1, x2, y + 10, ROCK[2])
+            put(*P(vx + math.sin(wob + i * 0.2) * 2, y + 8 + i), MOSS[3] if i % 4 else MOSS[2])
+            if i % 9 == 8:
+                flower(vx + math.sin(wob + i * 0.2) * 2 + 1, y + 8 + i, [hexc(0xff7ab8), hexc(0xfff07a), hexc(0x9ae0ff)][i % 3])
+    # the soil lip and the floor
+    rect(x1, y + 3, x2, y + 11, ROCKS[1])
+    for x in range(int(x1), int(x2)):
+        if dith(0.35, x, 0):
+            put(*P(x, y + 9), ROCKS[2])
+    hline(x1, x2, y + 11, ROCKS[3])
     if floor == 'grass':
-        rect(x1, y, x2, y + 2, GRASS[0])
-        rect(x1, y + 2, x2, y + 4, GRASS[1])
-        rect(x1, y + 4, x2, y + 6, GRASS[2])
-        hline(x1, x2, y + 6, GRASS[3])
-        for x in range(x1, x2, 3):  # tufts
-            if rng.random() < 0.5:
-                hgt = rng.randint(1, 3)
-                for i in range(hgt):
-                    put(*P(x, y - 1 - i), GRASS[1 if i else 0])
+        rect(x1, y, x2, y + 3, MOSS[0])
+        rect(x1, y + 3, x2, y + 6, MOSS[1])
+        for x in range(int(x1), int(x2)):  # grass hanging over the lip
+            h = 2 + int(2 + 2 * math.sin(x * 0.7) + 2 * math.sin(x * 0.13))
+            rect(x, y + 6, x + 1, y + 6 + h, MOSS[2] if x % 3 else MOSS[3])
+        for x in range(int(x1), int(x2), 2):  # tufts and flowers on top
+            if rng.random() < 0.55:
+                for i in range(rng.randint(1, 4)):
+                    put(*P(x, y - 1 - i), MOSS[1 if i else 0])
+            if rng.random() < 0.06:
+                flower(x, y - 3, [hexc(0xff7ab8), hexc(0xfff07a), hexc(0xffffff), hexc(0x9ae0ff)][rng.randint(0, 3)])
+        hline(x1, x2, y, hexc(0xf0ffb0))
     elif floor == 'marble':
+        rect(x1, y, x2, y + 10, MARBLE[1])
         rect(x1, y, x2, y + 2, GOLD[1])
-        rect(x1, y + 2, x2, y + 9, MARBLE[1])
-        hline(x1, x2, y + 9, MARBLE[3])
-        for x in range(int(x1), int(x2), 26):
-            rect(x, y + 2, x + 1, y + 9, MARBLE[2])
-    elif floor == 'slate':
-        rect(x1, y, x2, y + 2, hexc(0x9aa6c8))
-        rect(x1, y + 2, x2, y + 9, hexc(0x5c6688))
-        hline(x1, x2, y + 9, hexc(0x343a56))
-        for x in range(int(x1), int(x2), 20):
-            rect(x, y + 2, x + 1, y + 9, hexc(0x444c6c))
-    hline(x1, x2, y - 1, OUT) if floor != 'grass' else None
+        hline(x1, x2, y + 2, GOLD[3])
+        for x in range(int(x1), int(x2), 24):  # tiles with gold inlay diamonds
+            rect(x, y + 3, x + 1, y + 10, MARBLE[3])
+            poly([(x + 12, y + 4), (x + 15, y + 6.5), (x + 12, y + 9), (x + 9, y + 6.5)], GOLD[1])
+        hline(x1, x2, y + 10, MARBLE[3])
+        hline(x1, x2, y - 1, OUT)
+    else:  # slate with a neon trim
+        rect(x1, y, x2, y + 10, hexc(0x4a4e78))
+        rect(x1, y, x2, y + 2, hexc(0xb8c0ec))
+        for x in range(int(x1), int(x2), 18):
+            rect(x, y + 2, x + 1, y + 10, hexc(0x2c2e4c))
+            rect(x + 2, y + 3, x + 16, y + 4, hexc(0x6a70a0))
+        hline(x1, x2, y + 7, NEON['cyan'])
+        hline(x1, x2, y + 10, hexc(0x1e1e36))
+        hline(x1, x2, y - 1, OUT)
 
 
 def cloud(x1, x2, y, big=False):
-    """A puffy cloud deck whose flat top is at y."""
+    """A fluffy cloud deck whose flat top is at y: dusk-lit - gold rims on top, pink middles, violet bellies."""
     w = x2 - x1
+    rr = random.Random(int(x1 * 3 + y))
     blobs = []
-    n = max(3, int(w / 22))
+    n = max(3, int(w / 18))
     for i in range(n):
-        bx = x1 + (i + 0.5) * w / n
-        r = rng.uniform(10, 16) * (1.3 if big else 1)
-        blobs.append((bx, y + r * 0.55, r))
-    shade, mid, light = hexc(0xbcd2ee), hexc(0xe6f0fb), hexc(0xffffff)
+        bx = x1 + (i + 0.5) * w / n + rr.uniform(-4, 4)
+        r = rr.uniform(10, 17) * (1.35 if big else 1)
+        blobs.append((bx, y + r * 0.5, r))
+    blobs += [(x1 + 4, y + 8, 9), (x2 - 4, y + 8, 9)]
+    top, light, mid, pink, belly, deep = hexc(0xfff6e0), hexc(0xffe8f4), hexc(0xf6d0ec), hexc(0xe8a8d8), hexc(0xb488c8), hexc(0x7a5aa8)
     for (bx, by, r) in blobs:
         for yy in range(int(by - r), int(by + r) + 1):
             for xx in range(int(bx - r), int(bx + r) + 1):
-                if (xx - bx) ** 2 + (yy - by) ** 2 <= r * r and yy >= y:
-                    c = mid
-                    if yy > by + r * 0.35:
-                        c = shade
-                    elif yy < y + 3:
+                dd = math.hypot(xx - bx, yy - by)
+                if dd <= r and yy >= y:
+                    k = (yy - (by - r)) / (2 * r)
+                    c = light if k < 0.35 else (mid if k < 0.55 else (pink if k < 0.72 else (belly if k < 0.88 else deep)))
+                    if 0.35 <= k < 0.45 and dith(0.5, xx, yy):
                         c = light
+                    if 0.72 <= k < 0.8 and dith(0.5, xx, yy):
+                        c = pink
+                    if xx > bx + r * 0.55 and k < 0.7:
+                        c = top if dith(0.5, xx, yy) else c
                     put(*P(xx, yy), c)
-    hline(x1, x2, y, light)
+    hline(x1, x2, y, top)
+    hline(x1 + 2, x2 - 2, y + 1, hexc(0xffd38a))
+    # wisps trailing off the ends
+    for s in (-1, 1):
+        ex = x1 if s < 0 else x2
+        for i in range(14):
+            put(*P(ex + s * (6 + i * 2), y + 10 + math.sin(i * 0.6) * 2), (255, 230, 245, 200 - i * 12))
 
 
 def column(x, y, h, wcol=12):
-    """A marble column standing on y."""
-    rect(x - wcol // 2 - 3, y - 6, x + wcol // 2 + 3, y, MARBLE[2])
-    rect(x - wcol // 2, y - h, x + wcol // 2, y - 6, MARBLE[0])
+    """A marble column standing on y: fluted, gold capital, rim-lit on the sun side."""
+    rect(x - wcol // 2 - 4, y - 7, x + wcol // 2 + 4, y, MARBLE[2])
+    hline(x - wcol // 2 - 4, x + wcol // 2 + 4, y - 8, GOLD[1])
+    rect(x - wcol // 2, y - h, x + wcol // 2, y - 7, MARBLE[0])
     for i in range(-wcol // 2 + 2, wcol // 2, 3):
-        rect(x + i, y - h + 6, x + i + 1, y - 6, MARBLE[2])
-    rect(x + wcol // 2 - 2, y - h, x + wcol // 2, y - 6, MARBLE[3])
-    rect(x - wcol // 2 - 4, y - h - 6, x + wcol // 2 + 4, y - h, MARBLE[1])
-    hline(x - wcol // 2 - 4, x + wcol // 2 + 4, y - h - 7, GOLD[1])
+        rect(x + i, y - h + 6, x + i + 1, y - 7, MARBLE[2])
+    rect(x + wcol // 2 - 2, y - h, x + wcol // 2, y - 7, RIM)
+    rect(x - wcol // 2, y - h, x - wcol // 2 + 2, y - 7, MARBLE[3])
+    rect(x - wcol // 2 - 5, y - h - 7, x + wcol // 2 + 5, y - h, GOLD[1])
+    rect(x - wcol // 2 - 5, y - h - 3, x + wcol // 2 + 5, y - h, GOLD[2])
+    for s in (-1, 1):  # volutes
+        disc(x + s * (wcol // 2 + 4), y - h - 3, 3, GOLD[0])
+    hline(x - wcol // 2 - 6, x + wcol // 2 + 6, y - h - 8, OUT)
 
 
-def lamp(x, y):
-    """A lamp post with a warm lantern."""
-    rect(x - 1, y - 60, x + 2, y, hexc(0x2a2438))
-    rect(x - 5, y - 70, x + 6, y - 58, hexc(0x2a2438))
-    rect(x - 3, y - 68, x + 4, y - 60, hexc(0xffd779))
-    for r in range(14, 4, -2):
-        for a in range(0, 360, 6):
-            put(*P(x + math.cos(math.radians(a)) * r, y - 64 + math.sin(math.radians(a)) * r), (255, 220, 120, 26))
+def lamp(x, y, c=WARM):
+    """An ornate street lamp: a curly iron post, a glass lantern, a warm halo."""
+    iron = hexc(0x241a30)
+    rect(x - 4, y - 6, x + 5, y, iron)
+    rect(x - 1, y - 66, x + 2, y - 6, iron)
+    for i in range(10):  # the curl
+        a = i / 9 * math.pi
+        put(*P(x + 2 + math.cos(a) * 5, y - 58 - math.sin(a) * 5), iron)
+    glow(x, y - 74, 30, c[1])
+    rect(x - 6, y - 84, x + 7, y - 66, iron)
+    rect(x - 4, y - 82, x + 5, y - 68, c[1])
+    rect(x - 4, y - 82, x - 2, y - 68, c[0])
+    poly([(x - 8, y - 84), (x + 9, y - 84), (x + 1, y - 92)], iron)
+    put(*P(x + 1, y - 94), GOLD[1])
 
 
 def star(cx, cy, R, r, colors):
-    """A five-point star (the purple star's statue)."""
+    """A five-point star (the purple star's statue), faceted."""
     pts = []
     for i in range(10):
         a = -math.pi / 2 + i * math.pi / 5
         rad = R if i % 2 == 0 else r
-        pts.append(P(cx + math.cos(a) * rad, cy + math.sin(a) * rad))
-    d.polygon(pts, fill=colors[0], outline=OUT)
-    inner = []
-    for i in range(10):
-        a = -math.pi / 2 + i * math.pi / 5
-        rad = (R if i % 2 == 0 else r) * 0.62
-        inner.append(P(cx + math.cos(a) * rad, cy + math.sin(a) * rad))
-    d.polygon(inner, fill=colors[1])
-    d.ellipse([*P(cx - r * 0.45, cy - r * 0.45), *P(cx + r * 0.45, cy + r * 0.45)], fill=colors[2])
+        pts.append((cx + math.cos(a) * rad, cy + math.sin(a) * rad))
+    poly(pts, colors[0], OUT)
+    for i in range(0, 10, 2):  # facets: each point split light / dark
+        a, b, c2 = pts[i], pts[(i + 1) % 10], pts[(i - 1) % 10]
+        poly([(cx, cy), a, b], colors[1])
+        poly([(cx, cy), a, c2], colors[0])
+    disc(cx, cy, r * 0.42, colors[2])
+    put(*P(cx - 2, cy - 2), hexc(0xffffff))
 
 
-def glow(cx, cy, R, color):
-    """A soft round glow: a few stacked see-through discs (hard pixel steps, no smooth gradient)."""
-    for i, r in enumerate((R, R * 0.72, R * 0.46)):
-        for yy in range(int(cy - r), int(cy + r) + 1):
-            for xx in range(int(cx - r), int(cx + r) + 1):
-                if (xx - cx) ** 2 + (yy - cy) ** 2 <= r * r:
-                    put(*P(xx, yy), (*color[:3], 22 + i * 10))
+def banner(x, y, h, color, emblem=None):
+    """A pole with a long swallow-tailed pennant."""
+    rect(x, y - h, x + 2, y, hexc(0x2a1a30))
+    disc(x + 1, y - h - 2, 3, GOLD[1])
+    light = tuple(min(255, v + 50) for v in color[:3]) + (255,)
+    dark = tuple(int(v * 0.6) for v in color[:3]) + (255,)
+    for i in range(40):
+        wv = math.sin(i * 0.25) * 2
+        wdt = 18 if i < 32 else 18 - (i - 32) * 2
+        if i >= 32:
+            rect(x + 2 + wv, y - h + 4 + i, x + 2 + wv + max(2, (32 - i) + 9), y - h + 5 + i, color)
+            rect(x + 12 + wv + (i - 32), y - h + 4 + i, x + 20 + wv, y - h + 5 + i, color)
+        else:
+            rect(x + 2 + wv, y - h + 4 + i, x + 2 + wv + wdt, y - h + 5 + i, color)
+            put(*P(x + 2 + wv + wdt - 1, y - h + 4 + i), dark)
+            put(*P(x + 3 + wv, y - h + 4 + i), light)
+    if emblem:
+        star(x + 11, y - h + 18, 6, 2.5, [hexc(0xffffff), light, emblem])
 
 
-def banner(x, y, h, color):
-    """A pole with a hanging pennant."""
-    rect(x, y - h, x + 2, y, hexc(0x3a3040))
-    rect(x - 1, y - h - 3, x + 3, y - h, GOLD[1])
-    for i in range(30):
-        wdt = 16 - i // 3
-        rect(x + 2, y - h + 4 + i, x + 2 + max(2, wdt), y - h + 5 + i, color if i % 9 else tuple(min(255, v + 40) for v in color[:3]) + (255,))
+def bridge(bx1, bx2):
+    """A plank bridge on ropes: lantern posts at each end, bunting along the rail."""
+    for x in range(bx1, bx2, 7):
+        c = hexc(0xc8844a) if (x // 7) % 2 else hexc(0xa86a3a)
+        rect(x, 0, x + 6, 5, c)
+        rect(x, 4, x + 6, 6, hexc(0x5a3426))
+        put(*P(x + 1, 1), hexc(0xe8b07a))
+    for i, x in enumerate(range(bx1 + 3, bx2 - 3)):  # the sag rope under the planks
+        t = (x - bx1) / (bx2 - bx1)
+        put(*P(x, 7 + math.sin(t * math.pi) * 8), hexc(0x8a6a4a))
+    for post in (bx1 + 3, bx2 - 3):
+        rect(post - 2, -30, post + 3, 6, hexc(0x5a3426))
+        rect(post - 3, -32, post + 4, -29, GOLD[2])
+        lantern(post, -42)
+    rail = []
+    for x in range(bx1 + 3, bx2 - 3):
+        t = (x - bx1) / (bx2 - bx1)
+        yy = -26 + math.sin(t * math.pi) * 9
+        put(*P(x, yy), hexc(0xe0b880))
+        if (x - bx1) % 10 == 0:
+            for v in range(int(yy), 0):
+                put(*P(x, v), hexc(0xb08a60))
+    bunting(bx1 + 4, -27, bx2 - 4, -27, 9, [hexc(0xff5a8a), hexc(0xffd040), hexc(0x5ad0ff), hexc(0xb46aff)])
+
+
+def airship(cx, cy, s=1.0):
+    """A little blimp drifting by (background decoration)."""
+    d.ellipse([*P(cx - 40 * s, cy - 14 * s), *P(cx + 40 * s, cy + 14 * s)], fill=hexc(0xff7a5a), outline=OUT)
+    d.ellipse([*P(cx - 34 * s, cy - 12 * s), *P(cx + 30 * s, cy + 2 * s)], fill=hexc(0xffa880))
+    for k in range(-2, 3):
+        line(cx + k * 13 * s, cy - 13 * s, cx + k * 13 * s, cy + 13 * s, hexc(0xc84a3a))
+    poly([(cx - 40 * s, cy), (cx - 54 * s, cy - 12 * s), (cx - 54 * s, cy + 12 * s)], hexc(0xc84a3a), OUT)
+    rect(cx - 12 * s, cy + 14 * s, cx + 12 * s, cy + 22 * s, hexc(0x5a3426))
+    for k in range(3):
+        rect(cx - 9 * s + k * 7 * s, cy + 16 * s, cx - 6 * s + k * 7 * s, cy + 19 * s, WARM[1])
+    text(cx, cy - 4 * s, 'REBIRTH', hexc(0xfff2c0), scale=max(1, int(s)), shadow=hexc(0xc84a3a))
 
 
 def rift(cx, base):
@@ -345,218 +653,438 @@ def rift(cx, base):
 
 
 # ---------------------------------------------------------------- paint the city, back to front
-# distant floating rocks behind everything
-for _ in range(18):
-    bx = rng.uniform(X0 + 40, X0 + W - 40)
-    by = rng.uniform(60, 200)
-    r = rng.uniform(6, 14)
-    for yy in range(int(r * 1.6)):
-        half = r * (1 - yy / (r * 1.6))
-        rect(bx - half, by + yy, bx + half, by + yy + 1, hexc(0x8c7aa8) if yy > 2 else hexc(0xa8e08a))
+# far-off scenery that scrolls with the city: little floating rocks with crystals and a house or two, two airships
+for _ in range(16):
+    bx, by, r = rng.uniform(X0 + 40, X0 + W - 40), rng.uniform(-520, -300), rng.uniform(7, 16)
+    if -420 < bx < 2050 and by > -340:
+        continue
+    for yy in range(int(r * 1.8)):
+        half = r * (1 - yy / (r * 1.8)) ** 0.9
+        c = ROCKS[min(6, 2 + yy * 4 // int(r * 1.8))]
+        rect(bx - half, by + yy, bx + half, by + yy + 1, c)
+        put(*P(bx + half - 1, by + yy), RIM)
+    rect(bx - r, by - 2, bx + r, by, MOSS[1])
+    if r > 12:
+        crystal(bx - r * 0.4, by, r * 0.8, CRYS_C if rng.random() < 0.5 else CRYS_P)
+        rect(bx + 1, by - 9, bx + 9, by, hexc(0xf4e0c8))
+        poly([(bx, by - 9), (bx + 10, by - 9), (bx + 5, by - 15)], hexc(0xd85a5a))
+        rect(bx + 4, by - 6, bx + 6, by - 3, WARM[1])
+airship(-640, -470, 1.2)
+airship(1120, -500, 0.9)
 
-# waterfalls off the plaza's edges (behind the rock)
-for wx in (-330, 330):
-    for yy in range(8, 330):
-        for xx in range(-6, 7):
-            c = hexc(0x8fd8ff) if (xx + yy // 3) % 5 else hexc(0xffffff)
-            a = int(230 * max(0, 1 - yy / 330))
-            put(*P(wx + xx, yy), (*c[:3], a))
+# waterfalls off the plaza's edges: banded falling water, foam at the lip, mist and a rainbow at the bottom
+for wx in (-332, 332):
+    for yy in range(6, 250):
+        for xx in range(-7, 8):
+            k = abs(xx) / 7
+            c = hexc(0xeaffff) if (yy * 2 + xx * 7 + (yy // 5) * 3) % 11 < 2 else (hexc(0x8ee4ff) if k < 0.6 else hexc(0x4ab0e8))
+            a = int(235 * max(0, 1 - (yy / 250) ** 2))
+            put(*P(wx + xx + math.sin(yy * 0.05) * 1.5, yy), (*c[:3], a))
+    for i in range(9):
+        disc(wx + rng.uniform(-14, 14), rng.uniform(4, 12), rng.uniform(3, 6), hexc(0xffffff, 220))
+    for i in range(7):  # the mist cloud it falls into
+        glow(wx + rng.uniform(-26, 26), 230 + rng.uniform(-10, 10), 22, hexc(0xffffff), 1.2)
+    for j, col in enumerate((0xff5a5a, 0xffb040, 0xfff070, 0x6aff7a, 0x5ac8ff, 0xa86aff)):  # rainbow
+        for t in range(40):
+            a = math.pi + t / 39 * math.pi
+            put(*P(wx + math.cos(a) * (40 - j * 2), 236 + math.sin(a) * (30 - j * 2)), hexc(col, 120))
 
-isles = {}
 for isle in ISLES:
     floor = {'west': 'grass', 'plaza': 'marble', 'arena': 'slate', 'breach': 'slate'}[isle['name']]
     island(isle['x1'], isle['x2'], isle['y'], isle['depth'], floor)
 
-# rope bridges
 for (bx1, bx2) in BRIDGES:
-    for x in range(bx1, bx2, 6):
-        rect(x, 0, x + 5, 5, hexc(0xa8743c))
-        rect(x, 4, x + 5, 6, hexc(0x6a4422))
-    for post in (bx1 + 3, bx2 - 3):
-        rect(post - 2, -26, post + 2, 6, hexc(0x5a3a20))
-    sag = 10
-    for x in range(bx1 + 3, bx2 - 3):
-        t = (x - bx1) / (bx2 - bx1)
-        yy = -24 + math.sin(t * math.pi) * sag
-        put(*P(x, yy), hexc(0xd8b080))
-        if (x - bx1) % 12 == 0:
-            for v in range(int(yy), 0):
-                put(*P(x, v), hexc(0xb08a60))
+    bridge(bx1, bx2)
 
-# --- the PLAZA: columns, lamps, the fountain and the star statue
-for cxp in (-340, -296, 296, 340):
-    column(cxp, 0, 104)
-rect(-350, -118, -286, -110, MARBLE[1])
-rect(286, -118, 350, -110, MARBLE[1])
-hline(-350, -286, -119, GOLD[1])
-hline(286, 350, -119, GOLD[1])
+# ---------------------------------------------------------------- the PLAZA
+# two colonnades, each a pair of columns under a gold-trimmed pediment, joined to the lamps by strings of lights
+for (a, b) in ((-340, -296), (296, 340)):
+    column(a, 0, 104)
+    column(b, 0, 104)
+    rect(a - 12, -122, b + 12, -112, MARBLE[1])
+    rect(a - 12, -114, b + 12, -112, MARBLE[3])
+    hline(a - 12, b + 12, -123, GOLD[1])
+    poly([(a - 14, -123), (b + 14, -123), ((a + b) / 2, -146)], MARBLE[0], OUT)
+    poly([(a - 6, -125), (b + 6, -125), ((a + b) / 2, -140)], MARBLE[2])
+    star((a + b) / 2, -131, 5, 2, [GOLD[1], GOLD[0], hexc(0xffffff)])
+    for x in range(a - 10, b + 12, 6):
+        rect(x, -112, x + 3, -109, GOLD[2])
+string_lights(-296, -104, -130, -88, 16, [WARM[1], hexc(0xff7ab8), NEON['cyan']])
+string_lights(130, -88, 296, -104, 16, [WARM[1], hexc(0xff7ab8), NEON['cyan']])
 for lx in (-130, 130):
     lamp(lx, 0)
-# fountain basin
-rect(-80, -14, 80, 0, MARBLE[2])
-rect(-76, -12, 76, -4, hexc(0x5ec8ff))
-for x in range(-74, 74, 7):
-    rect(x, -11, x + 3, -10, hexc(0xc8f0ff))
-hline(-80, 80, -15, GOLD[1])
+# blossom trees and planters at the plaza's ends
+for tx in (-258, 258):
+    tree(tx, -6, 44, 'blossom')
+    rect(tx - 22, -10, tx + 22, 0, MARBLE[2])
+    rect(tx - 24, -12, tx + 24, -9, GOLD[1])
+    for k in range(9):
+        flower(tx - 18 + k * 4.5, -14 - (k % 2) * 2, [hexc(0xff7ab8), hexc(0xfff07a), hexc(0x9ae0ff)][k % 3])
+# the halo and light rays behind the star statue
+for i in range(12):
+    beam(0, -112, -math.pi / 2 + (i - 5.5) * 0.26, 170, 3, 26, hexc(0xe8c8ff), 22)
+glow(0, -112, 90, (190, 140, 255))
+d.ellipse([*P(-56, -168), *P(56, -56)], outline=GOLD[1], width=3)
+d.ellipse([*P(-50, -162), *P(50, -62)], outline=hexc(0xf6e0ff), width=1)
+for i in range(16):  # sparkles orbiting the halo
+    a = i / 16 * 2 * math.pi
+    sx, sy = math.cos(a) * 62, -112 + math.sin(a) * 62
+    put(*P(sx, sy), hexc(0xffffff))
+    if i % 4 == 0:
+        for (ox, oy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            put(*P(sx + ox, sy + oy), hexc(0xffe4ff))
+# the fountain: a wide basin, a raised bowl, arcs of water and sparkles
+rect(-84, -16, 84, 0, MARBLE[2])
+rect(-84, -16, 84, -13, MARBLE[0])
+hline(-84, 84, -17, GOLD[1])
+for x in range(-80, 80, 16):
+    rect(x, -10, x + 8, -4, MARBLE[3])
+rect(-78, -13, 78, -10, hexc(0x5ec8ff))
+for x in range(-76, 76, 5):
+    put(*P(x, -12), hexc(0xd8f6ff))
 # pedestal + statue
 rect(-22, -52, 22, -14, MARBLE[1])
-rect(-28, -58, 28, -52, MARBLE[0])
-rect(18, -52, 22, -14, MARBLE[3])
-hline(-28, 28, -59, GOLD[1])
-glow(0, -112, 70, (190, 140, 255))
+rect(14, -52, 22, -14, MARBLE[3])
+rect(-22, -52, -18, -14, MARBLE[0])
+rect(-30, -60, 30, -52, MARBLE[0])
+hline(-30, 30, -61, GOLD[1])
+hline(-30, 30, -53, GOLD[3])
+for k in range(3):
+    disc(-10 + k * 10, -33, 3, GOLD[1])
 star(0, -112, 40, 17, [hexc(0xa862ff), hexc(0xd6a0ff), hexc(0xffffff)])
-# water jets
-for jx in (-50, 50):
-    for i in range(30):
-        put(*P(jx + (i * 0.4 if jx > 0 else -i * 0.4), -14 - 30 + i * 1.0 - (i * i) * 0.02), hexc(0xbfeaff))
-# challenge board (left side of the plaza)
-rect(-220, -78, -160, -30, hexc(0x2e6a48))
-rect(-216, -74, -164, -34, hexc(0x3f8f5e))
-for i in range(3):
-    rect(-210, -68 + i * 12, -170, -64 + i * 12, hexc(0xd8f5e0))
-rect(-206, -30, -202, 0, hexc(0x5a3a20))
-rect(-178, -30, -174, 0, hexc(0x5a3a20))
+for side in (-1, 1):  # water arcs from the pedestal's lions into the basin
+    for i in range(46):
+        t = i / 45
+        x = side * (24 + t * 50)
+        y = -44 - math.sin(t * math.pi) * 22 + t * 30
+        put(*P(x, y), hexc(0xbfeaff))
+        put(*P(x, y + 1), hexc(0x7ad4ff))
+        if i % 7 == 0:
+            put(*P(x + side, y - 2), hexc(0xffffff))
+    disc(side * 26, -44, 4, GOLD[1])
+for _ in range(20):
+    put(*P(rng.uniform(-70, 70), rng.uniform(-22, -12)), hexc(0xffffff))
+# the CHALLENGE kiosk (left): a green-roofed notice board covered in posters
+rect(-224, -86, -156, -30, hexc(0x3a2a20))
+rect(-220, -82, -160, -34, hexc(0xc89a62))
+for (x, y, w, h, c) in ((-216, -78, 16, 20, 0xfff4d8), (-196, -80, 14, 14, 0xff9a8a), (-178, -78, 14, 22, 0xb0e8ff), (-214, -54, 20, 16, 0xd8ffb0), (-190, -60, 26, 22, 0xffe080)):
+    rect(x, y, x + w, y + h, hexc(c))
+    rect(x + w // 2 - 1, y + 1, x + w // 2 + 1, y + 3, hexc(0xd83a3a))
+    for k in range(2, h - 3, 4):
+        hline(x + 3, x + w - 3, y + k + 2, hexc(0x8a7a6a))
+poly([(-232, -86), (-148, -86), (-160, -104), (-220, -104)], hexc(0x3f8f5e), OUT)
+for x in range(-228, -152, 8):
+    rect(x, -90, x + 4, -86, hexc(0x2e6a48))
+rect(-206, -30, -202, 0, hexc(0x5a3426))
+rect(-178, -30, -174, 0, hexc(0x5a3426))
+lantern(-232, -78)
+star(-190, -112, 7, 3, [hexc(0x6aff9a), hexc(0xc0ffd8), hexc(0xffffff)])
+# a café table and bench (right) to balance it
+for (x, c) in ((170, 0xff7a5a), (214, 0x5ac8ff)):
+    rect(x - 2, -22, x + 2, 0, hexc(0x3a2a30))
+    rect(x - 12, -24, x + 12, -21, hexc(0xe0d0c0))
+    poly([(x - 20, -40), (x + 20, -40), (x, -54)], hexc(c), OUT)
+    rect(x - 1, -40, x + 1, -24, hexc(0x3a2a30))
+    rect(x - 4, -28, x + 4, -24, hexc(0xffffff))
+rect(186, -12, 200, -9, hexc(0x8a5a3a))
+rect(187, -9, 189, 0, hexc(0x5a3426))
+rect(197, -9, 199, 0, hexc(0x5a3426))
 
-# --- the WEST isle: the LOCKER boutique and the TRAINING yard
-# boutique
-bx1, bx2, top = -800, -600, -140
-rect(bx1, top + 30, bx2, 0, hexc(0xf4e8f8))
-rect(bx1, top + 30, bx1 + 6, 0, hexc(0xc8a8d8))
-rect(bx2 - 6, top + 30, bx2, 0, hexc(0xc8a8d8))
-# roof
-for i in range(34):
-    rect(bx1 - 10 + i, top + 30 - i, bx2 + 10 - i, top + 31 - i, hexc(0x8a4cc8) if (i // 4) % 2 else hexc(0x6a34a8))
-# awning stripes
-for i, x in enumerate(range(bx1 + 10, bx2 - 10, 12)):
-    rect(x, top + 44, x + 12, top + 58, hexc(0xb46ef0) if i % 2 else hexc(0xffffff))
-    rect(x + 2, top + 58, x + 10, top + 62, hexc(0xb46ef0) if i % 2 else hexc(0xffffff))
-# door + windows
-rect(-722, -60, -678, 0, hexc(0x2a1838))
-rect(-718, -56, -682, -2, hexc(0x4a2a68))
-hline(-724, -676, -61, GOLD[1])
-for wx in (-790, -650):
-    rect(wx, -70, wx + 44, -20, hexc(0x9fe0ff))
-    rect(wx + 2, -68, wx + 42, -22, hexc(0xcff2ff))
-    for h in range(3):  # hangers with outfits
-        hx = wx + 8 + h * 13
-        rect(hx, -60, hx + 8, -34, [hexc(0xff6aa8), hexc(0x6ad0ff), hexc(0xffd56a)][h])
-    rect(wx - 2, -20, wx + 46, -16, hexc(0xc8a8d8))
-glow(-700, -100, 40, (255, 200, 255))
-# training yard: fence, dummies, a banner
-for x in range(-1190, -880, 16):
-    rect(x, -22, x + 3, 0, hexc(0x8a5a30))
-hline(-1190, -880, -18, hexc(0xb07a40))
-hline(-1190, -880, -10, hexc(0xb07a40))
+# ---------------------------------------------------------------- the WEST isle: the TRAINING yard and the LOCKER boutique
+# training yard: a sand ring, a rope fence, three straw dummies with targets, a weapon rack and a gong
+rect(-1185, -2, -885, 1, hexc(0xe8c888))
+for x in range(-1185, -885, 3):
+    if dith(0.3, x, 1):
+        put(*P(x, -1), hexc(0xc8a060))
+for x in range(-1196, -872, 22):
+    rect(x, -26, x + 4, 0, hexc(0x8a5a30))
+    rect(x - 1, -28, x + 5, -25, hexc(0xb07a40))
+for yy in (-20, -11):
+    for x in range(-1194, -874):
+        put(*P(x, yy + math.sin((x + 1196) / 22 * math.pi) * 2), hexc(0xe0c08a))
 for dx in (-1110, -1040, -970):
-    rect(dx - 1, -40, dx + 2, 0, hexc(0x6a4422))
-    rect(dx - 10, -72, dx + 10, -36, hexc(0xe0c080))
-    rect(dx - 10, -72, dx + 10, -68, hexc(0xc8a060))
-    d.ellipse([*P(dx - 9, -94), *P(dx + 9, -74)], fill=hexc(0xe8cc90), outline=OUT)
-    d.ellipse([*P(dx - 5, -62), *P(dx + 5, -52)], fill=hexc(0xe04848))
-    d.ellipse([*P(dx - 2, -59), *P(dx + 2, -55)], fill=hexc(0xffffff))
-    rect(dx - 16, -58, dx + 16, -54, hexc(0xc8a060))
-banner(-1180, 0, 110, hexc(0xffcc44))
-banner(-560, 0, 96, hexc(0xb46ef0))
-# trees on the west isle
-for tx in (-880, -560):
-    rect(tx - 2, -40, tx + 3, 0, hexc(0x6a4422))
-    for (ox, oy, r, c) in ((0, -52, 18, 0x4fae3a), (-10, -44, 12, 0x3f8a2e), (10, -44, 12, 0x3f8a2e), (0, -60, 10, 0x8ee05a)):
-        d.ellipse([*P(tx + ox - r, oy - r), *P(tx + ox + r, oy + r)], fill=hexc(c))
+    rect(dx - 2, -40, dx + 2, 0, hexc(0x5a3426))
+    for k in range(10):  # a straw body, banded
+        rect(dx - 11, -74 + k * 4, dx + 11, -70 + k * 4, hexc(0xf0d090) if k % 2 else hexc(0xd8b070))
+    rect(dx - 11, -74, dx - 8, -34, hexc(0xb89050))
+    rect(dx + 8, -74, dx + 11, -34, hexc(0xfff0b0))
+    disc(dx, -84, 10, OUT)
+    disc(dx, -84, 9, hexc(0xe8cc90))
+    disc(dx + 2, -86, 5, hexc(0xfff0c0))
+    rect(dx - 4, -86, dx - 1, -83, OUT)
+    rect(dx + 3, -86, dx + 6, -83, OUT)
+    for r, c in ((7, 0xffffff), (5, 0xe04848), (3, 0xffffff), (1, 0xe04848)):
+        disc(dx, -56, r, hexc(c))
+    rect(dx - 18, -64, dx + 18, -60, hexc(0xc8a060))
+    disc(dx - 18, -62, 3, hexc(0xe8cc90))
+    disc(dx + 18, -62, 3, hexc(0xe8cc90))
+# weapon rack: swords, a spear and an axe
+rect(-930, -50, -890, -46, hexc(0x8a5a30))
+rect(-930, -16, -890, -12, hexc(0x8a5a30))
+rect(-930, -50, -927, 0, hexc(0x5a3426))
+rect(-893, -50, -890, 0, hexc(0x5a3426))
+for k, x in enumerate((-922, -914, -906, -898)):
+    rect(x, -62 if k != 2 else -76, x + 2, -8, hexc(0xd8e0f0) if k != 2 else hexc(0x8a5a30))
+    rect(x - 2, -20, x + 4, -18, GOLD[2])
+    if k == 2:
+        poly([(x - 2, -76), (x + 4, -76), (x + 1, -86)], hexc(0xd8e0f0), OUT)
+# gong
+rect(-1196, -70, -1192, 0, hexc(0x5a3426))
+rect(-1160, -70, -1156, 0, hexc(0x5a3426))
+rect(-1198, -74, -1154, -69, hexc(0xc84a3a))
+disc(-1176, -44, 14, OUT)
+disc(-1176, -44, 13, GOLD[2])
+disc(-1176, -44, 9, GOLD[1])
+disc(-1179, -47, 3, GOLD[0])
+banner(-1210, 0, 110, hexc(0xffcc44), emblem=hexc(0xc84a3a))
+# the LOCKER boutique: a timbered shop with a tiled roof, display windows with mannequins, a neon sign and bunting
+bx1, bx2 = -804, -596
+rect(bx1, -110, bx2, 0, hexc(0xf6e8f2))
+for x in range(bx1, bx2, 10):  # wallpaper stripes
+    rect(x, -110, x + 5, 0, hexc(0xeedcec))
+rect(bx1, -110, bx1 + 8, 0, hexc(0x6a3a5a))
+rect(bx2 - 8, -110, bx2, 0, hexc(0x6a3a5a))
+rect((bx1 + bx2) // 2 - 3, -110, (bx1 + bx2) // 2 + 3, -62, hexc(0x6a3a5a))
+rect(bx1, -8, bx2, 0, hexc(0x8a5a7a))
+# roof: overlapping purple tiles, a chimney, a little window, a weathervane star
+for i in range(38):
+    y = -110 - i
+    x1r, x2r = bx1 - 14 + i * 1.6, bx2 + 14 - i * 1.6
+    rect(x1r, y, x2r, y + 1, hexc(0x8a4cc8) if (i // 5) % 2 else hexc(0x6a34a8))
+    if i % 5 == 4:
+        for x in range(int(x1r), int(x2r), 8):
+            put(*P(x, y), hexc(0x4a2088))
+    put(*P(x2r - 1, y), hexc(0xd8a8ff))
+hline(bx1 - 16, bx2 + 16, -110, OUT)
+rect(-640, -170, -626, -136, hexc(0xc88a6a))
+rect(-642, -174, -624, -168, hexc(0x8a5a4a))
+for k in range(4):
+    disc(-630 + k * 5, -182 - k * 9, 3 + k, hexc(0xe8e0f0, 160))
+d.ellipse([*P(-714, -142), *P(-686, -124)], fill=hexc(0x3a1a4a), outline=OUT)
+d.ellipse([*P(-710, -139), *P(-690, -127)], fill=WARM[1])
+line(-700, -148, -700, -160, hexc(0x3a2030))
+star(-700, -164, 6, 2.5, [GOLD[1], GOLD[0], hexc(0xffffff)])
+# the neon sign
+rect(-752, -104, -648, -84, hexc(0x1e1030))
+rect(-750, -102, -650, -86, hexc(0x2a1640))
+glow(-700, -94, 46, NEON['pink'])
+text(-700, -99, 'LOCKER', NEON['pink'], scale=2, shadow=hexc(0x6a1a5a))
+# awning
+for i, x in enumerate(range(bx1 + 6, bx2 - 6, 12)):
+    c = hexc(0xff6ab8) if i % 2 else hexc(0xffffff)
+    poly([(x, -80), (x + 12, -80), (x + 14, -66), (x - 2, -66)], c)
+    d.pieslice([*P(x - 2, -72), *P(x + 14, -60)], 0, 180, fill=c)
+hline(bx1 + 4, bx2 - 4, -81, hexc(0xa83a88))
+# door with a warm glow
+rect(-722, -58, -678, 0, hexc(0x2a1838))
+rect(-718, -54, -682, -2, WARM[2])
+rect(-714, -50, -686, -2, WARM[1])
+d.ellipse([*P(-718, -64), *P(-682, -46)], fill=hexc(0x2a1838))
+d.ellipse([*P(-714, -60), *P(-686, -48)], fill=WARM[0])
+rect(-690, -28, -687, -24, GOLD[1])
+# display windows with mannequins wearing outfits
+for wx, cols in ((-792, (0xff6aa8, 0x6ad0ff, 0xffd56a)), (-662, (0xb46aff, 0x6affb4, 0xff8a4a))):
+    rect(wx - 2, -64, wx + 58, -12, hexc(0x6a3a5a))
+    rect(wx, -62, wx + 56, -14, hexc(0xbfe8ff))
+    rect(wx, -62, wx + 56, -50, hexc(0xd8f4ff))
+    for h in range(3):
+        mx = wx + 10 + h * 18
+        disc(mx, -52, 4, hexc(0xf0e0d0))
+        poly([(mx - 7, -46), (mx + 7, -46), (mx + 9, -24), (mx - 9, -24)], hexc(cols[h]), OUT)
+        rect(mx - 1, -24, mx + 1, -16, hexc(0x5a4a5a))
+        rect(mx - 5, -16, mx + 5, -14, hexc(0x5a4a5a))
+    line(wx + 4, -60, wx + 20, -44, hexc(0xffffff, 160))
+    line(wx + 8, -60, wx + 24, -44, hexc(0xffffff, 120))
+    rect(wx - 4, -14, wx + 60, -10, hexc(0x8a5a7a))
+    for k in range(5):  # flower box
+        flower(wx + 4 + k * 12, -16, [hexc(0xff7ab8), hexc(0xfff07a)][k % 2])
+bunting(bx1 - 10, -112, -560, -60, 10, [hexc(0xff6ab8), hexc(0x6ad0ff), hexc(0xffd56a), hexc(0xb46aff)])
+lantern(bx1 + 4, -60)
+lantern(bx2 - 4, -60)
+# trees and bushes
+tree(-878, 0, 66, 'pine')
+tree(-556, 0, 52, 'round')
+tree(-1220, 0, 58, 'round') if X0 < -1240 else None
+for bxp in (-845, -575, -1150, -905):
+    for (ox, r) in ((-8, 8), (0, 10), (8, 8)):
+        disc(bxp + ox, -6, r + 1, OUT)
+    for (ox, r) in ((-8, 8), (0, 10), (8, 8)):
+        disc(bxp + ox, -6, r, MOSS[2])
+        disc(bxp + ox + 1, -8, r * 0.6, MOSS[1])
+    rect(bxp - 18, -2, bxp + 18, 1, MOSS[1])
+    flower(bxp - 4, -12, hexc(0xff7ab8))
+    flower(bxp + 5, -9, hexc(0xfff07a))
 
-# --- the ARENA isle: three gates over the pads, banners between
+# ---------------------------------------------------------------- the ARENA isle: a colosseum wall with a cheering crowd, spotlights, three gates
+WALL = [hexc(0xc8b8d8), hexc(0xa898c0), hexc(0x7a6a98), hexc(0x524270)]
+crowd_cols = [hexc(c) for c in (0xff6a6a, 0x6ac8ff, 0xffd56a, 0x9aff6a, 0xff8ae8, 0xffffff, 0xb46aff, 0xff9a3a)]
+for (lx, ang) in ((560, -1.15), (1240, -1.99), (700, -1.35), (1100, -1.79)):  # spotlights sweeping the sky (behind the wall)
+    beam(lx, -186, ang, 420, 4, 46, hexc(0xfff4c0), 20)
+rect(540, -186, 1262, 0, WALL[1])
+rect(540, -186, 1262, -178, WALL[0])
+hline(540, 1262, -187, OUT)
+for tier, (y1, y2) in enumerate(((-170, -120), (-110, -60))):  # two tiers of arches with the crowd inside
+    for x in range(552, 1250, 34):
+        rect(x, y1, x + 24, y2, WALL[3])
+        d.pieslice([*P(x, y1 - 12), *P(x + 24, y1 + 12)], 180, 360, fill=WALL[3])
+        for k in range(4):  # heads and raised arms
+            hx = x + 4 + k * 5
+            hy = y2 - 10 - (k % 2) * 3
+            c = crowd_cols[(x // 34 + k + tier) % len(crowd_cols)]
+            rect(hx - 2, hy + 3, hx + 3, y2, c)
+            disc(hx, hy, 2, hexc(0xf0c8a0) if (k + x) % 3 else hexc(0x8a5a3a))
+            if (x + k) % 5 == 0:
+                rect(hx + 2, hy - 7, hx + 3, hy, c)
+        rect(x + 24, y1 - 12, x + 34, y2, WALL[1])
+        rect(x + 30, y1 - 12, x + 34, y2, WALL[0])
+    hline(540, 1262, y2, WALL[2])
+    rect(540, y2, 1262, y2 + 6, WALL[0])
+    bunting(545, y2 + 6, 1258, y2 + 6, 6, [hexc(0xff5a8a), hexc(0xffd040), hexc(0x5ad0ff)])
+for x in range(540, 1262, 12):  # battlements
+    rect(x, -196, x + 7, -186, WALL[0])
+    rect(x + 5, -196, x + 7, -186, WALL[2])
+for (lx, ang) in ((560, -1.15), (1240, -1.99), (700, -1.35), (1100, -1.79)):  # the spotlight housings on the wall
+    rect(lx - 6, -206, lx + 6, -194, hexc(0x2a2a40))
+    disc(lx + math.cos(ang) * 5, -200 + math.sin(ang) * 5, 4, hexc(0xfffbe0))
 for pad in PADS:
     gx, col = pad['x'], pad['color']
     gw, gh = 100, 150
-    stone, stone2 = hexc(0x6a7090), hexc(0x4a5070)
-    # the portal glow inside the arch
+    stone, stone2, stone3 = hexc(0x6a7090), hexc(0x4a5070), hexc(0x9aa0c8)
+    colc = (*col, 255)
+    bright = tuple(min(255, v + 90) for v in col) + (255,)
+    # the portal inside the arch: a dark swirl ringed in the gate's colour
+    half0 = gw / 2 - 12
     for yy in range(-gh + 20, 0):
         t = (yy + gh) / gh
-        c = (int(col[0] * (0.5 + 0.5 * t)), int(col[1] * (0.5 + 0.5 * t)), int(col[2] * (0.5 + 0.5 * t)), 150)
-        half = gw / 2 - 12
-        if yy < -gh + 20 + half:  # round top
-            dy2 = (-gh + 20 + half) - yy
-            half = math.sqrt(max(0, half * half - dy2 * dy2))
-        rect(gx - half, yy, gx + half, yy + 1, c)
-    for _ in range(40):
-        a = rng.uniform(0, 6.28)
-        r = rng.uniform(4, 34)
-        put(*P(gx + math.cos(a) * r, -70 + math.sin(a) * r * 1.4), (255, 255, 255, 200))
-    # pillars and arch
-    rect(gx - gw / 2, -gh + 40, gx - gw / 2 + 12, 0, stone)
-    rect(gx + gw / 2 - 12, -gh + 40, gx + gw / 2, 0, stone)
-    rect(gx + gw / 2 - 4, -gh + 40, gx + gw / 2, 0, stone2)
+        half = half0
+        if yy < -gh + 20 + half0:
+            dy2 = (-gh + 20 + half0) - yy
+            half = math.sqrt(max(0, half0 * half0 - dy2 * dy2))
+        for xx in range(int(gx - half), int(gx + half)):
+            q = abs(xx - gx) / max(1, half)
+            k = 0.35 + 0.65 * q ** 2
+            c = lerpc((20, 14, 40), col, k)
+            if dith(q, xx, yy) and q > 0.7:
+                c = bright
+            put(*P(xx, yy), c)
+    for s in range(3):  # swirl arms
+        for i in range(60):
+            a = s * 2.09 + i * 0.12
+            r = 4 + i * 0.55
+            put(*P(gx + math.cos(a) * r, -66 + math.sin(a) * r * 1.5), bright)
+    for _ in range(30):
+        a, r = rng.uniform(0, 6.28), rng.uniform(4, 36)
+        put(*P(gx + math.cos(a) * r, -66 + math.sin(a) * r * 1.5), (255, 255, 255, 220))
+    glow(gx, -66, 70, col, 0.8)
+    # pillars with a light strip, the arch, the keystone gem, a plaque with the mode's name
+    for sx in (-1, 1):
+        px1 = gx - gw / 2 if sx < 0 else gx + gw / 2 - 14
+        rect(px1, -gh + 40, px1 + 14, 0, stone)
+        rect(px1 + 10, -gh + 40, px1 + 14, 0, stone2)
+        rect(px1, -gh + 40, px1 + 3, 0, stone3)
+        rect(px1 + 6, -gh + 50, px1 + 8, -10, colc)
+        rect(px1 - 3, -8, px1 + 17, 0, stone2)
+        rect(px1 - 3, -gh + 34, px1 + 17, -gh + 40, stone2)
     acy = -gh + 40
     for yy in range(int(acy - gw / 2), int(acy) + 1):
         for xx in range(int(gx - gw / 2), int(gx + gw / 2) + 1):
             dd = math.hypot(xx - gx, yy - acy)
             if gw / 2 - 12 <= dd <= gw / 2:
-                put(*P(xx, yy), stone if dd < gw / 2 - 3 else stone2)
-    # keystone gem
-    d.ellipse([*P(gx - 7, -gh - 17), *P(gx + 7, -gh - 3)], fill=(*col, 255), outline=OUT)
-    rect(gx - gw / 2 - 4, -gh + 34, gx - gw / 2 + 16, -gh + 40, stone2)
-    rect(gx + gw / 2 - 16, -gh + 34, gx + gw / 2 + 4, -gh + 40, stone2)
+                c = stone if dd < gw / 2 - 3 else (stone2 if xx < gx else stone3)
+                if int(math.degrees(math.atan2(yy - acy, xx - gx))) % 18 == 0:
+                    c = stone2
+                put(*P(xx, yy), c)
+            elif gw / 2 < dd <= gw / 2 + 1:
+                put(*P(xx, yy), OUT)
+    poly([(gx - 10, -gh - 10), (gx, -gh - 24), (gx + 10, -gh - 10), (gx, -gh + 2)], colc, OUT)
+    poly([(gx - 5, -gh - 10), (gx, -gh - 18), (gx, -gh - 10)], bright)
+    glow(gx, -gh - 10, 26, col)
+    pw = max(32, len(pad['name']) * 4 + 6)
+    rect(gx - pw, -gh - 48, gx + pw, -gh - 30, hexc(0x2a2a44))
+    rect(gx - pw + 2, -gh - 46, gx + pw - 2, -gh - 32, hexc(0x3a3a5a))
+    hline(gx - pw, gx + pw, -gh - 49, GOLD[1])
+    text(gx, -gh - 44, pad['name'], bright, scale=2, shadow=OUT)
+    rect(gx - 1, -gh - 30, gx + 1, -gh - 22, hexc(0x2a2a44))
 for bxp in (760, 1000, 545, 1255):
-    banner(bxp, 0, 120, hexc(0xff5a8a) if bxp % 3 else hexc(0x5ad0ff))
+    banner(bxp, 0, 120, hexc(0xff5a8a) if bxp % 3 else hexc(0x5ad0ff), emblem=hexc(0xffd040))
+for x in (580, 700, 820, 940, 1060, 1180):  # braziers on the arena floor between the gates
+    if any(abs(x - p['x']) < 60 for p in PADS):
+        continue
+    rect(x - 2, -22, x + 2, 0, hexc(0x3a3040))
+    rect(x - 8, -28, x + 8, -22, GOLD[2])
+    for (r, c) in ((7, 0xff5a1a), (5, 0xffb040), (2, 0xfff0a0)):
+        poly([(x - r, -28), (x + r, -28), (x, -28 - r * 3)], hexc(c))
+    glow(x, -36, 20, (255, 160, 60))
 
-# --- the clouds above, and what stands on them
+# ---------------------------------------------------------------- the clouds above, and what stands on them
 for c in CLOUDS:
-    cloud(c['x1'], c['x2'], c['y'], big=c['kind'] in ('garden', 'hall', 'rift'))
+    cloud(c['x1'], c['x2'], c['y'], big=c['kind'] in ('hall', 'rift', 'classic'))
     cx, y = (c['x1'] + c['x2']) / 2, c['y']
     if c['kind'] == 'shop':
-        # a striped tent with a coin counter
-        glow(cx, y - 50, 56, (255, 210, 120))
-        # posts, the counter with coin piles
-        rect(cx - 58, y - 70, cx - 54, y, hexc(0x6a4422))
-        rect(cx + 54, y - 70, cx + 58, y, hexc(0x6a4422))
-        rect(cx - 50, y - 26, cx + 50, y, hexc(0x9a5a2e))
-        rect(cx - 50, y - 26, cx + 50, y - 22, hexc(0xc8844a))
+        # a bazaar tent: striped dome roof with a pennant, lanterns, a rug, a potion shelf and a counter of coins
+        glow(cx, y - 56, 70, WARM[1])
+        for i in range(12):  # dome stripes
+            x0 = cx - 70 + i * 11.66
+            col = hexc(0xff5a5a) if i % 2 else hexc(0xfff4e8)
+            d.polygon([P(x0, y - 72), P(x0 + 11.66, y - 72), P(cx + (x0 + 11.66 - cx) * 0.3, y - 104), P(cx + (x0 - cx) * 0.3, y - 104)], fill=col)
+            d.pieslice([*P(x0, y - 79), *P(x0 + 11.66, y - 65)], 0, 180, fill=col)
+        d.pieslice([*P(cx - 22, y - 120), *P(cx + 22, y - 88)], 180, 360, fill=hexc(0xff5a5a), outline=OUT)
+        line(cx - 70, y - 72, cx + 70, y - 72, hexc(0xb83a3a), 2)
+        rect(cx - 1, y - 136, cx + 1, y - 118, hexc(0x3a2030))
+        poly([(cx + 1, y - 136), (cx + 16, y - 132), (cx + 1, y - 128)], hexc(0xffd040), OUT)
+        disc(cx, y - 118, 3, GOLD[1])
+        for sx in (-62, 62):
+            rect(cx + sx - 2, y - 72, cx + sx + 2, y, hexc(0x5a3426))
+        rect(cx - 56, y - 66, cx + 56, y - 28, hexc(0x5a2a3a))  # back wall and shelf
+        for k in range(7):
+            disc(cx - 48 + k * 16, y - 54, 4, [hexc(0x6aff9a), hexc(0xff6ab8), hexc(0x6ac8ff), hexc(0xffd040)][k % 4])
+            rect(cx - 49 + k * 16, y - 62, cx - 47 + k * 16, y - 58, hexc(0xe0e0f0))
+        hline(cx - 56, cx + 56, y - 48, hexc(0x8a5a3a))
+        for k in range(6):  # a patterned rug hanging on the wall
+            rect(cx - 30 + k * 10, y - 46, cx - 22 + k * 10, y - 30, hexc(0xc83a3a) if k % 2 else hexc(0xffb040))
+        rect(cx - 52, y - 26, cx + 52, y, hexc(0x9a5a2e))
+        rect(cx - 52, y - 26, cx + 52, y - 22, hexc(0xc8844a))
+        for x in range(int(cx - 48), int(cx + 48), 12):
+            rect(x, y - 18, x + 6, y - 6, hexc(0x7a4422))
         for i in range(6):
             for k in range(1 + i % 3):
-                d.ellipse([*P(cx - 40 + i * 15, y - 33 - k * 4), *P(cx - 30 + i * 15, y - 27 - k * 4)], fill=GOLD[1], outline=GOLD[3])
-        # the striped canopy: a slope, then a scalloped valance
-        for i in range(12):
-            x = cx - 66 + i * 11
-            col = hexc(0xff5a5a) if i % 2 else hexc(0xfff4e8)
-            d.polygon([P(x, y - 70), P(x + 11, y - 70), P(cx + (x + 5.5 - cx) * 0.35 + 3, y - 96), P(cx + (x + 5.5 - cx) * 0.35 - 3, y - 96)], fill=col)
-            d.pieslice([*P(x, y - 76), *P(x + 11, y - 62)], 0, 180, fill=col)
-        hline(cx - 66, cx + 66, y - 71, hexc(0xb83a3a))
-        d.ellipse([*P(cx - 5, y - 106), *P(cx + 5, y - 96)], fill=GOLD[1], outline=OUT)
+                d.ellipse([*P(cx - 42 + i * 15, y - 33 - k * 4), *P(cx - 32 + i * 15, y - 27 - k * 4)], fill=GOLD[1], outline=GOLD[3])
+        lantern(cx - 62, y - 62)
+        lantern(cx + 62, y - 62)
     elif c['kind'] == 'pass':
-        # a golden kiosk tower with a banner
-        rect(cx - 30, y - 96, cx + 30, y, GOLD[1])
-        rect(cx - 30, y - 96, cx - 24, y, GOLD[0])
-        rect(cx + 24, y - 96, cx + 30, y, GOLD[2])
-        d.polygon([P(cx - 38, y - 96), P(cx + 38, y - 96), P(cx, y - 134)], fill=GOLD[2], outline=OUT)
-        rect(cx - 18, y - 80, cx + 18, y - 30, hexc(0x3a2a6a))
-        for i in range(4):
-            rect(cx - 14, y - 76 + i * 11, cx + 14, y - 70 + i * 11, hexc(0xffe49a) if i == 0 else hexc(0x7a6ab8))
-        glow(cx, y - 100, 60, (255, 220, 120))
-        banner(cx + 40, y, 120, hexc(0xffcc44))
+        # an art-deco tower: stepped gold, a sunburst window, a beacon star, a banner
+        glow(cx, y - 120, 80, (255, 220, 120))
+        for i in range(10):
+            beam(cx, y - 140, -math.pi / 2 + (i - 4.5) * 0.3, 90, 2, 14, hexc(0xfff0a0), 24)
+        for (w2, top) in ((34, -96), (26, -118), (16, -136)):
+            rect(cx - w2, y + top, cx + w2, y, GOLD[1])
+            rect(cx - w2, y + top, cx - w2 + 5, y, GOLD[0])
+            rect(cx + w2 - 5, y + top, cx + w2, y, GOLD[2])
+            hline(cx - w2, cx + w2, y + top, OUT)
+            rect(cx - w2 - 2, y + top, cx + w2 + 2, y + top + 3, GOLD[3])
+        for x in range(int(cx - 30), int(cx + 30), 6):
+            rect(x, y - 92, x + 2, y - 4, GOLD[2])
+        d.pieslice([*P(cx - 20, y - 86), *P(cx + 20, y - 46)], 180, 360, fill=hexc(0x3a2a6a), outline=OUT)
+        rect(cx - 20, y - 66, cx + 20, y - 30, hexc(0x3a2a6a))
+        for k in range(7):
+            a = math.pi + (k + 0.5) / 7 * math.pi
+            line(cx, y - 66, cx + math.cos(a) * 18, y - 66 + math.sin(a) * 18, GOLD[1])
+        for i in range(3):
+            rect(cx - 16, y - 60 + i * 10, cx + 16, y - 56 + i * 10, hexc(0xffe49a) if i == 0 else hexc(0x7a6ab8))
+        star(cx, y - 148, 13, 5, [GOLD[1], GOLD[0], hexc(0xffffff)])
+        banner(cx + 44, y, 120, hexc(0xffcc44), emblem=hexc(0xc84a3a))
+        banner(cx - 46, y, 100, hexc(0xb46aff), emblem=GOLD[1])
     elif c['kind'] == 'rift':
         rift(cx, y)
-    elif c['kind'] == 'garden':
-        # a blossom tree and a bench at the very top
-        rect(cx - 3, y - 54, cx + 3, y, hexc(0x6a4422))
-        for (ox, oy, r) in ((0, -66, 26), (-20, -56, 16), (20, -56, 16), (0, -82, 14)):
-            d.ellipse([*P(cx + ox - r, y + oy - r), *P(cx + ox + r, y + oy + r)], fill=hexc(0xffa8cc))
-            d.ellipse([*P(cx + ox - r * 0.6, y + oy - r * 0.8), *P(cx + ox + r * 0.4, y + oy)], fill=hexc(0xffd0e4))
-        rect(cx + 24, y - 12, cx + 60, y - 8, hexc(0x8a5a30))
-        rect(cx + 26, y - 8, cx + 28, y, hexc(0x5a3a20))
-        rect(cx + 56, y - 8, cx + 58, y, hexc(0x5a3a20))
-    elif c['kind'] == 'lookout':
-        # a telescope on a tripod
-        rect(cx - 1, y - 30, cx + 2, y, hexc(0x3a3040))
-        d.line([P(cx, y - 28), P(cx - 10, y)], fill=hexc(0x3a3040), width=2)
-        d.line([P(cx, y - 28), P(cx + 10, y)], fill=hexc(0x3a3040), width=2)
-        d.line([P(cx - 14, y - 40), P(cx + 16, y - 26)], fill=GOLD[2], width=6)
     elif c['kind'] == 'classic':
-        # CLASSIC MODE: a gold champion statue on a pedestal, under a laurel arch, two flame bowls
-        glow(cx, y - 60, 70, (255, 220, 120))
+        # CLASSIC MODE: a gold champion statue under a laurel arch on a sunburst, two flame bowls
+        for i in range(16):
+            beam(cx, y - 60, i / 16 * 2 * math.pi, 110, 2, 18, hexc(0xffe080), 18)
+        glow(cx, y - 60, 80, (255, 220, 120))
         rect(cx - 26, y - 22, cx + 26, y, hexc(0x5a3a18))
         rect(cx - 30, y - 26, cx + 30, y - 20, GOLD[1])
         hline(cx - 30, cx + 30, y - 27, GOLD[3])
         rect(cx - 18, y - 14, cx + 18, y - 8, GOLD[2])
-        # the statue: a fighter raising a fist
         d.ellipse([*P(cx - 8, y - 78), *P(cx + 8, y - 62)], fill=GOLD[2], outline=OUT)
         d.polygon([P(cx - 12, y - 62), P(cx + 12, y - 62), P(cx + 9, y - 42), P(cx - 9, y - 42)], fill=GOLD[1], outline=OUT)
         d.polygon([P(cx - 9, y - 42), P(cx - 2, y - 42), P(cx - 5, y - 26), P(cx - 12, y - 26)], fill=GOLD[1], outline=OUT)
@@ -564,29 +1092,56 @@ for c in CLOUDS:
         d.polygon([P(cx + 10, y - 60), P(cx + 15, y - 62), P(cx + 22, y - 86), P(cx + 16, y - 88)], fill=GOLD[2], outline=OUT)
         d.ellipse([*P(cx + 14, y - 96), *P(cx + 25, y - 85)], fill=GOLD[3], outline=OUT)
         d.polygon([P(cx - 10, y - 60), P(cx - 15, y - 60), P(cx - 20, y - 44), P(cx - 14, y - 42)], fill=GOLD[1], outline=OUT)
-        # the laurel arch
-        for i in range(15):
-            a = math.pi + i / 14 * math.pi
-            lx, ly = cx + math.cos(a) * 52, y - 52 + math.sin(a) * 52
-            d.ellipse([*P(lx - 5, ly - 3), *P(lx + 5, ly + 3)], fill=hexc(0x5ac04a) if i % 2 else hexc(0x3f8a2e))
-        # flame bowls either side
-        for fx in (cx - 56, cx + 56):
+        line(cx - 4, y - 74, cx - 4, y - 66, GOLD[0])
+        for i in range(17):
+            a = math.pi + i / 16 * math.pi
+            lx, ly = cx + math.cos(a) * 54, y - 52 + math.sin(a) * 54
+            d.ellipse([*P(lx - 6, ly - 3), *P(lx + 6, ly + 3)], fill=hexc(0x5ac04a) if i % 2 else hexc(0x3f8a2e), outline=OUT)
+        for fx in (cx - 58, cx + 58):
             rect(fx - 3, y - 30, fx + 3, y, hexc(0x4a3a2a))
             rect(fx - 9, y - 36, fx + 9, y - 30, GOLD[1])
-            for (r, c) in ((8, 0xff5a1a), (5, 0xffb040), (2, 0xfff0a0)):
-                d.polygon([P(fx - r, y - 36), P(fx + r, y - 36), P(fx, y - 36 - r * 3)], fill=hexc(c))
+            for (r, c2) in ((8, 0xff5a1a), (5, 0xffb040), (2, 0xfff0a0)):
+                poly([(fx - r, y - 36), (fx + r, y - 36), (fx, y - 36 - r * 3)], hexc(c2))
             glow(fx, y - 44, 22, (255, 160, 60))
     elif c['kind'] == 'hall':
-        # the champions' board on two posts
-        rect(cx - 70, y - 100, cx + 70, y - 24, hexc(0x2a2040))
-        rect(cx - 66, y - 96, cx + 66, y - 28, hexc(0x3a2c5a))
-        hline(cx - 70, cx + 70, y - 101, GOLD[1])
-        rect(cx - 60, y - 24, cx - 56, y, hexc(0x3a3040))
-        rect(cx + 56, y - 24, cx + 60, y, hexc(0x3a3040))
-        d.polygon([P(cx - 14, y - 100), P(cx + 14, y - 100), P(cx, y - 124)], fill=GOLD[1], outline=OUT)
-        for k in range(3):  # three little trophies on top
-            tx = cx - 40 + k * 40
-            rect(tx - 5, y - 108, tx + 5, y - 102, GOLD[k])
+        # the HALL OF CHAMPIONS balcony: red curtains, a marble arch, the champions' board, trophies on plinths
+        rect(cx - 86, y - 120, cx + 86, y - 4, hexc(0x2a1a3a))
+        for sx in (-1, 1):  # curtains
+            for k in range(6):
+                x = cx + sx * (86 - k * 5)
+                rect(min(x, x - sx * 5), y - 116, max(x, x - sx * 5), y - 4 - (5 - k) * 6, hexc(0xc83a4a) if k % 2 else hexc(0x9a2a3a))
+        rect(cx - 64, y - 104, cx + 64, y - 34, hexc(0x2a2040))
+        rect(cx - 60, y - 100, cx + 60, y - 38, hexc(0x3a2c5a))
+        for k in range(4):
+            rect(cx - 52, y - 92 + k * 14, cx + 52, y - 86 + k * 14, GOLD[1] if k == 0 else hexc(0x6a5a9a))
+        hline(cx - 64, cx + 64, y - 105, GOLD[1])
+        for x in (cx - 90, cx + 82):
+            rect(x, y - 130, x + 8, y, MARBLE[1])
+            rect(x + 6, y - 130, x + 8, y, MARBLE[3])
+        rect(cx - 94, y - 136, cx + 94, y - 128, MARBLE[0])
+        hline(cx - 94, cx + 94, y - 137, GOLD[1])
+        poly([(cx - 30, y - 137), (cx + 30, y - 137), (cx, y - 156)], MARBLE[0], OUT)
+        star(cx, y - 145, 6, 2.5, [GOLD[1], GOLD[0], hexc(0xffffff)])
+        for k, tx in enumerate((cx - 44, cx, cx + 44)):  # trophies: gold, silver, bronze
+            col = [GOLD, [hexc(0xffffff), hexc(0xd8e0f0), hexc(0xa0a8c0), hexc(0x6a7090)], [hexc(0xffd0a0), hexc(0xd8905a), hexc(0xa0602a), hexc(0x6a3a14)]][k]
+            rect(tx - 8, y - 18, tx + 8, y, MARBLE[1])
+            rect(tx - 9, y - 20, tx + 9, y - 17, GOLD[2])
+            rect(tx - 3, y - 26, tx + 3, y - 20, col[2])
+            d.pieslice([*P(tx - 9, y - 44), *P(tx + 9, y - 22)], 0, 180, fill=col[1], outline=OUT)
+            rect(tx - 9, y - 34, tx + 9, y - 33, col[1])
+            put(*P(tx - 4, y - 30), col[0])
+            glow(tx, y - 32, 14, col[1][:3])
+        bunting(cx - 86, y - 120, cx + 86, y - 120, 10, [hexc(0xffd040), hexc(0xc83a4a), hexc(0xffffff)])
+
+# fireflies and floating sparkles over the whole city (not over the breach)
+for _ in range(260):
+    x, y = rng.uniform(X0 + 20, 1400), rng.uniform(-420, 220)
+    c = [hexc(0xfff4a0), hexc(0xffd0ff), hexc(0xc0ffff)][rng.randint(0, 2)]
+    put(*P(x, y), c)
+    if rng.random() < 0.2:
+        for (ox, oy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            put(*P(x + ox, y + oy), (*c[:3], 140))
+
 
 # --- THE BREACH: the evil portal on the east isle (BOSS FIGHTS), and the corruption it spreads
 def infect(cx, cy, R, strength):
@@ -726,24 +1281,137 @@ infect(1230, 40, 110, 0.55)
 infect(1130, 100, 80, 0.35)
 infect(1720, -170, 180, 0.0)
 
-# ---------------------------------------------------------------- the sky
+# ---------------------------------------------------------------- the sky: GOLDEN DUSK
+# a dithered gradient from deep indigo to magenta and peach, a ringed planet, a low sun with rays, an aurora, stars,
+# a far floating city with lit windows, a sea of dusk clouds below
 sky = Image.new('RGBA', (640, 360))
+spx = sky.load()
 sd = ImageDraw.Draw(sky)
-bands = [0x3d6fd6, 0x4a80e0, 0x5a92ea, 0x6aa4f0, 0x7eb6f4, 0x94c6f6, 0xaad4f6, 0xc4e0f2, 0xe2e6e6, 0xffe2c4, 0xffd0a8]
-for i, b in enumerate(bands):
-    sd.rectangle([0, i * 360 // len(bands), 640, (i + 1) * 360 // len(bands)], fill=hexc(b))
+STOPS = [(0, 0x1a1040), (70, 0x2e1a66), (130, 0x5a2a8a), (180, 0xa8448e), (220, 0xe8708a), (250, 0xffa878), (272, 0xffd890), (360, 0xffe8b0)]
+for y in range(360):
+    for i in range(len(STOPS) - 1):
+        if STOPS[i][0] <= y < STOPS[i + 1][0] or i == len(STOPS) - 2:
+            y0, c0 = STOPS[i]
+            y1, c1 = STOPS[i + 1]
+            break
+    k = min(1, max(0, (y - y0) / max(1, y1 - y0)))
+    a, b = hexc(c0), hexc(c1)
+    # 4 hard bands per stop, dithered where they meet
+    kb = math.floor(k * 4) / 4
+    for x in range(640):
+        kk = kb + (0.25 if dith((k - kb) * 4, x, y) else 0)
+        spx[x, y] = lerpc(a, b, min(1, kk))
 srng = random.Random(3)
-for _ in range(14):  # far islands
-    x, y, r = srng.uniform(0, 640), srng.uniform(170, 300), srng.uniform(10, 34)
-    for yy in range(int(r * 1.4)):
-        half = r * (1 - yy / (r * 1.4)) ** 1.2
-        sd.rectangle([x - half, y + yy, x + half, y + yy], fill=hexc(0xb6b6dc) if yy else hexc(0xcfe8c8))
-for layer, (col, n, y1, y2) in enumerate(((0xf6f2ff, 10, 40, 150), (0xffffff, 8, 190, 320))):
-    for _ in range(n):
-        x, y = srng.uniform(-40, 680), srng.uniform(y1, y2)
-        for k in range(5):
-            r = srng.uniform(8, 20)
-            sd.ellipse([x + k * 14 - r, y - r * 0.6, x + k * 14 + r, y + r * 0.6], fill=hexc(col))
+for _ in range(220):  # stars, thinning toward the horizon
+    x, y = srng.randrange(640), int(srng.random() ** 1.8 * 200)
+    c = (255, 255, 255, 255) if srng.random() < 0.3 else (255, 220, 255, 255)
+    spx[x, y] = c
+    if srng.random() < 0.06:
+        for (ox, oy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if 0 <= x + ox < 640 and 0 <= y + oy < 360:
+                spx[x + ox, y + oy] = (255, 240, 255, 255)
+
+
+def sput(x, y, c):
+    x, y = int(x), int(y)
+    if 0 <= x < 640 and 0 <= y < 360:
+        o = spx[x, y]
+        al = c[3] / 255 if len(c) == 4 else 1
+        spx[x, y] = (int(o[0] * (1 - al) + c[0] * al), int(o[1] * (1 - al) + c[1] * al), int(o[2] * (1 - al) + c[2] * al), 255)
+
+
+# the aurora: two ribbons of green and pink curtains
+for (base, col, amp, ph) in ((60, (110, 255, 190), 18, 0.0), (86, (255, 120, 220), 14, 1.7)):
+    for x in range(640):
+        yc = base + math.sin(x * 0.012 + ph) * amp + math.sin(x * 0.041 + ph) * 6
+        for dy in range(40):
+            al = int(70 * (1 - dy / 40) * (0.6 + 0.4 * math.sin(x * 0.09 + ph * 3)))
+            if al > 0 and (dy < 30 or dith(0.5, x, dy)):
+                sput(x, yc + dy, (*col, al))
+# the ringed planet
+pcx, pcy, pr = 120, 92, 34
+for r, al in ((pr + 18, 30), (pr + 9, 50)):
+    for yy in range(pcy - r, pcy + r + 1):
+        for xx in range(pcx - r, pcx + r + 1):
+            if (xx - pcx) ** 2 + (yy - pcy) ** 2 <= r * r:
+                sput(xx, yy, (200, 140, 255, al // 2))
+for yy in range(pcy - pr, pcy + pr + 1):
+    for xx in range(pcx - pr, pcx + pr + 1):
+        dx, dy = xx - pcx, yy - pcy
+        if dx * dx + dy * dy <= pr * pr:
+            band = (dy + 3 * math.sin(dx * 0.2)) // 7
+            c = [0xc890ff, 0xa870e8, 0xe0b0ff, 0x9058d0][int(band) % 4]
+            lit = (dx * 0.6 - dy * 0.4) / pr  # lit from the sun (right, low)
+            cc = hexc(c)
+            if lit < -0.25 and dith(min(1, (-lit - 0.25) * 2), xx, yy):
+                cc = hexc(0x4a2a7a)
+            elif lit > 0.45 and dith(min(1, (lit - 0.45) * 2.5), xx, yy):
+                cc = hexc(0xf0d0ff)
+            spx[xx, yy] = cc
+for t in range(720):  # the ring, tilted
+    a = t / 720 * 2 * math.pi
+    for rr2 in range(46, 58):
+        x, y = pcx + math.cos(a) * rr2, pcy + math.sin(a) * rr2 * 0.26 - math.cos(a) * 8
+        if math.sin(a) < 0 and (x - pcx) ** 2 + (y - pcy) ** 2 < pr * pr:
+            continue  # behind the planet
+        c = (255, 230, 200, 255) if rr2 in (49, 50, 54) else (220, 170, 255, 200)
+        sput(x, y, c)
+for (mx, my, mr) in ((176, 52, 5), (64, 130, 3)):  # its moons
+    sd.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=hexc(0xf0e0ff))
+    sd.ellipse([mx - mr, my - mr, mx + mr - 2, my + mr - 2], fill=hexc(0xffffff))
+# the sun, low on the right, with rays
+scx, scy = 486, 262
+for i in range(18):
+    a = math.pi + i / 17 * math.pi
+    lay = Image.new('RGBA', (640, 360), (0, 0, 0, 0))
+    ImageDraw.Draw(lay).polygon([(scx, scy), (scx + math.cos(a - 0.05) * 420, scy + math.sin(a - 0.05) * 420), (scx + math.cos(a + 0.05) * 420, scy + math.sin(a + 0.05) * 420)], fill=(255, 230, 170, 26 if i % 2 else 14))
+    sky.alpha_composite(lay)
+for r, c in ((60, (255, 200, 140, 40)), (44, (255, 210, 150, 60)), (32, (255, 230, 170, 110))):
+    for yy in range(scy - r, scy + r + 1):
+        for xx in range(scx - r, scx + r + 1):
+            if (xx - scx) ** 2 + (yy - scy) ** 2 <= r * r:
+                sput(xx, yy, c)
+sd.ellipse([scx - 24, scy - 24, scx + 24, scy + 24], fill=hexc(0xfff0b0))
+for k in range(5):  # the retro stripes across the bottom of the sun
+    sd.rectangle([scx - 26, scy + 2 + k * 5, scx + 26, scy + 2 + k * 5 + k // 2 + 1], fill=hexc(0xffa878))
+sd.ellipse([scx - 16, scy - 18, scx + 6, scy - 6], fill=hexc(0xffffe0))
+# far floating city: islands with spires and lit windows, silhouetted against the dusk
+for (fx, fy, fw) in ((40, 238, 70), (250, 226, 90), (360, 246, 50), (600, 232, 80)):
+    col, col2 = hexc(0x6a3a7a), hexc(0x8a4a86)
+    for yy in range(28):
+        half = fw / 2 * (1 - yy / 28) ** 0.8
+        sd.rectangle([fx - half, fy + yy, fx + half, fy + yy], fill=col)
+    for k in range(int(fw / 10)):
+        bx = fx - fw / 2 + 5 + k * 10 + srng.uniform(-2, 2)
+        bh = srng.uniform(8, 30)
+        sd.rectangle([bx, fy - bh, bx + 7, fy], fill=col2 if k % 2 else col)
+        if srng.random() < 0.4:
+            sd.polygon([(bx - 1, fy - bh), (bx + 8, fy - bh), (bx + 3.5, fy - bh - 8)], fill=col2)
+        for wy in range(int(fy - bh + 3), int(fy - 2), 5):
+            if srng.random() < 0.55:
+                sput(bx + 2 + srng.randrange(3), wy, (255, 220, 140, 255))
+# birds
+for (bx, by) in ((300, 150), (316, 158), (330, 146), (560, 120), (572, 126)):
+    for t in (-1, 1):
+        sput(bx + t, by - 1, hexc(0x2a1a40))
+        sput(bx + t * 2, by - 2, hexc(0x2a1a40))
+    sput(bx, by, hexc(0x2a1a40))
+# the sea of clouds below the horizon: rows of puffs lit gold on top, pink, then violet bellies
+for row, (y0, col_top, col_mid, col_bot) in enumerate(((268, 0xfff0d0, 0xffc0b0, 0xd890b8), (292, 0xffd8c8, 0xf0a0c0, 0xb078b0), (322, 0xf0b8d0, 0xc888c0, 0x8a5aa0))):
+    x = -30 + row * 17
+    while x < 680:
+        r = srng.uniform(14, 26) + row * 4
+        for yy in range(int(y0 - r * 0.6), 360):
+            for xx in range(int(x - r), int(x + r)):
+                dd = ((xx - x) / r) ** 2 + ((yy - y0) / (r * 0.6)) ** 2
+                if dd <= 1 or yy > y0:
+                    k = (yy - (y0 - r * 0.6)) / (r * 1.4)
+                    c = col_top if k < 0.25 else (col_mid if k < 0.6 else col_bot)
+                    if 0.2 < k < 0.3 and dith(0.5, xx, yy):
+                        c = col_mid
+                    if 0 <= xx < 640:
+                        spx[xx, yy] = hexc(c)
+        x += r * 1.4
 
 # ---------------------------------------------------------------- write everything
 os.makedirs(OUT_ASSETS, exist_ok=True)
