@@ -35,7 +35,7 @@ local PER_PLAYER = 0.6
 
 local KINDS = {}
 -- boss id -> its module in Sim/Bosses
-Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine", hopple = "Hopple" }
+Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine", stareater = "Vesperion", hopple = "Hopple" }
 --- The boss modules by id (filled lazily so the Bosses folder can require this one).
 local function kindOf(id)
 	if not KINDS[id] then
@@ -46,8 +46,8 @@ local function kindOf(id)
 	return KINDS[id]
 end
 
--- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV, V, IX)
-Boss.LIST = { "colossus", "demon", "knight", "machine", "hopple" }
+-- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV, V, VIII, IX)
+Boss.LIST = { "colossus", "demon", "knight", "machine", "stareater", "hopple" }
 -- each boss's number in the web game's BOSS FIGHTS
 Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", stareater = "VIII", hopple = "IX", kagari = "X", wiperware = "XI" }
 --- A boss's module (its NAME, TITLE, COLOR, COINS, BLURB...).

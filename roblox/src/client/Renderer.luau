@@ -84,7 +84,7 @@ end
 function Renderer.setStage(id)
 	if Renderer.stageId == id then return end
 	Renderer.stageId = id
-	Renderer.lostOn = false
+	Renderer.lostOn = 0
 	for _, t in Renderer.tiles do t.label:Destroy() end
 	Renderer.tiles = {}
 	local sky, tiles
@@ -92,8 +92,8 @@ function Renderer.setStage(id)
 	if bossId and BossArt[bossId] then -- a boss arena: what's behind the boss (z 2) and in front of it (z 4)
 		local art = BossArt[bossId]
 		sky, tiles = art.sky, {}
-		for _, t in art.back do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 2 }) end
-		for _, t in art.front do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 4, base = art.lostFront ~= nil }) end
+		for _, t in art.back do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 2, base = true }) end
+		for _, t in art.front do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 4, base = true }) end
 		-- a second arena for the boss's last form (HOPPLE's LOST BUILD): shown instead once `bs.v.lost` is on
 		for _, t in art.lostFront or {} do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 4, lost = true }) end
 	elseif id == Config.LOBBY_STAGE then
@@ -115,13 +115,14 @@ function Renderer.setStage(id)
 	end
 end
 
---- A boss's last form: swaps the arena's tiles for its `lostFront` ones (k >= 0.5) and back.
+--- A boss's other forms: k >= 0.5 swaps the arena's tiles for its `lostFront` ones (HOPPLE's LOST BUILD, the cavern
+--- inside VESPERION); k >= 1.5 hides every captured tile (the boss draws its broken arena itself).
 function Renderer.setLost(k)
-	local on = k >= 0.5
-	if Renderer.lostOn == on then return end
-	Renderer.lostOn = on
+	local mode = k >= 1.5 and 2 or (k >= 0.5 and 1 or 0)
+	if (Renderer.lostOn or 0) == mode then return end
+	Renderer.lostOn = mode
 	for _, t in Renderer.tiles do
-		if t.lost then t.label.Visible = on elseif t.base then t.label.Visible = not on end
+		if t.lost then t.label.Visible = mode == 1 elseif t.base then t.label.Visible = mode == 0 end
 	end
 end
 

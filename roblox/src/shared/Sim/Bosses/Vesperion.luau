@@ -2361,7 +2361,7 @@ function K.snapView(B)
 		for _, s in B.stars do
 			local tr = {}
 			for k2 = 1, #s.trail, 2 do table.insert(tr, { R(s.trail[k2][1]), R(s.trail[k2][2]) }) end
-			table.insert(out.s, { R(s.x), R(s.y), s.st, s.life, tr })
+			table.insert(out.s, { R(s.x), R(s.y), s.st, s.life, tr, s.id })
 		end
 	end
 	if #B.meteors > 0 then
@@ -2371,7 +2371,7 @@ function K.snapView(B)
 	end
 	if #B.waves > 0 then
 		out.wv = {}
-		for _, w in B.waves do table.insert(out.wv, { R(w.x), w.dir }) end
+		for _, w in B.waves do table.insert(out.wv, { R(w.x), w.dir, w.t }) end
 	end
 	if #B.rings > 0 then
 		out.rg = {}
@@ -2393,7 +2393,11 @@ function K.snapView(B)
 	if B.planetOut then out.po = 1 end
 	if B.moons then
 		out.mn = {}
-		for _, m in B.moons do table.insert(out.mn, { R(m.x), R(m.y), r2(m.a), m.side }) end
+		for _, m in B.moons do
+			local tr = {}
+			for _, q in m.trail do table.insert(tr, { R(q[1]), R(q[2]) }) end
+			table.insert(out.mn, { R(m.x), R(m.y), r2(m.a), m.side, tr })
+		end
 	end
 	if B.headFall then out.hf = { R(B.headFall.x), R(B.headFall.y) } end
 	if B.cut then out.cut = { B.cut.kind, B.cut.t } end
@@ -2416,7 +2420,11 @@ function K.snapView(B)
 	end
 	if #B.bolts > 0 then
 		out.bo = {}
-		for _, b in B.bolts do table.insert(out.bo, { R(b.x), R(b.y), r2(b.vx), r2(b.vy) }) end
+		for _, b in B.bolts do
+			local tr = {}
+			for k2 = 1, #b.trail, 2 do table.insert(tr, { R(b.trail[k2][1]), R(b.trail[k2][2]) }) end
+			table.insert(out.bo, { R(b.x), R(b.y), tr })
+		end
 	end
 	if #B.lashes > 0 then
 		out.la = {}
@@ -2434,7 +2442,7 @@ function K.snapView(B)
 	end
 	if #B.hwaves > 0 then
 		out.hw = {}
-		for _, w in B.hwaves do table.insert(out.hw, { R(w.x), w.dir }) end
+		for _, w in B.hwaves do table.insert(out.hw, { R(w.x), w.dir, w.t }) end
 	end
 	if B.gaze then out.gz = { R(B.gaze.x), R(B.gaze.y), r2(B.gaze.ux), r2(B.gaze.uy), B.gaze.st } end
 	if B.flatS then
