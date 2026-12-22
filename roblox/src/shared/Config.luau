@@ -77,9 +77,11 @@ Config.PRODUCTS = {
 	COINS_500 = 0,
 	COINS_1500 = 0,
 	SKIP_TIER = 0,
+	STARTER_PACK = 0, -- one time: 1000 coins, the EMOTE PACK and 24 h of 2x XP (Shared/Extras STARTER)
+	EMOTE_PACK = 0, -- every EMOTE PACK emote (ON FIRE!, CLUTCH!, GOOD LUCK!, <3)
 }
 -- price shown on each button (set the same price in the dashboard)
-Config.ROBUX_PRICE = { VIP = 299, PREMIUM_PASS = 399, XP2X = 199, COINS2X = 249, COINS_500 = 49, COINS_1500 = 129, SKIP_TIER = 75 }
+Config.ROBUX_PRICE = { VIP = 299, PREMIUM_PASS = 399, XP2X = 199, COINS2X = 249, COINS_500 = 49, COINS_1500 = 129, SKIP_TIER = 75, STARTER_PACK = 99, EMOTE_PACK = 149 }
 -- coins each developer product gives
 Config.PRODUCT_COINS = { COINS_500 = 500, COINS_1500 = 1500 }
 
@@ -91,6 +93,15 @@ Config.BADGES = {
 	CENTURION = 0, -- 100 KOs
 	FLAWLESS = 0, -- win without losing a stock
 	TIER_10 = 0, -- reach battle pass tier 10
+	BOSS_COLOSSUS = 0, -- beat THE CLOCKWORK COLOSSUS
+	BOSS_KARNAX = 0, -- beat KARNAX
+	BOSS_THORNWARD = 0, -- beat THORNWARD
+	NIGHTMARE = 0, -- beat a boss on NIGHTMARE
+	DAILY_BREACH = 0, -- clear a DAILY BREACH
+	STORY_DONE = 0, -- finish STORY MODE
+	STREAK_7 = 0, -- log in 7 days in a row
+	MASTERY_10 = 0, -- reach mastery 10 with a fighter
+	PARTY_WIN = 0, -- win a match with your party
 }
 
 -- coins and battle pass XP from a match

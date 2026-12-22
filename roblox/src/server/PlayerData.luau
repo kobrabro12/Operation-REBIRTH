@@ -28,11 +28,19 @@ local function defaults()
 		vipStudio = false, -- VIP bought with coins in Studio playtests (the real one is the game pass)
 		owned = {},
 		equip = equip,
-		stats = { matches = 0, wins = 0, kos = 0, specialKos = 0, limits = 0, damage = 0, winsSS = 0, winsMW = 0, flawless = 0, pvpWins = 0 },
+		stats = { matches = 0, wins = 0, kos = 0, specialKos = 0, limits = 0, damage = 0, winsSS = 0, winsMW = 0, flawless = 0, pvpWins = 0, partyWins = 0, dailyBreaches = 0, emotes = 0 },
 		claimed = { free = {}, premium = {} },
 		ch = { day = 0, week = 0, prog = {}, done = {} },
 		lastWinDay = 0,
 		badges = {},
+		-- (Shared/Extras) fighter mastery XP, gold looks switched on, the login streak, packs, the DAILY BREACH
+		mastery = {},
+		gold = {},
+		streak = { last = 0, n = 0 },
+		starter = false,
+		xpBoostUntil = 0,
+		dailyDone = 0,
+		bosses = {},
 	}
 end
 

@@ -202,7 +202,9 @@ local function writeAssets(map)
 end
 
 local uploading = false
-local function uploadArt(status)
+--- Uploads art pages (skipping ones already up) and writes the game's art list. `given` = pages already read
+--- (INSTALL EVERYTHING); without it, asks for the art packs.
+local function uploadArt(status, given)
 	if uploading then return end
 	uploading = true
 	local map = readAssets()
@@ -212,7 +214,12 @@ local function uploadArt(status)
 	for _, mod in ART:GetChildren() do table.insert(pages, require(mod)) end
 	local StudioService = game:GetService("StudioService")
 	local HttpService = game:GetService("HttpService")
-	local okPick, files = pcall(function() return StudioService:PromptImportFilesAsync({ "json" }) end)
+	local okPick, files = false, nil
+	if given then
+		for _, pg in given do table.insert(pages, pg) end
+	else
+		okPick, files = pcall(function() return StudioService:PromptImportFilesAsync({ "json" }) end)
+	end
 	if okPick and files then
 		for _, file in files do
 			local okRead, pack = pcall(function() return HttpService:JSONDecode(file:GetBinaryContents()) end)
@@ -262,12 +269,56 @@ local function uploadArt(status)
 	return done, failed
 end
 
+--------------------------------------------------------------------------- INSTALL EVERYTHING
+--- One step: pick scripts.json AND every art pack at once (select the whole build folder's .json files); the
+--- scripts go in first, then the new art uploads. Re-running only uploads what's missing.
+local function installEverything(status)
+	local StudioService = game:GetService("StudioService")
+	local HttpService = game:GetService("HttpService")
+	local okPick, files = pcall(function() return StudioService:PromptImportFilesAsync({ "json" }) end)
+	if not okPick or not files or #files == 0 then
+		log("no files picked")
+		return
+	end
+	local pages, nScripts, version = {}, 0, "?"
+	local rec = ChangeHistoryService:TryBeginRecording("Install everything (Operation REBIRTH)")
+	for _, file in files do
+		local okRead, bundle = pcall(function() return HttpService:JSONDecode(file:GetBinaryContents()) end)
+		if not okRead or type(bundle) ~= "table" then
+			warn("[REBIRTH builder] couldn't read " .. tostring(file.Name))
+		elseif bundle.files then
+			for _, f in bundle.files do
+				local obj = ensure(f.path, f.class)
+				obj.Source = f.source
+				nScripts += 1
+			end
+			version = bundle.version or version
+		elseif bundle.pages then
+			for _, pg in bundle.pages do table.insert(pages, pg) end
+		end
+	end
+	local shared = ReplicatedStorage:FindFirstChild("Rebirth")
+	if shared and not shared:FindFirstChild("Assets") then
+		local a = Instance.new("ModuleScript")
+		a.Name = "Assets"
+		a.Source = "return {}\n"
+		a.Parent = shared
+	end
+	game:GetService("Players").CharacterAutoLoads = false
+	if rec then ChangeHistoryService:FinishRecording(rec, Enum.FinishRecordingOperation.Commit) end
+	status(("installed %d scripts (version %s); now the art (%d pages to check)..."):format(nScripts, version, #pages))
+	if #pages > 0 then uploadArt(status, pages) end
+	log("INSTALL EVERYTHING done - press F5 to play")
+end
+
 --------------------------------------------------------------------------- the toolbar
 local toolbar = plugin:CreateToolbar("Operation REBIRTH")
 local installBtn = toolbar:CreateButton("Install Game", "Write every script of the Roblox version into this place", "")
 local artBtn = toolbar:CreateButton("Upload Art", "Pick the art packs (roblox/build/art/*.json) to upload to your account and link to the game", "")
 installBtn.ClickableWhenViewportHidden = true
 local fileBtn = toolbar:CreateButton("Update From File", "Install newer scripts from roblox/build/scripts.json", "")
+local allBtn = toolbar:CreateButton("INSTALL EVERYTHING", "Pick scripts.json and every art pack at once: installs the scripts, then uploads any new art", "")
+allBtn.ClickableWhenViewportHidden = true
 fileBtn.ClickableWhenViewportHidden = true
 fileBtn.Click:Connect(function()
 	task.spawn(installFromFile)
@@ -289,5 +340,11 @@ artBtn.Click:Connect(function()
 		artBtn:SetActive(false)
 	end)
 end)
+allBtn.Click:Connect(function()
+	task.spawn(function()
+		installEverything(status)
+		allBtn:SetActive(false)
+	end)
+end)
 
-log(("loaded (version %s): %d scripts. Use the Operation REBIRTH toolbar: Install Game, then Upload Art (pick every file in roblox/build/art)."):format(MANIFEST.version, #MANIFEST.files))
+log(("loaded (version %s): %d scripts.  Use the Operation REBIRTH toolbar: INSTALL EVERYTHING (pick scripts.json + every art pack at once)."):format(MANIFEST.version, #MANIFEST.files))

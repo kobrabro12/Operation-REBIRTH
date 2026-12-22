@@ -24,6 +24,7 @@ const FILES = [
   ['src/shared/Generated/LobbyMap.luau', 'ReplicatedStorage/Rebirth/Generated/LobbyMap', 'ModuleScript'],
   ['src/shared/Generated/Story.luau', 'ReplicatedStorage/Rebirth/Generated/Story', 'ModuleScript'],
   ['src/shared/StoryLogic.luau', 'ReplicatedStorage/Rebirth/StoryLogic', 'ModuleScript'],
+  ['src/shared/Extras.luau', 'ReplicatedStorage/Rebirth/Extras', 'ModuleScript'],
   ...fs.readdirSync(path.join(ROOT, 'roblox/src/shared/Generated')).filter((f) => f.startsWith('Frames_')).sort()
     .map((f) => ['src/shared/Generated/' + f, 'ReplicatedStorage/Rebirth/Generated/' + f.replace('.luau', ''), 'ModuleScript']),
   ['src/shared/Sim/Controller.luau', 'ReplicatedStorage/Rebirth/Sim/Controller', 'ModuleScript'],
@@ -40,6 +41,8 @@ const FILES = [
   ['src/shared/Sim/Bosses/Thornward.luau', 'ReplicatedStorage/Rebirth/Sim/Bosses/Thornward', 'ModuleScript'],
   ['src/shared/Generated/BossArt.luau', 'ReplicatedStorage/Rebirth/Generated/BossArt', 'ModuleScript'],
   ['src/server/PlayerData.luau', 'ServerScriptService/Rebirth/PlayerData', 'ModuleScript'],
+  ['src/server/Features/Progress.luau', 'ServerScriptService/Rebirth/Features/Progress', 'ModuleScript'],
+  ['src/server/Features/Social.luau', 'ServerScriptService/Rebirth/Features/Social', 'ModuleScript'],
   ['src/server/Main.server.luau', 'ServerScriptService/Rebirth/Main', 'Script'],
   ['src/client/Ui.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Ui', 'ModuleScript'],
   ['src/client/Sprites.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Sprites', 'ModuleScript'],
@@ -49,6 +52,7 @@ const FILES = [
   ['src/client/StoryScreen.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/StoryScreen', 'ModuleScript'],
   ['src/client/BossView.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/BossView', 'ModuleScript'],
   ['src/client/BossMenu.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/BossMenu', 'ModuleScript'],
+  ['src/client/SocialUi.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/SocialUi', 'ModuleScript'],
   ['src/client/Input.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Input', 'ModuleScript'],
   ['src/client/Main.client.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Main', 'LocalScript'],
 ];

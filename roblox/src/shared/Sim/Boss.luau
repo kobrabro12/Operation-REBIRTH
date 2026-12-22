@@ -285,7 +285,7 @@ function Boss:snap()
 	local parts = {}
 	self.K.view(self, parts)
 	return { id = self.id, hp = math.ceil(self.hp), mx = self.max, ch = math.ceil(self.chip), ph = self.phase, fl = self.flash > 0 and 1 or 0,
-		dy = math.round(self:deathK() * 100) / 100, tr = self.tier, p = parts }
+		dy = math.round(self:deathK() * 100) / 100, tr = self.tier, fg = self.fog and 1 or nil, p = parts }
 end
 
 -- parts for view(): pictures (BossArt parts), thick limbs, boxes and ovals, springs. L = 0 behind the arena's front, 1 in front of it.

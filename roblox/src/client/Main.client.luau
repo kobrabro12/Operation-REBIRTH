@@ -18,6 +18,7 @@ local Input = require(script.Parent.Input)
 local StoryScreen = require(script.Parent.StoryScreen)
 local BossMenu = require(script.Parent.BossMenu)
 local BossView = require(script.Parent.BossView)
+local SocialUi = require(script.Parent.SocialUi)
 
 local player = Players.LocalPlayer
 pcall(function()
@@ -93,11 +94,13 @@ Hud.init(gui, function(which)
 	if which == "locker" then Screens.locker()
 	elseif which == "pass" then Screens.pass()
 	elseif which == "challenges" then Screens.challenges()
-	elseif which == "shop" then Screens.shop() end
+	elseif which == "shop" then Screens.shop()
+	elseif which == "party" then SocialUi.openParty() end
 end)
 Screens.init(gui, request, function() return profile end, sfx)
 StoryScreen.init(gui, request, sfx, Screens.stagePicture)
 BossMenu.init(gui, request, sfx)
+SocialUi.init(gui, request, function() return profile end, sfx)
 Input.buildTouch(gui)
 Input.disableDefaultControls()
 
@@ -137,6 +140,7 @@ local function setScreen(name)
 	if name ~= "results" and Screens.isOpen() == "results" then Screens.close() end
 	if name ~= "story" then StoryScreen.close() end
 	if name ~= "lobby" then BossMenu.hide() end
+	SocialUi.setLobby(name == "lobby")
 	Input.releaseAll()
 end
 
@@ -218,6 +222,12 @@ Net.State.OnClientEvent:Connect(function(kind, data)
 		Screens.voteTally(data)
 	elseif kind == "voteResult" then
 		Screens.voteResult(data)
+	elseif kind == "party" then
+		SocialUi.party(data)
+	elseif kind == "partyInvite" then
+		SocialUi.invite(data)
+	elseif kind == "daily" then
+		task.delay(1, SocialUi.daily, data)
 	end
 end)
 
@@ -235,13 +245,16 @@ Input.onKey = function(key)
 	if key == Enum.KeyCode.F2 and RunService:IsStudio() then debugLabel.Visible = not debugLabel.Visible end
 	if key == Enum.KeyCode.P and RunService:IsStudio() and screen == "match" then task.spawn(request, "testLimit") end
 	if (key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonY) and screen == "lobby" and spotNow then useSpot(spotNow) end
+	-- the EMOTE WHEEL (in the city and in matches)
+	if (key == Enum.KeyCode.G or key == Enum.KeyCode.ButtonL3) and (screen == "lobby" or screen == "match") and (Screens.isOpen() == nil or SocialUi.wheelOpen()) then SocialUi.toggleWheel() end
 end
 
 ---------------------------------------------------------------------------- every frame
 RunService.RenderStepped:Connect(function(dt)
 	local menu = Screens.isOpen()
-	Input.enabled = (screen == "lobby" or screen == "match") and (menu == nil)
+	Input.enabled = (screen == "lobby" or screen == "match") and (menu == nil) and not SocialUi.partyOpen()
 	Input.showTouch(Input.enabled)
+	SocialUi.showTouch(Input.enabled and Input.touchUi ~= nil and Input.touchUi.Visible)
 	Input.send(Net.Input)
 	Renderer.update(dt)
 	local s = Renderer.latest()

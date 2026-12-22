@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Rebirth")
 local Config = require(Shared.Config)
 local Cosmetics = require(Shared.Cosmetics)
+local Extras = require(Shared.Extras)
 local FIGHTERS = require(Shared.Generated.Fighters)
 local StageArt = require(Shared.Generated.StageArt)
 local Ui = require(script.Parent.Ui)
@@ -122,6 +123,15 @@ local function itemArt(art, it, big)
 		Ui.stroke(col, it.trim and 3 or 2).Parent = p
 		Ui.text({ Text = Players.LocalPlayer.DisplayName, Font = Ui.BOLD, TextSize = big and 20 or 12, TextColor3 = col, Position = UDim2.fromScale(0.08, 0.05), Size = UDim2.fromScale(0.9, 0.4), ZIndex = 32, Parent = p })
 		Ui.text({ Text = "0%", Font = Ui.PIXEL, TextSize = big and 40 or 20, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromScale(0, 0.4), Size = UDim2.fromScale(0.92, 0.55), ZIndex = 32, Parent = p })
+	elseif it.kind == "emote" then -- a speech bubble with the emote's words
+		local bub = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.86, big and 0.32 or 0.5), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 31, Parent = art }, {
+			Ui.corner(12), Ui.stroke(it.color or Ui.GOLD, big and 5 or 3),
+		})
+		Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.3, 0, 1, -4), Size = UDim2.fromOffset(big and 18 or 10, big and 18 or 10), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 30, Parent = bub })
+		Ui.text({ Text = it.name, Font = Ui.PIXEL, TextScaled = true, TextColor3 = it.color or Ui.INK, Size = UDim2.fromScale(0.9, 0.7), Position = UDim2.fromScale(0.05, 0.15), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 32, Stroke = 2, Parent = bub })
+	elseif it.kind == "title" then -- your name with the title under it
+		Ui.text({ Text = Players.LocalPlayer.DisplayName, Font = Ui.BOLD, TextSize = big and 26 or 14, Position = UDim2.fromScale(0, 0.28), Size = UDim2.fromScale(1, 0.2), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 31, Stroke = 2, Parent = art })
+		Ui.text({ Text = it.id == "title-none" and "-" or it.name, Font = Ui.PIXEL, TextSize = big and 18 or 10, TextColor3 = it.color or Ui.DIM, TextWrapped = true, Position = UDim2.fromScale(0.04, 0.5), Size = UDim2.fromScale(0.92, 0.22), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 31, Stroke = 2, Parent = art })
 	elseif it.kind == "trail" then
 		if it.colors then
 			for k = 1, 9 do
@@ -143,6 +153,9 @@ local function howToGet(it, prof)
 	if g.vip then return "VIP" end
 	if g.coins then return Ui.num(g.coins) .. " COINS" end
 	if g.pass then return (g.premium and "PREMIUM " or "") .. "PASS TIER " .. g.pass end
+	if g.pack then return "EMOTE PACK" end
+	if g.streak then return "LOGIN DAY " .. g.streak end
+	if g.earn then return string.upper(g.earn) end
 	return ""
 end
 
@@ -204,7 +217,7 @@ function Screens.isOpen() return open end
 
 --------------------------------------------------------------------------- LOCKER
 local lockerState = { tab = "costume", fighter = nil, sel = nil }
-local TABS = { { "fighter", "FIGHTERS" }, { "costume", "COSTUMES" }, { "ko", "KO EFFECTS" }, { "plate", "NAME PLATES" }, { "trail", "TRAILS" } }
+local TABS = { { "fighter", "FIGHTERS" }, { "costume", "COSTUMES" }, { "ko", "KO EFFECTS" }, { "plate", "NAME PLATES" }, { "trail", "TRAILS" }, { "emote", "EMOTES" }, { "title", "TITLES" } }
 
 function Screens.locker()
 	local prof = getProfile()
@@ -217,7 +230,7 @@ function Screens.locker()
 	Ui.new("UIListLayout", { Padding = UDim.new(0, 8), Parent = tabCol })
 	for i, t in TABS do
 		local on = lockerState.tab == t[1]
-		Ui.button({ Text = t[2], Color = on and Ui.GOLD or Ui.PANEL2, TextColor = on and Ui.INK or Ui.WHITE, NoStroke = on, Size = UDim2.new(1, 0, 0, 50), TextSize = 16, ZIndex = 53, LayoutOrder = i, Parent = tabCol }, function()
+		Ui.button({ Text = t[2], Color = on and Ui.GOLD or Ui.PANEL2, TextColor = on and Ui.INK or Ui.WHITE, NoStroke = on, Size = UDim2.new(1, 0, 0, 42), TextSize = 15, ZIndex = 53, LayoutOrder = i, Parent = tabCol }, function()
 			lockerState.tab, lockerState.sel = t[1], nil
 			Screens.locker()
 		end)
@@ -258,6 +271,23 @@ function Screens.locker()
 	Ui.text({ Text = sel.name, Font = Ui.BOLD, TextSize = 28, Position = UDim2.fromScale(0, 0.67), Size = UDim2.new(1, 0, 0, 34), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 54, Stroke = 3, Parent = prev })
 	local sub = sel.kind == "costume" and (sel.rarity .. "  -  " .. (FIGHTERS[sel.fighter] and FIGHTERS[sel.fighter].name or "")) or (sel.blurb or sel.rarity)
 	Ui.text({ Text = sub, Font = Ui.SEMI, TextSize = 14, TextColor3 = sel.kind == "fighter" and Ui.DIM or col, Position = UDim2.new(0, 10, 0.67, 34), Size = UDim2.new(1, -20, 0, 36), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 54, Parent = prev })
+	-- FIGHTER MASTERY: the level, the bar to the next, the GOLD look at 10
+	if sel.kind == "fighter" then
+		local ex = prof.extras or {}
+		local m = (ex.mastery or {})[sel.id] or { level = 1, k = 0, xp = 0 }
+		local mb = Ui.new("Frame", { Position = UDim2.new(0.1, 0, 0.67, 72), Size = UDim2.new(0.8, 0, 0, 40), BackgroundTransparency = 1, ZIndex = 54, Parent = prev })
+		Ui.text({ Text = "MASTERY " .. m.level .. (m.level >= Extras.MAX_MASTERY and "  (MAX)" or ""), Font = Ui.PIXEL, TextSize = 14, TextColor3 = m.level >= Extras.MAX_MASTERY and Ui.GOLD or Ui.WHITE, Size = UDim2.new(1, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 55, Parent = mb })
+		local bg = Ui.new("Frame", { Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = Color3.fromRGB(50, 46, 66), ZIndex = 55, Parent = mb }, { Ui.corner(5) })
+		Ui.new("Frame", { Size = UDim2.fromScale(math.clamp(m.k, 0.02, 1), 1), BackgroundColor3 = Ui.GOLD, ZIndex = 56, Parent = bg }, { Ui.corner(5) })
+		if m.level >= Extras.MAX_MASTERY then
+			local on = (ex.gold or {})[sel.id] == true
+			Ui.button({ Text = on and "GOLD: ON" or "GOLD: OFF", Color = on and Ui.GOLD or Ui.PANEL2, TextColor = on and Ui.INK or Ui.WHITE, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(120, 36), TextSize = 13, ZIndex = 56, Parent = prev }, function()
+				request("gold", sel.id, not on)
+				task.wait(0.05)
+				Screens.locker()
+			end)
+		end
+	end
 	-- the action button
 	local owned = prof.owned[sel.id] == true
 	local equipped = false
@@ -265,7 +295,10 @@ function Screens.locker()
 	elseif sel.kind == "costume" then equipped = prof.equip.costume[sel.fighter] == sel.id and prof.equip.fighter == sel.fighter
 	else equipped = prof.equip[sel.kind] == sel.id end
 	local label, color, act = "EQUIP", Ui.GREEN, nil
-	if equipped then
+	if sel.kind == "emote" and owned then -- emotes aren't equipped: every one you own is on your wheel
+		label, color = "TRY IT", Ui.GREEN
+		act = function() request("emote", sel.id) end
+	elseif equipped then
 		label, color = "EQUIPPED", Color3.fromRGB(60, 140, 90)
 	elseif owned then
 		act = function()
@@ -288,6 +321,11 @@ function Screens.locker()
 	elseif type(sel.get) == "table" and sel.get.vip then
 		label, color = "VIP ONLY", Color3.fromRGB(120, 90, 30)
 		act = function() Screens.shop() end
+	elseif type(sel.get) == "table" and sel.get.pack then
+		label, color = "EMOTE PACK", Color3.fromRGB(255, 120, 80)
+		act = function() Screens.shop() end
+	elseif type(sel.get) == "table" and (sel.get.earn or sel.get.streak) then
+		label, color = "LOCKED", Color3.fromRGB(90, 80, 120)
 	end
 	Ui.button({ Text = label, Color = color, TextColor = color == Ui.GOLD and Ui.INK or Ui.WHITE, NoStroke = color == Ui.GOLD, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(0.8, 0, 0, 52), TextSize = 20, ZIndex = 55, Parent = prev }, function()
 		if act then
@@ -601,7 +639,7 @@ function Screens.shop()
 	if not prof then return end
 	local _, p = modal("SHOP", Color3.fromRGB(255, 120, 80))
 	open = "shop"
-	local row = Ui.new("Frame", { Position = UDim2.fromOffset(20, 50), Size = UDim2.new(1, -40, 1, -70), BackgroundTransparency = 1, ZIndex = 52, Parent = p })
+	local row = Ui.new("Frame", { Position = UDim2.fromOffset(20, 40), Size = UDim2.new(1, -40, 0.58, -40), BackgroundTransparency = 1, ZIndex = 52, Parent = p })
 	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 16), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = row })
 	local function price(key, studioText)
 		if (Config.GAMEPASS[key] or 0) ~= 0 or (Config.PRODUCTS[key] or 0) ~= 0 then return Config.ROBUX_PRICE[key] .. " R$" end
@@ -612,9 +650,9 @@ function Screens.shop()
 		Ui.new("Frame", { Size = UDim2.new(1, 0, 0, 70), BackgroundColor3 = color, ZIndex = 53, Parent = c }, { Ui.corner(14), Ui.gradient(Color3.new(1, 1, 1), Color3.fromRGB(180, 180, 200), 90) })
 		Ui.text({ Text = title, Font = Ui.PIXEL, TextSize = 26, TextColor3 = Ui.INK, Size = UDim2.new(1, 0, 0, 70), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 54, Parent = c })
 		for i, l in lines do
-			Ui.text({ Text = "•  " .. l, Font = Ui.SEMI, TextSize = 15, Position = UDim2.fromOffset(16, 82 + (i - 1) * 30), Size = UDim2.new(1, -24, 0, 28), TextWrapped = true, ZIndex = 54, Parent = c })
+			Ui.text({ Text = "•  " .. l, Font = Ui.SEMI, TextSize = 13, Position = UDim2.fromOffset(16, 76 + (i - 1) * 22), Size = UDim2.new(1, -24, 0, 20), TextWrapped = true, ZIndex = 54, Parent = c })
 		end
-		Ui.button({ Text = owned and "OWNED" or btnText, Color = owned and Color3.fromRGB(60, 140, 90) or color, TextColor = owned and Ui.WHITE or Ui.INK, NoStroke = not owned, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -28, 0, 54), TextSize = 17, ZIndex = 55, Parent = c }, function()
+		Ui.button({ Text = owned and "OWNED" or btnText, Color = owned and Color3.fromRGB(60, 140, 90) or color, TextColor = owned and Ui.WHITE or Ui.INK, NoStroke = not owned, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -28, 0, 44), TextSize = 16, ZIndex = 55, Parent = c }, function()
 			if not owned then Screens.buy(key) end
 		end)
 	end
@@ -622,6 +660,26 @@ function Screens.shop()
 	offer(2, "PREMIUM PASS", Color3.fromRGB(255, 160, 60), { "This season's premium track", "ECLIPSE, CELESTIAL, SUN PHARAOH", "Rare KO effects + trails", "Pays out tiers you reached" }, "PREMIUM_PASS", price("PREMIUM_PASS", "3,000 COINS (STUDIO)"), prof.premium)
 	offer(3, "2x XP", Color3.fromRGB(120, 200, 255), { "Double battle pass XP", "From matches AND challenges", "Forever" }, "XP2X", price("XP2X", "FREE (STUDIO)"), prof.xp2x)
 	offer(4, "2x COINS", Color3.fromRGB(150, 255, 160), { "Double coins from every match", "Stacks with VIP", "Forever" }, "COINS2X", price("COINS2X", "FREE (STUDIO)"), prof.coins2x)
+	-- the second row: packs and coins (developer products)
+	local ex = prof.extras or {}
+	local row2 = Ui.new("Frame", { Position = UDim2.new(0, 20, 0.58, 14), Size = UDim2.new(1, -40, 0.42, -30), BackgroundTransparency = 1, ZIndex = 52, Parent = p })
+	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = row2 })
+	local function small(order, title, color, line, key, btnText, owned, wide)
+		local c = Ui.panel({ Size = UDim2.new(wide and 0.3 or 0.17, -10, 1, 0), Color = Color3.fromRGB(28, 24, 44), Trim = color, LayoutOrder = order, ZIndex = 53, Parent = row2 })
+		Ui.text({ Text = title, Font = Ui.PIXEL, TextSize = wide and 22 or 16, TextColor3 = color, Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 28), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 54, Stroke = 2, Parent = c })
+		Ui.text({ Text = line, Font = Ui.SEMI, TextSize = 12, TextColor3 = Ui.DIM, TextWrapped = true, Position = UDim2.fromOffset(10, 42), Size = UDim2.new(1, -20, 0, 40), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 54, Parent = c })
+		Ui.button({ Text = owned and "OWNED" or btnText, Color = owned and Color3.fromRGB(60, 140, 90) or color, TextColor = owned and Ui.WHITE or Ui.INK, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -20, 0, 40), TextSize = 14, ZIndex = 55, Parent = c }, function()
+			if not owned then Screens.buy(key) end
+		end)
+	end
+	if not ex.starter then
+		small(1, "STARTER PACK", Color3.fromRGB(255, 90, 160), "ONE TIME ONLY!  1,000 COINS + THE EMOTE PACK + 24 HOURS OF 2x XP", "STARTER_PACK", price("STARTER_PACK", "FREE (STUDIO)"), false, true)
+	end
+	local packOwned = prof.owned["e-onfire"] and prof.owned["e-clutch"] and prof.owned["e-goodluck"] and prof.owned["e-heart"]
+	small(2, "EMOTE PACK", Color3.fromRGB(255, 160, 60), "ON FIRE!  CLUTCH!  GOOD LUCK!  <3", "EMOTE_PACK", price("EMOTE_PACK", "1,500 COINS (STUDIO)"), packOwned)
+	small(3, "500 COINS", Ui.GOLD, "A HANDFUL OF COINS", "COINS_500", price("COINS_500", "FREE (STUDIO)"), false)
+	small(4, "1,500 COINS", Ui.GOLD, "A BAG OF COINS", "COINS_1500", price("COINS_1500", "FREE (STUDIO)"), false)
+	small(5, "SKIP A TIER", Color3.fromRGB(120, 200, 255), "JUMP ONE BATTLE PASS TIER", "SKIP_TIER", price("SKIP_TIER", "FREE (STUDIO)"), false)
 end
 
 --------------------------------------------------------------------------- RESULTS
@@ -682,6 +740,15 @@ function Screens.results(r, roster)
 		Ui.text({ Text = "✓ " .. f, Font = Ui.SEMI, TextSize = 14, TextColor3 = Ui.GREEN, Position = UDim2.fromOffset(24, y), Size = UDim2.new(1, -48, 0, 20), ZIndex = 53, Parent = rew })
 		y += 22
 	end
+	if r.mastery then -- FIGHTER MASTERY
+		local name = FIGHTERS[r.mastery.fighter] and string.upper(FIGHTERS[r.mastery.fighter].name) or ""
+		Ui.text({ Text = string.format("%s MASTERY %d  +%d", name, r.mastery.level, r.mastery.xp), Font = Ui.BOLD, TextSize = 14, TextColor3 = Color3.fromRGB(150, 220, 255), Position = UDim2.fromOffset(24, y), Size = UDim2.new(1, -48, 0, 20), ZIndex = 53, Parent = rew })
+		y += 22
+		for _, u in r.mastery.up or {} do
+			Ui.text({ Text = "★ " .. u, Font = Ui.BOLD, TextSize = 14, TextColor3 = Ui.GOLD, Position = UDim2.fromOffset(24, y), Size = UDim2.new(1, -48, 0, 20), ZIndex = 53, Parent = rew })
+			y += 22
+		end
+	end
 	-- buttons
 	local row = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(600, 64), BackgroundTransparency = 1, ZIndex = 53, Parent = p })
 	Ui.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 16), Parent = row })
@@ -708,6 +775,11 @@ local BADGE_NAMES = {
 	FIRST_BLOOD = { "FIRST BLOOD", "Win your first match" }, FIRST_KO = { "FIRST KO", "Knock someone out" },
 	LIMIT_BREAK = { "LIMIT BREAK", "Use your Limit" }, CENTURION = { "CENTURION", "100 KOs" },
 	FLAWLESS = { "FLAWLESS", "Win without losing a stock" }, TIER_10 = { "RISING", "Reach pass tier 10" },
+	BOSS_COLOSSUS = { "GEARS STOPPED", "Beat THE CLOCKWORK COLOSSUS" }, BOSS_KARNAX = { "LAST LAUGH", "Beat KARNAX" },
+	BOSS_THORNWARD = { "ROOTS CUT", "Beat THORNWARD" }, NIGHTMARE = { "NIGHTMARE", "Beat a boss on NIGHTMARE" },
+	DAILY_BREACH = { "BREACH WALKER", "Clear a DAILY BREACH" }, STORY_DONE = { "DAWN", "Finish STORY MODE" },
+	STREAK_7 = { "LOYAL", "Log in 7 days in a row" }, MASTERY_10 = { "MASTERED", "Mastery 10 with a fighter" },
+	PARTY_WIN = { "SQUAD UP", "Win with your party" },
 }
 function Screens.toast(t)
 	local title, sub, color = "", "", Ui.PANEL2
@@ -724,6 +796,9 @@ function Screens.toast(t)
 		if sfx then sfx("queue") end
 	elseif t.kind == "reward" then
 		title, sub, color = t.text, "", Ui.GOLD
+	elseif t.kind == "unlock" then
+		title, sub, color = t.text or "", "", Color3.fromRGB(150, 220, 255)
+		if sfx then sfx("badge") end
 	elseif t.kind == "bought" then
 		title, sub, color = "THANK YOU!", t.key .. " unlocked", Ui.GOLD
 	elseif t.kind == "tier" then

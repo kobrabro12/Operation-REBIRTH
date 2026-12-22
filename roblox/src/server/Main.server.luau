@@ -20,7 +20,11 @@ local StoryLogic = require(Shared.StoryLogic)
 local StoryRules = require(Shared.Sim.StoryRules)
 local Story = StoryLogic.data
 local Boss = require(Shared.Sim.Boss)
+local Extras = require(Shared.Extras)
 local PlayerData = require(script.Parent.PlayerData)
+-- what keeps players coming back (login streak, mastery, titles, packs) and playing together (parties, emotes)
+local Progress = require(script.Parent.Features.Progress)
+local Social = require(script.Parent.Features.Social)
 
 Players.CharacterAutoLoads = false -- the game is 2D: nobody needs a 3D avatar
 
@@ -72,6 +76,8 @@ end
 local boostCache = {}
 --- Does this player own the booster pass `key` ("COINS2X" / "XP2X")? Cached per server.
 local function hasBoost(player, key)
+	local d = PlayerData.get(player)
+	if key == "XP2X" and d and (d.xpBoostUntil or 0) > os.time() then return true end -- (a day of it in the STARTER PACK)
 	boostCache[player] = boostCache[player] or {}
 	if boostCache[player][key] == nil then boostCache[player][key] = hasPass(player, key) end
 	return boostCache[player][key]
@@ -93,7 +99,7 @@ end
 
 local function awardBadge(player, key)
 	local d = PlayerData.get(player)
-	if not d or d.badges[key] then return end
+	if not key or not d or d.badges[key] then return end
 	d.badges[key] = true
 	StateRemote:FireClient(player, "toast", { kind = "badge", key = key })
 	local id = Config.BADGES[key]
@@ -140,6 +146,7 @@ local function profileFor(player)
 		passIds = Config.GAMEPASS,
 		productIds = Config.PRODUCTS,
 		studio = RunService:IsStudio(),
+		extras = Progress.profile(player),
 	}
 end
 local function sendProfile(player)
@@ -150,7 +157,10 @@ end
 local function cosmeticsOf(player)
 	local d = PlayerData.get(player)
 	local e = d and d.equip or Cosmetics.DEFAULT_EQUIP
-	return { ko = e.ko, plate = e.plate, trail = e.trail, vip = player and isVip(player) or false }
+	local title = Cosmetics.BY_ID[e.title or ""]
+	return { ko = e.ko, plate = e.plate, trail = e.trail, vip = player and isVip(player) or false,
+		title = (title and title.id ~= "title-none") and { title.name, title.color or Color3.fromRGB(200, 200, 220) } or nil,
+		gold = d and d.gold and d.gold[e.fighter] == true or nil }
 end
 local function lookFor(fighterId, costumeItemId)
 	local it = Cosmetics.BY_ID[costumeItemId]
@@ -165,6 +175,7 @@ local function rosterOf(m)
 			slot = f.slot, label = f.label, fighter = f.def.id, look = f.lookId, cpu = f.isCpu,
 			plate = f.cosmetics.plate, trail = f.cosmetics.trail, ko = f.cosmetics.ko, vip = f.cosmetics.vip, userId = f.userId,
 			scale = f.scale, tint = f.tint, invisible = f.invisible, ally = f.storyAlly,
+			title = f.cosmetics.title, gold = f.cosmetics.gold,
 		})
 	end
 	return list
@@ -415,6 +426,26 @@ local function updateQueues()
 	end
 end
 
+--- Puts a player in a gate's queue (`carry` = moved there by their party leader: stood on the gate too).
+local function joinQueue(player, padId, carry)
+	local s, q = session[player], queues[padId]
+	if not s or not q or table.find(q.players, player) then return end
+	leaveQueue(player)
+	if #q.players == 0 then q.since = os.clock() end
+	table.insert(q.players, player)
+	s.queue = padId
+	if carry and s.fighter then
+		for _, pad in Config.PADS do
+			if pad.id == padId then
+				s.fighter:placeAt(pad.x + (math.random() - 0.5) * math.min(40, pad.w * 0.5), (pad.y or 0) - 30)
+				s.fighter.invincible = 30
+			end
+		end
+		s.padId, s.padT, s.carry = padId, Config.PAD_JOIN_FRAMES, 45 -- (a moment to land on it)
+	end
+	StateRemote:FireClient(player, "toast", { kind = "queue", pad = padId })
+end
+
 -- standing on a pad in the lobby joins its queue
 local function updatePads()
 	for player, s in session do
@@ -426,17 +457,17 @@ local function updatePads()
 					if math.abs(f.x - pad.x) <= pad.w / 2 and math.abs(f.y - (pad.y or 0)) < 3 then on = pad.id end
 				end
 			end
-			if on ~= s.padId then
+			if s.carry and s.carry > 0 then -- just carried onto a gate by the party leader: landing
+				s.carry -= 1
+				if on == s.padId then s.carry = 0 end
+			elseif on ~= s.padId then
 				leaveQueue(player)
 				s.padId, s.padT = on, 0
 			elseif on then
 				s.padT += 1
 				if s.padT == Config.PAD_JOIN_FRAMES then
-					local q = queues[on]
-					if #q.players == 0 then q.since = os.clock() end
-					table.insert(q.players, player)
-					s.queue = on
-					StateRemote:FireClient(player, "toast", { kind = "queue", pad = on })
+					joinQueue(player, on)
+					Social.onQueue(player, on) -- (a party leader brings the party)
 				end
 			end
 		end
@@ -557,6 +588,9 @@ local function finishStory(m)
 		d.xp += xp
 		res.coins, res.xp = coins, xp
 		out.res = res
+		Progress.mastery(player, m.story and m.story.you and m.story.you.def.id, Extras.MASTERY_XP.story)
+		if st.done then awardBadge(player, "STORY_DONE") end
+		Progress.checkEarned(player)
 		if res.first then
 			local n = StoryLogic.byId[m.storyNode]
 			out.cuts = {}
@@ -631,7 +665,7 @@ local function bossRoomList()
 	for _, r in bossRooms do
 		local names = {}
 		for _, p in r.members do table.insert(names, p.DisplayName) end
-		table.insert(out, { id = r.id, boss = r.boss, tier = r.tier, host = r.host.DisplayName, hostId = r.host.UserId, members = names, left = math.max(0, math.ceil(r.startAt - os.clock())) })
+		table.insert(out, { id = r.id, boss = r.boss, tier = r.tier, host = r.host.DisplayName, hostId = r.host.UserId, members = names, left = math.max(0, math.ceil(r.startAt - os.clock())), daily = r.daily, mod = r.mod })
 	end
 	return out
 end
@@ -668,8 +702,10 @@ local function startBossMatch(r)
 		if session[p] and session[p].where == "lobby" then table.insert(players, p) end
 	end
 	if #players == 0 then return end
-	local m = Match.new({ boss = { id = r.boss, tier = r.tier, players = #players }, mode = "boss", stocks = T.stocks, seconds = 99 * 60 })
-	m.bossFight = { id = r.boss, tier = r.tier }
+	local mod = r.mod and Extras.modById(r.mod) or nil
+	local stocks = mod and mod.stocks or T.stocks
+	local m = Match.new({ boss = { id = r.boss, tier = r.tier, players = #players }, mode = "boss", stocks = stocks, seconds = 99 * 60 })
+	m.bossFight = { id = r.boss, tier = r.tier, daily = r.daily, mod = r.mod }
 	for i, player in players do
 		local s, d = session[player], PlayerData.get(player)
 		leaveQueue(player)
@@ -677,16 +713,24 @@ local function startBossMatch(r)
 		local fid = d.equip.fighter
 		local def = FIGHTERS[fid] or FIGHTERS["soul-summoner"]
 		local ctrl = Controller.new()
-		local f = m:addFighter(def, ctrl, { slot = i, label = string.sub(player.DisplayName, 1, 14), stocks = T.stocks,
+		local f = m:addFighter(def, ctrl, { slot = i, label = string.sub(player.DisplayName, 1, 14), stocks = stocks,
 			look = lookFor(fid, d.equip.costume[fid]), userId = player.UserId, cosmetics = cosmeticsOf(player) })
 		f.team = 1
+		if mod then -- the DAILY BREACH's twist on the players
+			f.gravK, f.storyKb, f.storyDmg = mod.grav, mod.kb, mod.dmg
+		end
 		s.where, s.fighter, s.ctrl, s.match, s.queue = "match", f, ctrl, m, nil
 	end
 	m.boss = Boss.new(m, r.boss, r.tier, #players)
+	if mod then -- ... and on the boss
+		local B = m.boss
+		B.max = math.round(B.max * (mod.hp or 1))
+		B.hp, B.chip, B.fast, B.hitK, B.fog = B.max, B.max, mod.fast, mod.hit, mod.fog
+	end
 	broadcastRoster(lobby)
 	table.insert(matches, m)
 	for _, p in playersIn(m) do
-		StateRemote:FireClient(p, "screen", { name = "match", mode = "boss", boss = { id = r.boss, tier = r.tier } })
+		StateRemote:FireClient(p, "screen", { name = "match", mode = "boss", boss = { id = r.boss, tier = r.tier, mod = r.mod } })
 	end
 	broadcastRoster(m)
 	sendBossRooms()
@@ -709,28 +753,40 @@ end
 
 handlers.bossInfo = function(player)
 	local d = PlayerData.get(player)
-	return { rooms = bossRoomList(), beaten = d and d.bosses or {}, mine = bossRoomOf(player) and bossRoomOf(player).id or nil }
+	local ex = Progress.profile(player)
+	return { rooms = bossRoomList(), beaten = d and d.bosses or {}, mine = bossRoomOf(player) and bossRoomOf(player).id or nil, daily = ex and ex.daily }
 end
 -- open a room for a boss on a difficulty (you're its host)
-handlers.bossHost = function(player, id, tier)
+-- (`daily` = today's DAILY BREACH: today's boss, HARD, today's twist - Shared/Extras)
+handlers.bossHost = function(player, id, tier, daily)
 	local s = session[player]
+	local mod = nil
+	if daily == true then
+		local DB = Extras.dailyBreach()
+		id, tier, mod = DB.boss, Extras.DAILY_BREACH.tier, DB.mod.id
+	end
 	if not s or s.where ~= "lobby" or not table.find(Boss.LIST, id) or type(tier) ~= "number" or not Boss.TIERS[tier] then return false end
 	leaveQueue(player)
 	leaveBossRoom(player)
 	bossRoomN += 1
-	local r = { id = "r" .. bossRoomN, boss = id, tier = tier, host = player, members = { player }, startAt = os.clock() + BOSS_ROOM.wait }
+	local r = { id = "r" .. bossRoomN, boss = id, tier = tier, host = player, members = { player }, startAt = os.clock() + BOSS_ROOM.wait, daily = daily == true, mod = mod }
 	bossRooms[r.id] = r
+	Social.onBossHost(player, r.id) -- (a party leader brings the party)
 	sendBossRooms()
 	return r.id
 end
-handlers.bossJoin = function(player, roomId)
+--- Puts a player into a boss room (if there's space).
+local function joinBossRoom(player, roomId)
 	local s, r = session[player], bossRooms[roomId]
-	if not s or s.where ~= "lobby" or not r or #r.members >= BOSS_ROOM.max then return false end
+	if not s or s.where ~= "lobby" or not r or #r.members >= BOSS_ROOM.max or table.find(r.members, player) then return false end
 	leaveQueue(player)
 	leaveBossRoom(player)
 	table.insert(r.members, player)
 	sendBossRooms()
 	return true
+end
+handlers.bossJoin = function(player, roomId)
+	return joinBossRoom(player, roomId)
 end
 handlers.bossGo = function(player)
 	local r = bossRoomOf(player)
@@ -762,6 +818,16 @@ local function finishBoss(m)
 				d.xp += xp
 				if first then d.bosses[F.id] = F.tier end
 				out.coins, out.xp, out.first = coins, xp, first
+				local mr = Progress.mastery(p, s.fighter and s.fighter.def.id, Extras.MASTERY_XP.boss)
+				out.mastery = mr and mr.up
+				local daily = Progress.dailyBreach(p, F)
+				if daily then
+					local c = daily.coins * (hasBoost(p, "COINS2X") and 2 or 1)
+					out.daily = { coins = c, xp = daily.xp }
+				end
+				awardBadge(p, ({ colossus = "BOSS_COLOSSUS", demon = "BOSS_KARNAX", knight = "BOSS_THORNWARD" })[F.id])
+				if F.tier >= 3 then awardBadge(p, "NIGHTMARE") end
+				Progress.checkEarned(p)
 			end
 			d.stats.matches += 1
 			s.where = "bossResults"
@@ -812,6 +878,12 @@ local function finishMatch(m)
 				table.insert(lines, { "Daily first win", R.dailyFirstWin })
 			end
 		end
+		local withFriend, withParty = Social.friendIn(player, m)
+		if withFriend then
+			local extra = math.floor(coins * Extras.PARTY.friendBonus)
+			coins += extra
+			table.insert(lines, { "Friends bonus", extra })
+		end
 		if vip then
 			local extra = math.floor(coins * (R.vipMultiplier - 1))
 			coins += extra
@@ -828,6 +900,7 @@ local function finishMatch(m)
 			matches = 1, wins = won and 1 or 0, kos = f.kos, specialKos = f.stats.specialKos, limits = f.stats.limits,
 			damage = f.stats.damageDealt, winsSS = (won and f.def.id == "soul-summoner") and 1 or 0, winsMW = (won and f.def.id == "mr-wake") and 1 or 0,
 			flawless = (won and f.falls == 0) and 1 or 0, pvpWins = (won and nHumans > 1) and 1 or 0,
+			partyWins = (won and withParty) and 1 or 0,
 		}
 		for k, v in add do
 			d.stats[k] = (d.stats[k] or 0) + v
@@ -850,10 +923,13 @@ local function finishMatch(m)
 		if d.stats.kos >= 100 then awardBadge(player, "CENTURION") end
 		if won and f.falls == 0 then awardBadge(player, "FLAWLESS") end
 		if tierAfter >= 10 then awardBadge(player, "TIER_10") end
+		if won and withParty then awardBadge(player, "PARTY_WIN") end
+		local mastery = Progress.afterMatch(player, { fighter = f.def.id, won = won, kos = f.kos })
 		s.where = "results"
 		StateRemote:FireClient(player, "results", {
 			places = places, you = f.slot, won = won, place = place, coins = coins, lines = lines, xp = xp, chXp = chXp,
 			finished = finished, tierBefore = tierBefore, tierAfter = tierAfter, xpNow = d.xp, seconds = Config.MATCH.resultsSeconds,
+			mastery = mastery and { fighter = f.def.id, xp = mastery.xp, level = mastery.level, up = mastery.up } or nil,
 		})
 		sendProfile(player)
 		PlayerData.save(player)
@@ -880,12 +956,15 @@ local function onPlayerAdded(player)
 	ls.Parent = player
 	session[player] = { where = "lobby" }
 	enterLobby(player)
+	if Progress.ready then Progress.onJoin(player) end
+	if Progress.ready then Progress.checkEarned(player) end
 end
 
 local function onPlayerRemoving(player)
 	local s = session[player]
 	leaveQueue(player)
 	leaveBossRoom(player)
+	Social.onLeave(player)
 	if s and s.fighter and s.match then
 		if s.match.lobby then
 			s.match:removeFighter(s.fighter)
@@ -1058,6 +1137,12 @@ handlers.studioBuy = function(player, key)
 		d.coins += Config.PRODUCT_COINS[key]
 	elseif key == "SKIP_TIER" then
 		d.xp = (tierOf(d.xp) + 1) * Config.SEASON.xpPerTier
+	elseif key == "STARTER_PACK" then
+		return Progress.grantStarter(player)
+	elseif key == "EMOTE_PACK" then
+		if d.coins < Extras.EMOTE_PACK_STUDIO_COINS then return false, "NOT ENOUGH COINS" end
+		d.coins -= Extras.EMOTE_PACK_STUDIO_COINS
+		Progress.grantPack(player)
 	else
 		return false
 	end
@@ -1125,6 +1210,19 @@ handlers.again = function(player)
 	return true
 end
 
+---------------------------------------------------------------------------- the feature modules (server/Features)
+local ctx = {
+	handlers = handlers, session = session, enterLobby = enterLobby, playersIn = playersIn, awardBadge = awardBadge,
+	joinQueue = joinQueue, joinBossRoom = joinBossRoom, sendProfile = sendProfile, isStudio = function() return RunService:IsStudio() end,
+	state = function(p, kind, data) StateRemote:FireClient(p, kind, data) end,
+	toast = function(p, t) StateRemote:FireClient(p, "toast", t) end,
+}
+Progress.init(ctx)
+Social.init(ctx)
+for _, p in Players:GetPlayers() do
+	if session[p] then task.spawn(Progress.onJoin, p) end
+end
+
 RequestRemote.OnServerInvoke = function(player, action, ...)
 	local h = handlers[action]
 	if not h or not PlayerData.get(player) then return false end
@@ -1149,6 +1247,10 @@ MarketplaceService.ProcessReceipt = function(info)
 		d.coins += Config.PRODUCT_COINS.COINS_1500
 	elseif info.ProductId == P.SKIP_TIER and P.SKIP_TIER ~= 0 then
 		d.xp = (tierOf(d.xp) + 1) * Config.SEASON.xpPerTier
+	elseif info.ProductId == P.STARTER_PACK and P.STARTER_PACK ~= 0 then
+		Progress.grantStarter(player)
+	elseif info.ProductId == P.EMOTE_PACK and P.EMOTE_PACK ~= 0 then
+		Progress.grantPack(player)
 	else
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end

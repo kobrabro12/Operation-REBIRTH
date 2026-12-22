@@ -522,6 +522,8 @@ function Renderer.onEvents(list)
 			if entry and e.killer ~= e.slot and not isLobby then
 				textBurst(e.x, e.y - 30, "KO!", Ui.GOLD, 40, 60)
 			end
+		elseif e.k == "emote" then
+			Renderer.emote(e.slot, e.id)
 		elseif e.k == "btext" then
 			textBurst(e.x, e.y, e.s, c3(e.c or 0xffffff), 20, 70)
 		elseif e.k == "bossRage" then
@@ -645,6 +647,7 @@ local function partsFor(slot)
 	})
 	p.respawn = Ui.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = Ui.GOLD, AnchorPoint = Vector2.new(0.5, 0), ZIndex = 5, Visible = false, Parent = layers.Fighters }, { Ui.corner(6) })
 	p.tag = Ui.text({ Text = "", Font = Ui.SEMI, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(220, 20), ZIndex = 9, Stroke = 2, Parent = layers.Tags })
+	p.title = Ui.text({ Text = "", Font = Ui.PIXEL, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(220, 14), ZIndex = 9, Stroke = 2, Visible = false, Parent = layers.Tags })
 	p.arrow = Ui.text({ Text = "▼", Font = Ui.BOLD, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(30, 16), ZIndex = 9, Stroke = 2, Parent = layers.Tags })
 	p.flood = Ui.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(12, 5, 33), ZIndex = 4, Visible = false, Parent = layers.Back }, {
 		Ui.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(80, 40, 140), Color3.fromRGB(8, 2, 20)) }),
@@ -654,7 +657,7 @@ local function partsFor(slot)
 		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), Ui.stroke(Config.SLOT_COLORS[((slot - 1) % 4) + 1], 3),
 	})
 	p.offImg = Sprites.newLabel(p.offscreen, 13)
-	p.objs = { p.img, p.shield, p.charge, p.respawn, p.tag, p.arrow, p.flood, p.eyes, p.offscreen }
+	p.objs = { p.img, p.shield, p.charge, p.respawn, p.tag, p.title, p.arrow, p.flood, p.eyes, p.offscreen }
 	p.trailT = 0
 	fighters[slot] = p
 	return p
@@ -663,6 +666,24 @@ end
 local FLAG = { alive = 1, shield = 2, intangible = 4, flash = 8, respawn = 16, limit = 32, out = 64, possessed = 128, charge = 256, jet = 512, dizzy = 1024, seized = 2048, moving = 4096 }
 local function has(flags, bitv) return bit32.band(flags, bitv) ~= 0 end
 Renderer.FLAG = FLAG
+
+-- emote bubbles over fighters: [slot] = { g, label, scale, t, anim }
+local emotes = {}
+local EMOTE_LIFE = 120 -- how long an emote bubble stays up (frames)
+
+--- Pops an emote bubble (Shared/Cosmetics emote id) over a fighter's head; a new one replaces the old.
+function Renderer.emote(slot, id)
+	local it = Cosmetics.BY_ID[id]
+	if not it or it.kind ~= "emote" or not layers then return end
+	if emotes[slot] then emotes[slot].g:Destroy() end
+	local g = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(math.max(70, #it.name * 11 + 24), 36), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 11, Parent = layers.Tags }, {
+		Ui.corner(10), Ui.stroke(it.color or Ui.GOLD, 3),
+	})
+	local scale = Ui.new("UIScale", { Parent = g })
+	Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(10, 10), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 10, Parent = g })
+	local label = Ui.text({ Text = it.name, Font = Ui.PIXEL, TextSize = 16, TextColor3 = it.color or Ui.INK, Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 12, Parent = g })
+	emotes[slot] = { g = g, label = label, scale = scale, t = 0, anim = it.anim or "pop" }
+end
 
 local function drawFighter(fe, prevFe, alpha, dtFrames)
 	local slot = fe[1]
@@ -703,7 +724,9 @@ local function drawFighter(fe, prevFe, alpha, dtFrames)
 		transp = has(flags, FLAG.flash) and 0.15 or (0.88 + 0.05 * math.sin(os.clock() * 12))
 	end
 	p.img.ImageTransparency = transp
-	p.img.ImageColor3 = entry.tint and c3(entry.tint):Lerp(Color3.new(1, 1, 1), 0.25) or has(flags, FLAG.possessed) and Color3.fromRGB(200, 150, 255) or (has(flags, FLAG.dizzy) and Color3.fromRGB(255, 240, 170) or Color3.new(1, 1, 1))
+	p.img.ImageColor3 = entry.tint and c3(entry.tint):Lerp(Color3.new(1, 1, 1), 0.25)
+		or entry.gold and Color3.fromRGB(255, 214, 110):Lerp(Color3.new(1, 1, 1), 0.35 + 0.15 * math.sin(os.clock() * 3)) -- MASTERY 10's GOLD look
+		or has(flags, FLAG.possessed) and Color3.fromRGB(200, 150, 255) or (has(flags, FLAG.dizzy) and Color3.fromRGB(255, 240, 170) or Color3.new(1, 1, 1))
 	-- shield bubble
 	if has(flags, FLAG.shield) then
 		local k = math.clamp(fe[12] / 60, 0.2, 1)
@@ -776,6 +799,37 @@ local function drawFighter(fe, prevFe, alpha, dtFrames)
 		p.tag.Text = slot == you and "YOU" or name
 		p.tag.TextColor3 = Config.SLOT_COLORS[((slot - 1) % 4) + 1]
 		if entry.invisible then p.tag.Visible = has(flags, FLAG.flash) end
+	end
+	-- the title (from the locker) over the name
+	if entry.title and p.tag.Visible then
+		p.title.Visible = true
+		p.title.Text = entry.title[1]
+		p.title.TextColor3 = entry.title[2]
+		p.title.Position = UDim2.fromOffset(sx, tagY - 18)
+		tagY -= 14
+	end
+	-- an emote bubble
+	local eb = emotes[slot]
+	if eb then
+		eb.t += dtFrames
+		if eb.t > EMOTE_LIFE or not eb.g.Parent then
+			eb.g:Destroy()
+			emotes[slot] = nil
+		else
+			local k, dy, rot, sc = eb.t, 0, 0, 1
+			if eb.anim == "bounce" then dy = -math.abs(math.sin(k / 8)) * 10
+			elseif eb.anim == "pop" then sc = k < 10 and (0.4 + k / 10 * 0.8) or (1.2 - math.min(0.2, (k - 10) / 30))
+			elseif eb.anim == "shake" then rot = math.sin(k / 2) * 8
+			elseif eb.anim == "float" then dy = -k * 0.25
+			elseif eb.anim == "spin" then rot = k < 24 and (1 - k / 24) * 360 or 0 end
+			eb.g.Position = UDim2.fromOffset(sx, tagY - 22 + dy)
+			eb.g.Rotation = rot
+			eb.scale.Scale = sc
+			local fade = math.clamp((EMOTE_LIFE - k) / 15, 0, 1)
+			eb.g.BackgroundTransparency = 1 - fade
+			eb.label.TextTransparency = 1 - fade
+			tagY -= 46
+		end
 	end
 	if slot == you then
 		p.arrow.Visible = true
@@ -1110,7 +1164,7 @@ function Renderer.update(dt)
 	dim.BackgroundTransparency += (dimTarget - dim.BackgroundTransparency) * math.min(1, dt * 8)
 	-- STORY: the fog round you, the survive clock
 	local st = s.st
-	Renderer.fog.Visible = st ~= nil and st.d == 1
+	Renderer.fog.Visible = (st ~= nil and st.d == 1) or (not isLobby and s.bs ~= nil and s.bs.fg == 1)
 	if Renderer.fog.Visible then
 		for _, fe in s.fs do
 			if fe[1] == you then
