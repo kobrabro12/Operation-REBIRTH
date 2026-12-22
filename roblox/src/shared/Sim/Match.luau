@@ -6,6 +6,7 @@ local Config = require(script.Parent.Parent.Config)
 local Fighter = require(script.Parent.Fighter)
 local Stages = require(script.Parent.Parent.Stages)
 local Items = require(script.Parent.Items)
+local StageHz = require(script.Parent.StageHz)
 
 local PHYS, LIMIT_MAX = Config.PHYS, Config.LIMIT_MAX
 
@@ -33,6 +34,7 @@ function Match.new(opts)
 	self.frozen = 0 -- frames the whole match holds still (a Limit's freeze)
 	self.koLog = {}
 	self.items = opts.items and Items.new(self) or nil -- items falling from the sky (Sim/Items)
+	self.hazard = (not self.lobby and opts.hazards ~= false) and StageHz.make(self) or nil -- the stage's hazards (Sim/StageHz)
 	return self
 end
 
@@ -114,7 +116,8 @@ function Match:tick()
 		end
 	end
 	if self.items then self.items:step() end
-	self:resolveHits()
+	local hz = self.hazard and self.hazard:step() or nil
+	self:resolveHits(hz)
 	if self.boss then self.boss:tick(self.lastHbs) end
 	self:prune()
 	if self.story then self.story:tick() end
@@ -139,7 +142,8 @@ local function overlap(a, b)
 	return a.x1 < b.x2 and a.x2 > b.x1 and a.y1 < b.y2 and a.y2 > b.y1
 end
 
-function Match:resolveHits()
+-- (`hazard` = the stage's hitboxes this frame: they hit everyone, ignore shields and counters)
+function Match:resolveHits(hazard)
 	if self.lobby then return end
 	local hbs = {}
 	for _, f in self.fighters do
@@ -157,6 +161,11 @@ function Match:resolveHits()
 			if h then table.insert(hbs, h) end
 		end
 	end
+	if self.hazard then self.hazard:strike(hbs) end
+	local fighterHbs = #hbs
+	for _, hz in hazard or {} do
+		table.insert(hbs, { x1 = hz.x1, x2 = hz.x2, y1 = hz.y1, y2 = hz.y2, h = hz, owner = nil, facing = 1, id = hz.id, hazard = true })
+	end
 	for _, hb in hbs do
 		for _, t in self.fighters do
 			if t.alive and t ~= hb.owner and not (hb.owner and t.team == hb.owner.team) then
@@ -171,11 +180,11 @@ function Match:resolveHits()
 					if hb.owner.state == "attack" and t.grounded then hb.owner:onGrab(t) end
 					continue
 				end
-				if t.countering and t:countering() and hb.owner ~= t then
+				if not hb.hazard and t.countering and t:countering() and hb.owner ~= t then
 					t:counterStrike(hb)
 					continue
 				end
-				local blocked = t.state == "shield"
+				local blocked = t.state == "shield" and not hb.hazard
 				if blocked then self:shieldHit(t, hb) else self:applyHit(t, hb, (hb.x1 + hb.x2) / 2) end
 				if hb.projectile and (not hb.persist or (blocked and hb.projectile.kind ~= "zone")) then hb.projectile:kill() end
 				if hb.soul then hb.soul:onBite(t) end
@@ -195,7 +204,8 @@ function Match:resolveHits()
 			end
 		end
 	end
-	self.lastHbs = hbs -- (a boss is hit by the same attacks: Sim/Boss)
+	if fighterHbs < #hbs then hbs = table.move(hbs, 1, fighterHbs, 1, {}) end
+	self.lastHbs = hbs -- (a boss is hit by the same attacks: Sim/Boss - not the stage's)
 	if self.hitCount > 4000 then
 		self.hits = {}
 		self.hitCount = 0
@@ -227,7 +237,7 @@ function Match:applyHit(t, hb, srcX)
 	local kb = ((h.base or 0) + (h.growth or 0) * t.percent / 100) / (t.def.weight or 1) * (t.storyKb or 1)
 	local dir = hb.facing or 1
 	if not owner or h.radial then
-		dir = h.dirX or math.sign(t.x - srcX)
+		dir = (h.dirX and h.dirX ~= 0) and h.dirX or math.sign(t.x - srcX) -- (as the web game: dirX 0 = push outward)
 		if dir == 0 then dir = 1 end
 	end
 	if dir == 0 then dir = 1 end
@@ -392,6 +402,7 @@ function Match:snapshot()
 		f = self.frame, fs = fs, ps = ps, cd = self.countdown, tl = math.max(0, self.timeLeft), fz = self.frozen,
 		ov = self.over and 1 or 0, st = self.story and self.story:snap() or nil, bs = self.boss and self.boss:snap() or nil,
 		it = self.items and self.items:snap() or nil,
+		hz = self.hazard and self.hazard:snap() or nil,
 	}
 end
 

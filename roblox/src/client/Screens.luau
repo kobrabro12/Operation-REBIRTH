@@ -18,6 +18,7 @@ local gui, overlay, request, getProfile, sfx
 local open = nil -- the open menu's name
 local animators = {} -- sprites that loop their idle in the menus
 local toastList = {}
+local voteState = nil -- the stage vote on screen (see Screens.vote)
 
 local RAR = Cosmetics.RARITY
 
@@ -476,7 +477,7 @@ end
 
 --------------------------------------------------------------------------- CHALLENGES
 --------------------------------------------------------------------------- THE STAGE VOTE (before every match)
-local voteState = nil -- { cards = { [id] = { count, frame } }, mine, bar, ends }
+voteState = nil -- { cards = { [id] = { count, frame } }, mine, bar, ends } (declared at the top: Screens.step reads it)
 
 --- A little picture of a stage: its sky with its island on top, fitted into `parent`.
 local function stagePicture(parent, id, z)
