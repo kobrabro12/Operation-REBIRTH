@@ -215,6 +215,12 @@ end
 
 --- The freeze-frame name card as the fight starts: letterbox, BOSS N, the name wiping on, its title, the difficulty.
 --- The freeze-frame name card; `over` = { name, title, tag } replaces the boss's own (a second form's card).
+--- True if this boss plays its own entrance first (its module has `startIntro`): its name card comes after it.
+function BossView.hasIntro(id)
+	local K = Boss.info(id)
+	return K ~= nil and K.startIntro ~= nil
+end
+
 function BossView.card(id, tier, over)
 	local info = Boss.info(id)
 	over = over or {}

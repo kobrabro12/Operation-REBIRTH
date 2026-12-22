@@ -64,6 +64,8 @@ local SOUNDS = {
 	glass = { "rbxasset://sounds/unsheath.wav", 0.5, 1.9 },
 	shing = { "rbxasset://sounds/unsheath.wav", 0.6, 1.4 }, slash = { "rbxasset://sounds/swordslash.wav", 0.6, 0.85 },
 	shuriken = { "rbxasset://sounds/swordlunge.wav", 0.45, 1.6 },
+	servo = { "rbxasset://sounds/electronicpingshort.wav", 0.35, 0.5 }, dialup = { "rbxasset://sounds/electronicpingshort.wav", 0.4, 1.7 },
+	clocktick = { "rbxasset://sounds/clickfast.wav", 0.6, 0.8 },
 }
 local soundObjs = {}
 local function sfx(name)
@@ -162,6 +164,9 @@ local function setScreen(name)
 	Input.releaseAll()
 end
 
+-- WIPERWARE's voice clip playing now (one at a time)
+local wwVoice: Sound? = nil
+
 ---------------------------------------------------------------------------- messages from the server
 Net.SnapBig.OnClientEvent:Connect(function(s)
 	Renderer.pushSnap(s)
@@ -184,6 +189,20 @@ Net.Events.OnClientEvent:Connect(function(list)
 	for _, e in list do
 		if e.k == "sfx" then
 			sfx(e.s)
+		elseif e.k == "wwVoice" then -- WIPERWARE speaks one of Mason's clips (if it's uploaded: Config.WIPER_VOICE)
+			if wwVoice then
+				wwVoice:Stop()
+				wwVoice:Destroy()
+				wwVoice = nil
+			end
+			local id = Config.WIPER_VOICE[e.s]
+			if id and id ~= 0 then
+				wwVoice = Instance.new("Sound")
+				wwVoice.SoundId = "rbxassetid://" .. id
+				wwVoice.Volume = 0.9
+				wwVoice.Parent = SoundService
+				wwVoice:Play()
+			end
 		elseif e.k == "count" and screen == "match" then
 			if e.n > 0 then
 				Hud.big(tostring(e.n), Ui.WHITE, 0.6)
@@ -216,7 +235,8 @@ Net.State.OnClientEvent:Connect(function(kind, data)
 			Screens.close()
 			sfx("go")
 			if data.story then StoryScreen.matchBanner(data.story) end
-			if data.boss then BossView.card(data.boss.id, data.boss.tier) end
+			-- (a boss with its own entrance - WIPERWARE - shows its card when the entrance ends: a bossCard event)
+			if data.boss and not BossView.hasIntro(data.boss.id) then BossView.card(data.boss.id, data.boss.tier) end
 		elseif data.name == "story" then
 			Screens.close()
 			StoryScreen.open(data.save, data.after)

@@ -35,7 +35,7 @@ local PER_PLAYER = 0.6
 
 local KINDS = {}
 -- boss id -> its module in Sim/Bosses
-Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine", stareater = "Vesperion", hopple = "Hopple", kagari = "Kagari" }
+Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine", stareater = "Vesperion", hopple = "Hopple", kagari = "Kagari", wiperware = "Wiperware" }
 --- The boss modules by id (filled lazily so the Bosses folder can require this one).
 local function kindOf(id)
 	if not KINDS[id] then
@@ -47,7 +47,7 @@ local function kindOf(id)
 end
 
 -- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV, V, VIII, IX)
-Boss.LIST = { "colossus", "demon", "knight", "machine", "stareater", "hopple", "kagari" }
+Boss.LIST = { "colossus", "demon", "knight", "machine", "stareater", "hopple", "kagari", "wiperware" }
 -- each boss's number in the web game's BOSS FIGHTS
 Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", stareater = "VIII", hopple = "IX", kagari = "X", wiperware = "XI" }
 --- A boss's module (its NAME, TITLE, COLOR, COINS, BLURB...).
@@ -137,6 +137,7 @@ function Boss:tick(playerHits)
 		return
 	end
 	if self.m.over then return end
+	if K.pre then K.pre(self) end -- (a boss that moves before it attacks: WIPERWARE)
 	self.time += 1
 	if self.phase == 1 and self.hp <= self.max * (K.rageAt or 0.5) then -- ENRAGED
 		self.phase, self.rage, self.atk, self.wait = 2, 90, nil, 80
@@ -264,6 +265,7 @@ end
 
 --- Health gone: the boss stops, the death plays, and the fight is won.
 function Boss:startDeath()
+	if self.K.preventDeath and self.K.preventDeath(self) then return end -- (WIPERWARE: DECAY MODE first)
 	self.dying, self.atk = 1, nil
 	self.out = {}
 	self:sfx("ko")
@@ -299,7 +301,8 @@ function Boss:snap()
 	local parts = {}
 	self.K.view(self, parts)
 	return { v = self.K.snapView and self.K.snapView(self) or nil, id = self.id, hp = math.ceil(self.hp), mx = self.max, ch = math.ceil(self.chip), ph = self.phase, fl = self.flash > 0 and 1 or 0,
-		dy = math.round(self:deathK() * 100) / 100, tr = self.tier, fg = self.fog and 1 or nil, p = parts }
+		dy = math.round(self:deathK() * 100) / 100, tr = self.tier, fg = self.fog and 1 or nil, p = parts,
+		cm = self.K.cam and self.K.cam(self) or nil, top = self.K.TOP }
 end
 
 -- parts for view(): pictures (BossArt parts), thick limbs, boxes and ovals, springs. L = 0 behind the arena's front, 1 in front of it.

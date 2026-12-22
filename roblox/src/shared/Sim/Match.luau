@@ -95,6 +95,10 @@ function Match:tick()
 		if f.cpu then f.cpu:poll() end
 	end
 	if self.countdown > 0 then
+		if self.boss and self.boss.cut and self.boss.cut.intro then -- (a boss's entrance plays before the countdown: WIPERWARE)
+			self.boss:cutTick()
+			return
+		end
 		self.countdown -= 1
 		if self.countdown % 60 == 0 then self:event({ k = "count", n = self.countdown // 60 }) end
 		return
@@ -108,8 +112,22 @@ function Match:tick()
 		if self.boss and self.boss.cut then self.boss:cutTick() end -- (a boss's cutscene runs while everyone holds still)
 		return
 	end
+	-- WIPERWARE's REVERSE.DLL: left and right swapped for `reversed` frames (only while the fighters step)
+	for _, f in self.fighters do
+		if (f.reversed or 0) > 0 then
+			f.reversed -= 1
+			f.ctrl.x, f.ctrl.px = -f.ctrl.x, -(f.ctrl.px or 0)
+			f.flipped = true
+		end
+	end
 	for _, f in self.fighters do
 		f:step()
+	end
+	for _, f in self.fighters do
+		if f.flipped then
+			f.flipped = nil
+			f.ctrl.x, f.ctrl.px = -f.ctrl.x, -(f.ctrl.px or 0)
+		end
 	end
 	for _, list in { self.projectiles, self.pools, self.souls } do
 		for _, p in list do
@@ -280,6 +298,7 @@ end
 
 function Match:onKO(f)
 	if not f.alive then return end
+	if self.boss and self.boss.K.catchKO and self.boss.K.catchKO(self.boss, f) then return end -- (WIPERWARE's FINAL KILL: the KO waits for it)
 	local killer = f.lastHitBy
 	local bx = math.clamp(f.x, -330, 330)
 	local by = math.clamp(f.y, -240, 160)
