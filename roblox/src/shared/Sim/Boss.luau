@@ -49,7 +49,7 @@ end
 -- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV, V, IX)
 Boss.LIST = { "colossus", "demon", "knight", "machine", "hopple" }
 -- each boss's number in the web game's BOSS FIGHTS
-Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", star = "VIII", hopple = "IX", kagari = "X", wiperware = "XI" }
+Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", stareater = "VIII", hopple = "IX", kagari = "X", wiperware = "XI" }
 --- A boss's module (its NAME, TITLE, COLOR, COINS, BLURB...).
 function Boss.info(id)
 	return kindOf(id)
@@ -273,6 +273,7 @@ function Boss:startDeath()
 end
 --- How long its death lasts (frames).
 function Boss:deathLen()
+	if self.K.deathLen then return self.K.deathLen(self) end
 	return self.K.DEATH or DEATH
 end
 --- How far into its death (0..1).
