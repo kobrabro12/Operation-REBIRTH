@@ -254,6 +254,7 @@ function Match:applyHit(t, hb, srcX)
 	if t.ly < -0.5 or kb > PHYS.tumbleKb then t.grounded, t.platform = false, nil end
 	if t.grounded and t.ly > 0 then t.ly = -t.ly * 0.5 end -- spiked on the ground: pops up
 	t.hitstun = h.stun or math.max(8, math.floor(kb * PHYS.hitstunPerKb))
+	t.dazeAfter = h.daze or 0 -- KAGARI's HLB chops: STUNNED (dizzy) once the hitstun ends
 	if t.state ~= "seized" then t:setState("hitstun") end
 	t.jumpsLeft, t.usedUpB, t.airdodged = 1, false, false
 	if owner then

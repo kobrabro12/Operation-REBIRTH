@@ -100,6 +100,7 @@ Config.BADGES = {
 	BOSS_MACHINE = 0, -- beat BEIGE.EXE
 	BOSS_HOPPLE = 0, -- beat HOPPLE
 	BOSS_STAREATER = 0, -- beat VESPERION
+	BOSS_KAGARI = 0, -- beat KAGARI
 	NIGHTMARE = 0, -- beat a boss on NIGHTMARE
 	DAILY_BREACH = 0, -- clear a DAILY BREACH
 	STORY_DONE = 0, -- finish STORY MODE

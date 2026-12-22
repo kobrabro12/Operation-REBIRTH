@@ -578,7 +578,13 @@ function Fighter:onLand()
 		self.landLag = (s == "helpless") and 14 or 3
 		self.m:event({ k = "sfx", s = "land" })
 	elseif s == "hitstun" and self.t >= self.hitstun - 2 then
-		self:setState("idle")
+		if (self.dazeAfter or 0) > 0 then -- (KAGARI's HLB chops: STUNNED on landing)
+			self:setState("dizzy")
+			self.t = math.max(0, 150 - self.dazeAfter)
+			self.dazeAfter = 0
+		else
+			self:setState("idle")
+		end
 	elseif s == "kit" and self.kitSpec.helpless and self.t > 12 then
 		self:setState("land")
 		self.landLag = 10
@@ -723,8 +729,18 @@ function Fighter:isIntangible()
 	if s == "ledgeattack" then return t <= 10 end
 	return false
 end
+--- Reeling from a hit until the hitstun runs out (or you slide to a stop). A hit with `daze` (KAGARI's HLB chops)
+--- leaves you STUNNED after it: 'dizzy' for `daze` frames once you're on the ground (it waits up to 40 frames to land).
 function Fighter:st_hitstun()
 	if self.t >= self.hitstun or (self.grounded and self.t > 4 and math.abs(self.lx) + math.abs(self.ly) < 0.5) then
+		local daze = self.dazeAfter or 0
+		if daze > 0 and not self.grounded and self.t < self.hitstun + 40 then return end
+		self.dazeAfter = 0
+		if daze > 0 and self.grounded then
+			self:setState("dizzy")
+			self.t = math.max(0, 150 - daze)
+			return
+		end
 		self:setState(self.grounded and "idle" or "air")
 	end
 end
