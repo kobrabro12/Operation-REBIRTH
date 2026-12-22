@@ -165,14 +165,16 @@ function Hud.update(s, roster, you)
 end
 
 --------------------------------------------------------------------------- big moments
-function Hud.big(text, color, hold)
+--- A big word in the middle of the screen (GO!, GAME!, ...): pops in, holds `hold` seconds, fades. `size` = its
+--- text size (120 if not given; smaller for long lines).
+function Hud.big(text, color, hold, size)
 	bigText.Text = text
 	bigText.TextColor3 = color or Ui.WHITE
 	bigText.TextTransparency = 0
 	local stroke = bigText:FindFirstChildOfClass("UIStroke")
 	if stroke then stroke.Transparency = 0 end
 	bigText.TextSize = 40
-	Ui.tween(bigText, 0.22, { TextSize = 120 }, Enum.EasingStyle.Back)
+	Ui.tween(bigText, 0.22, { TextSize = size or 120 }, Enum.EasingStyle.Back)
 	local token = {}
 	Hud.bigToken = token
 	task.delay(hold or 0.7, function()

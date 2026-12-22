@@ -61,6 +61,19 @@ Config.SPOTS = {}
 for _, p in LobbyMap.spots do
 	table.insert(Config.SPOTS, { id = p.id, name = p.name, x = p.x, y = p.y, w = p.w, color = Color3.fromRGB(p.color[1], p.color[2], p.color[3]) })
 end
+-- the parts of the city the camera keeps to (the city, THE UNDERCITY) and THE UNDERCITY's way in: kneel (hold down)
+-- on NEON ALLEY's sewer grate this many frames
+Config.ZONES = LobbyMap.zones
+Config.SECRET = LobbyMap.secret
+Config.SECRET_KNEEL = 150
+-- the TRADING POST (server/Features/Trade)
+Config.TRADE = {
+	maxItems = 8, -- things each side can put in one trade
+	maxCoins = 100000, -- coins each side can add
+	requestSeconds = 30, -- a trade request waits this long for an answer
+	cooldown = 4, -- seconds between requests from one player
+	confirmSeconds = 3, -- once both are READY, CONFIRM unlocks after this (so nobody swaps something at the last second)
+}
 Config.PAD_JOIN_FRAMES = 45 -- standing on a pad this long joins its queue
 Config.QUEUE_WAIT = 12 -- seconds a queue waits for more players before CPUs fill the rest
 Config.VOTE_SECONDS = 10 -- the stage vote before every match (ends early once everyone has voted)
@@ -113,6 +126,8 @@ Config.BADGES = {
 	MASTERY_10 = 0, -- reach mastery 10 with a fighter
 	PARTY_WIN = 0, -- win a match with your party
 	CLASSIC_CLEAR = 0, -- clear CLASSIC MODE (earn a CLASSIC TROPHY)
+	SECRET_UNDERCITY = 0, -- find the way into THE UNDERCITY
+	FIRST_TRADE = 0, -- finish a trade at the TRADING POST
 }
 
 -- coins and battle pass XP from a match

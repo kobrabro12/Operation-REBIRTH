@@ -191,6 +191,10 @@ local function card(parent, it, prof, selected, onClick)
 	return b
 end
 
+Screens.itemArt = itemArt
+Screens.RARITY = RAR
+Screens.howToGet = howToGet
+
 --------------------------------------------------------------------------- the modal frame every menu sits in
 local function modal(title, accent)
 	Screens.close()
@@ -246,7 +250,8 @@ function Screens.locker()
 		end
 	else
 		for _, it in Cosmetics.ITEMS do
-			if it.kind == lockerState.tab and (it.kind ~= "costume" or it.fighter == lockerState.fighter) then table.insert(items, it) end
+			-- (THE UNDERCITY's things stay hidden until you own one)
+			if it.kind == lockerState.tab and (it.kind ~= "costume" or it.fighter == lockerState.fighter) and (not it.secret or prof.owned[it.id]) then table.insert(items, it) end
 		end
 	end
 	for _, it in items do
@@ -612,6 +617,36 @@ function Screens.challenges()
 	column(0.5, "WEEKLY", Color3.fromRGB(255, 150, 90), prof.weekly, prof.weekEnds)
 end
 
+--------------------------------------------------------------------------- $@L'S STALL (THE UNDERCITY)
+--- The secret shopkeeper's stall: THE UNDERCITY's things for coins. Nowhere else sells them, so other players can only
+--- get them by trading.
+function Screens.lostStall()
+	local prof = getProfile()
+	if not prof then return end
+	local accent = Color3.fromRGB(255, 90, 140)
+	local _, p = modal("$@L'S STALL", accent)
+	open = "lost"
+	Ui.text({ Text = "\"...you found me. Not many do. Take something - nobody up there sells these.\"", Font = Ui.SEMI, TextSize = 16, TextColor3 = Color3.fromRGB(255, 200, 220), Position = UDim2.fromOffset(30, 40), Size = UDim2.new(1, -60, 0, 24), TextWrapped = true, ZIndex = 52, Parent = p })
+	local grid = Ui.new("Frame", { Position = UDim2.fromOffset(30, 80), Size = UDim2.new(1, -60, 1, -110), BackgroundTransparency = 1, ZIndex = 52, Parent = p })
+	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(170, 220), CellPadding = UDim2.fromOffset(16, 16), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid })
+	for _, it in Cosmetics.ITEMS do
+		if it.secret and type(it.get) == "table" and it.get.coins then
+			local owned = prof.owned[it.id] == true
+			card(grid, it, prof, false, function()
+				if owned then return end
+				local ok, err = request("buy", it.id)
+				if ok then
+					if sfx then sfx("buy") end
+					Screens.toast({ kind = "unlock", text = "BOUGHT: " .. it.name })
+				else
+					Screens.toast({ kind = "error", text = err or "CAN'T" })
+				end
+			end)
+		end
+	end
+	Ui.text({ Text = "YOU HAVE " .. Ui.num(prof.coins) .. " COINS  -  TAP SOMETHING TO BUY IT  -  THEY CAN BE TRADED", Font = Ui.BOLD, TextSize = 13, TextColor3 = Ui.DIM, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -40, 0, 18), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 52, Parent = p })
+end
+
 --------------------------------------------------------------------------- SHOP
 function Screens.buy(key)
 	local prof = getProfile()
@@ -783,6 +818,7 @@ local BADGE_NAMES = {
 	DAILY_BREACH = { "BREACH WALKER", "Clear a DAILY BREACH" }, STORY_DONE = { "DAWN", "Finish STORY MODE" },
 	STREAK_7 = { "LOYAL", "Log in 7 days in a row" }, CLASSIC_CLEAR = { "CHAMPION", "Clear CLASSIC MODE" }, MASTERY_10 = { "MASTERED", "Mastery 10 with a fighter" },
 	PARTY_WIN = { "SQUAD UP", "Win with your party" },
+	SECRET_UNDERCITY = { "BENEATH IT ALL", "Find THE UNDERCITY" }, FIRST_TRADE = { "DEAL!", "Finish a trade" },
 }
 function Screens.toast(t)
 	local title, sub, color = "", "", Ui.PANEL2
@@ -836,7 +872,8 @@ function Screens.refresh()
 	if open == "locker" then Screens.locker()
 	elseif open == "pass" then Screens.pass()
 	elseif open == "challenges" then Screens.challenges()
-	elseif open == "shop" then Screens.shop() end
+	elseif open == "shop" then Screens.shop()
+	elseif open == "lost" then Screens.lostStall() end
 end
 
 return Screens

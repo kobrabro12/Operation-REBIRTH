@@ -7,7 +7,8 @@ Writes (one source of truth for the art AND the collision):
   roblox/assets/stage_city_sky.png      the sky behind it (640x360, drawn with parallax)
   roblox/src/shared/Generated/LobbyMap.luau   platforms, spawns, menu spots, queue pads, the camera's bounds, the tiles
 
-Layout, west to east: the TRAINING YARD and the LOCKER boutique on the west isle, a rope bridge, the PLAZA (the star
+Layout, west to east: NEON ALLEY (the TRADING POST; its sewer grate is the secret way into THE UNDERCITY, drawn on its
+own picture far to the east: stage_city_under_p1..2), the TRAINING YARD and the LOCKER boutique on the west isle, a rope bridge, the PLAZA (the star
 statue, the fountain, the CHALLENGE board) with the SHOP tent and the PASS tower on clouds above it and the sky garden
 on top, another bridge, and the ARENA isle with its three gates (1 V 1, FREE FOR ALL, VS CPU) - stand on a gate's pad
 to queue - and the HALL OF CHAMPIONS balcony above. Coordinates: 0,0 = centre of the plaza floor, +y down.
@@ -24,18 +25,19 @@ OUT_ASSETS = os.path.join(ROOT, 'roblox', 'assets')
 OUT_GEN = os.path.join(ROOT, 'roblox', 'src', 'shared', 'Generated')
 
 # the picture covers this part of the world
-X0, Y0 = -1340, -580
-W, H = 3440, 840
+X0, Y0 = -2100, -580
+W, H = 4200, 840
 TILE = 1024
 
 # ---------------------------------------------------------------- the map (game pixels)
 ISLES = [  # solid floors with ledges: x1, x2, top y, how deep the rock hangs
+    dict(name='neon', x1=-1960, x2=-1350, y=0, depth=230),
     dict(name='west', x1=-1200, x2=-520, y=0, depth=210),
     dict(name='plaza', x1=-370, x2=370, y=0, depth=250),
     dict(name='arena', x1=520, x2=1280, y=0, depth=220),
     dict(name='breach', x1=1430, x2=2000, y=0, depth=240),
 ]
-BRIDGES = [(-520, -370), (370, 520), (1280, 1430)]  # rope bridges at floor height (pass-through)
+BRIDGES = [(-1350, -1200), (-520, -370), (370, 520), (1280, 1430)]  # rope bridges at floor height (pass-through)
 CLOUDS = [  # pass-through decks: x1, x2, y, what stands on it
     dict(x1=-300, x2=-110, y=-150, kind='shop'),
     dict(x1=110, x2=300, y=-150, kind='pass'),
@@ -62,8 +64,18 @@ SPOTS = [  # walk up to these to open a menu
     dict(id='story', name='THE RIFT', x=0, y=-290, w=150, color=(200, 130, 255)),
     dict(id='boss', name='THE BREACH  -  BOSS FIGHTS', x=1720, y=0, w=190, color=(255, 64, 84)),
     dict(id='classic', name='CLASSIC', x=760, y=-230, w=130, color=(255, 214, 90)),
+    dict(id='trade', name='TRADING POST', x=-1610, y=0, w=140, color=(60, 255, 230)),
 ]
 SPAWNS = [(-90, 0), (90, 0), (-40, 0), (40, 0)]
+# NEON ALLEY's metal ledges (pass-through): the DJ balcony over the dance floor and the roof under the big sign
+LEDGES = [(-1860, -1700, -110), (-1470, -1340, -190)]
+# THE UNDERCITY (the super secret area): a cavern far east of the city, drawn on its own picture. Nobody walks there:
+# kneel on NEON ALLEY's sewer grate (GRATE) for a few seconds and you fall in; its ladder takes you back up.
+GRATE = dict(x=-1925, w=34)
+UNDER = dict(x1=2600, y1=-440, w=1200, h=620, floor=(2640, 3760), arrive=(2760, 0),
+             ledges=[(2760, 2900, -120), (3010, 3150, -210), (3560, 3700, -130)],
+             spots=[dict(id='lost', name="$@L'S STALL", x=3460, y=0, w=120, color=(255, 90, 140)),
+                    dict(id='surface', name='CLIMB BACK UP', x=2690, y=0, w=90, color=(255, 214, 120))])
 
 rng = random.Random(7)
 
@@ -184,6 +196,8 @@ FONT = {
     'W': ['101', '101', '111', '111', '101'], 'X': ['101', '101', '010', '101', '101'], 'Y': ['101', '101', '010', '010', '010'],
     'Z': ['111', '001', '010', '100', '111'], ' ': ['000', '000', '000', '000', '000'], '!': ['1', '1', '1', '0', '1'], '+': ['000', '010', '111', '010', '000'],
     '1': ['010', '110', '010', '010', '111'], '.': ['0', '0', '0', '0', '1'],
+    '$': ['011', '110', '010', '011', '110'], '@': ['010', '101', '111', '100', '011'], '/': ['001', '001', '010', '100', '100'],
+    '2': ['110', '001', '010', '100', '111'], '4': ['101', '101', '111', '001', '001'], '7': ['111', '001', '010', '010', '010'], "'": ['1', '1', '0', '0', '0'],
 }
 
 
@@ -426,6 +440,17 @@ def island(x1, x2, y, depth, floor='grass'):
             rect(x, y + 3, x + 1, y + 10, MARBLE[3])
             poly([(x + 12, y + 4), (x + 15, y + 6.5), (x + 12, y + 9), (x + 9, y + 6.5)], GOLD[1])
         hline(x1, x2, y + 10, MARBLE[3])
+        hline(x1, x2, y - 1, OUT)
+    elif floor == 'asphalt':  # NEON ALLEY: wet asphalt, a yellow-striped curb, a pink neon strip
+        rect(x1, y, x2, y + 10, hexc(0x2a2838))
+        rect(x1, y, x2, y + 2, hexc(0x5a5478))
+        for x in range(int(x1), int(x2)):
+            if dith(0.25, x, y + 1):
+                put(*P(x, y + 1), hexc(0x8a84b0))
+        for x in range(int(x1), int(x2), 16):
+            rect(x, y + 3, x + 8, y + 5, hexc(0xffd040))
+        hline(x1, x2, y + 7, NEON['pink'])
+        hline(x1, x2, y + 10, hexc(0x14121e))
         hline(x1, x2, y - 1, OUT)
     else:  # slate with a neon trim
         rect(x1, y, x2, y + 10, hexc(0x4a4e78))
@@ -690,7 +715,7 @@ for wx in (-332, 332):
             put(*P(wx + math.cos(a) * (40 - j * 2), 236 + math.sin(a) * (30 - j * 2)), hexc(col, 120))
 
 for isle in ISLES:
-    floor = {'west': 'grass', 'plaza': 'marble', 'arena': 'slate', 'breach': 'slate'}[isle['name']]
+    floor = {'neon': 'asphalt', 'west': 'grass', 'plaza': 'marble', 'arena': 'slate', 'breach': 'slate'}[isle['name']]
     island(isle['x1'], isle['x2'], isle['y'], isle['depth'], floor)
 
 for (bx1, bx2) in BRIDGES:
@@ -829,14 +854,13 @@ for k, x in enumerate((-922, -914, -906, -898)):
     if k == 2:
         poly([(x - 2, -76), (x + 4, -76), (x + 1, -86)], hexc(0xd8e0f0), OUT)
 # gong
-rect(-1196, -70, -1192, 0, hexc(0x5a3426))
-rect(-1160, -70, -1156, 0, hexc(0x5a3426))
-rect(-1198, -74, -1154, -69, hexc(0xc84a3a))
-disc(-1176, -44, 14, OUT)
-disc(-1176, -44, 13, GOLD[2])
-disc(-1176, -44, 9, GOLD[1])
-disc(-1179, -47, 3, GOLD[0])
-banner(-1210, 0, 110, hexc(0xffcc44), emblem=hexc(0xc84a3a))
+rect(-1182, -70, -1178, 0, hexc(0x5a3426))
+rect(-1146, -70, -1142, 0, hexc(0x5a3426))
+rect(-1184, -74, -1140, -69, hexc(0xc84a3a))
+disc(-1162, -44, 14, OUT)
+disc(-1162, -44, 13, GOLD[2])
+disc(-1162, -44, 9, GOLD[1])
+disc(-1165, -47, 3, GOLD[0])
 # the LOCKER boutique: a timbered shop with a tiled roof, display windows with mannequins, a neon sign and bunting
 bx1, bx2 = -804, -596
 rect(bx1, -110, bx2, 0, hexc(0xf6e8f2))
@@ -914,6 +938,262 @@ for bxp in (-845, -575, -1150, -905):
     rect(bxp - 18, -2, bxp + 18, 1, MOSS[1])
     flower(bxp - 4, -12, hexc(0xff7ab8))
     flower(bxp + 5, -9, hexc(0xfff07a))
+
+# ---------------------------------------------------------------- NEON ALLEY (west of the training yard): the hangout street
+def neon_text(cx, y, s, color, scale=2):
+    """A neon tube sign: a glow, the letters in the tube's colour drawn thick, then a hot white-ish core."""
+    glow(cx, y + 2.5 * scale, max(18, len(s) * 2.2 * scale), color, 0.75)
+    for (ox, oy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        text(cx + ox, y + oy, s, color, scale, shadow=None)
+    text(cx, y, s, lerpc(color, (255, 255, 255), 0.6), scale, shadow=None)
+
+
+def blade_sign(x, y, s, color, scale=2):
+    """A vertical sign sticking out of a wall: a dark box on a bracket, one neon letter under another."""
+    hgt = len(s) * (5 * scale + 3) + 6
+    rect(x - 4 * scale, y, x + 4 * scale + 1, y + hgt, hexc(0x14101e))
+    rect(x - 4 * scale - 1, y - 1, x + 4 * scale + 2, y, color)
+    rect(x - 4 * scale - 1, y + hgt, x + 4 * scale + 2, y + hgt + 1, color)
+    rect(x + 4 * scale + 1, y + 4, x + 4 * scale + 10, y + 6, hexc(0x5a5478))
+    for i, ch in enumerate(s):
+        neon_text(x + 0.5, y + 4 + i * (5 * scale + 3), ch, color, scale)
+
+
+def metal_ledge(x1, x2, y):
+    """A fire-escape style grating you can stand on: slats, a railing, struts back into the wall."""
+    rect(x1, y, x2, y + 4, hexc(0x3a3654))
+    for x in range(int(x1), int(x2), 4):
+        rect(x, y + 1, x + 2, y + 3, hexc(0x14121e))
+    hline(x1, x2, y, hexc(0x8a84b0))
+    hline(x1, x2, y - 18, hexc(0x8a84b0))
+    for x in range(int(x1), int(x2) + 1, 16):
+        rect(x, y - 18, x + 2, y, hexc(0x5a5478))
+    for x in (x1 + 8, x2 - 10):
+        line(x, y + 4, x + 14 if x < (x1 + x2) / 2 else x - 14, y + 30, hexc(0x5a5478), 2)
+
+
+ALLEY_X1, ALLEY_X2 = -1962, -1335
+NEONS = [NEON['pink'], NEON['cyan'], NEON['gold'], NEON['lime'], NEON['violet']]
+# the buildings behind the street: x1, x2, roof y, wall colour
+BUILDINGS = [(-1962, -1905, -300, 0x2a1e48), (-1905, -1790, -360, 0x1e1a3a), (-1790, -1690, -250, 0x302050),
+             (-1690, -1575, -330, 0x221c42), (-1575, -1480, -280, 0x2c2250), (-1480, -1335, -190, 0x1c1838)]
+arng = random.Random(404)
+for (bx1, bx2, top, col) in BUILDINGS:
+    wall = hexc(col)
+    rect(bx1, top, bx2, 0, wall)
+    rect(bx1, top, bx1 + 4, 0, lerpc(wall, (0, 0, 0), 0.4))
+    rect(bx2 - 3, top, bx2, 0, lerpc(wall, (255, 90, 200), 0.35))  # the sunset's magenta on the sun side
+    for y in range(int(top) + 6, 0, 7):  # brick courses
+        for x in range(int(bx1) + 4 + (y // 7 % 2) * 6, int(bx2) - 3, 12):
+            put(*P(x, y), lerpc(wall, (0, 0, 0), 0.25))
+    rect(bx1 - 2, top - 6, bx2 + 2, top, lerpc(wall, (255, 255, 255), 0.12))  # parapet
+    hline(bx1 - 2, bx2 + 2, top - 7, OUT)
+    # windows (some lit: warm, cyan or pink; a few with someone in them)
+    for wy in range(int(top) + 18, -78, 24):
+        for wx in range(int(bx1) + 10, int(bx2) - 14, 18):
+            r = arng.random()
+            c = hexc(0x0e0c18) if r < 0.4 else [hexc(0xffd88a), hexc(0x7af0ff), hexc(0xff8ad8), hexc(0xffb060)][arng.randint(0, 3)]
+            rect(wx - 1, wy - 1, wx + 11, wy + 15, OUT)
+            rect(wx, wy, wx + 10, wy + 14, c)
+            if r >= 0.4:
+                glow(wx + 5, wy + 7, 12, c, 0.4)
+                rect(wx, wy + 6, wx + 10, wy + 7, lerpc(c, (0, 0, 0), 0.35))
+                if arng.random() < 0.18:  # a silhouette
+                    disc(wx + 5, wy + 8, 2.5, hexc(0x14101e))
+                    rect(wx + 2, wy + 11, wx + 9, wy + 14, hexc(0x14101e))
+                if arng.random() < 0.15:  # a cat on the sill
+                    rect(wx + 1, wy + 11, wx + 5, wy + 14, OUT)
+                    put(*P(wx + 1, wy + 10), OUT)
+                    put(*P(wx + 4, wy + 10), OUT)
+            if arng.random() < 0.2:  # an AC unit
+                rect(wx + 1, wy + 16, wx + 10, wy + 21, hexc(0x8a84b0))
+                for k in range(3):
+                    hline(wx + 2, wx + 9, wy + 17 + k * 1.5, hexc(0x5a5478))
+            hline(wx - 2, wx + 12, wy + 15, hexc(0x5a5478))
+    # on the roof: an antenna, a water tank or a dish
+    kind = arng.randint(0, 2)
+    rx = arng.uniform(bx1 + 15, bx2 - 25)
+    if kind == 0:
+        line(rx, top - 6, rx, top - 50, hexc(0x5a5478))
+        line(rx - 8, top - 40, rx + 8, top - 40, hexc(0x5a5478))
+        put(*P(rx, top - 51), NEON['pink'])
+        glow(rx, top - 51, 6, NEON['pink'])
+    elif kind == 1:
+        rect(rx - 12, top - 40, rx + 12, top - 16, hexc(0x5a3a3a))
+        poly([(rx - 14, top - 40), (rx + 14, top - 40), (rx, top - 52)], hexc(0x3a2a2a), OUT)
+        for k in range(3):
+            line(rx - 10 + k * 10, top - 16, rx - 12 + k * 12, top - 6, hexc(0x2a1a2a))
+    else:
+        d.pieslice([*P(rx - 12, top - 30), *P(rx + 12, top - 6)], 200, 340, fill=hexc(0xb0aac8), outline=OUT)
+        line(rx, top - 18, rx + 6, top - 26, hexc(0x5a5478))
+# a big billboard on the tallest roof
+rect(-1890, -432, -1802, -372, hexc(0x14101e))
+rect(-1888, -430, -1804, -374, hexc(0x2a1040))
+poly([(-1862, -426), (-1848, -426), (-1856, -404), (-1844, -404), (-1866, -376), (-1858, -398), (-1870, -398)], NEON['gold'], OUT)
+glow(-1858, -400, 30, NEON['gold'])
+neon_text(-1824, -414, 'RE', NEON['pink'], 2)
+neon_text(-1824, -398, 'BIRTH', NEON['cyan'], 1)
+for x in (-1880, -1812):
+    line(x, -372, x - 4, -360, hexc(0x5a5478), 2)
+# fire escape stairs zigzagging down the tall building to the DJ balcony
+for k in range(4):
+    y0 = -340 + k * 56
+    x0, x1_ = (-1898, -1800) if k % 2 == 0 else (-1800, -1898)
+    rect(-1898, y0 + 46, -1798, y0 + 50, hexc(0x3a3654))
+    hline(-1898, -1798, y0 + 32, hexc(0x8a84b0))
+    for x in range(-1898, -1797, 14):
+        rect(x, y0 + 32, x + 2, y0 + 48, hexc(0x5a5478))
+    for t in range(0, 48, 4):
+        xx = x0 + (x1_ - x0) * t / 48
+        rect(xx, y0 + 50 + t * 0.12, xx + 6, y0 + 51 + t * 0.12, hexc(0x5a5478))
+# wires across the alley with lanterns and string lights
+string_lights(-1962, -220, -1690, -200, 24, NEONS)
+string_lights(-1790, -160, -1480, -150, 20, NEONS)
+string_lights(-1575, -240, -1335, -170, 18, NEONS)
+for (x, y) in ((-1950, -190), (-1735, -182), (-1640, -175), (-1420, -150)):
+    lantern(x, y, c=[hexc(0xffe0f0), NEON['pink'], hexc(0xc83a8a), hexc(0x6a1a4a)], chain=8)
+# signs
+blade_sign(-1902, -300, 'NEON', NEON['pink'], 2)
+blade_sign(-1690, -310, 'OPEN', NEON['cyan'], 2)
+blade_sign(-1488, -260, 'ARCADE', NEON['violet'], 1)
+neon_text(-1745, -238, '24/7', NEON['lime'], 2)
+neon_text(-1950, -250, 'NOODLES', NEON['gold'], 1)
+# THE BIG SIGN on the low roof: NEON ALLEY on a lattice frame
+metal_ledge(*LEDGES[1])
+for x in range(-1466, -1340, 12):
+    line(x, -190, x + 6, -232, hexc(0x3a3654))
+    line(x + 6, -190, x, -232, hexc(0x3a3654))
+rect(-1470, -264, -1340, -230, hexc(0x14101e))
+rect(-1470, -264, -1340, -262, NEON['pink'])
+rect(-1470, -232, -1340, -230, NEON['pink'])
+neon_text(-1405, -258, 'NEON', NEON['cyan'], 2)
+neon_text(-1405, -246, 'ALLEY', NEON['pink'], 2)
+for k in range(9):  # bulbs round the frame
+    for yy in (-266, -228):
+        disc(-1466 + k * 15.5, yy, 1.5, NEON['gold'])
+# the DJ balcony over the dance floor: decks, two speakers, a disco ball
+metal_ledge(*LEDGES[0])
+rect(-1806, -132, -1754, -110, hexc(0x14101e))
+rect(-1804, -130, -1756, -126, hexc(0x3a3654))
+for dx in (-1796, -1772):
+    disc(dx, -130, 6, hexc(0x0a0a10))
+    disc(dx, -130, 2, NEON['pink'])
+neon_text(-1780, -122, 'DJ', NEON['cyan'], 1)
+for sx in (-1846, -1728):
+    rect(sx, -148, sx + 18, -110, hexc(0x14101e))
+    disc(sx + 9, -136, 6, hexc(0x3a3654))
+    disc(sx + 9, -136, 3, hexc(0x0a0a10))
+    disc(sx + 9, -120, 4, hexc(0x3a3654))
+    glow(sx + 9, -136, 14, NEON['violet'], 0.5)
+line(-1780, -200, -1780, -64, hexc(0x8a84b0))
+for i, c in enumerate(NEONS):
+    beam(-1780, -56, math.pi / 2 + (i - 2) * 0.32, 70, 2, 20, c, 30)
+disc(-1780, -56, 9, OUT)
+for yy in range(-64, -47):
+    for xx in range(-1788, -1771):
+        if (xx + 1780) ** 2 + (yy + 56) ** 2 <= 64:
+            put(*P(xx, yy), hexc(0xf0f0ff) if (xx // 3 + yy // 3) % 2 else hexc(0x9a96c0))
+put(*P(-1783, -59), hexc(0xffffff))
+# the dance floor: lit tiles on the street
+for i, x in enumerate(range(-1844, -1716, 16)):
+    c = NEONS[i % len(NEONS)]
+    rect(x, -2, x + 14, 1, c)
+    glow(x + 7, -2, 10, c, 0.6)
+# the TRADING POST: a kiosk with its shutter rolled up, crates of swapped stuff, the swap-arrows sign
+tx = -1610
+rect(tx - 62, -98, tx + 62, 0, hexc(0x14101e))
+rect(tx - 58, -94, tx + 58, -34, hexc(0x2a2450))
+for k in range(5):  # the rolled-up shutter
+    hline(tx - 60, tx + 60, -98 + k * 2, hexc(0x8a84b0) if k % 2 else hexc(0x5a5478))
+for (sx, sy, c) in ((-50, -86, 0xff4aa8), (-30, -86, 0x3af0ff), (-10, -86, 0xffd040), (12, -86, 0xb46aff), (32, -86, 0xb4ff4a)):  # shelves of boxes
+    rect(tx + sx, sy, tx + sx + 14, sy + 12, hexc(c))
+    rect(tx + sx + 6, sy, tx + sx + 8, sy + 12, lerpc(hexc(c), (255, 255, 255), 0.5))
+hline(tx - 56, tx + 56, -73, hexc(0x8a84b0))
+for (sx, c) in ((-46, 0x3af0ff), (-20, 0xff4aa8), (8, 0xffd040), (34, 0xb46aff)):
+    disc(tx + sx, -62, 6, hexc(c))
+    disc(tx + sx - 2, -64, 2, hexc(0xffffff))
+rect(tx - 62, -34, tx + 62, -24, hexc(0x5a3a6a))  # the counter
+hline(tx - 62, tx + 62, -35, NEON['cyan'])
+rect(tx - 62, -24, tx + 62, 0, hexc(0x3a2a4a))
+for x in range(tx - 56, tx + 56, 14):
+    rect(x, -20, x + 10, -4, hexc(0x2a1e3a))
+# the sign: two arrows chasing each other and TRADE
+rect(tx - 46, -136, tx + 46, -104, hexc(0x14101e))
+neon_text(tx, -130, 'TRADE', NEON['cyan'], 2)
+for (y, c, d0) in ((-116, NEON['pink'], 1), (-110, NEON['gold'], -1)):
+    line(tx - 30, y, tx + 30, y, c, 2)
+    ax = tx + 30 * d0
+    poly([(ax, y - 4), (ax, y + 4), (ax + 6 * d0, y)], c)
+glow(tx, -118, 40, NEON['cyan'], 0.6)
+for cx2 in (tx - 80, tx + 76):  # crates
+    rect(cx2 - 12, -22, cx2 + 12, 0, hexc(0x8a5a3a))
+    rect(cx2 - 12, -22, cx2 + 12, -20, hexc(0xc8844a))
+    line(cx2 - 12, -20, cx2 + 12, 0, hexc(0x5a3426))
+    line(cx2 + 12, -20, cx2 - 12, 0, hexc(0x5a3426))
+# vending machines, a dumpster, trash
+for (vx, c) in ((-1522, NEON['pink']), (-1498, NEON['cyan'])):
+    rect(vx, -50, vx + 22, 0, hexc(0x14101e))
+    rect(vx + 2, -48, vx + 15, -18, lerpc(c, (255, 255, 255), 0.4))
+    for k in range(4):
+        for j in range(3):
+            disc(vx + 5 + j * 4, -43 + k * 7, 1.5, NEONS[(k + j) % 5])
+    rect(vx + 16, -44, vx + 20, -36, hexc(0x5a5478))
+    rect(vx + 3, -12, vx + 15, -6, OUT)
+    glow(vx + 9, -32, 22, c, 0.6)
+rect(-1895, -26, -1858, 0, hexc(0x2a6a5a))
+rect(-1897, -30, -1856, -24, hexc(0x3a8a7a))
+for k in range(4):
+    line(-1890 + k * 9, -24, -1890 + k * 9, -2, hexc(0x1e4a40))
+rect(-1878, -36, -1866, -30, hexc(0x14101e))  # a cat on it
+disc(-1866, -38, 3, hexc(0x14101e))
+put(*P(-1868, -42), hexc(0x14101e))
+put(*P(-1864, -42), hexc(0x14101e))
+put(*P(-1867, -38), NEON['lime'])
+put(*P(-1865, -38), NEON['lime'])
+line(-1878, -34, -1884, -42, hexc(0x14101e))
+# GRAFFITI on the first building: tags, splashes, and an eye over the grate with KNEEL under it (the secret's hint)
+for _ in range(14):
+    gx, gy = arng.uniform(-1958, -1912), arng.uniform(-140, -90)
+    c = NEONS[arng.randint(0, 4)]
+    for k in range(arng.randint(8, 18)):
+        put(*P(gx + k * 1.6, gy + math.sin(k * 0.9 + gx) * 4), c)
+        put(*P(gx + k * 1.6, gy + 1 + math.sin(k * 0.9 + gx) * 4), c)
+d.ellipse([*P(-1946, -78), *P(-1904, -56)], outline=NEON['lime'], width=2)
+disc(-1925, -67, 6, NEON['lime'])
+disc(-1925, -67, 3, hexc(0x0a0a10))
+for k in range(5):
+    line(-1940 + k * 7, -78, -1942 + k * 8, -84, NEON['lime'])
+text(-1925, -48, 'KNEEL', NEON['lime'], 1, shadow=hexc(0x0a0a10))
+for k in range(3):
+    put(*P(-1925, -38 + k * 4), NEON['lime'])
+poly([(-1929, -28), (-1921, -28), (-1925, -22)], NEON['lime'])
+# the sewer grate (the way down), steam curling out of it, a faint glow under the bars
+gx1, gx2 = GRATE['x'] - GRATE['w'] / 2, GRATE['x'] + GRATE['w'] / 2
+rect(gx1 - 1, -1, gx2 + 1, 3, OUT)
+rect(gx1, 0, gx2, 2, hexc(0x0a0a10))
+for x in range(int(gx1) + 2, int(gx2), 4):
+    rect(x, 0, x + 2, 2, hexc(0x5a5478))
+glow(GRATE['x'], 0, 20, hexc(0x5aff8a), 0.5)
+for k in range(4):
+    disc(GRATE['x'] + 8 + math.sin(k * 1.7) * 4, -5 - k * 6, 2 + k * 0.6, (220, 255, 230, 60 - k * 12))
+# puddles on the street reflecting the signs
+for (px1, px2, c) in ((-1700, -1660, NEON['cyan']), (-1560, -1530, NEON['pink']), (-1440, -1395, NEON['gold'])):
+    rect(px1, 0, px2, 2, lerpc(c, (20, 20, 40), 0.5))
+    for x in range(int(px1), int(px2), 3):
+        put(*P(x, 1), lerpc(c, (255, 255, 255), 0.3))
+# neon rain over the whole alley
+for _ in range(500):
+    x, y = arng.uniform(ALLEY_X1, ALLEY_X2), arng.uniform(-560, -4)
+    L = arng.randint(4, 9)
+    c = (190, 220, 255, 90) if arng.random() < 0.8 else (*NEONS[arng.randint(0, 4)][:3], 120)
+    for k in range(L):
+        put(*P(x - k * 0.3, y + k), c)
+# the alley's mouth by the bridge: an arch of lights
+for k in range(22):
+    a = math.pi + k / 21 * math.pi
+    disc(-1352 + math.cos(a) * 26, -100 + math.sin(a) * 40, 1.5, NEONS[k % 5])
+rect(-1380, -100, -1376, 0, hexc(0x3a3654))
+rect(-1328, -100, -1324, 0, hexc(0x3a3654))
 
 # ---------------------------------------------------------------- the ARENA isle: a colosseum wall with a cheering crowd, spotlights, three gates
 WALL = [hexc(0xc8b8d8), hexc(0xa898c0), hexc(0x7a6a98), hexc(0x524270)]
@@ -1579,6 +1859,315 @@ for i, x in enumerate(range(0, W, TILE)):
 sky.save(os.path.join(OUT_ASSETS, 'stage_city_sky.png'))
 
 
+# ---------------------------------------------------------------- THE UNDERCITY (the super secret area), on its own picture
+def canvas(image, x0, y0):
+    """Points every drawing helper at another picture whose top-left corner is world (x0, y0)."""
+    global img, px, d, X0, Y0, W, H
+    img, X0, Y0 = image, x0, y0
+    W, H = image.size
+    px = image.load()
+    d = ImageDraw.Draw(image)
+
+
+def mushroom(mx, base, h, capw, pal):
+    """A giant glowing cave mushroom: a pale bent stem, a domed cap with spots and a glowing rim, spores drifting up."""
+    glow(mx, base - h, capw * 1.4, pal[1], 1.0)
+    for i in range(h):
+        wob = math.sin(i * 0.05) * 4
+        w2 = 4 + (h - i) * 0.04
+        rect(mx + wob - w2, base - i, mx + wob + w2, base - i + 1, hexc(0xd8e0e8))
+        put(*P(mx + wob - w2, base - i), hexc(0x8a98a8))
+        put(*P(mx + wob + w2 - 1, base - i), hexc(0xffffff))
+    top = base - h
+    wob = math.sin(h * 0.05) * 4
+    d.pieslice([*P(mx + wob - capw - 1, top - capw * 0.7 - 1), *P(mx + wob + capw + 1, top + capw * 0.7 + 1)], 180, 360, fill=OUT)
+    d.pieslice([*P(mx + wob - capw, top - capw * 0.7), *P(mx + wob + capw, top + capw * 0.7)], 180, 360, fill=pal[2])
+    d.pieslice([*P(mx + wob - capw * 0.8, top - capw * 0.62), *P(mx + wob + capw * 0.7, top + capw * 0.4)], 180, 360, fill=pal[1])
+    rect(mx + wob - capw, top - 2, mx + wob + capw, top + 1, pal[0])
+    for x in range(int(mx + wob - capw), int(mx + wob + capw), 3):  # gills
+        put(*P(x, top + 2), pal[3])
+    for k in range(6):
+        a = math.pi + (k + 0.5) / 6 * math.pi
+        disc(mx + wob + math.cos(a) * capw * 0.6, top + math.sin(a) * capw * 0.4, 2 + k % 2, pal[0])
+    for _ in range(18):
+        put(*P(mx + rng.uniform(-capw, capw), top - rng.uniform(10, 120)), (*pal[0][:3], 200))
+
+
+def cave_house(hx, hy, door_left=True):
+    """A home dug into the cave wall: a round door, a lit window, a lantern, a little wooden porch."""
+    glow(hx, hy - 16, 30, WARM[1], 0.7)
+    d.ellipse([*P(hx - 16, hy - 36), *P(hx + 16, hy - 4)], fill=OUT)
+    d.ellipse([*P(hx - 14, hy - 34), *P(hx + 14, hy - 6)], fill=hexc(0x3a4458))
+    dx = hx - 6 if door_left else hx + 6
+    d.pieslice([*P(dx - 6, hy - 24), *P(dx + 6, hy - 12)], 180, 360, fill=hexc(0x8a5a3a))
+    rect(dx - 6, hy - 18, dx + 6, hy, hexc(0x8a5a3a))
+    put(*P(dx + 3, hy - 9), GOLD[1])
+    wx = hx + 7 if door_left else hx - 7
+    disc(wx, hy - 20, 4, WARM[1])
+    rect(wx - 4, hy - 20, wx + 4, hy - 19, hexc(0x5a3426))
+    rect(hx - 20, hy, hx + 20, hy + 3, hexc(0x8a5a3a))
+    lantern(hx + (18 if door_left else -18), hy - 30)
+
+
+def draw_undercity():
+    """THE UNDERCITY: a lantern-lit town in a vast cavern under the sky city, where the plaza's waterfall comes down
+    through the roof. A colossal stone face sleeps in the far wall with a shard of the purple star in its brow; giant
+    mushrooms glow; homes are dug into both walls; $@L keeps a stall of strange things; a ladder climbs back up."""
+    U = UNDER
+    uimg = Image.new('RGBA', (U['w'], U['h']), (0, 0, 0, 255))
+    canvas(uimg, U['x1'], U['y1'])
+    x1, x2 = U['x1'], U['x1'] + U['w']
+    y1, y2 = U['y1'], U['y1'] + U['h']
+    ur = random.Random(1313)
+    # the dark: deep teal at the middle fading to black at the roof and the edges (ordered dithering between bands)
+    for yy in range(H):
+        for xx in range(W):
+            t = yy / H
+            k = 1 - abs(t - 0.62) * 1.9
+            e = min(xx, W - xx) / 200
+            k = max(0, min(1, k * min(1, e)))
+            kb = math.floor(k * 5) / 5
+            kk = kb + (0.2 if dith((k - kb) * 5, xx, yy) else 0)
+            px[xx, yy] = lerpc(hexc(0x05060c), hexc(0x16303c), min(1, kk))
+    # far stalactites and the far wall's ruins (the first city, long buried): domes and towers, a few windows lit
+    for (col, n, L0, L1) in ((hexc(0x1a2c3a), 26, 40, 110), (hexc(0x12202c), 20, 60, 170)):
+        for _ in range(n):
+            sx, L, w2 = ur.uniform(x1, x2), ur.uniform(L0, L1), ur.uniform(8, 22)
+            poly([(sx - w2, y1), (sx + w2, y1), (sx + ur.uniform(-4, 4), y1 + L)], col)
+    for _ in range(14):
+        bx, bh, bw = ur.uniform(x1 + 60, x2 - 60), ur.uniform(40, 120), ur.uniform(16, 34)
+        base = -40 + ur.uniform(-20, 10)
+        rect(bx - bw / 2, base - bh, bx + bw / 2, base, hexc(0x1c3040))
+        if ur.random() < 0.5:
+            d.pieslice([*P(bx - bw / 2, base - bh - bw / 2), *P(bx + bw / 2, base - bh + bw / 2)], 180, 360, fill=hexc(0x1c3040))
+        else:
+            poly([(bx - bw / 2, base - bh), (bx + bw / 2, base - bh), (bx, base - bh - bw)], hexc(0x1c3040))
+        for wy in range(int(base - bh + 8), int(base - 6), 12):
+            if ur.random() < 0.3:
+                rect(bx - 2, wy, bx + 2, wy + 5, hexc(0xffc070))
+    # THE SLEEPING FACE in the far wall: a colossal stone face, eyes shut, cracked, mossy, the star shard in its brow
+    fx, fy = 3200, -230
+    glow(fx, fy - 40, 220, hexc(0x8a5aff), 0.7)
+    beam(3120, y1, 1.35, 360, 10, 70, hexc(0xc8e8ff), 26)   # light falling through a crack in the roof onto it
+    for r, c in ((150, 0x1e2a38), (144, 0x2c3a4c), (128, 0x36465a)):
+        d.ellipse([*P(fx - r * 0.78, fy - r), *P(fx + r * 0.78, fy + r * 1.05)], fill=hexc(c))
+    d.ellipse([*P(fx - 40, fy - 140), *P(fx + 110, fy + 150)], fill=hexc(0x3e5066))   # lit side
+    for s_ in (-1, 1):  # brow ridges, closed eyes with stone lashes, cheekbones
+        ex = fx + s_ * 46
+        poly([(ex - 34, fy - 40), (ex + 34, fy - 40), (ex + 28, fy - 30), (ex - 28, fy - 30)], hexc(0x2a3648))
+        d.arc([*P(ex - 26, fy - 34), *P(ex + 26, fy - 6)], 20, 160, fill=hexc(0x0e141c), width=3)
+        for k in range(6):
+            a = math.radians(30 + k * 24)
+            line(ex + math.cos(a) * 26, fy - 20 + math.sin(a) * 14, ex + math.cos(a) * 30, fy - 20 + math.sin(a) * 22, hexc(0x0e141c))
+        d.arc([*P(ex - 30, fy + 10), *P(ex + 30, fy + 50)], 200, 340, fill=hexc(0x2a3648), width=2)
+    poly([(fx - 6, fy - 26), (fx + 6, fy - 26), (fx + 18, fy + 40), (fx - 18, fy + 40)], hexc(0x46586e))   # nose
+    poly([(fx - 18, fy + 40), (fx - 6, fy + 46), (fx + 6, fy + 46), (fx + 18, fy + 40), (fx + 6, fy + 36)], hexc(0x2a3648))
+    line(fx - 40, fy + 78, fx + 40, fy + 78, hexc(0x0e141c), 3)   # sealed lips
+    d.arc([*P(fx - 40, fy + 62), *P(fx + 40, fy + 94)], 200, 340, fill=hexc(0x2a3648), width=2)
+    for _ in range(9):  # cracks
+        cx_, cy_ = fx + ur.uniform(-80, 80), fy + ur.uniform(-120, 110)
+        a = ur.uniform(0, 6.28)
+        for _s in range(ur.randint(4, 9)):
+            a += ur.uniform(-0.6, 0.6)
+            nx, ny = cx_ + math.cos(a) * 7, cy_ + math.sin(a) * 7
+            line(cx_, cy_, nx, ny, hexc(0x0e141c))
+            cx_, cy_ = nx, ny
+    for _ in range(40):  # moss and hanging vines over the face
+        vx = fx + ur.uniform(-110, 110)
+        vy = fy - 140 + abs(vx - fx) * 0.4 + ur.uniform(-10, 10)
+        for k in range(ur.randint(6, 40)):
+            put(*P(vx + math.sin(k * 0.3 + vx) * 1.5, vy + k), MOSS[2] if k % 5 else MOSS[1])
+    # the shard in its brow: a purple star crystal, pulsing light
+    glow(fx, fy - 76, 60, hexc(0xb46aff), 1.2)
+    crystal(fx, fy - 62, 30, [hexc(0xf4e0ff), hexc(0xc88aff), hexc(0x8a3ad8), hexc(0x4a1a7a)])
+    for i in range(8):
+        a = i / 8 * 2 * math.pi
+        line(fx + math.cos(a) * 18, fy - 76 + math.sin(a) * 18, fx + math.cos(a) * 30, fy - 76 + math.sin(a) * 30, hexc(0xd8b0ff))
+    # THE WATERFALL: the plaza's falls pour through a hole in the roof into the lake under the town
+    wfx = 2930
+    glow(wfx, y1 + 30, 60, hexc(0xffe8c0), 1.2)   # daylight through the hole
+    for yy in range(int(y1), 40):
+        for xx in range(-13, 14):
+            k = abs(xx) / 13
+            c = hexc(0xeaffff) if (yy * 3 + xx * 5 + yy // 4) % 13 < 2 else (hexc(0x9ae8ff) if k < 0.5 else hexc(0x3a9ad0))
+            put(*P(wfx + xx + math.sin(yy * 0.04) * 2, yy), (*c[:3], 215))
+    for k in range(10):
+        glow(wfx + ur.uniform(-30, 30), ur.uniform(-10, 30), 20, hexc(0xffffff), 1.0)
+    # the cave walls at both ends, with homes dug into them and stairs between
+    for (wx1, wx2, side) in ((x1, x1 + 70, 1), (x2 - 70, x2, -1)):
+        for yy in range(int(y1), int(y2)):
+            edge = 40 + 26 * math.sin(yy * 0.05) + 10 * math.sin(yy * 0.17)
+            for xx in range(int(wx1), int(wx2)):
+                dd = (xx - wx1) if side > 0 else (wx2 - xx)
+                if dd < edge:
+                    c = ROCKS[min(6, 4 + int(dd / edge * 2.5))] if dd < edge - 3 else lerpc(ROCKS[3], hexc(0x5ac8ff), 0.3)
+                    put(*P(xx, yy), lerpc(c, hexc(0x0a1220), 0.55))
+    cave_house(x1 + 50, -170, True)
+    cave_house(x1 + 40, -300, True)
+    cave_house(x2 - 50, -200, False)
+    cave_house(x2 - 44, -330, False)
+    # the street's ledges (wood on chains) and the rope bridge between the face and the town
+    for (lx1, lx2, ly) in U['ledges']:
+        rect(lx1, ly, lx2, ly + 5, hexc(0x8a5a3a))
+        for x in range(int(lx1), int(lx2), 8):
+            rect(x, ly, x + 1, ly + 5, hexc(0x5a3426))
+        hline(lx1, lx2, ly, hexc(0xc8844a))
+        for x in (lx1 + 4, lx2 - 4):
+            line(x, ly, x, y1, hexc(0x3a3640))
+        lantern((lx1 + lx2) / 2, ly - 24, chain=10)
+    # giant mushrooms
+    mushroom(2840, 0, 150, 52, [hexc(0xc8ffff), hexc(0x4af0ff), hexc(0x1a8ab8), hexc(0x0a4a6a)])
+    mushroom(3380, 0, 190, 64, [hexc(0xffd8f4), hexc(0xff6ad8), hexc(0xb02a98), hexc(0x5a0a4a)])
+    mushroom(3640, 0, 110, 40, [hexc(0xd8ffd0), hexc(0x7aff8a), hexc(0x2aa84a), hexc(0x0a5a2a)])
+    mushroom(3050, 0, 70, 28, [hexc(0xfff0c0), hexc(0xffc84a), hexc(0xb07a1a), hexc(0x5a3a0a)])
+    # THE UNDERCITY arch over the street, carved stone with glowing runes
+    ax = 3150
+    for s_ in (-1, 1):
+        rect(ax + s_ * 70 - 8, -150, ax + s_ * 70 + 8, 0, OUT)
+        rect(ax + s_ * 70 - 7, -150, ax + s_ * 70 + 7, 0, hexc(0x7a8aa2))
+        rect(ax + s_ * 70 + 3, -150, ax + s_ * 70 + 7, 0, hexc(0xa8b8d0))
+        rect(ax + s_ * 70 - 7, -150, ax + s_ * 70 - 4, 0, hexc(0x4a5a72))
+        for y in range(-140, 0, 14):
+            hline(ax + s_ * 70 - 7, ax + s_ * 70 + 7, y, hexc(0x4a5a72))
+    d.arc([*P(ax - 79, -202), *P(ax + 79, -98)], 180, 360, fill=OUT, width=15)
+    d.arc([*P(ax - 77, -200), *P(ax + 77, -100)], 180, 360, fill=hexc(0x7a8aa2), width=12)
+    d.arc([*P(ax - 77, -200), *P(ax + 77, -100)], 200, 330, fill=hexc(0xa8b8d0), width=3)
+    poly([(ax - 9, -206), (ax + 9, -206), (ax + 6, -190), (ax - 6, -190)], hexc(0xa8b8d0), OUT)
+    put(*P(ax, -199), hexc(0x8af0ff))
+    rect(ax - 62, -180, ax + 62, -160, OUT)
+    rect(ax - 60, -178, ax + 60, -162, hexc(0x1e2a38))
+    neon_text(ax, -175, 'THE UNDERCITY', hexc(0x8af0ff), 1)
+    glow(ax, -167, 60, hexc(0x4af0ff), 0.6)
+    for k in range(12):
+        a = math.pi + (k + 0.5) / 12 * math.pi
+        put(*P(ax + math.cos(a) * 71, -150 + math.sin(a) * 44), hexc(0x8af0ff))
+    # string lights across the street
+    string_lights(x1 + 60, -150, 3080, -140, 22, [WARM[1], hexc(0x8af0ff), hexc(0xff8ad8)])
+    string_lights(3220, -140, x2 - 60, -170, 22, [WARM[1], hexc(0x8af0ff), hexc(0xff8ad8)])
+    # THE WAY BACK UP: a rope ladder climbing into a shaft of daylight
+    lx = 2690
+    beam(lx, y1, math.pi / 2, 440, 16, 40, hexc(0xfff0c0), 34)
+    glow(lx, y1 + 10, 50, hexc(0xfff0c0), 1.0)
+    for x in (lx - 10, lx + 10):
+        line(x, y1, x, 0, hexc(0x8a6a4a), 2)
+    for y in range(int(y1) + 6, 0, 12):
+        line(lx - 10, y, lx + 10, y, hexc(0xc8a070), 2)
+    rect(lx - 22, -40, lx + 22, -24, hexc(0x5a3426))
+    text(lx, -37, 'UP', hexc(0xffe8a0), 2, shadow=hexc(0x2a1a10))
+    # $@L'S STALL: a crooked stall heaped with strange things, its keeper's eyes glowing under a wide hat
+    sx = 3460
+    glow(sx, -60, 80, hexc(0xff5a8c), 0.6)
+    poly([(sx - 66, -112), (sx + 70, -120), (sx + 64, -100), (sx - 62, -94)], hexc(0x5a2a3a), OUT)   # crooked roof
+    for i in range(9):
+        x = sx - 60 + i * 14
+        d.pieslice([*P(x, -104), *P(x + 14, -88)], 0, 180, fill=hexc(0x8a2a4a) if i % 2 else hexc(0xd8c8b0))
+    for x in (sx - 58, sx + 58):
+        line(x, -98, x + (2 if x < sx else -2), 0, hexc(0x3a2420), 3)
+    rect(sx - 56, -92, sx + 56, -30, hexc(0x140a14))
+    # the keeper: a hat, a long shadow of a coat, two eyes
+    poly([(sx - 26, -72), (sx + 26, -72), (sx + 14, -76), (sx - 14, -76)], hexc(0x2a1a24), OUT)
+    rect(sx - 12, -92, sx + 12, -74, hexc(0x2a1a24))
+    poly([(sx - 18, -72), (sx + 18, -72), (sx + 24, -30), (sx - 24, -30)], hexc(0x1e1220))
+    for ex in (sx - 5, sx + 5):
+        rect(ex - 1, -68, ex + 2, -66, hexc(0xfff0a0))
+        glow(ex, -67, 6, hexc(0xfff0a0), 0.8)
+    # his things: old TVs full of static, a clock, masks, bottles, a birdcage with a glowing moth, keys
+    for (tx_, ty_) in ((sx - 48, -90), (sx + 34, -88)):
+        rect(tx_, ty_, tx_ + 16, ty_ + 13, hexc(0x5a4a3a))
+        for yy in range(ty_ + 2, ty_ + 11):
+            for xx in range(tx_ + 2, tx_ + 14):
+                put(*P(xx, yy), hexc(0xd8d8e0) if ur.random() < 0.5 else hexc(0x5a5a6a))
+    disc(sx - 38, -50, 7, GOLD[2])
+    disc(sx - 38, -50, 5, hexc(0xfff0d0))
+    line(sx - 38, -50, sx - 38, -54, OUT)
+    line(sx - 38, -50, sx - 35, -50, OUT)
+    for (bx, c) in ((sx + 30, 0x6aff9a), (sx + 38, 0xff6ab8), (sx + 46, 0x6ac8ff)):
+        rect(bx, -46, bx + 5, -34, hexc(c))
+        rect(bx + 1, -50, bx + 4, -46, hexc(c))
+    line(sx + 52, -120, sx + 52, -108, hexc(0x8a8a8a))
+    d.arc([*P(sx + 44, -110), *P(sx + 60, -90)], 180, 360, fill=GOLD[2], width=1)
+    for k in range(5):
+        line(sx + 45 + k * 3.5, -100, sx + 45 + k * 3.5, -86, GOLD[2])
+    hline(sx + 44, sx + 60, -86, GOLD[2])
+    glow(sx + 52, -95, 10, hexc(0xfff0a0), 1.0)
+    put(*P(sx + 51, -96), hexc(0xfff0a0))
+    put(*P(sx + 53, -96), hexc(0xfff0a0))
+    rect(sx - 60, -30, sx + 60, -18, hexc(0x5a3426))   # the counter
+    hline(sx - 60, sx + 60, -31, hexc(0x8a5a3a))
+    rect(sx - 56, -18, sx + 56, 0, hexc(0x3a2018))
+    for k in range(6):  # keys hanging off the counter
+        kx = sx - 40 + k * 15
+        line(kx, -18, kx, -10, hexc(0x8a8a8a))
+        disc(kx, -8, 2, GOLD[1])
+    # the sign, hand-painted, one letter flickering out
+    rect(sx - 34, -150, sx + 34, -124, hexc(0x2a1a14))
+    rect(sx - 32, -148, sx + 32, -126, hexc(0xd8c8a0))
+    text(sx, -144, "$@L'S", hexc(0x8a1a2a), 2, shadow=None)
+    rect(sx + 14, -146, sx + 26, -124, hexc(0xd8c8a0, 150))
+    line(sx - 20, -150, sx - 26, -170, hexc(0x3a3640))
+    line(sx + 20, -150, sx + 26, -170, hexc(0x3a3640))
+    # the street: cobbles with moss, then a stone quay down to the lake
+    f1, f2 = U['floor']
+    rect(x1, 0, x2, 14, hexc(0x2a3444))
+    for x in range(int(x1), int(x2), 9):
+        for yy in (1, 6):
+            o = 4 if yy == 6 else 0
+            rect(x + o, yy, x + o + 7, yy + 4, hexc(0x4a5a6e))
+            put(*P(x + o, yy), hexc(0x6a7a8e))
+    for x in range(int(x1), int(x2), 3):
+        if ur.random() < 0.4:
+            put(*P(x, -1), MOSS[2])
+    hline(x1, x2, 0, hexc(0x8a9ab0))
+    hline(x1, x2, 14, OUT)
+    for yy in range(15, 40):
+        for xx in range(int(x1), int(x2)):
+            c = hexc(0x1e2836) if ((xx // 14 + yy // 8) % 2 == 0 and yy % 8) else hexc(0x141c28)
+            put(*P(xx, yy), c)
+    for _ in range(14):  # crystals along the quay
+        cluster(ur.uniform(x1 + 80, x2 - 80), ur.uniform(18, 34), ur.randint(2, 4), ur.uniform(8, 14), CRYS_C if ur.random() < 0.5 else CRYS_P)
+    # the lake: what's above, mirrored and darkened, rippling
+    src = uimg.copy()
+    floor_row = P(0, 0)[1]
+    for r in range(P(0, 40)[1], H):
+        k = r - P(0, 40)[1]
+        srow = floor_row - 14 - int(k * 1.6)
+        if srow < 0:
+            break
+        shift = int(math.sin(r * 0.55) * 2 + math.sin(r * 0.13) * 2)
+        for xx in range(W):
+            sxx = min(W - 1, max(0, xx + shift))
+            c = src.getpixel((sxx, srow))
+            px[xx, r] = lerpc(c, hexc(0x06121e), 0.55 + min(0.35, k / 300))
+        if r % 5 == 0:
+            for xx in range(ur.randint(0, 20), W, ur.randint(30, 70)):
+                for q in range(ur.randint(4, 14)):
+                    if xx + q < W:
+                        px[xx + q, r] = lerpc(px[xx + q, r], hexc(0xc8f0ff), 0.35)
+    # spores, drips and fireflies over everything, and a dark vignette
+    for _ in range(420):
+        x, y = ur.uniform(x1, x2), ur.uniform(y1, 0)
+        c = [hexc(0x8af0ff), hexc(0xffa8e8), hexc(0xfff0a0), hexc(0xb0ffb0)][ur.randint(0, 3)]
+        put(*P(x, y), (*c[:3], 210))
+        if ur.random() < 0.15:
+            for (ox, oy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                put(*P(x + ox, y + oy), (*c[:3], 90))
+    for yy in range(H):
+        for xx in range(W):
+            e = min(xx, W - 1 - xx, yy * 1.6, (H - 1 - yy) * 2) / 60
+            if e < 1 and not dith(e, xx, yy):
+                px[xx, yy] = lerpc(px[xx, yy], (2, 2, 6), 0.6)
+    tiles_u = []
+    for i, x in enumerate(range(0, W, TILE)):
+        tw = min(TILE, W - x)
+        name = 'stage_city_under_p%d' % (i + 1)
+        uimg.crop((x, 0, x + tw, H)).save(os.path.join(OUT_ASSETS, name + '.png'))
+        tiles_u.append(dict(img=name, x=U['x1'] + x, y=U['y1'], w=tw, h=H))
+    return tiles_u
+
+
+tiles += draw_undercity()
+
+
 def lua(v, ind=''):
     if isinstance(v, bool):
         return 'true' if v else 'false'
@@ -1596,15 +2185,22 @@ platforms = [dict(x1=i['x1'], x2=i['x2'], y=i['y'], solid=True, bottom=60) for i
 platforms.sort(key=lambda p: 0 if p['x1'] < 0 < p['x2'] else 1)   # the plaza first (respawns, CPU strolls)
 platforms += [dict(x1=a, x2=b, y=0, solid=False) for (a, b) in BRIDGES]
 platforms += [dict(x1=c['x1'], x2=c['x2'], y=c['y'], solid=False) for c in CLOUDS]
+platforms += [dict(x1=a, x2=b, y=y, solid=False) for (a, b, y) in LEDGES]
+platforms += [dict(x1=UNDER['floor'][0], x2=UNDER['floor'][1], y=0, solid=True, bottom=40)]
+platforms += [dict(x1=a, x2=b, y=y, solid=False) for (a, b, y) in UNDER['ledges']]
 out = dict(
     name='THE SKY CITY',
     platforms=platforms,
     spawns=[dict(x=x, y=y) for (x, y) in SPAWNS],
     pads=[dict(id=p['id'], name=p['name'], x=p['x'], y=0, w=p['w'], players=p['players'], sub=p['sub'], color=list(p['color'])) for p in PADS],
-    spots=[dict(id=s['id'], name=s['name'], x=s['x'], y=s['y'], w=s['w'], color=list(s['color'])) for s in SPOTS],
+    spots=[dict(id=s['id'], name=s['name'], x=s['x'], y=s['y'], w=s['w'], color=list(s['color'])) for s in SPOTS + UNDER['spots']],
     roam=dict(x1=-1160, x2=1240),
-    bounds=dict(x1=-1320, x2=2080, y1=-560, y2=120),
-    blast=dict(left=-1500, right=2300, top=-700, bottom=420),
+    bounds=dict(x1=-2040, x2=2080, y1=-560, y2=120),
+    # the camera keeps to the part of the map you're in: the city, or THE UNDERCITY
+    zones=[dict(id='city', x1=-2040, x2=2080, y1=-560, y2=120),
+           dict(id='under', x1=UNDER['x1'], x2=UNDER['x1'] + UNDER['w'], y1=UNDER['y1'], y2=UNDER['y1'] + UNDER['h'] - 20)],
+    secret=dict(grate=dict(x=GRATE['x'], w=GRATE['w'], y=0), arrive=dict(x=UNDER['arrive'][0], y=UNDER['arrive'][1])),
+    blast=dict(left=-2300, right=4100, top=-700, bottom=420),
     sky='stage_city_sky',
     tiles=tiles,
 )
