@@ -1281,6 +1281,161 @@ infect(1230, 40, 110, 0.55)
 infect(1130, 100, 80, 0.35)
 infect(1720, -170, 180, 0.0)
 
+
+# --- the breach TEARS HOLES IN REALITY around it: jagged rips in the sky, the rock and the arena's wall, the world
+# peeling back at the edges like burnt paper, a void inside with stars, static, staring eyes and things reaching through;
+# scanline glitches and torn-off chunks of the scenery drifting toward the portal
+def glitch_band(cx, cy, w, h, n, rr):
+    """Shift `n` thin horizontal slices of what's already painted round (cx, cy) sideways, with a red/cyan split."""
+    for _ in range(n):
+        y = int(cy + rr.uniform(-h, h))
+        x1 = int(cx + rr.uniform(-w, 0))
+        x2 = int(x1 + rr.uniform(w * 0.4, w * 1.4))
+        sh = rr.choice((-1, 1)) * rr.randint(3, 12)
+        th = rr.randint(1, 4)
+        a, b = P(x1, y)
+        e, f = P(x2, y + th)
+        a, e = max(0, a), min(W, e)
+        if e - a < 4 or b < 0 or f > H:
+            continue
+        strip = img.crop((a, b, e, f))
+        img.paste(strip, (a + sh, b), strip)
+        for xx in range(a, e, 3):
+            if 0 <= xx + sh < W and px[xx, b][3] > 200:
+                put(xx + sh, b, (255, 40, 80, 150) if sh > 0 else (60, 240, 255, 150))
+
+
+def void_eye(x, y, s, rr):
+    """An eye staring out of the void: a pale almond, a red iris, a slit pupil, veins."""
+    d.ellipse([*P(x - 7 * s, y - 3.5 * s), *P(x + 7 * s, y + 3.5 * s)], fill=hexc(0xf4e8e0), outline=OUT)
+    for _ in range(int(3 * s)):
+        a = rr.uniform(0, 6.28)
+        line(x + math.cos(a) * 6 * s, y + math.sin(a) * 2.6 * s, x + math.cos(a) * 3 * s, y + math.sin(a) * 1.5 * s, hexc(0xd83a4a))
+    disc(x, y, 2.6 * s, hexc(0xd8102a))
+    disc(x, y, 1.6 * s, hexc(0xff4a3a))
+    rect(x - 0.5 * s, y - 2.4 * s, x + 0.5 * s + 1, y + 2.4 * s, hexc(0x0a0004))
+    put(*P(x - s, y - s), hexc(0xffffff))
+
+
+def reality_hole(cx, cy, w, h, tilt, seed, eyes=2, hand=False, teeth=False):
+    """A tear in the world at (cx, cy): `w` x `h` (h = its length), leaning by `tilt` radians. Burnt peeling edges, a
+    void with stars and static, eyes, and optionally a long-fingered hand reaching out or a row of teeth along the rim."""
+    rr = random.Random(seed)
+    ca, sa = math.cos(tilt), math.sin(tilt)
+    rot = lambda u, v: (cx + u * ca - v * sa, cy + u * sa + v * ca)
+    left, right = [], []
+    n = 22
+    for j in range(n + 1):
+        t = j / n
+        v = -h / 2 + t * h
+        half = w / 2 * math.sin(t * math.pi) ** 0.8
+        jag = rr.uniform(-1, 1) * w * 0.16 if 0 < j < n else 0
+        left.append(rot(-half + jag, v))
+        right.append(rot(half + jag * 0.5 + rr.uniform(-1, 1) * w * 0.1, v))
+    outline = left + right[::-1]
+    grow = lambda k: [(cx + (x - cx) * k, cy + (y - cy) * k) for (x, y) in outline]
+    glow(cx, cy, max(w, h) * 0.8, (255, 30, 70), 0.7)
+    poly(grow(1.14), hexc(0x5a0a1e, 170))   # scorched halo
+    poly(grow(1.08), hexc(0xff3a2a))   # burning edge
+    poly(grow(1.04), hexc(0xffd080))
+    poly(grow(1.01), OUT)
+    poly(outline, hexc(0x07020c))
+    poly(grow(0.7), hexc(0x12041e))
+    poly(grow(0.4), hexc(0x1e0630))
+    # inside: stars, static, a far red swirl
+    lay = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(lay).polygon([P(x, y) for (x, y) in outline], fill=255)
+    mpx = lay.load()
+    bx0, bx1 = int(cx - max(w, h)), int(cx + max(w, h))
+    for _ in range(int(w * h / 18)):
+        x, y = rr.uniform(bx0, bx1), rr.uniform(cy - h / 2, cy + h / 2)
+        q = P(x, y)
+        if 0 <= q[0] < W and 0 <= q[1] < H and mpx[q[0], q[1]]:
+            r = rr.random()
+            put(*q, hexc(0xffffff) if r < 0.25 else (hexc(0x5a2a7a) if r < 0.7 else hexc(0xff3a6a)))
+    for k in range(40):
+        a = k * 0.4
+        x, y = cx + math.cos(a) * k * 0.25 * w / 20, cy + math.sin(a) * k * 0.25 * w / 20
+        q = P(x, y)
+        if 0 <= q[0] < W and 0 <= q[1] < H and mpx[q[0], q[1]]:
+            put(*q, hexc(0x8a1030))
+    for k in range(eyes):
+        ex, ey = rot(rr.uniform(-w * 0.1, w * 0.1), (k - (eyes - 1) / 2) * h / (eyes + 0.6))
+        void_eye(ex, ey, max(0.9, w / 30), rr)
+    if teeth:  # a row of crooked teeth along both lips: the tear is a mouth
+        for side in (left, right):
+            for j in range(2, n - 1, 2):
+                (x, y) = side[j]
+                ix, iy = cx + (x - cx) * 0.78, cy + (y - cy) * 0.78
+                poly([(x, y - 2), (x, y + 2), (ix, iy)], hexc(0xf0e0c8), OUT)
+    if hand:  # a thin grey hand with long fingers reaching out over the edge
+        hx, hy = rot(w * 0.1, h * 0.12)
+        ex, ey = rot(w * 1.05, -h * 0.05)
+        line(hx, hy, ex, ey, OUT, 7)
+        line(hx, hy, ex, ey, hexc(0x7a7088), 5)
+        line(hx, hy - 1, ex, ey - 1, hexc(0xa8a0b8), 1)
+        for f in range(4):
+            a = tilt - 0.9 + f * 0.45
+            fx, fy = ex + math.cos(a) * 9, ey + math.sin(a) * 9
+            tx, ty = fx + math.cos(a + 0.5) * 12, fy + math.sin(a + 0.5) * 12
+            line(ex, ey, fx, fy, OUT, 4)
+            line(fx, fy, tx, ty, OUT, 3)
+            line(ex, ey, fx, fy, hexc(0x8a8098), 2)
+            line(fx, fy, tx, ty, hexc(0x8a8098), 1)
+            put(*P(tx, ty), hexc(0x2a1a22))
+        disc(ex, ey, 5, OUT)
+        disc(ex, ey, 4, hexc(0x8a8098))
+    # flaps of the world curling in over the hole: the back of reality is grey and blank, burnt at the tip
+    for j in rr.sample(range(3, n - 2), 3):
+        side = left if rr.random() < 0.5 else right
+        (x, y) = side[j]
+        (x2, y2) = side[j + 2]
+        ix, iy = cx + ((x + x2) / 2 - cx) * 0.35, cy + ((y + y2) / 2 - cy) * 0.35
+        poly([(x, y), (x2, y2), (ix, iy)], hexc(0xd8d0dc), OUT)
+        poly([(x2, y2), ((x + x2) / 2, (y + y2) / 2), (ix, iy)], hexc(0xa8a0b4))
+        for k in range(4):
+            q = 0.7 + k * 0.08
+            put(*P(x + (ix - x) * q, y + (iy - y) * q), hexc(0xff6a2a) if k < 3 else hexc(0x2a0a14))
+    # cracks of red light running out of it
+    for _ in range(6):
+        a = rr.uniform(0, 6.28)
+        x, y = rot(math.cos(a) * w * 0.55, math.sin(a) * h * 0.5)
+        for _s in range(rr.randint(3, 7)):
+            a += rr.uniform(-0.5, 0.5)
+            nx2, ny2 = x + math.cos(a) * 7, y + math.sin(a) * 7
+            line(x, y, nx2, ny2, hexc(0xff3a4a))
+            x, y = nx2, ny2
+    glitch_band(cx, cy, w * 1.6, h * 0.7, 10, rr)
+
+
+def torn_chunk(sx, sy, s, dx, dy, ang_seed):
+    """A square of the painted world ripped out at (sx, sy) and drifting off to (sx+dx, sy+dy), leaving a void."""
+    rr = random.Random(ang_seed)
+    a, b = P(sx, sy)
+    chunk = img.crop((a, b, a + s, b + s)).rotate(rr.uniform(-35, 35), expand=True, resample=Image.NEAREST)
+    poly([(sx, sy), (sx + s, sy + rr.uniform(-3, 3)), (sx + s + rr.uniform(-3, 3), sy + s), (sx, sy + s)], hexc(0x07020c), hexc(0xff3a2a))
+    void_eye(sx + s / 2, sy + s / 2, 0.6, rr) if s > 14 else None
+    q = P(sx + dx, sy + dy)
+    edge = Image.new('RGBA', chunk.size, (0, 0, 0, 0))
+    edge.paste((255, 70, 40, 255), (0, 0), chunk.split()[3])
+    img.alpha_composite(edge, (q[0] - 1, q[1] - 1))
+    img.alpha_composite(chunk, q)
+
+
+# the holes, from the portal outward: above it, round it, through the island's rock, over the bridge, into the arena
+reality_hole(1545, -390, 62, 170, 0.3, 501, eyes=2, hand=True)
+reality_hole(1930, -350, 50, 140, -0.35, 502, eyes=2)
+reality_hole(2020, -150, 44, 120, 0.12, 503, eyes=1, teeth=True)
+reality_hole(1470, -200, 38, 96, -0.5, 504, eyes=1)
+reality_hole(1655, 130, 70, 190, 1.4, 505, eyes=3, teeth=True)
+reality_hole(1900, 150, 40, 110, 0.9, 506, eyes=1, hand=True)
+reality_hole(1360, -140, 30, 80, 0.2, 507, eyes=1)
+reality_hole(1205, -112, 24, 64, -0.25, 508, eyes=1)
+reality_hole(1470, 200, 30, 80, 1.1, 509, eyes=1)
+for (sx, sy, s, dx, dy, k) in ((1232, -170, 24, 80, -60, 1), (1170, 50, 22, 140, -40, 2), (1560, 50, 28, 70, -150, 3),
+                               (1975, 50, 24, -110, -170, 4), (1300, 100, 20, 170, -80, 5), (1700, 70, 22, -20, -110, 6)):
+    torn_chunk(sx, sy, s, dx, dy, k)
+
 # ---------------------------------------------------------------- the sky: GOLDEN DUSK
 # a dithered gradient from deep indigo to magenta and peach, a ringed planet, a low sun with rays, an aurora, stars,
 # a far floating city with lit windows, a sea of dusk clouds below
