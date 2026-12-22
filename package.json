@@ -40,7 +40,8 @@
     "roblox:plugin": "node tools/roblox/build_plugin.mjs",
     "roblox:story": "node tools/roblox/export_story.mjs",
     "roblox:bosses": "node tools/roblox/capture_boss.mjs",
-    "roblox:classic": "node tools/roblox/capture_classic.mjs"
+    "roblox:classic": "node tools/roblox/capture_classic.mjs",
+    "roblox:check": "python3 tools/roblox/luau_check.py roblox/src roblox/plugin"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

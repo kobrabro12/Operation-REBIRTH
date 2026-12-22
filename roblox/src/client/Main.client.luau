@@ -50,6 +50,14 @@ local SOUNDS = {
 	whoosh = { "rbxasset://sounds/Rocket whoosh 01.wav", 0.5, 1.1 }, clang = { "rbxasset://sounds/unsheath.wav", 0.55, 0.8 },
 	ding = { "rbxasset://sounds/electronicpingshort.wav", 0.55, 1.8 }, laugh = { "rbxasset://sounds/swordlunge.wav", 0.4, 0.45 },
 	roar = { "rbxasset://sounds/Launching rocket.wav", 0.7, 0.5 },
+	-- items and stage hazards (Roblox's built-in sounds standing in for the web game's)
+	item = { "rbxasset://sounds/electronicpingshort.wav", 0.5, 1.6 }, limitready = { "rbxasset://sounds/electronicpingshort.wav", 0.55, 2 },
+	warn = { "rbxasset://sounds/clickfast.wav", 0.5, 0.7 }, thunder = { "rbxasset://sounds/Rocket shot.wav", 0.9, 0.45 },
+	geyser = { "rbxasset://sounds/Rocket whoosh 01.wav", 0.6, 0.7 }, rumble = { "rbxasset://sounds/Launching rocket.wav", 0.5, 0.4 },
+	flame = { "rbxasset://sounds/Rocket whoosh 01.wav", 0.35, 0.55 }, laser = { "rbxasset://sounds/electronicpingshort.wav", 0.5, 0.5 },
+	bats = { "rbxasset://sounds/swordlunge.wav", 0.3, 1.9 }, glitch = { "rbxasset://sounds/clickfast.wav", 0.5, 0.5 },
+	slam = { "rbxasset://sounds/Rocket shot.wav", 0.8, 0.5 }, saw = { "rbxasset://sounds/swordslash.wav", 0.5, 0.6 },
+	shot = { "rbxasset://sounds/Rocket shot.wav", 0.6, 1.3 }, phone = { "rbxasset://sounds/electronicpingshort.wav", 0.5, 1.2 },
 }
 local soundObjs = {}
 local function sfx(name)

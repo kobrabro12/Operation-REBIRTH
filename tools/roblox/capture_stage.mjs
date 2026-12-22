@@ -14,12 +14,23 @@ import { toLuau } from './export.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 // the stages in the Roblox version's map vote (ones whose platforms don't move)
-export const ROBLOX_STAGES = ['sky-sanctum', 'verdant-spires', 'gravemoon-bridge', 'neon-arcade', 'elderwood-hollow', 'castle-court', 'zen-garden', 'aero-meadow'];
+export const ROBLOX_STAGES = ['sky-sanctum', 'verdant-spires', 'gravemoon-bridge', 'neon-arcade', 'elderwood-hollow', 'zen-garden', 'aero-meadow',
+  'endless-castle', 'scrapyard', 'infected', 'fractured', 'masked-throne', 'stalingrad', 'willow-lane', 'cartridge-kingdom', 'underground'];
+// stage parts the Roblox version draws itself (Shared/Hazards: they move, break or come and go), left out of the picture
+export const HIDE = {
+  'gravemoon-bridge': ['lanternG', 'fireG', 'hzG'],
+  'aero-meadow': ['fxG', 'hzG'],
+  'masked-throne': ['fxG', 'hzG'],
+  'stalingrad': ['fxG', 'hzG', 'snowG'],
+  'willow-lane': ['liveG', 'hzG', 'frontRain', 'rainG', 'skyFlash'],
+};
 const STAGES = process.argv.length > 2 ? process.argv.slice(2) : ROBLOX_STAGES;
 const CHROME = process.env.SIM_CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => fs.existsSync(p));
 // the world area photographed for the island (game pixels): x from X0, y from Y0, in 640 x 360 tiles
 const X0 = -800, Y0 = -400, TX = 3, TY = 2;
-const KEY = [255, 0, 255];   // the colour behind the island, made see-through afterwards
+// the island is shot twice, over two key colours; where they differ, the difference says how see-through each pixel
+// is (and what colour it really is) - so glows, glass and half-transparent windows come out right
+const KEY = [255, 0, 255], KEY2 = [0, 255, 0];
 
 /** Starts the game, opens a match on the stage, freezes it and photographs the sky and the island. */
 async function main() {
@@ -57,16 +68,18 @@ async function main() {
         };
       });
       // freeze: no more updates; hide the fighters, their effects and the HUD
+      await page.evaluate((hide) => { window.__hide = hide; }, HIDE[STAGE] || []);
       await page.evaluate(() => {
         const M = window.game.scene.getScene('Match');
         M.update = () => {}; M.sys.sceneUpdate = () => {};   // (Phaser keeps its own reference to update)
         for (const f of M.fighters) for (const o of [f.sprite, f.tag, f.fx, f.fxBack, ...(f.ghosts || [])]) o?.setVisible?.(false);
         M.uiCam.setVisible(false);
+        for (const k of window.__hide || []) M.stage[k]?.setVisible?.(false);
         window.__snap = () => new Promise((res) => { window.game.renderer.snapshot((img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); res(c.toDataURL('image/png')); }); });
         window.__shoot = async (mode, cx, cy) => {
           const M = window.game.scene.getScene('Match');
-          M.bgCam.setVisible(mode === 'sky'); M.worldCam.setVisible(mode === 'world');
-          M.worldCam.setBackgroundColor(mode === 'world' ? 'rgba(255,0,255,1)' : 'rgba(0,0,0,0)');
+          M.bgCam.setVisible(mode === 'sky'); M.worldCam.setVisible(mode !== 'sky');
+          M.worldCam.setBackgroundColor(mode === 'world' ? 'rgba(255,0,255,1)' : mode === 'world2' ? 'rgba(0,255,0,1)' : 'rgba(0,0,0,0)');
           M.worldCam.setZoom(1); M.worldCam.centerOn(cx, cy); M.bgCam.scrollX = cx; M.bgCam.scrollY = cy + 80;
           for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r));   // let it draw the new view
           return window.__snap();
@@ -78,16 +91,20 @@ async function main() {
       const id = STAGE.replace(/-/g, '_');
       await sharp(await png('sky', 0, -100)).resize(640, 360, { kernel: 'nearest' }).png().toFile(path.join(out, `stage_${id}_sky.png`));
       // the island: tiles stitched together, the key colour made clear, trimmed to what's there
-      const W = 640 * TX, H = 360 * TY, all = Buffer.alloc(W * H * 4);
-      for (let ty = 0; ty < TY; ty++) for (let tx = 0; tx < TX; tx++) {
-        const shot = await sharp(await png('world', X0 + tx * 640 + 320, Y0 + ty * 360 + 180)).resize(640, 360, { kernel: 'nearest' }).ensureAlpha().raw().toBuffer();
-        for (let y = 0; y < 360; y++) shot.copy(all, ((ty * 360 + y) * W + tx * 640) * 4, y * 640 * 4, (y + 1) * 640 * 4);
+      const W = 640 * TX, H = 360 * TY, all = Buffer.alloc(W * H * 4), all2 = Buffer.alloc(W * H * 4);
+      for (const [mode, buf] of [['world', all], ['world2', all2]]) for (let ty = 0; ty < TY; ty++) for (let tx = 0; tx < TX; tx++) {
+        const shot = await sharp(await png(mode, X0 + tx * 640 + 320, Y0 + ty * 360 + 180)).resize(640, 360, { kernel: 'nearest' }).ensureAlpha().raw().toBuffer();
+        for (let y = 0; y < 360; y++) shot.copy(buf, ((ty * 360 + y) * W + tx * 640) * 4, y * 640 * 4, (y + 1) * 640 * 4);
       }
       let x1 = W, y1 = H, x2 = -1, y2 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const i = (y * W + x) * 4;
-        if (Math.abs(all[i] - KEY[0]) < 8 && all[i + 1] < 8 && Math.abs(all[i + 2] - KEY[2]) < 8) { all[i + 3] = 0; continue; }
-        all[i + 3] = 255; if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y;
+        // see-through-ness from how much the two shots differ: 0 = the key showed through fully
+        const tr = (Math.abs(all[i] - all2[i]) + Math.abs(all[i + 1] - all2[i + 1]) + Math.abs(all[i + 2] - all2[i + 2])) / (3 * 255);
+        const a = Math.max(0, Math.min(1, 1 - tr));
+        if (a < 0.03) { all[i + 3] = 0; continue; }
+        for (let c = 0; c < 3; c++) all[i + c] = Math.max(0, Math.min(255, Math.round((all[i + c] - (1 - a) * KEY[c]) / a)));
+        all[i + 3] = Math.round(a * 255); if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y;
       }
       if (x2 < 0) throw new Error('the island picture came out empty');
       const w = x2 - x1 + 1, h = y2 - y1 + 1;

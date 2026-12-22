@@ -11,6 +11,8 @@ local StageArt = require(Shared.Generated.StageArt)
 local LobbyMap = require(Shared.Generated.LobbyMap)
 local BossArt = require(Shared.Generated.BossArt)
 local Items = require(Shared.Sim.Items)
+local StageHz = require(Shared.Sim.StageHz)
+local Gfx = require(script.Parent.Gfx)
 local Sprites = require(script.Parent.Sprites)
 local Ui = require(script.Parent.Ui)
 local BossView = require(script.Parent.BossView)
@@ -62,6 +64,17 @@ function Renderer.init(screenGui)
 	})
 	Renderer.survive = Ui.text({ Text = "", Font = Ui.PIXEL, TextSize = 30, TextColor3 = Ui.WHITE, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(500, 40), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 60, Stroke = 3, Visible = false, Parent = gui })
 	Renderer.sky = Sprites.newLabel(layers.Sky, 1)
+	-- the stage's hazards (Sim/StageHz): drawn over the island and behind the fighters, or in front of them
+	Renderer.hzBack = Gfx.new(layers.Island, 3, toScreen)
+	Renderer.hzFront = Gfx.new(layers.Front, 6, toScreen)
+	-- (and over the whole screen, in the web game's 640 x 360 view: floods, pop-ups on the glass)
+	local function view(x, y)
+		return x * screenW / 640, y * screenH / 360, screenH / 360
+	end
+	Renderer.hzScreen = Gfx.new(layers.Front, 40, view)
+	Renderer.hzSky = Gfx.new(layers.Sky, 2, view) -- (on the sky, behind the stage: the web game's scroll-factor-0 layers)
+	Renderer.banner = Ui.text({ Text = "", Font = Ui.PIXEL, TextSize = 26, TextColor3 = Ui.GOLD, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 118), Size = UDim2.fromOffset(700, 70),
+		TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 61, Stroke = 4, Visible = false, Parent = gui })
 	Renderer.tiles = {}
 	BossView.init(gui, layers.Island, toScreen)
 	Renderer.setStage(Config.LOBBY_STAGE)
@@ -1019,6 +1032,89 @@ local function drawItems(list)
 	end
 end
 
+-- A DARK stage (MASKED THRONE): a grid of dark cells over the screen, clear round each light (`dk` in the hazard
+-- snapshot: a = how dark, r = each fighter's light radius, h = fixed lights { x, y, radius, strength }), like the web
+-- game's 160 x 90 darkness canvas
+local DARK_W, DARK_H = 40, 24
+local darkCells = nil
+--- How much a light lets through at distance d (radius r): full in the middle, 0.7 at 55%, nothing at the edge.
+local function lightAt(d, r)
+	if r <= 0 or d >= r then return 0 end
+	local k = d / r
+	return k < 0.55 and (1 - k / 0.55 * 0.3) or (0.7 * (1 - (k - 0.55) / 0.45))
+end
+local function drawDark(dk, fs)
+	if not dk then
+		if darkCells then
+			for _, c in darkCells do c.Visible = false end
+		end
+		return
+	end
+	if not darkCells then
+		darkCells = {}
+		for j = 0, DARK_H - 1 do
+			for i = 0, DARK_W - 1 do
+				table.insert(darkCells, Ui.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(6, 3, 14), Position = UDim2.fromScale(i / DARK_W, j / DARK_H),
+					Size = UDim2.fromScale(1 / DARK_W + 0.002, 1 / DARK_H + 0.002), ZIndex = 30, Parent = layers.Front }))
+			end
+		end
+	end
+	-- every light in screen pixels: fighters (round their middle), then the fixed ones
+	local lights = {}
+	local _, _, sc = toScreen(0, 0)
+	for _, fe in fs or {} do
+		if has(fe[8], FLAG.alive) then
+			local x, y = toScreen(fe[2], fe[3] - 24)
+			table.insert(lights, { x, y, dk.r * sc, 1 })
+		end
+	end
+	for _, L in dk.h or {} do
+		local x, y = toScreen(L[1], L[2])
+		table.insert(lights, { x, y, L[3] * sc, L[4] })
+	end
+	local cw, ch = screenW / DARK_W, screenH / DARK_H
+	for j = 0, DARK_H - 1 do
+		for i = 0, DARK_W - 1 do
+			local cx, cy = (i + 0.5) * cw, (j + 0.5) * ch
+			local left = 1
+			for _, L in lights do
+				local d = math.sqrt((cx - L[1]) ^ 2 + (cy - L[2]) ^ 2)
+				left *= 1 - L[4] * lightAt(d, L[3])
+			end
+			local c = darkCells[j * DARK_W + i + 1]
+			c.Visible = true
+			c.BackgroundTransparency = 1 - dk.a * left
+		end
+	end
+end
+
+--- The stage's hazards from the snapshot (its module's own drawing), and the flashing CAUTION banner.
+local function drawHazards(hz, frame, fs)
+	local back, front, scr = Renderer.hzBack, Renderer.hzFront, Renderer.hzScreen
+	back:begin()
+	front:begin()
+	scr:begin()
+	Renderer.hzSky:begin()
+	local M = hz and StageHz.module(Renderer.stageId) or nil
+	if M then
+		if M.draw then M.draw(back, hz, frame, Renderer.stageId) end
+		if M.drawFront then M.drawFront(front, hz, frame, Renderer.stageId) end
+		if M.drawScreen then M.drawScreen(scr, hz, frame, Renderer.stageId) end
+		if M.drawSky then M.drawSky(Renderer.hzSky, hz, frame, Renderer.stageId) end
+		local C = M.CYCLE
+		if C and C.color then
+			Renderer.banner.TextColor3 = c3(C.color)
+		end
+	end
+	drawDark(hz and hz.dk or nil, fs)
+	back:finish()
+	front:finish()
+	scr:finish()
+	Renderer.hzSky:finish()
+	Renderer.banner.Visible = hz ~= nil and hz.bn ~= nil and (frame % 16) < 11
+	if Renderer.banner.Visible then Renderer.banner.Text = "CAUTION!\n" .. hz.bn end
+end
+
 local function drawProjectiles(list)
 	local used = 0
 	for _, pr in list do
@@ -1205,6 +1301,7 @@ function Renderer.update(dt)
 	end
 	drawProjectiles(s.ps)
 	drawItems(not isLobby and s.it or nil)
+	drawHazards(not isLobby and s.hz or nil, s.f or 0, s.fs)
 	BossView.draw(not isLobby and s.bs or nil)
 	drawSwooshes(dtFrames)
 	-- the Limit dark: eases toward its target, and lifts once nobody is in a Limit

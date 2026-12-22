@@ -42,12 +42,16 @@ const FILES = [
   ['src/shared/Generated/BossArt.luau', 'ReplicatedStorage/Rebirth/Generated/BossArt', 'ModuleScript'],
   ['src/shared/Generated/Classic.luau', 'ReplicatedStorage/Rebirth/Generated/Classic', 'ModuleScript'],
   ['src/shared/Sim/Items.luau', 'ReplicatedStorage/Rebirth/Sim/Items', 'ModuleScript'],
+  ['src/shared/Sim/StageHz.luau', 'ReplicatedStorage/Rebirth/Sim/StageHz', 'ModuleScript'],
+  ...fs.readdirSync(path.join(ROOT, 'roblox/src/shared/Hazards')).filter((f) => f.endsWith('.luau')).sort()
+    .map((f) => ['src/shared/Hazards/' + f, 'ReplicatedStorage/Rebirth/Hazards/' + f.replace('.luau', ''), 'ModuleScript']),
   ['src/server/PlayerData.luau', 'ServerScriptService/Rebirth/PlayerData', 'ModuleScript'],
   ['src/server/Features/Progress.luau', 'ServerScriptService/Rebirth/Features/Progress', 'ModuleScript'],
   ['src/server/Features/Social.luau', 'ServerScriptService/Rebirth/Features/Social', 'ModuleScript'],
   ['src/server/Features/Classic.luau', 'ServerScriptService/Rebirth/Features/Classic', 'ModuleScript'],
   ['src/server/Main.server.luau', 'ServerScriptService/Rebirth/Main', 'Script'],
   ['src/client/Ui.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Ui', 'ModuleScript'],
+  ['src/client/Gfx.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Gfx', 'ModuleScript'],
   ['src/client/Sprites.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Sprites', 'ModuleScript'],
   ['src/client/Renderer.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Renderer', 'ModuleScript'],
   ['src/client/Hud.luau', 'StarterPlayer/StarterPlayerScripts/Rebirth/Hud', 'ModuleScript'],
@@ -156,6 +160,7 @@ async function main() {
   for (const m of bossArt.matchAll(/"(boss_[\w]+)"/g)) names.add(m[1]);
   const classic = fs.readFileSync(R('src/shared/Generated/Classic.luau'), 'utf8');
   for (const m of classic.matchAll(/"(classic_p\d+)"/g)) names.add(m[1]);
+  names.add('fx_p1');   // Gfx's white right triangle (tools/roblox: made once, see roblox/assets/fx_p1.png)
   const packs = {};
   let total = 0;
   for (const name of [...names].sort()) {
