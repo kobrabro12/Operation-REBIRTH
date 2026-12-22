@@ -56,6 +56,7 @@ function Fighter.new(match, def, ctrl, opts)
 	self.buffer = { attack = 0, special = 0, jump = 0, grab = 0, shield = 0, limit = 0, taunt = 0 }
 	self.age, self.tapX, self.tapUp, self.tapDown = 0, -99, -99, -99
 	self.slow = 0
+	self.curse, self.swift, self.star = 0, 0, 0 -- items (Sim/Items): CURSED SKULL, SWIFT FEATHER, STAR CANDY (frames left)
 	self.ledge, self.ledgeCooldown, self.ledgeGrabs = nil, 0, 0
 	self.possessed, self.possessImmune, self.possessDir = 0, 0, 1
 	self.landLag = 3
@@ -80,7 +81,7 @@ function Fighter:setState(s)
 	self.t = 0
 end
 function Fighter:speedMult()
-	return (self.slow > 0 and 0.5 or 1)
+	return (self.slow > 0 and 0.5 or 1) * (self.curse > 0 and 0.6 or 1) * (self.swift > 0 and 1.3 or 1)
 end
 -- a direction pressed within the last few frames before attack = a smash attack
 function Fighter:smashed(at)
@@ -128,6 +129,9 @@ function Fighter:step()
 	end
 	self.t += 1
 	if self.slow > 0 then self.slow -= 1 end
+	if self.curse > 0 then self.curse -= 1 end
+	if self.swift > 0 then self.swift -= 1 end
+	if self.star > 0 then self.star -= 1 end
 	if self.invincible > 0 then self.invincible -= 1 end
 	if self.summonCooldown > 0 then self.summonCooldown -= 1 end
 	if self.flash > 0 then self.flash -= 1 end
@@ -557,7 +561,7 @@ function Fighter:collide(px, py, c)
 		end
 		self.y, self.vy, self.ly = landed.y, 0, 0
 		self.grounded, self.platform = true, landed
-		self.jumpsLeft, self.airdodged, self.usedUpB, self.fastFalling, self.ledgeGrabs = 1, false, false, false, 0
+		self.jumpsLeft, self.airdodged, self.usedUpB, self.fastFalling, self.ledgeGrabs = (self.swift > 0 and 2 or 1), false, false, false, 0
 		self:onLand()
 	elseif landed and self.grounded then
 		self.y, self.platform = landed.y, landed
@@ -623,6 +627,7 @@ end
 function Fighter:respawn()
 	self.alive = true
 	self.percent, self.slow, self.possessed, self.possessImmune = 0, 0, 0, 0
+	self.curse, self.swift, self.star = 0, 0, 0
 	self.x, self.y, self.vx, self.vy, self.lx, self.ly = 0, -230, 0, 0, 0, 0
 	if self.m.lobby then self.x, self.y = (self.m.rng:NextNumber() < 0.5 and -1 or 1) * (80 + self.m.rng:NextNumber() * 40), -120 end -- (between the pads)
 	self.grounded, self.facing, self.jumpsLeft, self.usedUpB, self.airdodged = false, 1, 1, false, false
@@ -708,7 +713,7 @@ function Fighter:st_airdodge()
 end
 function Fighter:isIntangible()
 	local s, t = self.state, self.t
-	if self.invincible > 0 or s == "respawn" then return true end
+	if self.invincible > 0 or self.star > 0 or s == "respawn" then return true end
 	if s == "roll" then return t >= 4 and t <= 16 end
 	if s == "spotdodge" then return t >= 3 and t <= 16 end
 	if s == "airdodge" then return t >= 3 and t <= 20 end

@@ -76,6 +76,16 @@ return {
 		x2 = -800,
 		y = -76,
 		solid = false,
+	}, {
+		x1 = 735,
+		x2 = 785,
+		y = -110,
+		solid = false,
+	}, {
+		x1 = 690,
+		x2 = 830,
+		y = -230,
+		solid = false,
 	} },
 	spawns = { {
 		x = -90,
@@ -174,6 +184,13 @@ return {
 		y = 0,
 		w = 190,
 		color = { 255, 64, 84 },
+	}, {
+		id = "classic",
+		name = "CLASSIC",
+		x = 760,
+		y = -230,
+		w = 130,
+		color = { 255, 214, 90 },
 	} },
 	roam = {
 		x1 = -1160,

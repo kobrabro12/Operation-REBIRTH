@@ -19,6 +19,7 @@ local StoryScreen = require(script.Parent.StoryScreen)
 local BossMenu = require(script.Parent.BossMenu)
 local BossView = require(script.Parent.BossView)
 local SocialUi = require(script.Parent.SocialUi)
+local ClassicScreen = require(script.Parent.ClassicScreen)
 
 local player = Players.LocalPlayer
 pcall(function()
@@ -101,6 +102,7 @@ Screens.init(gui, request, function() return profile end, sfx)
 StoryScreen.init(gui, request, sfx, Screens.stagePicture)
 BossMenu.init(gui, request, sfx)
 SocialUi.init(gui, request, function() return profile end, sfx)
+ClassicScreen.init(gui, request, sfx)
 Input.buildTouch(gui)
 Input.disableDefaultControls()
 
@@ -114,7 +116,7 @@ end
 
 ---------------------------------------------------------------------------- the city's menu spots: walk up, press E (or tap)
 local SPOT_VERB = { locker = "OPEN THE LOCKER", shop = "OPEN THE SHOP", pass = "OPEN THE BATTLE PASS", challenges = "SEE CHALLENGES",
-	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU", story = "STEP INTO THE RIFT  -  STORY", boss = "ENTER THE BREACH  -  BOSS FIGHTS" }
+	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU", story = "STEP INTO THE RIFT  -  STORY", boss = "ENTER THE BREACH  -  BOSS FIGHTS", classic = "CLASSIC MODE" }
 local spotNow = nil
 --- Opens what a menu spot is for.
 local function useSpot(spot)
@@ -127,7 +129,8 @@ local function useSpot(spot)
 	elseif spot.id == "hall" then Screens.hall()
 	elseif spot.id == "training" then request("train")
 	elseif spot.id == "story" then task.spawn(request, "storyOpen")
-	elseif spot.id == "boss" then task.spawn(BossMenu.open) end
+	elseif spot.id == "boss" then task.spawn(BossMenu.open)
+	elseif spot.id == "classic" then task.spawn(request, "classicOpen") end
 end
 local prompt, promptLabel = Ui.button({ Text = "", Color = Ui.GOLD, TextColor = Ui.INK, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -66), Size = UDim2.fromOffset(360, 52), Radius = 26, TextSize = 20, ZIndex = 30, Parent = gui }, function()
 	useSpot(spotNow)
@@ -139,6 +142,7 @@ local function setScreen(name)
 	Hud.mode(name == "match" and "match" or (name == "lobby" and "lobby" or "none"))
 	if name ~= "results" and Screens.isOpen() == "results" then Screens.close() end
 	if name ~= "story" then StoryScreen.close() end
+	if name ~= "classic" then ClassicScreen.close() end
 	if name ~= "lobby" then BossMenu.hide() end
 	SocialUi.setLobby(name == "lobby")
 	Input.releaseAll()
@@ -202,11 +206,16 @@ Net.State.OnClientEvent:Connect(function(kind, data)
 		elseif data.name == "story" then
 			Screens.close()
 			StoryScreen.open(data.save, data.after)
+		elseif data.name == "classic" then
+			Screens.close()
+			ClassicScreen.open(data.classic)
 		end
 	elseif kind == "storyResult" then
 		StoryScreen.result(data)
 	elseif kind == "bossRooms" then
 		BossMenu.rooms(data)
+	elseif kind == "classicResult" then
+		ClassicScreen.result(data)
 	elseif kind == "bossResult" then
 		BossMenu.result(data)
 	elseif kind == "results" then

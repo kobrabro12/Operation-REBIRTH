@@ -25,6 +25,7 @@ local PlayerData = require(script.Parent.PlayerData)
 -- what keeps players coming back (login streak, mastery, titles, packs) and playing together (parties, emotes)
 local Progress = require(script.Parent.Features.Progress)
 local Social = require(script.Parent.Features.Social)
+local ClassicMode = require(script.Parent.Features.Classic)
 
 Players.CharacterAutoLoads = false -- the game is 2D: nobody needs a 3D avatar
 
@@ -272,7 +273,7 @@ local function startMatch(padId, humans, stageId)
 	for _, p in Config.PADS do
 		if p.id == padId then pad = p end
 	end
-	local m = Match.new({ stage = stageId or "sky-sanctum", mode = padId, stocks = Config.MATCH.stocks, seconds = Config.MATCH.seconds })
+	local m = Match.new({ stage = stageId or "sky-sanctum", mode = padId, stocks = Config.MATCH.stocks, seconds = Config.MATCH.seconds, items = Config.MATCH.items })
 	local slot = 0
 	for _, player in humans do
 		local s, d = session[player], PlayerData.get(player)
@@ -694,12 +695,13 @@ local function leaveBossRoom(player)
 end
 
 --- The fight starts: every member in the boss's arena with their equipped fighter and look.
+-- (`r.solo` = CLASSIC's last round: one player, from the CLASSIC screen, as `r.fighter` in `r.look`)
 local function startBossMatch(r)
 	bossRooms[r.id] = nil
 	local T = Boss.TIERS[r.tier]
 	local players = {}
 	for _, p in r.members do
-		if session[p] and session[p].where == "lobby" then table.insert(players, p) end
+		if session[p] and (session[p].where == "lobby" or r.solo) then table.insert(players, p) end
 	end
 	if #players == 0 then return end
 	local mod = r.mod and Extras.modById(r.mod) or nil
@@ -710,11 +712,11 @@ local function startBossMatch(r)
 		local s, d = session[player], PlayerData.get(player)
 		leaveQueue(player)
 		if s.fighter and s.match then s.match:removeFighter(s.fighter) end
-		local fid = d.equip.fighter
+		local fid = r.fighter or d.equip.fighter
 		local def = FIGHTERS[fid] or FIGHTERS["soul-summoner"]
 		local ctrl = Controller.new()
 		local f = m:addFighter(def, ctrl, { slot = i, label = string.sub(player.DisplayName, 1, 14), stocks = stocks,
-			look = lookFor(fid, d.equip.costume[fid]), userId = player.UserId, cosmetics = cosmeticsOf(player) })
+			look = r.look or lookFor(fid, d.equip.costume[fid]), userId = player.UserId, cosmetics = cosmeticsOf(player) })
 		f.team = 1
 		if mod then -- the DAILY BREACH's twist on the players
 			f.gravK, f.storyKb, f.storyDmg = mod.grav, mod.kb, mod.dmg
@@ -734,6 +736,7 @@ local function startBossMatch(r)
 	end
 	broadcastRoster(m)
 	sendBossRooms()
+	return m
 end
 
 --- Every half second: rooms whose countdown ran out (or that are full) start.
@@ -843,6 +846,7 @@ local function finishBoss(m)
 end
 
 local function finishMatch(m)
+	if m.classic then ClassicMode.finish(m) return end
 	if m.storyNode then finishStory(m) return end
 	if m.bossFight then finishBoss(m) return end
 	local standings = m.result or m:standings()
@@ -968,8 +972,8 @@ local function onPlayerRemoving(player)
 	if s and s.fighter and s.match then
 		if s.match.lobby then
 			s.match:removeFighter(s.fighter)
-		elseif s.match.storyNode then
-			s.match.over, s.match.storyPlayer = true, nil -- a story battle just stops
+		elseif s.match.storyNode or s.match.classic then
+			s.match.over, s.match.storyPlayer, s.match.classic = true, nil, nil -- a story / CLASSIC battle just stops
 		elseif not s.match.over then
 			-- mid-match: a CPU takes over so the others can finish
 			local f = s.fighter
@@ -1217,8 +1221,17 @@ local ctx = {
 	state = function(p, kind, data) StateRemote:FireClient(p, kind, data) end,
 	toast = function(p, t) StateRemote:FireClient(p, "toast", t) end,
 }
+ctx.leaveQueue, ctx.broadcastRoster, ctx.lookFor, ctx.cosmeticsOf, ctx.hasBoost, ctx.mastery = leaveQueue, broadcastRoster, lookFor, cosmeticsOf, hasBoost, nil
+ctx.addMatch = function(m) table.insert(matches, m) end
+-- CLASSIC's last round: a solo boss fight (no room) as the run's fighter
+ctx.startSoloBoss = function(player, bossId, tier, fid, look)
+	bossRoomN += 1
+	return startBossMatch({ id = "c" .. bossRoomN, boss = bossId, tier = tier, members = { player }, solo = true, fighter = fid, look = look })
+end
 Progress.init(ctx)
+ctx.mastery = Progress.mastery
 Social.init(ctx)
+ClassicMode.init(ctx)
 for _, p in Players:GetPlayers() do
 	if session[p] then task.spawn(Progress.onJoin, p) end
 end

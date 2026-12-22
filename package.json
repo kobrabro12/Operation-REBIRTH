@@ -39,7 +39,8 @@
     "roblox:export": "node tools/roblox/export.mjs && node tools/roblox/capture_stage.mjs",
     "roblox:plugin": "node tools/roblox/build_plugin.mjs",
     "roblox:story": "node tools/roblox/export_story.mjs",
-    "roblox:bosses": "node tools/roblox/capture_boss.mjs"
+    "roblox:bosses": "node tools/roblox/capture_boss.mjs",
+    "roblox:classic": "node tools/roblox/capture_classic.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

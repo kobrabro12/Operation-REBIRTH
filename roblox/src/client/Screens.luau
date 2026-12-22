@@ -40,6 +40,8 @@ local function idleSprite(parent, fighterId, lookId, fx, fy, scale, z)
 	table.insert(animators, { im = im, parent = parent, def = def, sheet = look.sheets.idle, fx = fx, fy = fy, scale = scale, t = math.random() * 3 })
 	return im
 end
+Screens.idleSprite = idleSprite
+Screens.lookOf = lookOf
 
 function Screens.step(dt)
 	if open == "vote" and voteState and voteState.bar and not voteState.done then
@@ -778,7 +780,7 @@ local BADGE_NAMES = {
 	BOSS_COLOSSUS = { "GEARS STOPPED", "Beat THE CLOCKWORK COLOSSUS" }, BOSS_KARNAX = { "LAST LAUGH", "Beat KARNAX" },
 	BOSS_THORNWARD = { "ROOTS CUT", "Beat THORNWARD" }, NIGHTMARE = { "NIGHTMARE", "Beat a boss on NIGHTMARE" },
 	DAILY_BREACH = { "BREACH WALKER", "Clear a DAILY BREACH" }, STORY_DONE = { "DAWN", "Finish STORY MODE" },
-	STREAK_7 = { "LOYAL", "Log in 7 days in a row" }, MASTERY_10 = { "MASTERED", "Mastery 10 with a fighter" },
+	STREAK_7 = { "LOYAL", "Log in 7 days in a row" }, CLASSIC_CLEAR = { "CHAMPION", "Clear CLASSIC MODE" }, MASTERY_10 = { "MASTERED", "Mastery 10 with a fighter" },
 	PARTY_WIN = { "SQUAD UP", "Win with your party" },
 }
 function Screens.toast(t)

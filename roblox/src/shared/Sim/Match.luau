@@ -5,6 +5,7 @@
 local Config = require(script.Parent.Parent.Config)
 local Fighter = require(script.Parent.Fighter)
 local Stages = require(script.Parent.Parent.Stages)
+local Items = require(script.Parent.Items)
 
 local PHYS, LIMIT_MAX = Config.PHYS, Config.LIMIT_MAX
 
@@ -31,6 +32,7 @@ function Match.new(opts)
 	self.over = false
 	self.frozen = 0 -- frames the whole match holds still (a Limit's freeze)
 	self.koLog = {}
+	self.items = opts.items and Items.new(self) or nil -- items falling from the sky (Sim/Items)
 	return self
 end
 
@@ -111,6 +113,7 @@ function Match:tick()
 			if p.alive then p:step(self) end
 		end
 	end
+	if self.items then self.items:step() end
 	self:resolveHits()
 	if self.boss then self.boss:tick(self.lastHbs) end
 	self:prune()
@@ -216,7 +219,7 @@ end
 
 function Match:applyHit(t, hb, srcX)
 	local h, owner = hb.h, hb.owner
-	local dmg = math.max(1, math.round((h.dmg or 0) * (owner and owner.storyDmg or 1) * (t.storyTaken or 1)))
+	local dmg = math.max(1, math.round((h.dmg or 0) * (owner and owner.storyDmg or 1) * (owner and (owner.curse or 0) > 0 and 0.7 or 1) * (t.storyTaken or 1)))
 	t.percent = math.min(999, t.percent + dmg)
 	if t.state ~= "limit" then t.limit = math.min(LIMIT_MAX, t.limit + dmg) end
 	t.stats.damageTaken += dmg
@@ -371,6 +374,9 @@ function Match:snapshot()
 		if f.state == "dizzy" then flags += 1024 end
 		if f.state == "seized" then flags += 2048 end
 		if f.state == "run" or (not f.grounded and f.alive) then flags += 4096 end
+		if f.star > 0 then flags += 8192 end -- STAR CANDY (glows every colour)
+		if f.curse > 0 then flags += 16384 end -- CURSED SKULL (purple)
+		if f.swift > 0 then flags += 32768 end -- SWIFT FEATHER (green streaks)
 		table.insert(fs, {
 			f.slot, math.round(f.x * 10) / 10, math.round(f.y * 10) / 10, f.facing, sheet, frame, moves and 1 or 0, flags,
 			f.percent, f.stocks, math.floor(f.limit), math.floor(f.shieldHp), f.state == "limit" and f.t or (f.state == "charge" and f.charge or (holding and math.round(f.kitHold / f.kitSpec.hold.max * 84) or 0)),
@@ -385,6 +391,7 @@ function Match:snapshot()
 	return {
 		f = self.frame, fs = fs, ps = ps, cd = self.countdown, tl = math.max(0, self.timeLeft), fz = self.frozen,
 		ov = self.over and 1 or 0, st = self.story and self.story:snap() or nil, bs = self.boss and self.boss:snap() or nil,
+		it = self.items and self.items:snap() or nil,
 	}
 end
 
