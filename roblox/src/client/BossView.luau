@@ -8,6 +8,7 @@ local BossArt = require(Shared.Generated.BossArt)
 local Boss = require(Shared.Sim.Boss)
 local Sprites = require(script.Parent.Sprites)
 local Ui = require(script.Parent.Ui)
+local Gfx = require(script.Parent.Gfx)
 
 local BossView = {}
 
@@ -16,7 +17,9 @@ local pools = { img = {}, frame = {} }
 local used = { img = 0, frame = 0 }
 local bar = nil
 local OUT = Color3.fromRGB(16, 10, 8)
-local ROMAN = { colossus = "I", demon = "III", knight = "IV" }
+local ROMAN = Boss.ROMAN
+-- bosses drawn by their own module (`draw` behind the arena's front, `drawFront` in front of it), through Gfx
+local gBack, gFront = nil, nil
 
 local function c3(hex)
 	return Color3.fromRGB(bit32.rshift(hex, 16) % 256, bit32.rshift(hex, 8) % 256, hex % 256)
@@ -25,6 +28,19 @@ end
 --- Sets the module up: the screen, the layer the boss is drawn in (the arena's), the world->screen function.
 function BossView.init(screenGui, islandLayer, toScreenFn)
 	gui, layer, toScreen = screenGui, islandLayer, toScreenFn
+	gBack, gFront = Gfx.new(layer, 3, toScreen), Gfx.new(layer, 5, toScreen)
+end
+--- The bosses that draw themselves: their module's draw / drawFront, from the snapshot's `v`.
+local function drawDrawn(bs)
+	gBack:begin()
+	gFront:begin()
+	local K = bs and bs.v and Boss.module(bs.id)
+	if K then
+		if K.draw then K.draw(gBack, bs, os.clock()) end
+		if K.drawFront then K.drawFront(gFront, bs, os.clock()) end
+	end
+	gBack:finish()
+	gFront:finish()
 end
 
 local function nextImg()
@@ -73,7 +89,7 @@ function BossView.draw(bs)
 	used.img, used.frame = 0, 0
 	if bs then
 		local art = BossArt[bs.id]
-		for _, p in bs.p do
+		for _, p in bs.p or {} do
 			local kind = p[1]
 			if kind == "i" then
 				local pic = art and art.parts[p[2]]
@@ -135,6 +151,7 @@ function BossView.draw(bs)
 	end
 	for i = used.img + 1, #pools.img do pools.img[i].Visible = false end
 	for i = used.frame + 1, #pools.frame do pools.frame[i].Visible = false end
+	if gBack then drawDrawn(bs) end
 	BossView.drawBar(bs)
 end
 

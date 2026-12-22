@@ -828,7 +828,7 @@ local function finishBoss(m)
 					local c = daily.coins * (hasBoost(p, "COINS2X") and 2 or 1)
 					out.daily = { coins = c, xp = daily.xp }
 				end
-				awardBadge(p, ({ colossus = "BOSS_COLOSSUS", demon = "BOSS_KARNAX", knight = "BOSS_THORNWARD" })[F.id])
+				awardBadge(p, ({ colossus = "BOSS_COLOSSUS", demon = "BOSS_KARNAX", knight = "BOSS_THORNWARD", machine = "BOSS_MACHINE" })[F.id])
 				if F.tier >= 3 then awardBadge(p, "NIGHTMARE") end
 				Progress.checkEarned(p)
 			end
