@@ -98,6 +98,7 @@ Config.BADGES = {
 	BOSS_KARNAX = 0, -- beat KARNAX
 	BOSS_THORNWARD = 0, -- beat THORNWARD
 	BOSS_MACHINE = 0, -- beat BEIGE.EXE
+	BOSS_HOPPLE = 0, -- beat HOPPLE
 	NIGHTMARE = 0, -- beat a boss on NIGHTMARE
 	DAILY_BREACH = 0, -- clear a DAILY BREACH
 	STORY_DONE = 0, -- finish STORY MODE

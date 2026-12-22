@@ -35,7 +35,7 @@ local PER_PLAYER = 0.6
 
 local KINDS = {}
 -- boss id -> its module in Sim/Bosses
-Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine" }
+Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine", hopple = "Hopple" }
 --- The boss modules by id (filled lazily so the Bosses folder can require this one).
 local function kindOf(id)
 	if not KINDS[id] then
@@ -46,8 +46,8 @@ local function kindOf(id)
 	return KINDS[id]
 end
 
--- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV, V)
-Boss.LIST = { "colossus", "demon", "knight", "machine" }
+-- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV, V, IX)
+Boss.LIST = { "colossus", "demon", "knight", "machine", "hopple" }
 -- each boss's number in the web game's BOSS FIGHTS
 Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", star = "VIII", hopple = "IX", kagari = "X", wiperware = "XI" }
 --- A boss's module (its NAME, TITLE, COLOR, COINS, BLURB...).
@@ -140,7 +140,7 @@ function Boss:tick(playerHits)
 	self.time += 1
 	if self.phase == 1 and self.hp <= self.max * (K.rageAt or 0.5) then -- ENRAGED
 		self.phase, self.rage, self.atk, self.wait = 2, 90, nil, 80
-		self.m:event({ k = "bossRage", s = K.rageLine or "ENRAGED!" })
+		if K.rageLine ~= false then self.m:event({ k = "bossRage", s = K.rageLine or "ENRAGED!" }) end
 		self:sfx("roar")
 		self:shake(10)
 		if K.onRage then K.onRage(self) end
@@ -253,6 +253,13 @@ function Boss:superHit(f)
 	self:sfx("bighit")
 	self:shake(12)
 	if self.hp <= 0 then self:startDeath() end
+end
+
+--- A boss's cutscene (`B.cut`, e.g. HOPPLE's HAUNTING): the match holds still (`m.frozen`) and only this runs.
+function Boss:cutTick()
+	self.out = {}
+	self.t += 1
+	if self.K.cutStep then self.K.cutStep(self) end
 end
 
 --- Health gone: the boss stops, the death plays, and the fight is won.

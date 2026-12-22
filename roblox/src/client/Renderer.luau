@@ -76,7 +76,7 @@ function Renderer.init(screenGui)
 	Renderer.banner = Ui.text({ Text = "", Font = Ui.PIXEL, TextSize = 26, TextColor3 = Ui.GOLD, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 118), Size = UDim2.fromOffset(700, 70),
 		TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 61, Stroke = 4, Visible = false, Parent = gui })
 	Renderer.tiles = {}
-	BossView.init(gui, layers.Island, toScreen)
+	BossView.init(gui, layers.Island, toScreen, layers.Sky, view)
 	Renderer.setStage(Config.LOBBY_STAGE)
 end
 
@@ -84,6 +84,7 @@ end
 function Renderer.setStage(id)
 	if Renderer.stageId == id then return end
 	Renderer.stageId = id
+	Renderer.lostOn = false
 	for _, t in Renderer.tiles do t.label:Destroy() end
 	Renderer.tiles = {}
 	local sky, tiles
@@ -92,7 +93,9 @@ function Renderer.setStage(id)
 		local art = BossArt[bossId]
 		sky, tiles = art.sky, {}
 		for _, t in art.back do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 2 }) end
-		for _, t in art.front do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 4 }) end
+		for _, t in art.front do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 4, base = art.lostFront ~= nil }) end
+		-- a second arena for the boss's last form (HOPPLE's LOST BUILD): shown instead once `bs.v.lost` is on
+		for _, t in art.lostFront or {} do table.insert(tiles, { img = t.img, x = t.x, y = t.y, w = t.w, h = t.h, z = 4, lost = true }) end
 	elseif id == Config.LOBBY_STAGE then
 		sky, tiles = LobbyMap.sky, LobbyMap.tiles
 	else
@@ -107,7 +110,18 @@ function Renderer.setStage(id)
 			label.BackgroundTransparency = 0
 			label.BackgroundColor3 = Color3.fromRGB(110, 76, 40)
 		end
-		table.insert(Renderer.tiles, { label = label, x = t.x, y = t.y, w = t.w, h = t.h })
+		table.insert(Renderer.tiles, { label = label, x = t.x, y = t.y, w = t.w, h = t.h, base = t.base, lost = t.lost })
+		if t.lost then label.Visible = false end
+	end
+end
+
+--- A boss's last form: swaps the arena's tiles for its `lostFront` ones (k >= 0.5) and back.
+function Renderer.setLost(k)
+	local on = k >= 0.5
+	if Renderer.lostOn == on then return end
+	Renderer.lostOn = on
+	for _, t in Renderer.tiles do
+		if t.lost then t.label.Visible = on elseif t.base then t.label.Visible = not on end
 	end
 end
 
@@ -547,6 +561,9 @@ function Renderer.onEvents(list)
 			textBurst(e.x, e.y, e.s, c3(e.c or 0xffffff), 20, 70)
 		elseif e.k == "bossRage" then
 			BossView.rage(e.s)
+		elseif e.k == "bossCard" then -- a boss's second name card (HOPPLE.LOST)
+			local l = Renderer.latest()
+			if l and l.bs then BossView.card(l.bs.id, l.bs.tr, { name = e.name, title = e.title, tag = e.tag }) end
 		elseif e.k == "bossTaunt" then
 			local l = Renderer.latest()
 			BossView.taunt(e.s, l and l.bs and l.bs.id)
@@ -1303,6 +1320,7 @@ function Renderer.update(dt)
 	drawItems(not isLobby and s.it or nil)
 	drawHazards(not isLobby and s.hz or nil, s.f or 0, s.fs)
 	BossView.draw(not isLobby and s.bs or nil)
+	Renderer.setLost(not isLobby and s.bs and s.bs.v and s.bs.v.lost or 0)
 	drawSwooshes(dtFrames)
 	-- the Limit dark: eases toward its target, and lifts once nobody is in a Limit
 	local anyLimit = false

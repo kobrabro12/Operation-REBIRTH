@@ -82,7 +82,7 @@ function Match:addSoul(s) table.insert(self.souls, s) end
 
 function Match:startLimit(f)
 	self:event({ k = "limit", slot = f.slot, name = f.def.limit.name, t = f.def.limit.type })
-	self.frozen = 40
+	self.frozen = math.max(self.frozen, 40)
 	self:event({ k = "sfx", s = "limit" })
 end
 
@@ -105,6 +105,7 @@ function Match:tick()
 		for _, f in self.fighters do
 			if f.state == "limit" then f:step() end
 		end
+		if self.boss and self.boss.cut then self.boss:cutTick() end -- (a boss's cutscene runs while everyone holds still)
 		return
 	end
 	for _, f in self.fighters do
