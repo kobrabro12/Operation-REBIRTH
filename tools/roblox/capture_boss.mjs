@@ -17,7 +17,7 @@ import { toLuau } from './export.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 // the bosses in the Roblox version, with their arenas
-export const ROBLOX_BOSSES = { colossus: 'brass-foundry', demon: 'burning-keep', knight: 'elder-grove', machine: 'desktop' };
+export const ROBLOX_BOSSES = { colossus: 'brass-foundry', demon: 'burning-keep', knight: 'elder-grove', machine: 'desktop', hopple: 'happy-hills' };
 const ONLY = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(ROBLOX_BOSSES);
 const CHROME = process.env.SIM_CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => fs.existsSync(p));
 const PAGE = 1024;
@@ -98,6 +98,16 @@ function jobsInPage(id) {
     add('pose', [-140, -270, 190, 40], (g) => { S.t = 0; S.boot = 1; S.mood = 'grin'; S.hang = 0; S.blue = 0; S.onlineK = 0; S.low = false; S.boss.phase = 1; S.drawMachine(g, false, false); });
     return { jobs, back: (g) => S.paintShelves(g), front: (g) => S.paintDesk(g) };
   }
+  if (id === 'hopple') {
+    // HOPPLE is drawn live (Sim/Bosses/Hopple + HoppleDraw); the island is captured twice - the cartoon and the LOST
+    // BUILD - without the ? blocks (they bob in the lost build, so the screens draw them). The poster and the jumpscare
+    // are pictures of their own (`files`).
+    const ground = (g, L) => { const gg = S.groundG, lg = S.ledgeG, st = S.signT; S.groundG = g; S.ledgeG = [M.add.graphics().setVisible(false), M.add.graphics().setVisible(false)]; S.signT = null; S.lost = L; S.paintGround(); S.ledgeG.forEach((q) => q.destroy()); S.groundG = gg; S.ledgeG = lg; S.signT = st; S.lost = 0; };
+    // (his menu picture: the cartoon, waving - from his PixelPen's canvas)
+    const pose = () => { const E = S.e; Object.assign(E, { x: 0, y: 0, dir: 1, sq: 0, arms: 'wave', hp: [30, -104, -24, -46], eyes: 0, grin: 0, tilt: 0, hide: false, tear: 0, headDown: 0 }); S.lost = 0; S.gore = 0; S.blinkT = 0; S.drawHopple(); return S.pen.tex.getSourceImage().toDataURL('image/png'); };
+    return { jobs, canvases: [['pose', pose, -90, -226]], front: (g) => ground(g, 0), lostFront: (g) => ground(g, 1),
+      files: [['missing0', 'public/assets/stages/hopple/missing.png', [0, 0, 200, 272]], ['missing1', 'public/assets/stages/hopple/missing.png', [200, 0, 200, 272]], ['scare', 'public/assets/stages/hopple/scare.png', null]] };
+  }
   return { jobs: [] };
 }
 
@@ -168,8 +178,11 @@ async function main() {
       await sharp(sky).resize(640, 360, { kernel: 'nearest' }).png().toFile(path.join(OUT, `${tag}_sky.png`));
       entry.sky = `${tag}_sky`;
       const AB = [-820, -470, 820, 240];
-      for (const layer of ['back', 'front']) {
+      const layersHere = await page.evaluate((bid) => Object.keys(window.__jobsInPage(bid)).filter((k) => ['back', 'front', 'lostFront'].includes(k)), id);
+      for (const layer of ['back', 'front', 'lostFront']) {
+        if (!layersHere.includes(layer)) { if (layer !== 'lostFront') entry[layer] = []; continue; }
         let img = await trimmed(await shot(layer, AB));
+        if (!img) { entry[layer] = []; continue; }
         const extra = layer === 'back' && id === 'colossus' ? await trimmed(await shot('gears', AB)) : null;
         if (extra) {
           const W = AB[2] - AB[0], H = AB[3] - AB[1];
@@ -190,6 +203,20 @@ async function main() {
         const t = await trimmed(await shot('job:' + j.name, j.box));
         if (!t) { console.warn(`${id}: ${j.name} came out empty`); continue; }
         pics.push({ ...t, name: j.name, ox: j.box[0] + t.dx - j.anchor[0], oy: j.box[1] + t.dy - j.anchor[1] });
+      }
+      // pictures that are files of the web game (a poster, a jumpscare): [name, path, [x, y, w, h] or null = all of it]
+      const files = await page.evaluate((bid) => window.__jobsInPage(bid).files || [], id);
+      for (const [name, file, rect] of files) {
+        let im = sharp(path.join(ROOT, file)).ensureAlpha();
+        if (rect) im = im.extract({ left: rect[0], top: rect[1], width: rect[2], height: rect[3] });
+        const buf = await im.png().toBuffer(), meta = await sharp(buf).metadata();
+        pics.push({ buf, w: meta.width, h: meta.height, name, ox: -meta.width / 2, oy: -meta.height / 2 });
+      }
+      // pictures a job paints on a canvas of its own (HOPPLE's PixelPen): [name, make, anchor ox, oy]
+      const canv = await page.evaluate((bid) => (window.__jobsInPage(bid).canvases || []).map(([n, make, ox, oy]) => [n, make(), ox, oy]), id);
+      for (const [name, url, ox, oy] of canv) {
+        const t = await trimmed(Buffer.from(url.split(',')[1], 'base64'));
+        if (t) pics.push({ ...t, name, ox: ox + t.dx, oy: oy + t.dy });
       }
       pics.sort((a, b) => b.h - a.h);
       const pages = []; let pg = null;

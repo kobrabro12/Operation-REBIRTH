@@ -58,6 +58,10 @@ local SOUNDS = {
 	bats = { "rbxasset://sounds/swordlunge.wav", 0.3, 1.9 }, glitch = { "rbxasset://sounds/clickfast.wav", 0.5, 0.5 },
 	slam = { "rbxasset://sounds/Rocket shot.wav", 0.8, 0.5 }, saw = { "rbxasset://sounds/swordslash.wav", 0.5, 0.6 },
 	shot = { "rbxasset://sounds/Rocket shot.wav", 0.6, 1.3 }, phone = { "rbxasset://sounds/electronicpingshort.wav", 0.5, 1.2 },
+	-- the bosses' (BEIGE.EXE, HOPPLE...)
+	buzz = { "rbxasset://sounds/clickfast.wav", 0.6, 0.35 }, airhorn = { "rbxasset://sounds/Launching rocket.wav", 0.5, 1.4 },
+	popup = { "rbxasset://sounds/electronicpingshort.wav", 0.5, 1.2 }, scream = { "rbxasset://sounds/swordlunge.wav", 0.8, 0.35 },
+	glass = { "rbxasset://sounds/unsheath.wav", 0.5, 1.9 },
 }
 local soundObjs = {}
 local function sfx(name)

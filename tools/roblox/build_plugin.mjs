@@ -36,9 +36,9 @@ const FILES = [
   ['src/shared/Sim/Cpu.luau', 'ReplicatedStorage/Rebirth/Sim/Cpu', 'ModuleScript'],
   ['src/shared/Sim/StoryRules.luau', 'ReplicatedStorage/Rebirth/Sim/StoryRules', 'ModuleScript'],
   ['src/shared/Sim/Boss.luau', 'ReplicatedStorage/Rebirth/Sim/Boss', 'ModuleScript'],
-  ['src/shared/Sim/Bosses/Colossus.luau', 'ReplicatedStorage/Rebirth/Sim/Bosses/Colossus', 'ModuleScript'],
-  ['src/shared/Sim/Bosses/Karnax.luau', 'ReplicatedStorage/Rebirth/Sim/Bosses/Karnax', 'ModuleScript'],
-  ['src/shared/Sim/Bosses/Thornward.luau', 'ReplicatedStorage/Rebirth/Sim/Bosses/Thornward', 'ModuleScript'],
+  // every boss module (Sim/Bosses/*.luau)
+  ...fs.readdirSync(path.join(ROOT, 'roblox/src/shared/Sim/Bosses')).filter((f) => f.endsWith('.luau')).sort()
+    .map((f) => ['src/shared/Sim/Bosses/' + f, 'ReplicatedStorage/Rebirth/Sim/Bosses/' + f.replace('.luau', ''), 'ModuleScript']),
   ['src/shared/Generated/BossArt.luau', 'ReplicatedStorage/Rebirth/Generated/BossArt', 'ModuleScript'],
   ['src/shared/Generated/Classic.luau', 'ReplicatedStorage/Rebirth/Generated/Classic', 'ModuleScript'],
   ['src/shared/Sim/Items.luau', 'ReplicatedStorage/Rebirth/Sim/Items', 'ModuleScript'],

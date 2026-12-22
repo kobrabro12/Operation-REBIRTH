@@ -20,7 +20,7 @@ local info = { rooms = {}, beaten = {}, daily = nil }
 local mineId = nil
 local myUserId = game:GetService("Players").LocalPlayer.UserId
 -- each boss's card picture (a captured pose) and how big it's drawn on its card
-local CARD = { colossus = { "body", 0.42 }, demon = { "k_pose", 0.62 }, knight = { "t_pose", 0.72 }, machine = { "pose", 0.62 } }
+local CARD = { colossus = { "body", 0.42 }, demon = { "k_pose", 0.62 }, knight = { "t_pose", 0.72 }, machine = { "pose", 0.62 }, hopple = { "pose", 0.78 } }
 -- the boss cards: size, gap, how many in a row (the list scrolls when there are more rows than fit)
 local CW, CH, CGAP, PER_ROW = 160, 232, 12, 4
 local CRIMSON = Color3.fromRGB(255, 64, 84)

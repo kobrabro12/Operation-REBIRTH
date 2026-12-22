@@ -37,6 +37,7 @@ function Gfx.new(layer, z, toScreen)
 	self.tris, self.nt = {}, 0
 	self.rings, self.nring = {}, 0
 	self.texts, self.ntext = {}, 0
+	self.pics, self.npic = {}, 0
 	self.fill, self.fillA = Color3.new(1, 1, 1), 1
 	self.line, self.lineA, self.lineW = Color3.new(1, 1, 1), 1, 1
 	self.ox, self.oy = 0, 0 -- an offset added to every point (a Graphics object's x / y)
@@ -46,7 +47,7 @@ end
 
 --- Starts a frame of drawing (everything from last frame is reused or hidden at finish).
 function Gfx:begin()
-	self.nf, self.nr, self.nt, self.nring, self.ntext, self.order = 0, 0, 0, 0, 0, 0
+	self.nf, self.nr, self.nt, self.nring, self.ntext, self.npic, self.order = 0, 0, 0, 0, 0, 0, 0
 	self.ox, self.oy, self.rot, self.sx, self.sy = 0, 0, 0, 1, 1
 end
 --- Hides whatever this frame didn't use.
@@ -56,13 +57,14 @@ function Gfx:finish()
 	for i = self.nt + 1, #self.tris do self.tris[i].Visible = false end
 	for i = self.nring + 1, #self.rings do self.rings[i].Visible = false end
 	for i = self.ntext + 1, #self.texts do self.texts[i].Visible = false end
+	for i = self.npic + 1, #self.pics do self.pics[i].Visible = false end
 end
 --- Removes everything (the stage changed).
 function Gfx:destroy()
-	for _, list in { self.frames, self.rounds, self.tris, self.rings, self.texts } do
+	for _, list in { self.frames, self.rounds, self.tris, self.rings, self.texts, self.pics } do
 		for _, o in list do o:Destroy() end
 	end
-	self.frames, self.rounds, self.tris, self.rings, self.texts = {}, {}, {}, {}, {}
+	self.frames, self.rounds, self.tris, self.rings, self.texts, self.pics = {}, {}, {}, {}, {}, {}
 end
 
 function Gfx:fillStyle(color, alpha)
@@ -372,6 +374,32 @@ function Gfx:text(x, y, str, o)
 	st.Color = typeof(o.stroke) == "Color3" and o.stroke or c3(type(o.stroke) == "number" and o.stroke or 0x000000)
 	st.Thickness = math.max(1, (o.strokeW or 2) * s * 0.5)
 	st.Transparency = 1 - (o.alpha or 1)
+end
+
+--- A captured picture (`pic` = { img, x, y, w, h }: a page and its rect, e.g. a BossArt part) centred on (x, y):
+--- `o` = { scale, alpha, tint (colour), flip, rot (radians) }.
+function Gfx:image(x, y, pic, o)
+	if not pic then return end
+	o = o or {}
+	local px, py, s = self.toScreen(W(self, x, y))
+	local im = nextOf(self, self.pics, "npic", function()
+		local l = Instance.new("ImageLabel")
+		l.BackgroundTransparency = 1
+		l.BorderSizePixel = 0
+		l.AnchorPoint = Vector2.new(0.5, 0.5)
+		l.ResampleMode = Enum.ResamplerMode.Pixelated
+		l.Parent = self.layer
+		return l
+	end)
+	local k = (o.scale or 1) * s * self.sx
+	im.Image = Sprites.image(pic.img) or ""
+	im.ImageRectOffset = Vector2.new(o.flip and pic.x + pic.w or pic.x, pic.y)
+	im.ImageRectSize = Vector2.new(o.flip and -pic.w or pic.w, pic.h)
+	im.Size = UDim2.fromOffset(pic.w * k, pic.h * k)
+	im.Position = UDim2.fromOffset(px, py)
+	im.Rotation = math.deg((o.rot or 0) + self.rot)
+	im.ImageTransparency = 1 - (o.alpha or 1)
+	im.ImageColor3 = o.tint and c3(o.tint) or Color3.new(1, 1, 1)
 end
 
 --- (Phaser's clear: a no-op here - begin() starts every frame clean)

@@ -19,28 +19,39 @@ local bar = nil
 local OUT = Color3.fromRGB(16, 10, 8)
 local ROMAN = Boss.ROMAN
 -- bosses drawn by their own module (`draw` behind the arena's front, `drawFront` in front of it), through Gfx
-local gBack, gFront = nil, nil
+local gBack, gFront, gSky, gScreen = nil, nil, nil, nil
+local viewOf -- world point -> the web game's 640 x 360 view (for drawScreen)
 
 local function c3(hex)
 	return Color3.fromRGB(bit32.rshift(hex, 16) % 256, bit32.rshift(hex, 8) % 256, hex % 256)
 end
 
 --- Sets the module up: the screen, the layer the boss is drawn in (the arena's), the world->screen function.
-function BossView.init(screenGui, islandLayer, toScreenFn)
+--- `skyLayer` / `view` = the sky (behind the arena) and the 640 x 360 view function, for the bosses that draw on the
+--- sky (`drawSky`) and over the whole screen (`drawScreen`, above even the health bar).
+function BossView.init(screenGui, islandLayer, toScreenFn, skyLayer, view)
 	gui, layer, toScreen = screenGui, islandLayer, toScreenFn
 	gBack, gFront = Gfx.new(layer, 3, toScreen), Gfx.new(layer, 5, toScreen)
+	gSky = Gfx.new(skyLayer, 3, view)
+	gScreen = Gfx.new(screenGui, 90, view)
+	viewOf = function(x, y)
+		local sx, sy, s = toScreen(x, y)
+		local W, H = screenGui.AbsoluteSize.X, screenGui.AbsoluteSize.Y
+		return sx * 640 / math.max(1, W), sy * 360 / math.max(1, H), s * 360 / math.max(1, H)
+	end
 end
 --- The bosses that draw themselves: their module's draw / drawFront, from the snapshot's `v`.
 local function drawDrawn(bs)
-	gBack:begin()
-	gFront:begin()
+	for _, g in { gBack, gFront, gSky, gScreen } do g:begin() end
 	local K = bs and bs.v and Boss.module(bs.id)
 	if K then
-		if K.draw then K.draw(gBack, bs, os.clock()) end
-		if K.drawFront then K.drawFront(gFront, bs, os.clock()) end
+		local t = os.clock()
+		if K.drawSky then K.drawSky(gSky, bs, t) end
+		if K.draw then K.draw(gBack, bs, t) end
+		if K.drawFront then K.drawFront(gFront, bs, t) end
+		if K.drawScreen then K.drawScreen(gScreen, bs, t, viewOf) end
 	end
-	gBack:finish()
-	gFront:finish()
+	for _, g in { gBack, gFront, gSky, gScreen } do g:finish() end
 end
 
 local function nextImg()
@@ -203,8 +214,10 @@ function BossView.taunt(text, id)
 end
 
 --- The freeze-frame name card as the fight starts: letterbox, BOSS N, the name wiping on, its title, the difficulty.
-function BossView.card(id, tier)
+--- The freeze-frame name card; `over` = { name, title, tag } replaces the boss's own (a second form's card).
+function BossView.card(id, tier, over)
 	local info = Boss.info(id)
+	over = over or {}
 	local T = Boss.TIERS[tier] or Boss.TIERS[1]
 	local root = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 80, Parent = gui })
 	local top = Ui.new("Frame", { Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 80, Parent = root })
@@ -216,12 +229,12 @@ function BossView.card(id, tier)
 	local band = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.68), Size = UDim2.new(1, 0, 0, 130), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 81, Parent = root })
 	local line = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.new(0, 0, 0, 3), BackgroundColor3 = c3(info.COLOR), BorderSizePixel = 0, ZIndex = 82, Parent = root })
 	Ui.tween(line, 0.5, { Size = UDim2.new(0.8, 0, 0, 3) })
-	local name = Ui.text({ Text = info.SHORT, Font = Ui.PIXEL, TextSize = 72, TextColor3 = Ui.WHITE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.64), Size = UDim2.fromOffset(1200, 90),
+	local name = Ui.text({ Text = over.name or info.SHORT, Font = Ui.PIXEL, TextSize = 72, TextColor3 = Ui.WHITE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.64), Size = UDim2.fromOffset(1200, 90),
 		TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 83, Stroke = 5, TextTransparency = 1, Parent = root })
 	Ui.tween(name, 0.5, { TextTransparency = 0 })
-	local title = Ui.text({ Text = info.TITLE, Font = Ui.PIXEL, TextSize = 20, TextColor3 = c3(info.COLOR), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.77), Size = UDim2.fromOffset(1200, 30),
+	local title = Ui.text({ Text = over.title or info.TITLE, Font = Ui.PIXEL, TextSize = 20, TextColor3 = c3(info.COLOR), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.77), Size = UDim2.fromOffset(1200, 30),
 		TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 83, Stroke = 3, Parent = root })
-	local tag = Ui.text({ Text = "-  BOSS " .. (ROMAN[id] or "") .. "  -", Font = Ui.PIXEL, TextSize = 18, TextColor3 = Ui.WHITE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromOffset(600, 30),
+	local tag = Ui.text({ Text = over.tag or ("-  BOSS " .. (ROMAN[id] or "") .. "  -"), Font = Ui.PIXEL, TextSize = 18, TextColor3 = Ui.WHITE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromOffset(600, 30),
 		TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 83, Parent = root })
 	local tr = Ui.text({ Text = T.name, Font = Ui.PIXEL, TextSize = 18, TextColor3 = c3(T.color), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.94), Size = UDim2.fromOffset(600, 30),
 		TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 83, Parent = root })
