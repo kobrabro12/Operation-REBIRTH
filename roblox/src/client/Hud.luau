@@ -51,17 +51,18 @@ function Hud.init(gui, onButton)
 		{ "PASS", Color3.fromRGB(255, 190, 40), "pass" },
 		{ "CHALLENGES", Color3.fromRGB(120, 220, 140), "challenges" },
 		{ "SHOP", Color3.fromRGB(255, 120, 80), "shop" },
+		{ "PARTY", Color3.fromRGB(150, 220, 255), "party" },
 	}
 	Hud.dots = {}
 	for i, b in list do
-		local btn = Ui.button({ Text = b[1], Color = b[2], Position = UDim2.new(0, 14, 0.5, -150 + (i - 1) * 74), Size = UDim2.fromOffset(150, 62), TextSize = 18, ZIndex = 21, Parent = lobbyUi }, function() onButton(b[3]) end)
+		local btn = Ui.button({ Text = b[1], Color = b[2], Position = UDim2.new(0, 14, 0.5, -180 + (i - 1) * 72), Size = UDim2.fromOffset(150, 60), TextSize = 18, ZIndex = 21, Parent = lobbyUi }, function() onButton(b[3]) end)
 		local dot = Ui.new("Frame", { Size = UDim2.fromOffset(18, 18), Position = UDim2.new(1, -10, 0, -6), BackgroundColor3 = Ui.RED, Visible = false, ZIndex = 26, Parent = btn }, {
 			Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), Ui.stroke(Color3.new(1, 1, 1), 2),
 		})
 		Hud.dots[b[3]] = dot
 	end
 	Hud.hint = Ui.panel({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(760, 40), Color = Color3.fromRGB(18, 18, 24), Radius = 20, BackgroundTransparency = 0.2, ZIndex = 21, Parent = lobbyUi })
-	Ui.text({ Text = "Explore the city - the ARENA GATES (east) start matches  -  A/D move, W/Space jump, 1 taunt", Font = Ui.SEMI, TextSize = 15, Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 22, Parent = Hud.hint })
+	Ui.text({ Text = "Explore the city - the ARENA GATES (east) start matches  -  A/D move, W/Space jump, 1 taunt, G emotes", Font = Ui.SEMI, TextSize = 15, Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 22, Parent = Hud.hint })
 end
 
 function Hud.mode(name)

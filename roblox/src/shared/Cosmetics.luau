@@ -1,5 +1,7 @@
 -- Operation REBIRTH (Roblox) - every cosmetic, the battle pass track and the challenges.
--- An item's `get` says how it's unlocked: "free", { coins = n }, { pass = tier, premium = bool }, or { vip = true }.
+-- An item's `get` says how it's unlocked: "free", { coins = n }, { pass = tier, premium = bool }, { vip = true },
+-- { pack = true } (the EMOTE PACK / STARTER PACK), { streak = day } (the daily login streak), { earn = "how" } (a
+-- title or emote the game gives you for doing something - see Shared/Extras and the server's Features/Progress).
 
 local Cosmetics = {}
 
@@ -28,7 +30,7 @@ Cosmetics.FIGHTERS = {
 	{ id = "melodie", name = "MELODIE", blurb = "Songblade. Resonance rings, a mirror step behind you, a stun guard." },
 }
 
--- kind: costume | ko | plate | trail
+-- kind: costume | ko | plate | trail | emote | title
 Cosmetics.ITEMS = {
 	-- Soul Summoner
 	{ id = "ss-default", kind = "costume", fighter = "soul-summoner", look = "default", name = "DEFAULT", rarity = "COMMON", get = "free" },
@@ -102,7 +104,48 @@ Cosmetics.ITEMS = {
 	{ id = "trail-petals", kind = "trail", name = "PETALS", rarity = "RARE", get = { coins = 1000 }, colors = { Color3.fromRGB(255, 150, 190), Color3.fromRGB(255, 220, 235) } },
 	{ id = "trail-pixels", kind = "trail", name = "PIXELS", rarity = "EPIC", get = { pass = 20, premium = false }, colors = { Color3.fromRGB(255, 80, 120), Color3.fromRGB(60, 255, 220), Color3.fromRGB(255, 230, 90) } },
 	{ id = "trail-flames", kind = "trail", name = "FLAMES", rarity = "LEGENDARY", get = { pass = 26, premium = true }, colors = { Color3.fromRGB(255, 120, 40), Color3.fromRGB(255, 220, 80) } },
+	-- EMOTES: a bubble over your head (T / the emote button / D-pad up opens the wheel). anim = how the bubble moves.
+	{ id = "e-hi", kind = "emote", name = "HI!", rarity = "COMMON", get = "free", color = Color3.fromRGB(120, 200, 255), anim = "bounce" },
+	{ id = "e-gg", kind = "emote", name = "GG!", rarity = "COMMON", get = "free", color = Color3.fromRGB(255, 215, 90), anim = "pop" },
+	{ id = "e-nice", kind = "emote", name = "NICE!", rarity = "COMMON", get = "free", color = Color3.fromRGB(120, 255, 160), anim = "bounce" },
+	{ id = "e-oops", kind = "emote", name = "OOPS", rarity = "COMMON", get = "free", color = Color3.fromRGB(255, 150, 120), anim = "shake" },
+	{ id = "e-wow", kind = "emote", name = "WOW!", rarity = "COMMON", get = { coins = 400 }, color = Color3.fromRGB(200, 160, 255), anim = "pop" },
+	{ id = "e-thanks", kind = "emote", name = "THANKS!", rarity = "COMMON", get = { coins = 400 }, color = Color3.fromRGB(255, 190, 220), anim = "bounce" },
+	{ id = "e-mybad", kind = "emote", name = "MY BAD", rarity = "COMMON", get = { coins = 400 }, color = Color3.fromRGB(190, 190, 210), anim = "shake" },
+	{ id = "e-letsgo", kind = "emote", name = "LET'S GO!", rarity = "RARE", get = { coins = 600 }, color = Color3.fromRGB(255, 120, 60), anim = "pop" },
+	{ id = "e-haha", kind = "emote", name = "HAHA!", rarity = "RARE", get = { coins = 600 }, color = Color3.fromRGB(255, 230, 90), anim = "shake" },
+	{ id = "e-rematch", kind = "emote", name = "REMATCH?", rarity = "RARE", get = { coins = 800 }, color = Color3.fromRGB(120, 220, 255), anim = "float" },
+	{ id = "e-zzz", kind = "emote", name = "ZZZ...", rarity = "RARE", get = { streak = 3 }, color = Color3.fromRGB(150, 170, 255), anim = "float" },
+	{ id = "e-king", kind = "emote", name = "KING OF THE SKY", rarity = "LEGENDARY", get = { streak = 7 }, color = Color3.fromRGB(255, 205, 60), anim = "spin" },
+	{ id = "e-onfire", kind = "emote", name = "ON FIRE!", rarity = "EPIC", get = { pack = true }, color = Color3.fromRGB(255, 110, 40), anim = "shake" },
+	{ id = "e-clutch", kind = "emote", name = "CLUTCH!", rarity = "EPIC", get = { pack = true }, color = Color3.fromRGB(80, 255, 220), anim = "pop" },
+	{ id = "e-goodluck", kind = "emote", name = "GOOD LUCK!", rarity = "EPIC", get = { pack = true }, color = Color3.fromRGB(150, 255, 120), anim = "bounce" },
+	{ id = "e-heart", kind = "emote", name = "<3", rarity = "EPIC", get = { pack = true }, color = Color3.fromRGB(255, 90, 140), anim = "float" },
+	{ id = "e-bossdown", kind = "emote", name = "BOSS DOWN!", rarity = "EPIC", get = { earn = "Beat any boss" }, color = Color3.fromRGB(255, 64, 84), anim = "pop" },
+	{ id = "e-mastered", kind = "emote", name = "MASTERED", rarity = "LEGENDARY", get = { earn = "Reach mastery 10 with any fighter" }, color = Color3.fromRGB(255, 210, 80), anim = "spin" },
+	-- TITLES: a line under your name, earned (see Shared/Extras TITLE_RULES)
+	{ id = "title-none", kind = "title", name = "NO TITLE", rarity = "COMMON", get = "free" },
+	{ id = "title-rookie", kind = "title", name = "ROOKIE", rarity = "COMMON", get = "free", color = Color3.fromRGB(170, 176, 190) },
+	{ id = "title-brawler", kind = "title", name = "BRAWLER", rarity = "RARE", get = { earn = "Win 25 matches" }, color = Color3.fromRGB(255, 150, 90) },
+	{ id = "title-champ", kind = "title", name = "SKY CHAMPION", rarity = "LEGENDARY", get = { earn = "Win 250 matches" }, color = Color3.fromRGB(255, 210, 70) },
+	{ id = "title-colossus", kind = "title", name = "GEARBREAKER", rarity = "EPIC", get = { earn = "Beat THE CLOCKWORK COLOSSUS" }, color = Color3.fromRGB(224, 160, 64) },
+	{ id = "title-demon", kind = "title", name = "DEMON SLAYER", rarity = "EPIC", get = { earn = "Beat KARNAX" }, color = Color3.fromRGB(255, 70, 50) },
+	{ id = "title-knight", kind = "title", name = "ROOTCUTTER", rarity = "EPIC", get = { earn = "Beat THORNWARD" }, color = Color3.fromRGB(106, 224, 96) },
+	{ id = "title-nightmare", kind = "title", name = "NIGHTMARE", rarity = "LEGENDARY", get = { earn = "Beat any boss on NIGHTMARE" }, color = Color3.fromRGB(255, 58, 90) },
+	{ id = "title-dawn", kind = "title", name = "BRINGER OF DAWN", rarity = "MIRACLE", get = { earn = "Finish STORY MODE" }, color = Color3.fromRGB(255, 200, 140) },
+	{ id = "title-loyal", kind = "title", name = "LOYAL", rarity = "RARE", get = { streak = 7 }, color = Color3.fromRGB(150, 200, 255) },
+	{ id = "title-party", kind = "title", name = "PARTY ANIMAL", rarity = "RARE", get = { earn = "Win 10 matches in a party" }, color = Color3.fromRGB(255, 120, 220) },
+	{ id = "title-daily", kind = "title", name = "BREACH WALKER", rarity = "EPIC", get = { earn = "Clear 5 DAILY BREACHES" }, color = Color3.fromRGB(200, 60, 120) },
+	{ id = "title-master", kind = "title", name = "GRANDMASTER", rarity = "MIRACLE", get = { earn = "Reach mastery 10 with 3 fighters" }, color = Color3.fromRGB(255, 240, 160) },
+	{ id = "title-vip", kind = "title", name = "VIP", rarity = "LEGENDARY", get = { vip = true }, color = Color3.fromRGB(255, 205, 60) },
 }
+
+-- each fighter's mastery titles (Shared/Extras MASTERY_REWARDS: level 5 ADEPT, level 8 MASTER)
+for _, f in Cosmetics.FIGHTERS do
+	local short = string.gsub(f.name, "^MR ", "")
+	table.insert(Cosmetics.ITEMS, { id = "title-" .. f.id .. "-adept", kind = "title", name = short .. " ADEPT", rarity = "RARE", get = { earn = "Mastery 5 with " .. f.name }, color = Color3.fromRGB(150, 220, 255) })
+	table.insert(Cosmetics.ITEMS, { id = "title-" .. f.id .. "-master", kind = "title", name = short .. " MASTER", rarity = "EPIC", get = { earn = "Mastery 8 with " .. f.name }, color = Color3.fromRGB(255, 190, 80) })
+end
 
 Cosmetics.BY_ID = {}
 for _, it in Cosmetics.ITEMS do
@@ -117,6 +160,7 @@ Cosmetics.DEFAULT_EQUIP = {
 	ko = "ko-burst",
 	plate = "plate-basic",
 	trail = "trail-none",
+	title = "title-none",
 }
 
 -- The battle pass: a free and a premium reward on every tier. Items listed with get.pass above are placed by it;

@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Rebirth")
 local Boss = require(Shared.Sim.Boss)
+local Extras = require(Shared.Extras)
 local BossArt = require(Shared.Generated.BossArt)
 local Sprites = require(script.Parent.Sprites)
 local Ui = require(script.Parent.Ui)
@@ -15,7 +16,7 @@ local gui, request, sfx
 local root = nil -- the menu while it's open
 local banner = nil -- your room's line at the top
 local pick = { boss = Boss.LIST[1], tier = 1 }
-local info = { rooms = {}, beaten = {} }
+local info = { rooms = {}, beaten = {}, daily = nil }
 local mineId = nil
 local myUserId = game:GetService("Players").LocalPlayer.UserId
 -- each boss's card picture (a captured pose) and how big it's drawn on its card
@@ -126,9 +127,29 @@ local function build()
 			BossMenu.refresh()
 		end)
 	end
+	-- the DAILY BREACH: today's boss on HARD with today's twist, a big reward once a day
+	local D = info.daily
+	if D then
+		local DB, mod = Boss.info(D.boss), Extras.modById(D.mod)
+		local strip = Ui.new("Frame", { Position = UDim2.fromOffset(24, 392), Size = UDim2.new(1, -48, 0, 58), BackgroundColor3 = Color3.fromRGB(60, 10, 30), ZIndex = 42, Parent = p }, {
+			Ui.corner(10), Ui.stroke(D.done and Color3.fromRGB(90, 70, 90) or Ui.GOLD, 3), Ui.gradient(Color3.fromRGB(110, 20, 50), Color3.fromRGB(40, 8, 24), 0),
+		})
+		Ui.text({ Text = "DAILY BREACH:  " .. DB.SHORT .. "  +  " .. (mod and mod.name or ""), Font = Ui.PIXEL, TextSize = 17, TextColor3 = Ui.GOLD, Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -220, 0, 24), ZIndex = 43, Stroke = 2, Parent = strip })
+		Ui.text({ Text = (mod and mod.text or "") .. string.format("   -   HARD   -   %d COINS + %d XP, ONCE A DAY", Extras.DAILY_BREACH.coins, Extras.DAILY_BREACH.xp), Font = Ui.BOLD, TextSize = 12, TextColor3 = Ui.WHITE, Position = UDim2.fromOffset(14, 32), Size = UDim2.new(1, -220, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 43, Parent = strip })
+		if D.done then
+			Ui.text({ Text = "✓ DONE TODAY", Font = Ui.PIXEL, TextSize = 15, TextColor3 = Ui.GREEN, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(190, 22), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 43, Parent = strip })
+		elseif not myRoom() then
+			Ui.button({ Text = "TAKE IT ON", TextSize = 16, Color = Ui.GOLD, TextColor = Ui.INK, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(180, 42), ZIndex = 44, Parent = strip }, function()
+				if sfx then sfx("go") end
+				local id = request("bossHost", D.boss, 2, true)
+				if id then mineId = id end
+				BossMenu.refresh()
+			end)
+		end
+	end
 	-- open fights others started (join one)
-	Ui.text({ Text = "OPEN FIGHTS", Font = Ui.PIXEL, TextSize = 16, TextColor3 = Ui.WHITE, Position = UDim2.fromOffset(24, 396), Size = UDim2.fromOffset(400, 22), ZIndex = 42, Stroke = 2, Parent = p })
-	local list = Ui.new("ScrollingFrame", { Position = UDim2.fromOffset(24, 424), Size = UDim2.new(1, -48, 0, 176), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4,
+	Ui.text({ Text = "OPEN FIGHTS", Font = Ui.PIXEL, TextSize = 16, TextColor3 = Ui.WHITE, Position = UDim2.fromOffset(24, 458), Size = UDim2.fromOffset(400, 22), ZIndex = 42, Stroke = 2, Parent = p })
+	local list = Ui.new("ScrollingFrame", { Position = UDim2.fromOffset(24, 484), Size = UDim2.new(1, -48, 0, 122), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 42, Parent = p }, { Ui.new("UIListLayout", { Padding = UDim.new(0, 6) }) })
 	if #info.rooms == 0 then
 		Ui.text({ Text = "NOBODY'S FIGHTING YET - OPEN THE BREACH AND OTHERS CAN JOIN YOU.", Font = Ui.BOLD, TextSize = 13, TextColor3 = Ui.DIM, Size = UDim2.new(1, 0, 0, 24), ZIndex = 43, Parent = list })
@@ -136,7 +157,8 @@ local function build()
 	for _, r in info.rooms do
 		local Bi, Ti = Boss.info(r.boss), Boss.TIERS[r.tier]
 		local row = Ui.new("Frame", { Size = UDim2.new(1, -8, 0, 46), BackgroundColor3 = Color3.fromRGB(34, 16, 30), ZIndex = 43, Parent = list }, { Ui.corner(8) })
-		Ui.text({ Text = string.format("%s  vs  %s  -  %s", r.host, Bi.SHORT, Ti.name), Font = Ui.BOLD, TextSize = 14, TextColor3 = c3(Bi.COLOR), Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -200, 0, 20), ZIndex = 44, Parent = row })
+		local twist = r.mod and Extras.modById(r.mod)
+		Ui.text({ Text = string.format("%s  vs  %s  -  %s%s", r.host, Bi.SHORT, Ti.name, twist and ("  -  DAILY: " .. twist.name) or ""), Font = Ui.BOLD, TextSize = 14, TextColor3 = c3(Bi.COLOR), Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -200, 0, 20), ZIndex = 44, Parent = row })
 		Ui.text({ Text = string.format("%d / 4 PLAYERS  -  STARTS IN %d", #r.members, r.left), Font = Ui.SEMI, TextSize = 12, TextColor3 = Ui.DIM, Position = UDim2.fromOffset(12, 24), Size = UDim2.new(1, -200, 0, 18), ZIndex = 44, Parent = row })
 		if r.id ~= mineId and #r.members < 4 then
 			Ui.button({ Text = "JOIN", TextSize = 14, Color = Ui.GOLD, TextColor = Ui.INK, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(110, 36), ZIndex = 45, Parent = row }, function()
@@ -163,7 +185,7 @@ end
 function BossMenu.refresh()
 	local got = request("bossInfo")
 	if type(got) == "table" then
-		info.rooms, info.beaten = got.rooms or {}, got.beaten or {}
+		info.rooms, info.beaten, info.daily = got.rooms or {}, got.beaten or {}, got.daily
 		mineId = got.mine
 	end
 	build()
