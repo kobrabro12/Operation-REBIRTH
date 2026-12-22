@@ -540,7 +540,7 @@ function Draw.attach(K)
 		end
 		if v.cd then -- the countdown: huge red numbers punching in
 			local text, k, go = v.cd[1], v.cd[2], v.cd[3] == 1
-			local sc = go and 1 + k * 0.3 or 1.9 - math.min(1, k * 4) * 0.9
+			local sc = (v.cdsc or 1) * (go and 1 + k * 0.3 or 1.9 - math.min(1, k * 4) * 0.9)
 			local a = go and clamp((1 - k) / 0.4, 0, 1) or math.min(1, 1.4 - k)
 			g:fillStyle(0x000000, 0.55 * a)
 			g:fillRect(0, H / 2 - 62, W, 104)

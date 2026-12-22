@@ -298,6 +298,7 @@ end
 
 function Match:onKO(f)
 	if not f.alive then return end
+	if self.boss and self.boss.K.catchKO and self.boss.K.catchKO(self.boss, f) then return end -- (WIPERWARE's FINAL KILL: the KO waits for it)
 	local killer = f.lastHitBy
 	local bx = math.clamp(f.x, -330, 330)
 	local by = math.clamp(f.y, -240, 160)

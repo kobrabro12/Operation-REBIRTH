@@ -265,6 +265,7 @@ end
 
 --- Health gone: the boss stops, the death plays, and the fight is won.
 function Boss:startDeath()
+	if self.K.preventDeath and self.K.preventDeath(self) then return end -- (WIPERWARE: DECAY MODE first)
 	self.dying, self.atk = 1, nil
 	self.out = {}
 	self:sfx("ko")

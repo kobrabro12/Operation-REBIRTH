@@ -89,7 +89,7 @@ Config.PRODUCT_COINS = { COINS_500 = 500, COINS_1500 = 1500 }
 -- Badges: make each in the Creator Dashboard (Badges) and put its ID here (0 = skipped).
 -- WIPERWARE's voice: Mason's clips (public/assets/audio/wiperware/<name>.ogg) once uploaded in the Creator Hub
 -- (0 = silent: his talking face still mouths them)
-Config.WIPER_VOICE = { death = 0, wipe = 0, mistake = 0, bored = 0 }
+Config.WIPER_VOICE = { death = 0, wipe = 0, mistake = 0, bored = 0, kill_1 = 0 }
 
 Config.BADGES = {
 	FIRST_BLOOD = 0, -- win your first online match

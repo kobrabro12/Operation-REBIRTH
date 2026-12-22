@@ -1832,5 +1832,6 @@ function K.view() end
 
 require(script.Parent.WiperwareDraw).attach(K)
 require(script.Parent.WiperwareVirus).attach(K) -- INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE, TOXIC CHAT
+require(script.Parent.WiperwareDecay).attach(K) -- DECAY MODE, THE FINAL KILL
 
 return K
