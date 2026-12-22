@@ -224,6 +224,7 @@ local function voice(B, kind)
 	B.voiceK = { kind = kind, t = 0, n = #VOICE_MOUTH[kind] * 3 }
 	B.m:event({ k = "wwVoice", s = kind })
 end
+K.voice = voice
 local function hush(B)
 	if B.voiceK then
 		B.voiceK = nil
@@ -248,6 +249,7 @@ local function say(B, text, life)
 	B.sayD = { text = text, t = 0, life = (life or 60) + #text * BOX.per }
 end
 K.say = say
+K.play = play
 local function stepSay(B)
 	local D = B.sayD
 	if not D then return end
@@ -1829,5 +1831,6 @@ end
 function K.view() end
 
 require(script.Parent.WiperwareDraw).attach(K)
+require(script.Parent.WiperwareVirus).attach(K) -- INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE, TOXIC CHAT
 
 return K

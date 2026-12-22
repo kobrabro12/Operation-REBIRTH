@@ -112,8 +112,22 @@ function Match:tick()
 		if self.boss and self.boss.cut then self.boss:cutTick() end -- (a boss's cutscene runs while everyone holds still)
 		return
 	end
+	-- WIPERWARE's REVERSE.DLL: left and right swapped for `reversed` frames (only while the fighters step)
+	for _, f in self.fighters do
+		if (f.reversed or 0) > 0 then
+			f.reversed -= 1
+			f.ctrl.x, f.ctrl.px = -f.ctrl.x, -(f.ctrl.px or 0)
+			f.flipped = true
+		end
+	end
 	for _, f in self.fighters do
 		f:step()
+	end
+	for _, f in self.fighters do
+		if f.flipped then
+			f.flipped = nil
+			f.ctrl.x, f.ctrl.px = -f.ctrl.x, -(f.ctrl.px or 0)
+		end
 	end
 	for _, list in { self.projectiles, self.pools, self.souls } do
 		for _, p in list do

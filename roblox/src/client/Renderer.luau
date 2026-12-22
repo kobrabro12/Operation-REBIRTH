@@ -753,6 +753,23 @@ local function drawFighter(fe, prevFe, alpha, dtFrames)
 	end
 	local sz = entry.scale or 1 -- a giant / tiny story foe
 	Sprites.place(p.img, fr, sx, sy, s * sz, ox, oy, fe[4] < 0)
+	local tear = Renderer.tearK or 0
+	if tear > 0 then -- red / cyan copies jittering about - one bold enough to fool you
+		if not p.tearGhosts then
+			p.tearGhosts = { Sprites.newLabel(layers.Fighters, 6), Sprites.newLabel(layers.Fighters, 6) }
+			for _, gl in p.tearGhosts do table.insert(p.objs, gl) end
+		end
+		for i, side in { -1, 1 } do
+			local gl = p.tearGhosts[i]
+			local jump = math.floor((os.clock() * 60 + x) / 10)
+			local big = jump % 5 == 0
+			local off = side * (big and 70 + (jump % 3) * 20 or 8 + ((jump * 13) % 24))
+			Sprites.place(gl, fr, sx + off * s, sy + (big and 0 or side * 2) * s, s * sz, ox, oy, fe[4] < 0)
+			gl.ImageColor3 = side < 0 and Color3.fromRGB(255, 42, 42) or Color3.fromRGB(48, 224, 255)
+			gl.ImageTransparency = 1 - (big and 0.85 or 0.45) * tear
+			gl.Visible = true
+		end
+	end
 	local transp = 0
 	if has(flags, FLAG.intangible) and not has(flags, FLAG.star) then transp = (math.floor(os.clock() * 20) % 2 == 0) and 0.55 or 0.3 end
 	if has(flags, FLAG.flash) then transp = 0.25 end
@@ -1291,6 +1308,13 @@ function Renderer.update(dt)
 	if a ~= b then alpha = math.clamp((renderT - a.t) / math.max(1e-3, b.t - a.t), 0, 1) end
 	local s = b.s
 	updateCamera(s, dt)
+	-- WIPERWARE's DISPLAY DRIVER FAILURE: torn copies of every fighter (`tear`), the picture upside down (`flip`, eased)
+	local bv = not isLobby and s.bs and s.bs.v or nil
+	Renderer.tearK = bv and bv.tear or 0
+	local rotT = (bv and bv.flip == 1) and 180 or 0
+	Renderer.rot = (Renderer.rot or 0) + (rotT - (Renderer.rot or 0)) * math.min(1, dt * 60 * 3 / 26)
+	if math.abs(Renderer.rot - rotT) < 0.3 then Renderer.rot = rotT end
+	world.Rotation = Renderer.rot
 	-- screen shake
 	local shx, shy = 0, 0
 	if shake > 0.1 then
