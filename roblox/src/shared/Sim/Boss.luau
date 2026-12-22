@@ -34,22 +34,27 @@ local SUPER = 0.1
 local PER_PLAYER = 0.6
 
 local KINDS = {}
+-- boss id -> its module in Sim/Bosses
+Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine" }
 --- The boss modules by id (filled lazily so the Bosses folder can require this one).
 local function kindOf(id)
 	if not KINDS[id] then
 		local folder = script.Parent.Bosses
-		local name = ({ colossus = "Colossus", demon = "Karnax", knight = "Thornward" })[id]
+		local name = Boss.MODULES[id]
 		KINDS[id] = require(folder[name])
 	end
 	return KINDS[id]
 end
 
--- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV)
-Boss.LIST = { "colossus", "demon", "knight" }
+-- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV, V)
+Boss.LIST = { "colossus", "demon", "knight", "machine" }
+-- each boss's number in the web game's BOSS FIGHTS
+Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", star = "VIII", hopple = "IX", kagari = "X", wiperware = "XI" }
 --- A boss's module (its NAME, TITLE, COLOR, COINS, BLURB...).
 function Boss.info(id)
 	return kindOf(id)
 end
+Boss.module = Boss.info
 
 --- A boss for a match: `id` (colossus / demon / knight), `tier` (1..3), `players` (how many are fighting it).
 function Boss.new(match, id, tier, players)
@@ -269,6 +274,7 @@ function Boss:deathK()
 end
 --- The death: explosions all over it.
 function Boss:stepDeath()
+	if self.K.stepDeath then return self.K.stepDeath(self) end
 	if self.dying < self:deathLen() and self.dying % 7 == 0 then
 		local c = self.K.core(self)
 		local x = c.x + (self:rand() - 0.5) * (self.K.W or 160)
@@ -284,7 +290,7 @@ end
 function Boss:snap()
 	local parts = {}
 	self.K.view(self, parts)
-	return { id = self.id, hp = math.ceil(self.hp), mx = self.max, ch = math.ceil(self.chip), ph = self.phase, fl = self.flash > 0 and 1 or 0,
+	return { v = self.K.snapView and self.K.snapView(self) or nil, id = self.id, hp = math.ceil(self.hp), mx = self.max, ch = math.ceil(self.chip), ph = self.phase, fl = self.flash > 0 and 1 or 0,
 		dy = math.round(self:deathK() * 100) / 100, tr = self.tier, fg = self.fog and 1 or nil, p = parts }
 end
 

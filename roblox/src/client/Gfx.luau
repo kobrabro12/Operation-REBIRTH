@@ -21,7 +21,17 @@ Gfx.c3 = c3
 --- A drawing surface on `layer` at ZIndex `z`; `toScreen(x, y)` -> screen x, y, pixels per game pixel.
 function Gfx.new(layer, z, toScreen)
 	local self = setmetatable({}, Gfx)
-	self.layer, self.z, self.toScreen = layer, z, toScreen
+	self.z, self.toScreen = z, toScreen
+	-- everything goes in one see-through holder at ZIndex z; inside it each shape's ZIndex is its turn in the frame,
+	-- so shapes stack in the order they were drawn (as in Phaser), whatever kind they are
+	local root = Instance.new("Frame")
+	root.Name = "Gfx"
+	root.BackgroundTransparency = 1
+	root.BorderSizePixel = 0
+	root.Size = UDim2.fromScale(1, 1)
+	root.ZIndex = z
+	root.Parent = layer
+	self.layer, self.order = root, 0
 	self.frames, self.nf = {}, 0
 	self.rounds, self.nr = {}, 0
 	self.tris, self.nt = {}, 0
@@ -36,7 +46,7 @@ end
 
 --- Starts a frame of drawing (everything from last frame is reused or hidden at finish).
 function Gfx:begin()
-	self.nf, self.nr, self.nt, self.nring, self.ntext = 0, 0, 0, 0, 0
+	self.nf, self.nr, self.nt, self.nring, self.ntext, self.order = 0, 0, 0, 0, 0, 0
 	self.ox, self.oy, self.rot, self.sx, self.sy = 0, 0, 0, 1, 1
 end
 --- Hides whatever this frame didn't use.
@@ -90,6 +100,8 @@ local function nextOf(self, list, key, make)
 		list[self[key]] = o
 	end
 	o.Visible = true
+	self.order += 1
+	o.ZIndex = self.order
 	return o
 end
 local function frame(self)

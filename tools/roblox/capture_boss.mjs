@@ -17,7 +17,7 @@ import { toLuau } from './export.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 // the bosses in the Roblox version, with their arenas
-export const ROBLOX_BOSSES = { colossus: 'brass-foundry', demon: 'burning-keep', knight: 'elder-grove' };
+export const ROBLOX_BOSSES = { colossus: 'brass-foundry', demon: 'burning-keep', knight: 'elder-grove', machine: 'desktop' };
 const ONLY = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(ROBLOX_BOSSES);
 const CHROME = process.env.SIM_CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => fs.existsSync(p));
 const PAGE = 1024;
@@ -92,6 +92,11 @@ function jobsInPage(id) {
     add('thorn', [-16, -58, 16, 4], (g) => { reset(); S.thorn(g, 0, 52); });
     add('root', [-16, -126, 16, 6], (g) => { reset(); S.root(g, 0, 0, 110, 0); });
     return { jobs, back: (g) => S.paintGrove(g), front: (g) => S.paintFloor(g) };
+  }
+  if (id === 'machine') {
+    // BEIGE.EXE is drawn live on the Roblox screens (Sim/Bosses/Machine.luau): only its menu picture is captured
+    add('pose', [-140, -270, 190, 40], (g) => { S.t = 0; S.boot = 1; S.mood = 'grin'; S.hang = 0; S.blue = 0; S.onlineK = 0; S.low = false; S.boss.phase = 1; S.drawMachine(g, false, false); });
+    return { jobs, back: (g) => S.paintShelves(g), front: (g) => S.paintDesk(g) };
   }
   return { jobs: [] };
 }

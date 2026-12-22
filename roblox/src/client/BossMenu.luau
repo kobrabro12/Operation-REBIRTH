@@ -20,7 +20,9 @@ local info = { rooms = {}, beaten = {}, daily = nil }
 local mineId = nil
 local myUserId = game:GetService("Players").LocalPlayer.UserId
 -- each boss's card picture (a captured pose) and how big it's drawn on its card
-local CARD = { colossus = { "body", 0.42 }, demon = { "k_pose", 0.62 }, knight = { "t_pose", 0.72 } }
+local CARD = { colossus = { "body", 0.42 }, demon = { "k_pose", 0.62 }, knight = { "t_pose", 0.72 }, machine = { "pose", 0.62 } }
+-- the boss cards: size, gap, how many in a row (the list scrolls when there are more rows than fit)
+local CW, CH, CGAP, PER_ROW = 160, 232, 12, 4
 local CRIMSON = Color3.fromRGB(255, 64, 84)
 
 local function c3(hex)
@@ -42,7 +44,7 @@ local function portrait(parent, id, z)
 	im.Image = Sprites.image(pic.img) or ""
 	im.ImageRectOffset = Vector2.new(pic.x, pic.y)
 	im.ImageRectSize = Vector2.new(pic.w, pic.h)
-	local k = c[2]
+	local k = c[2] * 0.72
 	im.AnchorPoint = Vector2.new(0, 0)
 	im.Size = UDim2.fromOffset(pic.w * k, pic.h * k)
 	im.Position = UDim2.new(0.5, pic.ox * k, 1, pic.oy * k - 4)
@@ -64,22 +66,26 @@ local function build()
 	Ui.text({ Text = "THE BREACH  -  BOSS FIGHTS", Font = Ui.PIXEL, TextSize = 30, TextColor3 = CRIMSON, Position = UDim2.fromOffset(24, 14), Size = UDim2.fromOffset(700, 40), ZIndex = 42, Stroke = 3, Parent = p })
 	Ui.text({ Text = "SOLO OR UP TO 4 - OPEN A FIGHT AND OTHERS CAN JOIN BEFORE IT STARTS", Font = Ui.BOLD, TextSize = 13, TextColor3 = Ui.DIM, Position = UDim2.fromOffset(26, 52), Size = UDim2.fromOffset(800, 18), ZIndex = 42, Parent = p })
 	Ui.button({ Text = "X", Color = Ui.RED, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.fromOffset(44, 44), ZIndex = 44, Parent = p }, function() BossMenu.close() end)
-	-- the three boss cards
+	-- the boss cards (a scrolling grid)
+	local rows = math.ceil(#Boss.LIST / PER_ROW)
+	local grid = Ui.new("ScrollingFrame", { Position = UDim2.fromOffset(24, 82), Size = UDim2.fromOffset(PER_ROW * (CW + CGAP) + 8, 300), CanvasSize = UDim2.fromOffset(0, rows * (CH + CGAP)),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, ScrollBarImageColor3 = CRIMSON, ScrollingDirection = Enum.ScrollingDirection.Y, ZIndex = 42, Parent = p })
 	for i, id in Boss.LIST do
 		local B = Boss.info(id)
 		local sel = pick.boss == id
-		local card = Ui.new("TextButton", { Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(24 + (i - 1) * 228, 82), Size = UDim2.fromOffset(216, 300), BackgroundColor3 = Color3.fromRGB(30, 14, 26), ZIndex = 42, Parent = p }, {
+		local col, row = (i - 1) % PER_ROW, (i - 1) // PER_ROW
+		local card = Ui.new("TextButton", { Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(col * (CW + CGAP), row * (CH + CGAP)), Size = UDim2.fromOffset(CW, CH), BackgroundColor3 = Color3.fromRGB(30, 14, 26), ZIndex = 42, Parent = grid }, {
 			Ui.corner(12), Ui.stroke(sel and Ui.GOLD or c3(B.COLOR), sel and 4 or 2), Ui.gradient(Color3.fromRGB(48, 18, 34), Color3.fromRGB(14, 6, 12), 90),
 		})
-		local picBox = Ui.new("Frame", { Position = UDim2.fromOffset(8, 30), Size = UDim2.new(1, -16, 0, 196), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 43, Parent = card })
+		local picBox = Ui.new("Frame", { Position = UDim2.fromOffset(6, 26), Size = UDim2.new(1, -12, 0, 142), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 43, Parent = card })
 		portrait(picBox, id, 44)
-		Ui.text({ Text = "BOSS " .. ({ "I", "III", "IV" })[i], Font = Ui.PIXEL, TextSize = 13, TextColor3 = Ui.DIM, Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(190, 18), ZIndex = 45, Parent = card })
-		Ui.text({ Text = B.SHORT, Font = Ui.PIXEL, TextSize = 20, TextColor3 = c3(B.COLOR), TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 230), Size = UDim2.new(1, 0, 0, 24), ZIndex = 45, Stroke = 2, Parent = card })
-		Ui.text({ Text = B.TITLE, Font = Ui.BOLD, TextSize = 10, TextColor3 = Ui.DIM, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(8, 254), Size = UDim2.new(1, -16, 0, 26), ZIndex = 45, Parent = card })
+		Ui.text({ Text = "BOSS " .. (Boss.ROMAN[id] or ""), Font = Ui.PIXEL, TextSize = 12, TextColor3 = Ui.DIM, Position = UDim2.fromOffset(10, 6), Size = UDim2.fromOffset(90, 16), ZIndex = 45, Parent = card })
+		Ui.text({ Text = B.SHORT, Font = Ui.PIXEL, TextSize = 15, TextColor3 = c3(B.COLOR), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Position = UDim2.fromOffset(6, 172), Size = UDim2.new(1, -12, 0, 20), ZIndex = 45, Stroke = 2, Parent = card })
+		Ui.text({ Text = B.TITLE, Font = Ui.BOLD, TextSize = 9, TextColor3 = Ui.DIM, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(6, 194), Size = UDim2.new(1, -12, 0, 32), ZIndex = 45, Parent = card })
 		local beat = info.beaten[id] or 0
 		if beat > 0 then
 			local T = Boss.TIERS[beat]
-			Ui.text({ Text = "✓ " .. T.name, Font = Ui.BOLD, TextSize = 12, TextColor3 = c3(T.color), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(140, 18), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 45, Parent = card })
+			Ui.text({ Text = "✓ " .. T.name, Font = Ui.BOLD, TextSize = 11, TextColor3 = c3(T.color), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(90, 16), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 45, Parent = card })
 		end
 		card.Activated:Connect(function()
 			pick.boss = id
