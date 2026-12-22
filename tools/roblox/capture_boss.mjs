@@ -17,7 +17,7 @@ import { toLuau } from './export.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 // the bosses in the Roblox version, with their arenas
-export const ROBLOX_BOSSES = { colossus: 'brass-foundry', demon: 'burning-keep', knight: 'elder-grove', machine: 'desktop', hopple: 'happy-hills' };
+export const ROBLOX_BOSSES = { colossus: 'brass-foundry', demon: 'burning-keep', knight: 'elder-grove', machine: 'desktop', hopple: 'happy-hills', stareater: 'star-observatory' };
 const ONLY = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(ROBLOX_BOSSES);
 const CHROME = process.env.SIM_CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => fs.existsSync(p));
 const PAGE = 1024;
@@ -108,6 +108,12 @@ function jobsInPage(id) {
     return { jobs, canvases: [['pose', pose, -90, -226]], front: (g) => ground(g, 0), lostFront: (g) => ground(g, 1),
       files: [['missing0', 'public/assets/stages/hopple/missing.png', [0, 0, 200, 272]], ['missing1', 'public/assets/stages/hopple/missing.png', [200, 0, 200, 272]], ['scare', 'public/assets/stages/hopple/scare.png', null]] };
   }
+  if (id === 'stareater') {
+    // VESPERION is drawn live (Sim/Bosses/Vesperion + VesperionDraw): the observatory behind him, its floor and the
+    // cavern inside him are captured; the sky's live layer (twinkling stars) is cleared first (preSky)
+    add('pose', [-330, -470, 330, 30], (g) => { S.t = 0; S.ecl = 0; Object.assign(S.v, { vis: 1, scale: 1, slump: 0, eye: 1, corona: 1, shell: 1, mouth: 0, shake: 0 }); S.restHands(false); S.hands.forEach((h) => { h.x = h.tx; h.y = h.ty; h.a = h.ta; h.fist = h.tf; }); const j = S.joints(); S.drawBody(g, j, false); g.save(); g.translateCanvas(j.head.x, j.head.y); S.drawHead(g, false); g.restore(); S.hands.forEach((h) => S.drawHand(g, h, j, false)); });
+    return { jobs, preSky: () => S.skyG.clear(), back: (g) => S.paintBack(g), front: (g) => S.paintFloor(g), lostFront: (g) => S.paintInner(g) };
+  }
   return { jobs: [] };
 }
 
@@ -152,6 +158,7 @@ async function main() {
         });
         window.__sky = () => new Promise((res) => {
           for (const f of M.fighters) for (const o of [f.sprite, f.tag, f.fx, f.fxBack, ...(f.ghosts || [])]) o?.setVisible?.(false);
+          const J0 = window.__jobsInPage(window.__bid); if (J0.preSky) J0.preSky();
           M.uiCam.setVisible(false); M.worldCam.setVisible(false); M.bgCam.setVisible(true); M.bgCam.scrollX = 0; M.bgCam.scrollY = -20;
           let n = 0; const tick = () => { if (++n < 4) return requestAnimationFrame(tick); window.game.renderer.snapshot((img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); res(c.toDataURL('image/png')); }); };
           requestAnimationFrame(tick);
