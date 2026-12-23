@@ -130,10 +130,168 @@ return {
 		solid = false,
 	}, {
 		x1 = 4316,
-		x2 = 5244,
+		x2 = 6084,
 		y = 0,
 		solid = true,
 		bottom = 40,
+	}, {
+		x1 = 4300,
+		x2 = 4316,
+		y = -380,
+		solid = true,
+		bottom = 2,
+	}, {
+		x1 = 6084,
+		x2 = 6100,
+		y = -380,
+		solid = true,
+		bottom = 2,
+	}, {
+		x1 = 4700,
+		x2 = 4830,
+		y = -80,
+		solid = false,
+	}, {
+		x1 = 5440,
+		x2 = 5580,
+		y = -80,
+		solid = false,
+	}, {
+		x1 = 5040,
+		x2 = 5260,
+		y = -170,
+		solid = false,
+	}, {
+		x1 = 6916,
+		x2 = 8684,
+		y = 0,
+		solid = true,
+		bottom = 40,
+	}, {
+		x1 = 6900,
+		x2 = 6916,
+		y = -380,
+		solid = true,
+		bottom = 2,
+	}, {
+		x1 = 8684,
+		x2 = 8700,
+		y = -380,
+		solid = true,
+		bottom = 2,
+	}, {
+		x1 = 7140,
+		x2 = 7230,
+		y = -56,
+		solid = false,
+	}, {
+		x1 = 7560,
+		x2 = 7800,
+		y = -150,
+		solid = false,
+	}, {
+		x1 = 8060,
+		x2 = 8150,
+		y = -56,
+		solid = false,
+	}, {
+		x1 = 8240,
+		x2 = 8400,
+		y = -120,
+		solid = false,
+	}, {
+		x1 = 7900,
+		x2 = 8020,
+		y = -230,
+		solid = false,
+	}, {
+		x1 = 9516,
+		x2 = 11284,
+		y = 0,
+		solid = true,
+		bottom = 40,
+	}, {
+		x1 = 9500,
+		x2 = 9516,
+		y = -380,
+		solid = true,
+		bottom = 2,
+	}, {
+		x1 = 11284,
+		x2 = 11300,
+		y = -380,
+		solid = true,
+		bottom = 2,
+	}, {
+		x1 = 9800,
+		x2 = 9900,
+		y = -70,
+		solid = false,
+	}, {
+		x1 = 10250,
+		x2 = 10360,
+		y = -40,
+		solid = false,
+	}, {
+		x1 = 10950,
+		x2 = 11100,
+		y = -110,
+		solid = false,
+	}, {
+		x1 = 10500,
+		x2 = 10640,
+		y = -200,
+		solid = false,
+	}, {
+		x1 = 12116,
+		x2 = 13884,
+		y = 0,
+		solid = true,
+		bottom = 40,
+	}, {
+		x1 = 12100,
+		x2 = 12116,
+		y = -380,
+		solid = true,
+		bottom = 2,
+	}, {
+		x1 = 13884,
+		x2 = 13900,
+		y = -380,
+		solid = true,
+		bottom = 2,
+	}, {
+		x1 = 12900,
+		x2 = 12960,
+		y = -60,
+		solid = false,
+	}, {
+		x1 = 13250,
+		x2 = 13470,
+		y = -50,
+		solid = false,
+	}, {
+		x1 = 13330,
+		x2 = 13390,
+		y = -90,
+		solid = false,
+	}, {
+		x1 = 13600,
+		x2 = 13760,
+		y = -210,
+		solid = false,
+	}, {
+		x1 = 12500,
+		x2 = 12760,
+		y = -22,
+		solid = false,
+		bounce = 11.5,
+	}, {
+		x1 = 13000,
+		x2 = 13090,
+		y = -170,
+		solid = false,
+		bounce = 13,
 	} },
 	spawns = { {
 		x = -90,
@@ -277,7 +435,28 @@ return {
 	}, {
 		id = "wakeup",
 		name = "WAKE UP",
-		x = 5170,
+		x = 6020,
+		y = 0,
+		w = 80,
+		color = { 255, 80, 60 },
+	}, {
+		id = "wakeup",
+		name = "WAKE UP",
+		x = 8620,
+		y = 0,
+		w = 80,
+		color = { 255, 80, 60 },
+	}, {
+		id = "wakeup",
+		name = "WAKE UP",
+		x = 11220,
+		y = 0,
+		w = 80,
+		color = { 255, 80, 60 },
+	}, {
+		id = "wakeup",
+		name = "WAKE UP",
+		x = 13820,
 		y = 0,
 		w = 80,
 		color = { 255, 80, 60 },
@@ -307,7 +486,25 @@ return {
 	}, {
 		id = "backrooms",
 		x1 = 4300,
-		x2 = 5260,
+		x2 = 6100,
+		y1 = -380,
+		y2 = 80,
+	}, {
+		id = "br1",
+		x1 = 6900,
+		x2 = 8700,
+		y1 = -380,
+		y2 = 80,
+	}, {
+		id = "br2",
+		x1 = 9500,
+		x2 = 11300,
+		y1 = -380,
+		y2 = 80,
+	}, {
+		id = "br3",
+		x1 = 12100,
+		x2 = 13900,
 		y1 = -380,
 		y2 = 80,
 	} },
@@ -333,9 +530,226 @@ return {
 	},
 	blast = {
 		left = -2300,
-		right = 5500,
+		right = 14200,
 		top = -700,
 		bottom = 420,
+	},
+	backrooms = {
+		shift = 1500,
+		levels = { {
+			id = "l0",
+			zone = "backrooms",
+			name = "LEVEL 0",
+			sub = "THE YELLOW HALLS",
+			x1 = 4300,
+			x2 = 6100,
+			y1 = -380,
+			y2 = 100,
+			rifts = { {
+				x = 4560,
+				y = 0,
+			}, {
+				x = 4930,
+				y = 0,
+			}, {
+				x = 5330,
+				y = 0,
+			}, {
+				x = 5150,
+				y = -170,
+			}, {
+				x = 5720,
+				y = 0,
+			}, {
+				x = 5900,
+				y = 0,
+			} },
+			waters = { {
+				x = 4765,
+				y = -80,
+			}, {
+				x = 5510,
+				y = -80,
+			}, {
+				x = 4480,
+				y = 0,
+			}, {
+				x = 5800,
+				y = 0,
+			}, {
+				x = 5100,
+				y = -170,
+			} },
+			memento = {
+				id = "keycard",
+				name = "A LOST KEYCARD",
+				x = 5236,
+				y = -170,
+			},
+			arrive = { 4420, 5000, 5640 },
+			dark = false,
+		}, {
+			id = "l1",
+			zone = "br1",
+			name = "LEVEL 1",
+			sub = "THE CONCRETE HALLS",
+			x1 = 6900,
+			x2 = 8700,
+			y1 = -380,
+			y2 = 100,
+			rifts = { {
+				x = 7020,
+				y = 0,
+			}, {
+				x = 7380,
+				y = 0,
+			}, {
+				x = 7680,
+				y = -150,
+			}, {
+				x = 7980,
+				y = 0,
+			}, {
+				x = 8330,
+				y = -120,
+			}, {
+				x = 8560,
+				y = 0,
+			} },
+			waters = { {
+				x = 7185,
+				y = -56,
+			}, {
+				x = 7700,
+				y = -150,
+			}, {
+				x = 8100,
+				y = -56,
+			}, {
+				x = 8500,
+				y = 0,
+			}, {
+				x = 7250,
+				y = 0,
+			} },
+			memento = {
+				id = "tape",
+				name = "A WORN TAPE",
+				x = 7960,
+				y = -230,
+			},
+			arrive = { 7000, 7500, 8300 },
+			dark = true,
+		}, {
+			id = "l2",
+			zone = "br2",
+			name = "LEVEL 2",
+			sub = "THE DEEP END",
+			x1 = 9500,
+			x2 = 11300,
+			y1 = -380,
+			y2 = 100,
+			rifts = { {
+				x = 9620,
+				y = 0,
+			}, {
+				x = 10100,
+				y = 0,
+			}, {
+				x = 10600,
+				y = 0,
+			}, {
+				x = 11030,
+				y = -110,
+			}, {
+				x = 11180,
+				y = 0,
+			}, {
+				x = 10300,
+				y = -40,
+			} },
+			waters = { {
+				x = 9860,
+				y = -70,
+			}, {
+				x = 10305,
+				y = -40,
+			}, {
+				x = 10700,
+				y = 0,
+			}, {
+				x = 11030,
+				y = -110,
+			}, {
+				x = 9700,
+				y = 0,
+			} },
+			memento = {
+				id = "duck",
+				name = "THE RUBBER DUCK",
+				x = 10570,
+				y = -200,
+			},
+			arrive = { 9620, 9750, 11150 },
+			dark = false,
+			pool = {
+				x1 = 9910,
+				x2 = 10920,
+				top = -44,
+			},
+		}, {
+			id = "l3",
+			zone = "br3",
+			name = "LEVEL 3",
+			sub = "THE NEVER PARTY",
+			x1 = 12100,
+			x2 = 13900,
+			y1 = -380,
+			y2 = 100,
+			rifts = { {
+				x = 12250,
+				y = 0,
+			}, {
+				x = 12850,
+				y = 0,
+			}, {
+				x = 13180,
+				y = 0,
+			}, {
+				x = 13550,
+				y = 0,
+			}, {
+				x = 13700,
+				y = 0,
+			}, {
+				x = 13360,
+				y = -90,
+			} },
+			waters = { {
+				x = 12930,
+				y = -60,
+			}, {
+				x = 13045,
+				y = -170,
+			}, {
+				x = 13300,
+				y = -50,
+			}, {
+				x = 13840,
+				y = 0,
+			}, {
+				x = 12380,
+				y = 0,
+			} },
+			memento = {
+				id = "hat",
+				name = "A PARTY HAT",
+				x = 13690,
+				y = -210,
+			},
+			arrive = { 12220, 12880, 13520 },
+			dark = false,
+		} },
 	},
 	sky = "stage_city_sky",
 	tiles = { {
@@ -384,7 +798,49 @@ return {
 		img = "stage_city_back_p1",
 		x = 4300,
 		y = -380,
-		w = 960,
+		w = 1024,
+		h = 480,
+	}, {
+		img = "stage_city_back_p2",
+		x = 5324,
+		y = -380,
+		w = 776,
+		h = 480,
+	}, {
+		img = "stage_city_br1_p1",
+		x = 6900,
+		y = -380,
+		w = 1024,
+		h = 480,
+	}, {
+		img = "stage_city_br1_p2",
+		x = 7924,
+		y = -380,
+		w = 776,
+		h = 480,
+	}, {
+		img = "stage_city_br2_p1",
+		x = 9500,
+		y = -380,
+		w = 1024,
+		h = 480,
+	}, {
+		img = "stage_city_br2_p2",
+		x = 10524,
+		y = -380,
+		w = 776,
+		h = 480,
+	}, {
+		img = "stage_city_br3_p1",
+		x = 12100,
+		y = -380,
+		w = 1024,
+		h = 480,
+	}, {
+		img = "stage_city_br3_p2",
+		x = 13124,
+		y = -380,
+		w = 776,
 		h = 480,
 	}, {
 		img = "stage_npc_hum",

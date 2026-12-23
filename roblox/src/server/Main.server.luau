@@ -27,6 +27,7 @@ local Progress = require(script.Parent.Features.Progress)
 local Social = require(script.Parent.Features.Social)
 local ClassicMode = require(script.Parent.Features.Classic)
 local Trade = require(script.Parent.Features.Trade)
+local Backrooms = require(script.Parent.Features.Backrooms)
 
 Players.CharacterAutoLoads = false -- the game is 2D: nobody needs a 3D avatar
 
@@ -1034,6 +1035,7 @@ local function onPlayerRemoving(player)
 	leaveBossRoom(player)
 	Social.onLeave(player)
 	Trade.onLeave(player)
+	Backrooms.onLeave(player)
 	if s and s.fighter and s.match then
 		if s.match.lobby then
 			s.match:removeFighter(s.fighter)
@@ -1316,6 +1318,7 @@ ctx.mastery = Progress.mastery
 Social.init(ctx)
 ClassicMode.init(ctx)
 Trade.init(ctx)
+Backrooms.init(ctx)
 for _, p in Players:GetPlayers() do
 	if session[p] then task.spawn(Progress.onJoin, p) end
 end
@@ -1390,6 +1393,7 @@ RunService.Heartbeat:Connect(function(dt)
 		lobby:tick()
 		updatePads()
 		if tickN % 30 == 0 then Trade.step() end
+		Backrooms.step()
 		for _, m in matches do
 			m:tick()
 		end

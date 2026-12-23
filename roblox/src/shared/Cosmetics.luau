@@ -152,6 +152,8 @@ Cosmetics.ITEMS = {
 	{ id = "ml-sleepingstone", kind = "costume", fighter = "melodie", look = "sleepingstone", name = "SLEEPING STONE", rarity = "MIRACLE", get = { coins = 6500 }, secret = true, seller = "wick" },
 	-- THE BACKROOMS (found through HUM's hints)
 	{ id = "title-noclipped", kind = "title", name = "NOCLIPPED", rarity = "MIRACLE", get = { earn = "Slip out of the world" }, secret = true, color = Color3.fromRGB(226, 206, 122) },
+	{ id = "title-levelhopper", kind = "title", name = "LEVEL HOPPER", rarity = "MIRACLE", get = { earn = "Find all four MEMENTOS in THE BACKROOMS" }, secret = true, color = Color3.fromRGB(122, 224, 240) },
+	{ id = "plate-deepend", kind = "plate", name = "THE DEEP END", rarity = "MIRACLE", get = { earn = "Find all four MEMENTOS in THE BACKROOMS" }, secret = true, color = Color3.fromRGB(26, 122, 168), trim = Color3.fromRGB(232, 255, 255) },
 }
 
 -- each fighter's mastery titles (Shared/Extras MASTERY_REWARDS: level 5 ADEPT, level 8 MASTER)

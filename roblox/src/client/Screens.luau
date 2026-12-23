@@ -659,6 +659,14 @@ local HUM_LINES = {
 	"when you're in, find the door that says EXIT. it's honest. mostly.",
 }
 local HUM_BACK = "...you came back. most don't. the carpet remembers you now."
+-- once you've been in: hints for the deeper levels (THE BACKROOMS' NOCLIP RIFTS and MEMENTOS)
+local HUM_DEEP = {
+	"level 0 isn't the bottom. the walls are thin in places. they tear. they crackle.",
+	"run at a tear. don't stop. you'll fall through into somewhere else. the tears move when the lights blink.",
+	"there's a car park that forgets to keep its lights on. a pool where you float. a party nobody leaves.",
+	"each one hides something somebody lost. find all four and the walls will know your name.",
+	"drink the almond water if you see it. it's the only thing down there that's kind.",
+}
 local WICK_LINES = {
 	"Mind the wax, friend. Everything on this rack was sewn by candlelight - you won't find a stitch of it upstairs.",
 	"Three skins, one of each. Well. One of each for every fool with the coin.",
@@ -694,7 +702,11 @@ function Screens.humTalk()
 	local body = Ui.text({ Text = "", Font = Ui.SEMI, TextSize = 20, TextColor3 = Color3.fromRGB(240, 230, 190), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(150, 48), Size = UDim2.new(1, -170, 0, 90), ZIndex = 53, Parent = p })
 	local hint = Ui.text({ Text = "TAP TO CONTINUE", Font = Ui.BOLD, TextSize = 12, TextColor3 = Ui.DIM, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -12), Size = UDim2.fromOffset(240, 16), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 53, Parent = p })
 	local lines = table.clone(HUM_LINES)
-	if prof and prof.secrets and prof.secrets.backrooms then lines = { HUM_BACK, HUM_LINES[7] } end
+	if prof and prof.secrets and prof.secrets.backrooms then
+		lines = { HUM_BACK }
+		for _, l in HUM_DEEP do table.insert(lines, l) end
+		table.insert(lines, HUM_LINES[7])
+	end
 	local i, typing = 0, false
 	local function nextLine()
 		if typing then typing = false return end
