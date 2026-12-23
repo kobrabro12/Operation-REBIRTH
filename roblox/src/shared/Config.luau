@@ -71,7 +71,7 @@ Config.SECRET_KNEEL = 150
 Config.SECRET_STILL = 1200
 -- music for the parts of the city (asset ids; 0 = not uploaded yet, plays nothing). The files: roblox/build/music/
 -- (undercity.ogg from tools/audio/undercity_music.py, backrooms.ogg = the web game's Backrooms theme)
-Config.MUSIC = { city = 0, under = 0, backrooms = 0 }
+Config.MUSIC = { city = 0, under = 0, backrooms = 0, field = 0 } -- field = LEVEL 4 THE FAR FIELD (far_field.ogg)
 -- THE BACKROOMS' four levels (Generated/LobbyMap: rifts, almond water, mementos, the pool) and their rules
 -- (server/Features/Backrooms.luau)
 Config.BACKROOMS = LobbyMap.backrooms
