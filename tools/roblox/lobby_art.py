@@ -1952,63 +1952,129 @@ def small_text(c, x, y, s, col, flip=False):
 
 
 def draw_hum(fr):
-    """HUM, the thing from the Backrooms: a gaunt figure whose body is yellowed wallpaper (a chevron print, damp
-    stains), a buzzing fluorescent tube where a head should be, carpet for feet, holding an EXIT sign upside down."""
-    FW, FH = 56, 112
+    """HUM, the thing from the Backrooms (12-frame idle): a tall shape wrapped in a cloak of peeling yellow wallpaper,
+    long carpet-grey arms holding an EXIT sign upside down, a wall outlet in its chest for a face, and no head - just a
+    drop-ceiling light panel floating above its shoulders, cut loose from the world.
+    The idle: the panel bobs on its own and buzzes, flickers twice and goes dark once; the cloak breathes and its
+    hem sways; a strip of wallpaper peels and flaps; the sign swings; the outlet's eyes blink; damp drips down; and
+    once, the whole body noclips - slices of it slide sideways for a frame."""
+    FW, FH = 64, 128
     c = Px(FW, FH)
-    sway = [0, 0, 1, 1, 0, -1][fr]
-    tube = [1.0, 1.0, 0.35, 1.0, 0.0, 0.9][fr]   # the light flickers
-    cx = 28 + sway
-    WALL, WALL2, WALL3, STAIN = hexc(0xe2ce7a), hexc(0xc4ae58), hexc(0x9a8640), hexc(0x7a6a34)
-    CARPET, CARPET2 = hexc(0x9a8a54), hexc(0x6e6036)
-    # legs (thin, too long) and carpet-tuft feet
+    T = fr / 12.0
+    s1 = math.sin(T * 2 * math.pi)
+    breathe = round(s1 * 1.2)
+    sway = math.sin(T * 2 * math.pi + 0.8)
+    bob = round(math.sin(T * 2 * math.pi * 2) * 1.5) - 2
+    light = [1.0, 1.0, 1.0, 0.25, 1.0, 1.0, 0.9, 1.0, 0.0, 0.0, 0.6, 1.0][fr]
+    cx = 32
+    PAPER, PAPER2, PAPER3, PAPER4 = hexc(0xe4d07c), hexc(0xc8b25a), hexc(0x9e8a42), hexc(0x6e5e2c)
+    STAIN = hexc(0x8a7838)
+    CARPET, CARPET2 = hexc(0x8e8a7a), hexc(0x5e5a4e)
+    # legs: two thin stilts with carpet-tuft feet (a hint under the cloak)
     for s_ in (-1, 1):
-        lx = cx + s_ * 6
-        c.rect(lx - 2, 74, lx + 2, 106, WALL2)
-        c.rect(lx - 2, 74, lx - 1, 106, WALL3)
-        c.rect(lx - 5, 104, lx + 5, 110, CARPET)
-        for k in range(-4, 5, 2):
-            c.put(lx + k, 103, CARPET2)
-    # the body: a tall wallpaper panel, narrower at the waist, chevrons, a tear and a water stain
-    body = [(cx - 12, 34), (cx + 12, 34), (cx + 9, 60), (cx + 10, 78), (cx - 10, 78), (cx - 9, 60)]
-    c.poly(body, WALL)
-    for y in range(36, 78, 6):
-        for x in range(cx - 11, cx + 11, 6):
-            c.line(x, y + 3, x + 3, y, WALL2)
-            c.line(x + 3, y, x + 6, y + 3, WALL2)
-    c.rect(cx + 7, 36, cx + 11, 76, WALL2)
-    c.rect(cx - 12, 36, cx - 9, 76, hexc(0xf4e4a0))
-    for (dx, L) in ((-5, 14), (-2, 22), (3, 10), (6, 18)):   # damp running down it
+        lx = cx + s_ * 5
+        c.rect(lx - 1, 104, lx + 2, 122, CARPET2)
+        c.rect(lx - 4, 121, lx + 5, 126, CARPET)
+        for k in range(-3, 5, 2):
+            c.put(lx + k, 120, CARPET2)
+    # the cloak of wallpaper: wide at the shoulders, falling to a ragged hem that sways
+    top = 42 - breathe
+    hem = []
+    for k in range(9):
+        x = cx - 17 + k * 4.25
+        hem.append((x + sway * (k / 8) * 2, 108 + (3 if k % 2 else 0) + round(math.sin(T * 6.28 + k) * 1.2)))
+    shape = [(cx - 13, top), (cx + 13, top), (cx + 17, top + 10)] + hem[::-1][:1] + hem[::-1] + [(cx - 17, top + 10)]
+    c.poly([(cx - 13, top), (cx + 13, top), (cx + 17 + breathe * 0.5, top + 12)] + list(reversed(hem)) + [(cx - 17 - breathe * 0.5, top + 12)], PAPER)
+    # its chevron print, in vertical seams
+    for y in range(top + 4, 110, 7):
+        for x in range(cx - 15, cx + 15, 7):
+            if c.p[x, y][3] and c.p[min(FW - 1, x + 6), y][3]:
+                c.line(x, y + 3, x + 3, y, PAPER2)
+                c.line(x + 3, y, x + 6, y + 3, PAPER2)
+    for x in (cx - 8, cx + 7):
+        for y in range(top + 2, 108):
+            if c.p[x, y][3]:
+                c.put(x, y, PAPER3)
+    # the fold shading: the sun side bright, the far side dull
+    for y in range(top, 112):
+        for x in range(FW):
+            if c.p[x, y][3] == 255 and c.p[x, y][:3] in (PAPER[:3], PAPER2[:3]):
+                if x > cx + 10:
+                    c.p[x, y] = PAPER3 if (x + y) % 2 == 0 else PAPER2
+                elif x < cx - 11:
+                    c.p[x, y] = hexc(0xf6e8a8) if (x + y) % 3 else PAPER
+    # damp running down it, one drip sliding a little further each frame
+    for (dx, L) in ((-10, 18), (4, 26), (9, 12)):
         for k in range(L):
-            if k % 3 != 2:
-                c.put(cx + dx, 42 + k, STAIN)
-    c.line(cx + 2, 40, cx + 6, 48, WALL3)
-    c.line(cx + 6, 48, cx + 3, 52, WALL3)
-    c.rect(cx - 10, 76, cx + 10, 79, hexc(0x6a5a2a))   # a baseboard for a belt
-    # arms: too long, hanging past the knees; the left one holds the EXIT sign upside down
+            if k % 4 != 3:
+                c.put(cx + dx, top + 10 + k, STAIN)
+    dy = top + 18 + (fr * 3) % 40
+    c.put(cx + 4, dy, PAPER4)
+    c.put(cx + 4, dy + 1, PAPER4)
+    # the peeling strip on its shoulder, flapping
+    flap = [0, 1, 2, 3, 3, 2, 1, 0, -1, -1, 0, 0][fr]
+    c.poly([(cx + 8, top + 2), (cx + 14, top + 2), (cx + 18 + flap, top - 6 + abs(flap)), (cx + 13 + flap, top - 8 + abs(flap))], hexc(0xf6eab8))
+    c.line(cx + 8, top + 2, cx + 14, top + 2, PAPER3)
+    # the face: a wall outlet in its chest - a plate, two slots for eyes (they blink), a round hole for a mouth
+    oy = top + 16
+    c.rect(cx - 6, oy, cx + 7, oy + 18, hexc(0xf2ecd8))
+    c.rect(cx - 6, oy, cx - 5, oy + 18, hexc(0xc8c0a8))
+    c.put(cx, oy + 1, hexc(0x8a8270))
+    blink = fr in (5, 6)
+    for ex in (cx - 3, cx + 3):
+        if blink:
+            c.rect(ex - 1, oy + 6, ex + 1, oy + 7, hexc(0x2a2418))
+        else:
+            c.rect(ex - 1, oy + 4, ex + 1, oy + 9, hexc(0x1a140c))
+    c.ell(cx - 1, oy + 12, cx + 2, oy + 15, hexc(0x1a140c))
+    # arms: long, carpet-grey, hanging; one swings the EXIT sign (upside down) on a bit of cord
     for s_ in (-1, 1):
-        ax = cx + s_ * 14
-        c.line(cx + s_ * 11, 37, ax, 60, WALL2, 3)
-        c.line(ax, 60, ax + s_ * 1, 86, WALL2, 3)
-        c.ell(ax + s_ * 1 - 3, 85, ax + s_ * 1 + 3, 92, WALL)
-    sx, sy = cx - 25, 84
-    c.rect(sx, sy, sx + 20, sy + 10, hexc(0x2a0a0a))
-    c.rect(sx + 1, sy + 1, sx + 19, sy + 9, hexc(0xc81a1a) if tube > 0.2 else hexc(0x7a1010))
-    small_text(c, sx + 3, sy + 3, 'EXIT', hexc(0xffe0d0), flip=True)
-    # the neck: a conduit pipe, then the fixture
-    c.rect(cx - 1, 22, cx + 2, 35, hexc(0x8a8a80))
-    c.rect(cx - 16, 14, cx + 17, 22, hexc(0xd8d4c0))   # the housing
-    c.rect(cx - 16, 20, cx + 17, 22, hexc(0x9a9684))
-    c.rect(cx - 14, 16, cx + 15, 20, lerpc(hexc(0x5a5a50), hexc(0xfffbe0), tube))   # the tube
-    if tube > 0.5:
-        c.rect(cx - 14, 16, cx + 15, 17, hexc(0xffffff))
+        sh = (cx + s_ * 14, top + 4)
+        el = (cx + s_ * 23, top + 30)
+        hand = (cx + s_ * 22 + (sway * 2 if s_ < 0 else -sway), top + 56)
+        c.line(*sh, *el, CARPET, 3)
+        c.line(*el, *hand, CARPET, 3)
+        c.line(sh[0], sh[1], el[0], el[1], CARPET2, 1)
+        for k in range(3):   # long fingers
+            c.line(hand[0], hand[1], hand[0] + s_ * (k - 1), hand[1] + 6 + (k % 2) * 2, CARPET)
+    hx, hy = cx - 16 + sway * 2, top + 63
+    sa = math.sin(T * 2 * math.pi + 1.6) * 0.18   # the sign's swing
+    sx_, sy_ = hx + math.sin(sa) * 10, hy + math.cos(sa) * 10
+    c.line(hx, hy, sx_, sy_, hexc(0x3a3428))
+    sw, sh2 = 22, 11
+    c.rect(sx_ - sw / 2, sy_, sx_ + sw / 2, sy_ + sh2, hexc(0x2a0a0a))
+    c.rect(sx_ - sw / 2 + 1, sy_ + 1, sx_ + sw / 2 - 1, sy_ + sh2 - 1, hexc(0xd01a1a) if light > 0.3 else hexc(0x701010))
+    small_text(c, sx_ - 7, sy_ + 3, 'EXIT', hexc(0xffe0d0), flip=True)
     c.outline()
-    if tube > 0.1:   # the light it casts (after the outline, so it stays soft)
-        c.halo(cx, 19, 26, hexc(0xfff6c0), int(70 * tube))
+    # the glitch: on frame 9 slices of the body slide sideways (it slips out of the world for a moment)
+    if fr == 9:
+        src = c.im.copy()
+        for (y0, y1, dx) in ((50, 58, 4), (70, 74, -5), (88, 96, 3)):
+            band = src.crop((0, y0, FW, y1))
+            c.im.paste((0, 0, 0, 0), (0, y0, FW, y1))
+            c.im.alpha_composite(band, (dx, y0)) if dx > 0 else c.im.alpha_composite(band.crop((-dx, 0, FW, y1 - y0)), (0, y0))
+        c.p = c.im.load()
+        for y in (54, 72, 92):
+            for x in range(8, FW - 8, 2):
+                if c.p[x, y][3]:
+                    c.put(x, y, (255, 255, 255, 120))
+    # the head that isn't: a ceiling light panel floating above the shoulders, bobbing on its own, buzzing
+    py = 14 + bob
+    c.rect(cx - 15, py, cx + 16, py + 11, OUT)
+    c.rect(cx - 14, py + 1, cx + 15, py + 10, hexc(0xd8d2bc))   # the panel's frame
+    c.rect(cx - 12, py + 3, cx + 13, py + 8, lerpc(hexc(0x4a4a40), hexc(0xfffbe0), light))   # the diffuser
+    for x in range(cx - 10, cx + 13, 4):
+        c.put(x, py + 5, lerpc(hexc(0x3a3a32), hexc(0xe8e2c0), light))
+    c.rect(cx - 14, py + 9, cx + 15, py + 10, hexc(0xa8a28c))
+    for k in range(3):   # the cord it hangs from, cut, going nowhere
+        c.put(cx + 1, py - 2 - k * 2, hexc(0x5a5648))
+    if light > 0.1:
+        c.halo(cx, py + 6, 30, hexc(0xfff6c0), int(80 * light))
+        c.halo(cx, py + 30, 22, hexc(0xfff6c0), int(28 * light))   # its light falling on the cloak
+    if fr % 2 == 0 and light > 0.5:   # the buzz
         for k in range(3):
-            if (fr + k) % 2 == 0:
-                c.put(cx - 20 - k * 2, 12 + k * 3, hexc(0xfff6c0))
-                c.put(cx + 21 + k * 2, 12 + k * 3, hexc(0xfff6c0))
+            c.put(cx - 20 - k * 2, py + 2 + k * 3, hexc(0xfff6c0))
+            c.put(cx + 21 + k * 2, py + 2 + k * 3, hexc(0xfff6c0))
     return c.im
 
 
@@ -2090,7 +2156,7 @@ def draw_wick(fr):
     return c.im
 
 
-NPC_ART = dict(hum=(draw_hum, 56, 112, 6, 5), wick=(draw_wick, 104, 120, 6, 6))   # draw, frame w, h, frames, fps
+NPC_ART = dict(hum=(draw_hum, 64, 128, 12, 8), wick=(draw_wick, 104, 120, 6, 6))   # draw, frame w, h, frames, fps
 
 
 def draw_npcs():

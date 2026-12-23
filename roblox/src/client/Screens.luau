@@ -689,7 +689,7 @@ function Screens.humTalk()
 	local o = Ui.new("TextButton", { Name = "Talk", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, ZIndex = 50, Parent = gui })
 	overlay, open = o, "hum"
 	local p = Ui.panel({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(900, 190), Color = Color3.fromRGB(30, 26, 12), Trim = Color3.fromRGB(226, 206, 122), ZIndex = 51, Parent = o })
-	npcPortrait(p, "hum", 56, 112, 6, 5, UDim2.fromOffset(18, -70), 2)
+	npcPortrait(p, "hum", 64, 128, 12, 8, UDim2.fromOffset(14, -92), 2)
 	Ui.text({ Text = "HUM", Font = Ui.PIXEL, TextSize = 20, TextColor3 = Color3.fromRGB(255, 240, 150), Position = UDim2.fromOffset(150, 14), Size = UDim2.fromOffset(300, 26), ZIndex = 53, Stroke = 2, Parent = p })
 	local body = Ui.text({ Text = "", Font = Ui.SEMI, TextSize = 20, TextColor3 = Color3.fromRGB(240, 230, 190), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(150, 48), Size = UDim2.new(1, -170, 0, 90), ZIndex = 53, Parent = p })
 	local hint = Ui.text({ Text = "TAP TO CONTINUE", Font = Ui.BOLD, TextSize = 12, TextColor3 = Ui.DIM, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -12), Size = UDim2.fromOffset(240, 16), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 53, Parent = p })
