@@ -64,6 +64,43 @@ class Mix:
         self.L = self.L * (1 - wet * 0.5) + out[0] * wet
         self.R = self.R * (1 - wet * 0.5) + out[1] * wet
 
+    def echo(self, sig, start, delay, fb, taps, pan=0.0, gain=1.0, darken=0):
+        """Mixes `sig` in with a ping-pong echo: `taps` repeats every `delay` seconds, each `fb` times quieter,
+        bouncing left and right (and a little duller each time if `darken` > 0)."""
+        g, p, x = gain, pan, sig
+        for k in range(taps + 1):
+            self.add(x, start + k * delay, pan=max(-1, min(1, p)), gain=g)
+            g *= fb
+            p = -0.8 if p >= 0 else 0.8
+            if darken:
+                x = lowpass(x, max(300, 6000 - darken * (k + 1)))
+
+    def tape(self, wow_cycles, wow_depth, dips):
+        """An old tape: the whole loop is re-read at a slightly wavering speed (`wow_depth` seconds of drift,
+        `wow_cycles` whole cycles a loop) and, at each (time, seconds, depth) in `dips`, it drags - the pitch sags
+        and comes back. The read position always ends where it started, so it still loops."""
+        t = np.arange(self.n) / SR
+        off = wow_depth * np.sin(2 * np.pi * t * wow_cycles / self.len)
+        for (at, width, depth) in dips:
+            d = (t - at + self.len / 2) % self.len - self.len / 2
+            off -= depth * np.exp(-(d / width) ** 2)
+        pos = (t + off) * SR
+        idx = np.arange(self.n)
+        self.L = np.interp(pos, idx, self.L, period=self.n).astype(np.float32)
+        self.R = np.interp(pos, idx, self.R, period=self.n).astype(np.float32)
+
+    def wash(self, sig, seconds, seed=5):
+        """A loop-long mono layer drenched in its own long reverb (wrapping round the loop): something heard from
+        far away, through walls. Returns the washed signal (peak 1); add it with `bed`."""
+        rr = np.random.default_rng(seed)
+        irn = int(seconds * SR)
+        t = np.arange(irn) / SR
+        ir = np.zeros(self.n, np.float32)
+        ir[:irn] = rr.standard_normal(irn) * np.exp(-t * 5.5 / seconds)
+        ir[0] += 2.0
+        out = np.fft.irfft(np.fft.rfft(sig, self.n) * np.fft.rfft(ir, self.n), self.n).astype(np.float32)
+        return out / max(1e-9, np.abs(out).max())
+
     def fold(self):
         """Folds the tail back onto the start: from here the track is exactly one loop long."""
         self.L[:self.tail] += self.L[self.n:]
@@ -108,6 +145,14 @@ def tone(m, dur, harm=(1.0,), attack=0.01, decay=None, release=0.3, vib=0.0, vib
         env *= np.exp(-t * decay)
     env *= np.clip((dur + release - t) / release, 0, 1)
     return (s * env).astype(np.float32)
+
+
+def lowpass(sig, cutoff):
+    """A soft FFT low-pass: what a sound is like heard through a wall, or far away."""
+    F = np.fft.rfft(sig)
+    fr = np.fft.rfftfreq(len(sig), 1 / SR)
+    F *= 1 / (1 + (fr / cutoff) ** 4)
+    return np.fft.irfft(F, len(sig)).astype(np.float32)
 
 
 def sweep(f0, f1, dur, curve=1.0):
