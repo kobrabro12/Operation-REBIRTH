@@ -77,7 +77,7 @@ Networking: the server owns the match. Clients send input every frame (`Input`, 
 5. F5 to playtest. In Studio, 2 CPU strollers fill the lobby and F2 shows what input is being sent.
 
 Mason's place is saved as `Documents\OperationREBIRTH.rbxl` and published as the experience **Operation REBIRTH** (id 10789744685, start place 77759795092665; private until Mason releases it).
-The game page's icon (512) and four 1920x1080 thumbnails come from `python3 tools/roblox/promo_art.py` (built from the real sprites and stage art at 640x360, scaled x3, titles in the game's pixel font) -> `roblox/build/promo/`; upload them in the Creator Hub (Game details).
+The game page's icon (512: GNASH and VANTA clashing in front of the purple star under the dusk sky) and six 1920x1080 thumbnails (brawl, THE SKY CITY, NEON ALLEY trading, a Limit, THE UNDERCITY tease, the roster with OLD WICK's skins) come from `python3 tools/roblox/promo_art.py` (built from the real sprites and stage art at 640x360, scaled x3, titles in the game's pixel font) -> `roblox/build/promo/`; upload them in the Creator Hub (Game details).
 
 ## Before publishing (Mason's side)
 - Game Settings > Security: **Enable Studio Access to API Services** (DataStore saving).
