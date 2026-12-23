@@ -117,6 +117,14 @@ LEVELS = [
          rifts=[(12250, 0), (12850, 0), (13180, 0), (13550, 0), (13700, 0), (13360, -90)],
          waters=[(12930, -60), (13045, -170), (13300, -50), (13840, 0), (12380, 0)],
          memento=dict(id='hat', name='A PARTY HAT', x=13690, y=-210), arrive=[12220, 12880, 13520]),
+    # LEVEL 4: a green open field at golden hour that goes on forever, the same little houses far off, and THE WANDERER
+    # (a man with a fractured head who walks back and forth across it; talk to him for the GHOST PIXELS KO effect).
+    dict(id='l4', zone='br4', name='LEVEL 4', sub='THE FAR FIELD', x1=14700,
+         ledges=[(15040, 15120, -36), (15080, 15130, -72), (15880, 16010, -44)],
+         rifts=[(14860, 0), (15250, 0), (15560, 0), (15950, -44), (16180, 0), (16350, 0)],
+         waters=[(15100, -72), (15700, 0), (15945, -44), (16260, 0), (14900, 0)],
+         arrive=[14820, 15400, 16150],
+         wanderer=dict(x1=15200, x2=15880, period=46)),
 ]
 for _L in LEVELS:
     _L.update(x2=_L['x1'] + 1800, y1=BR_Y1, y2=BR_Y1 + BR_H)
@@ -2772,6 +2780,207 @@ def draw_level3():
     return br_finish(im, L, 'stage_city_br3', (60, 20, 40), 63, grain=4)
 
 
+def draw_level4():
+    """LEVEL 4 - THE FAR FIELD: a green open field at golden hour that never ends - a pale, too-calm sky with a low sun,
+    soft rolling hills, the same little house again and again far away (never any closer), power poles with sagging
+    lines, a dirt path, a white fence, hay bales, a picnic table, a single tree and tall grass. The ends of the level are
+    a haze you can't walk into."""
+    L = LEVELS[4]
+    im = br_canvas(L)
+    x1, x2, y1 = L['x1'], L['x2'], L['y1']
+    rr = random.Random(64)
+    HOR = -150   # where the far hills meet the sky
+    SKY = [hexc(0x7ab4e8), hexc(0x9ac8ee), hexc(0xbcdcee), hexc(0xe4e8d8), hexc(0xf8e4b8), hexc(0xfcd8a0)]
+    for yy in range(y1, HOR + 10):
+        k = (yy - y1) / (HOR + 10 - y1) * (len(SKY) - 1)
+        i = min(len(SKY) - 2, int(k))
+        for xx in range(x1, x2):
+            c = SKY[i] if not dith(k - i, xx, yy) else SKY[i + 1]
+            put(*P(xx, yy), c)
+    # the low sun and its haze, and a few slow clouds
+    sx_, sy_ = x1 + 1250, HOR - 40
+    glow(sx_, sy_, 160, hexc(0xfff0c0), 0.9)
+    disc(sx_, sy_, 22, hexc(0xfff8e0))
+    for _ in range(9):
+        cx_, cy_, w2 = rr.uniform(x1, x2), rr.uniform(y1 + 30, HOR - 90), rr.uniform(40, 110)
+        for k in range(5):
+            disc(cx_ + (k - 2) * w2 * 0.35, cy_ + abs(k - 2) * 3, w2 * (0.32 - abs(k - 2) * 0.05), hexc(0xfbf6ec))
+        rect(cx_ - w2 * 0.8, cy_ + 2, cx_ + w2 * 0.8, cy_ + 6, hexc(0xe8e4dc))
+    # hills: three bands of soft green, lighter (hazier) the further away
+    for band, (base, amp, col, edge) in enumerate(((HOR, 14, hexc(0x9cc890), hexc(0xb4d8a4)), (HOR + 40, 20, hexc(0x7ab46a), hexc(0x92c47e)), (HOR + 90, 16, hexc(0x5e9e50), hexc(0x74b060)))):
+        ph = rr.uniform(0, 6)
+        for xx in range(x1, x2):
+            top = base - amp * (0.5 + 0.5 * math.sin(xx * 0.004 + ph)) - amp * 0.4 * math.sin(xx * 0.011 + ph * 2)
+            for yy in range(int(top), 0):
+                put(*P(xx, yy), col if yy > top + 1 else edge)
+        # the same little house, again and again, on the far hills (never closer)
+        if band < 2:
+            for hx in range(x1 + 120 + band * 170, x2 - 60, 420 - band * 60):
+                top = base - amp * (0.5 + 0.5 * math.sin(hx * 0.004 + ph)) - amp * 0.4 * math.sin(hx * 0.011 + ph * 2)
+                s_ = 1 if band == 0 else 1.6
+                w2, h2 = 9 * s_, 8 * s_
+                wall = lerpc(hexc(0xf0ece0), SKY[3], 0.45 if band == 0 else 0.2)
+                roof = lerpc(hexc(0xb05040), SKY[3], 0.45 if band == 0 else 0.2)
+                rect(hx - w2, top - h2, hx + w2, top + 2, wall)
+                poly([(hx - w2 - 2, top - h2), (hx + w2 + 2, top - h2), (hx, top - h2 - 7 * s_)], roof)
+                rect(hx - 2 * s_, top - h2 * 0.5, hx + 1 * s_, top + 2, lerpc(hexc(0x5a4a3a), SKY[3], 0.3))
+                rect(hx + 3 * s_, top - h2 * 0.7, hx + 6 * s_, top - h2 * 0.4, hexc(0xffe8a0))   # a light left on
+    # power poles marching off, lines sagging between them
+    poles = list(range(x1 + 80, x2, 300))
+    for i, px_ in enumerate(poles):
+        rect(px_ - 2, -170, px_ + 2, 0, hexc(0x5a4632))
+        rect(px_ - 16, -166, px_ + 16, -163, hexc(0x5a4632))
+        for k in (-14, 0, 14):
+            rect(px_ + k - 1, -169, px_ + k + 1, -166, hexc(0xd8d8d0))
+        if i + 1 < len(poles):
+            for k in (-14, 0, 14):
+                a, b = px_ + k, poles[i + 1] + k
+                for xx in range(a, b):
+                    q = (xx - a) / (b - a)
+                    put(*P(xx, int(-167 + 18 * math.sin(q * math.pi))), hexc(0x3a3a3a))
+    # the field: tall grass, a dirt path, the near ground
+    for yy in range(-40, L['y2']):
+        for xx in range(x1, x2):
+            g = hexc(0x4e8e40) if (xx * 7 + yy * 3) % 11 else hexc(0x5aa04a)
+            if yy > 0:
+                g = lerpc(hexc(0x3e7a34), hexc(0x2e5e28), min(1, yy / 100))
+            put(*P(xx, yy), g)
+    for xx in range(x1, x2, 3):   # grass blades along the top
+        h_ = rr.randint(3, 12)
+        line(xx, -40, xx + rr.randint(-2, 2), -40 - h_, hexc(0x6ab05a) if rr.random() < 0.6 else hexc(0x8ac46a))
+    for _ in range(160):   # wildflowers
+        fx_, fy_ = rr.uniform(x1, x2), rr.uniform(-38, -4)
+        rect(fx_, fy_, fx_ + 2, fy_ + 2, [hexc(0xffffff), hexc(0xffe060), hexc(0xb8a0ff)][rr.randint(0, 2)])
+    for yy in range(0, 14):   # the dirt path you walk on
+        for xx in range(x1, x2):
+            put(*P(xx, yy), hexc(0xb8966a) if (xx + yy * 3) % 9 else hexc(0xa0805a))
+    hline(x1, x2, 0, hexc(0xd8b888))
+    # a white picket fence behind the path
+    for xx in range(x1 + 10, x2, 14):
+        rect(xx, -30, xx + 6, -6, hexc(0xf4f0e6))
+        poly([(xx, -30), (xx + 6, -30), (xx + 3, -34)], hexc(0xf4f0e6))
+    rect(x1, -24, x2, -21, hexc(0xe4e0d6))
+    rect(x1, -14, x2, -11, hexc(0xe4e0d6))
+    # one tree, alone
+    tx = 16260
+    rect(tx - 6, -150, tx + 6, 0, hexc(0x6a4a30))
+    for (ox, oy, r) in ((0, -170, 46), (-36, -150, 34), (36, -150, 34), (-14, -196, 30), (20, -194, 28)):
+        disc(tx + ox, oy, r, hexc(0x3e7a34))
+        disc(tx + ox - 6, oy - 6, r * 0.7, hexc(0x5a9a48))
+    # hay bales (a ledge) and the picnic table (a ledge)
+    for (a, b, y) in L['ledges'][:2]:
+        rect(a, y, b, y + 36 if y == -36 else -36, hexc(0xd8b048))
+        hline(a, b, y, hexc(0xf0d070))
+        for xx in range(int(a) + 6, int(b), 10):
+            line(xx, y + 2, xx + 3, (y + 34) if y == -36 else -38, hexc(0xb08a30))
+    a, b, y = L['ledges'][2]
+    rect(a, y, b, y + 5, hexc(0xa8784a))
+    hline(a, b, y, hexc(0xd0a070))
+    for lx in (a + 12, b - 18):
+        line(lx, y + 5, lx - 8, 0, hexc(0x7a5434), 3)
+        line(lx + 6, y + 5, lx + 14, 0, hexc(0x7a5434), 3)
+    rect(a - 10, -20, b + 10, -16, hexc(0xa8784a))
+    rect(a + 20, y - 6, a + 34, y, hexc(0xe84a4a))   # a basket nobody came back for
+    rect(a + 40, y - 2, a + 70, y, hexc(0xf4f0e6))
+    br_scars(L, hexc(0x2e5e28))
+    # the ends: a haze you can't walk into (the walls are there, just hidden in it)
+    for xx in range(x1, x1 + 90):
+        for yy in range(y1, L['y2']):
+            if dith(1 - (xx - x1) / 90, xx, yy):
+                put(*P(xx, yy), hexc(0xf0ecdc))
+    for xx in range(x2 - 160, x2):
+        for yy in range(y1, L['y2']):
+            if dith((xx - (x2 - 160)) / 160, xx, yy):
+                put(*P(xx, yy), hexc(0xf0ecdc))
+    br_exit(L['wakeup'], hexc(0x8a7a5a), hexc(0xf4f0e6))
+    return br_finish(im, L, 'stage_city_br4', (240, 230, 200), 64, grain=3, edge=70)
+
+
+def draw_wanderer(fr):
+    """THE WANDERER (8-frame walk, 72 x 120): a tall, quiet man in a long grey coat and scarf, hands in his pockets,
+    whose head is a cracked plaster bust - split by fractures with soft blue light leaking out of them, one chip of it
+    drifting loose beside him and a few specks of pixel dust trailing off. He walks slowly, head a little bowed."""
+    FW, FH = 72, 120
+    c = Px(FW, FH)
+    T = fr / 8.0
+    ph = T * 2 * math.pi
+    bob = round(abs(math.sin(ph)) * -2)
+    cx = 34
+    COAT, COAT2, COAT3 = hexc(0x6a6e74), hexc(0x4e5258), hexc(0x34383e)
+    PANTS, SHOE = hexc(0x2e3038), hexc(0x1e1e22)
+    SCARF, SCARF2 = hexc(0x9a4a3a), hexc(0x7a3428)
+    HEAD, HEAD2, HEAD3 = hexc(0xeae4d6), hexc(0xcfc8b8), hexc(0xa49c8c)
+    CRACK, LIGHT = hexc(0x2a2a34), hexc(0x8ae8ff)
+    # legs, walking (one forward, one back)
+    for s_, off in ((-1, 0), (1, math.pi)):
+        sw = math.sin(ph + off)
+        hipx, hipy = cx + s_ * 3, 84 + bob
+        fx_, fy_ = cx + s_ * 2 + sw * 9, 114
+        kx, ky = (hipx + fx_) / 2 + sw * 2, (hipy + fy_) / 2 - 2
+        c.line(hipx, hipy, kx, ky, PANTS if s_ > 0 else hexc(0x24262c), 5)
+        c.line(kx, ky, fx_, fy_ - 2, PANTS if s_ > 0 else hexc(0x24262c), 5)
+        c.rect(fx_ - 3, fy_ - 2, fx_ + 6, fy_ + 2, SHOE)
+    # the long coat
+    top = 40 + bob
+    sway = math.sin(ph) * 2
+    c.poly([(cx - 11, top), (cx + 11, top), (cx + 15 + sway, 98 + bob), (cx - 14 + sway, 98 + bob)], COAT)
+    c.poly([(cx + 4, top + 2), (cx + 11, top), (cx + 15 + sway, 98 + bob), (cx + 6 + sway, 98 + bob)], COAT2)
+    c.line(cx, top + 6, cx + sway * 0.5, 96 + bob, COAT3)
+    for by in (54, 66, 78):
+        c.put(cx - 2, by + bob, hexc(0xc8b080))
+    c.rect(cx - 13, 64 + bob, cx - 7, 76 + bob, COAT3)   # a pocket with his hand in it
+    c.rect(cx + 7, 64 + bob, cx + 13, 76 + bob, COAT3)
+    c.line(cx - 12, top + 2, cx - 12, 66 + bob, COAT2, 3)   # arms, down to the pockets
+    c.line(cx + 12, top + 2, cx + 12, 66 + bob, COAT3, 3)
+    # the scarf, its end lifting in the breeze
+    c.rect(cx - 9, top - 4, cx + 9, top + 3, SCARF)
+    end_ = math.sin(ph * 0.5) * 3
+    c.poly([(cx + 6, top + 1), (cx + 10, top + 1), (cx + 16 + end_, top + 18), (cx + 11 + end_, top + 19)], SCARF2)
+    # the fractured head: a plaster bust, bowed a little, split into pieces with light between them
+    hx, hy = cx + 1, 22 + bob
+    c.halo(hx, hy, 17, LIGHT + (50,))
+    c.ell(hx - 10, hy - 13, hx + 10, hy + 12, HEAD)
+    c.ell(hx + 1, hy - 12, hx + 10, hy + 11, HEAD2)
+    c.rect(hx - 4, hy + 10, hx + 5, hy + 18, HEAD2)   # the neck
+    # fractures: jagged lines, each with a sliver of light
+    cracks = [[(hx - 3, hy - 13), (hx - 1, hy - 7), (hx - 4, hy - 2), (hx, hy + 4), (hx - 2, hy + 11)],
+              [(hx - 1, hy - 7), (hx + 5, hy - 5), (hx + 9, hy - 8)],
+              [(hx, hy + 4), (hx + 6, hy + 6), (hx + 10, hy + 3)]]
+    for pts in cracks:
+        for (a, b) in zip(pts, pts[1:]):
+            c.line(a[0] + 1, a[1], b[0] + 1, b[1], LIGHT)
+            c.line(a[0], a[1], b[0], b[1], CRACK)
+    # the piece that came away (top-left of his skull), floating a little off, with light where it was
+    drift = math.sin(ph) * 1.5
+    c.rect(hx - 9, hy - 10, hx - 3, hy - 5, LIGHT)
+    c.poly([(hx - 15, hy - 16 + drift), (hx - 8, hy - 18 + drift), (hx - 6, hy - 11 + drift), (hx - 13, hy - 9 + drift)], HEAD)
+    c.line(hx - 13, hy - 9 + drift, hx - 6, hy - 11 + drift, HEAD3)
+    # his face: just two calm eyes, one of them on the side of a crack
+    c.rect(hx + 3, hy - 2, hx + 5, hy, CRACK)
+    c.rect(hx - 6, hy - 1, hx - 4, hy + 1, CRACK)
+    c.line(hx - 4, hy + 7, hx + 4, hy + 7, HEAD3)
+    # pixel dust drifting off behind him (the GHOST PIXELS he gives away)
+    for k in range(4):
+        q = ((T * 4 + k / 4.0) % 1.0)
+        px_, py_ = hx - 12 - q * 22, hy - 4 - k * 5 - q * 10
+        a = int(220 * (1 - q))
+        c.rect(px_, py_, px_ + 2, py_ + 2, LIGHT + (a,))
+    return c.im
+
+
+def draw_wanderer_strip():
+    """Writes THE WANDERER's walk strip and returns his LobbyMap tile (`wander`: the Renderer walks it back and forth
+    from the server clock, so everyone sees him in the same place)."""
+    W_ = LEVELS[4]['wanderer']
+    fw, fh, nf = 72, 120, 8
+    strip = Image.new('RGBA', (fw * nf, fh), (0, 0, 0, 0))
+    for i in range(nf):
+        strip.alpha_composite(draw_wanderer(i), (i * fw, 0))
+    strip.save(os.path.join(OUT_ASSETS, 'stage_npc_wanderer.png'))
+    return [dict(img='stage_npc_wanderer', x=W_['x1'] - fw // 2, y=-fh + 4, w=fw, h=fh, frames=nf, fps=7, z=3,
+                 wander=dict(x1=W_['x1'], x2=W_['x2'], period=W_['period']))]
+
+
 # ---------------------------------------------------------------- THE UNDERCITY (the super secret area), on its own picture
 def canvas(image, x0, y0):
     """Points every drawing helper at another picture whose top-left corner is world (x0, y0)."""
@@ -3083,6 +3292,8 @@ tiles += draw_backrooms()
 tiles += draw_level1()
 tiles += draw_level2()
 tiles += draw_level3()
+tiles += draw_level4()
+tiles += draw_wanderer_strip()
 tiles += draw_npcs()
 
 
@@ -3113,6 +3324,9 @@ for L in LEVELS:   # THE BACKROOMS: each level's floor, end walls, ledges and bo
     platforms += [dict(x1=a, x2=b, y=y, solid=False) for (a, b, y) in L['ledges']]
     platforms += [dict(x1=a, x2=b, y=y, solid=False, bounce=k) for (a, b, y, k) in L['bouncy']]
 BR_SPOTS = [dict(id='wakeup', name='WAKE UP', x=L['wakeup'], y=0, w=80, color=(255, 80, 60)) for L in LEVELS]
+# THE WANDERER's spot moves with him (the client puts it where he is, from the shared server clock - see `wander`)
+_WD = LEVELS[4]['wanderer']
+BR_SPOTS.append(dict(id='wanderer', name='THE WANDERER', x=(_WD['x1'] + _WD['x2']) // 2, y=0, w=90, color=(150, 230, 255)))
 out = dict(
     name='THE SKY CITY',
     platforms=platforms,
@@ -3132,8 +3346,9 @@ out = dict(
     backrooms=dict(shift=BR_SHIFT, levels=[dict(
         id=L['id'], zone=L['zone'], name=L['name'], sub=L['sub'], x1=L['x1'], x2=L['x2'], y1=L['y1'], y2=L['y2'],
         rifts=[dict(x=x, y=y) for (x, y) in L['rifts']], waters=[dict(x=x, y=y) for (x, y) in L['waters']],
-        memento=dict(id=L['memento']['id'], name=L['memento']['name'], x=L['memento']['x'], y=L['memento']['y']),
-        arrive=L['arrive'], dark=L.get('dark', False), **({'pool': L['pool']} if 'pool' in L else {})) for L in LEVELS]),
+        arrive=L['arrive'], dark=L.get('dark', False), **({'pool': L['pool']} if 'pool' in L else {}),
+        **({'memento': dict(id=L['memento']['id'], name=L['memento']['name'], x=L['memento']['x'], y=L['memento']['y'])} if 'memento' in L else {}),
+        **({'wanderer': L['wanderer']} if 'wanderer' in L else {})) for L in LEVELS]),
     sky='stage_city_sky',
     tiles=tiles,
 )

@@ -66,8 +66,8 @@ function Screens.step(dt)
 end
 
 local DRAWN_KO
-local KO_ICON = { burst = "✸", fireworks = "✺", grave = "RIP", star = "★", shatter = "▦", bluescreen = ":(", soulflame = "✦" }
-local KO_COLOR = { burst = Color3.new(1, 1, 1), fireworks = Color3.fromRGB(255, 120, 120), grave = Color3.fromRGB(190, 190, 210), star = Ui.GOLD, shatter = Color3.fromRGB(150, 220, 255), bluescreen = Color3.fromRGB(80, 130, 255), soulflame = Color3.fromRGB(110, 170, 255) }
+local KO_ICON = { ghostpixels = "▦", burst = "✸", fireworks = "✺", grave = "RIP", star = "★", shatter = "▦", bluescreen = ":(", soulflame = "✦" }
+local KO_COLOR = { ghostpixels = Color3.fromRGB(190, 240, 255), burst = Color3.new(1, 1, 1), fireworks = Color3.fromRGB(255, 120, 120), grave = Color3.fromRGB(190, 190, 210), star = Ui.GOLD, shatter = Color3.fromRGB(150, 220, 255), bluescreen = Color3.fromRGB(80, 130, 255), soulflame = Color3.fromRGB(110, 170, 255) }
 
 -- a ring of thin rays around a centre (BURST): n rays, length len, thickness th
 local function rays(art, n, len, th, col, z, rot)
@@ -79,6 +79,21 @@ end
 
 -- KO effect icons drawn from shapes (Roblox fonts have no star/sparkle glyphs). Each gets the art frame, a size scale and its colour.
 DRAWN_KO = {
+	ghostpixels = function(art, k, col) -- three little pixel ghosts rising out of a scatter of pixels
+		for i, g in { { -18, 6, 1 }, { 2, -10, 1.3 }, { 20, 4, 0.9 } } do
+			local s = 5 * k * g[3]
+			for _, o in { { 0, -2 }, { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 0, 0 }, { 1, 0 }, { -1, 1 }, { 1, 1 } } do
+				Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, g[1] * k + o[1] * s, 0.5, g[2] * k + o[2] * s), Size = UDim2.fromOffset(s + 1, s + 1), BackgroundColor3 = i == 2 and Ui.WHITE or col, BorderSizePixel = 0, ZIndex = 31, Parent = art })
+			end
+			for _, ex in { -1, 1 } do
+				Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, g[1] * k + ex * s, 0.5, g[2] * k - s), Size = UDim2.fromOffset(s * 0.5, s * 0.5), BackgroundColor3 = Color3.fromRGB(40, 60, 90), BorderSizePixel = 0, ZIndex = 32, Parent = art })
+			end
+		end
+		for j = 1, 10 do
+			local a = j * 2.4
+			Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.cos(a) * 30 * k, 0.5, 20 * k + math.sin(a) * 8 * k), Size = UDim2.fromOffset(3 * k, 3 * k), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 31, Parent = art })
+		end
+	end,
 	burst = function(art, k, col)
 		rays(art, 4, 46 * k, 6 * k, col, 31)
 		rays(art, 4, 28 * k, 5 * k, Ui.GOLD, 32, 22.5)
@@ -664,6 +679,7 @@ local HUM_DEEP = {
 	"level 0 isn't the bottom. the walls are thin in places. they tear. they crackle.",
 	"run at a tear. don't stop. you'll fall through into somewhere else. the tears move when the lights blink.",
 	"there's a car park that forgets to keep its lights on. a pool where you float. a party nobody leaves.",
+	"and a field. green, forever. a man walks it with his head in pieces. be kind to him. he's kind back.",
 	"each one hides something somebody lost. find all four and the walls will know your name.",
 	"drink the almond water if you see it. it's the only thing down there that's kind.",
 }
@@ -729,6 +745,72 @@ function Screens.humTalk()
 	o.Activated:Connect(nextLine)
 	nextLine()
 	if sfx then sfx("rumble") end
+end
+
+-- THE WANDERER: the man with the fractured head who walks LEVEL 4 (THE FAR FIELD). Talk to him (all of it) and he
+-- gives you the GHOST PIXELS KO effect.
+local WANDERER_LINES = {
+	"oh. hello. i didn't hear you come in. nobody comes in. you sort of... arrive.",
+	"i've been walking this field a long time. the houses never get closer. i've stopped minding.",
+	"my head? it cracked when i noclipped too fast. it doesn't hurt. light gets in, that's all. and out.",
+	"bits of me drift off sometimes. little pixels. they float away and they look... happy. free.",
+	"here. take some. next time you knock someone out of the fight, let a few of them go free too.",
+	"go on. the field will still be here. so will i. walking.",
+}
+local WANDERER_AGAIN = {
+	"oh. you came back. the pixels i gave you - are they behaving?",
+	"i counted the houses again today. still the same number. still the same house.",
+	"walk with me a while, if you like. or don't. the grass doesn't mind either way.",
+}
+
+--- Talking to THE WANDERER: his walking picture, his lines one at a time; at the end the server gives you
+--- GHOST PIXELS (once).
+function Screens.wandererTalk()
+	local prof = getProfile()
+	Screens.close()
+	local o = Ui.new("TextButton", { Name = "Talk", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.65, ZIndex = 50, Parent = gui })
+	overlay, open = o, "wanderer"
+	local p = Ui.panel({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(900, 190), Color = Color3.fromRGB(26, 34, 30), Trim = Color3.fromRGB(150, 230, 255), ZIndex = 51, Parent = o })
+	npcPortrait(p, "wanderer", 72, 120, 8, 7, UDim2.fromOffset(14, -78), 2)
+	Ui.text({ Text = "THE WANDERER", Font = Ui.PIXEL, TextSize = 20, TextColor3 = Color3.fromRGB(190, 240, 255), Position = UDim2.fromOffset(170, 14), Size = UDim2.fromOffset(300, 26), ZIndex = 53, Stroke = 2, Parent = p })
+	local body = Ui.text({ Text = "", Font = Ui.SEMI, TextSize = 20, TextColor3 = Color3.fromRGB(226, 240, 232), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(170, 48), Size = UDim2.new(1, -190, 0, 90), ZIndex = 53, Parent = p })
+	local hint = Ui.text({ Text = "TAP TO CONTINUE", Font = Ui.BOLD, TextSize = 12, TextColor3 = Ui.DIM, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -12), Size = UDim2.fromOffset(240, 16), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 53, Parent = p })
+	local has = prof and prof.owned and prof.owned["ko-ghostpixels"]
+	local lines = has and { WANDERER_AGAIN[math.random(#WANDERER_AGAIN)] } or WANDERER_LINES
+	local i, typing = 0, false
+	local function nextLine()
+		if typing then typing = false return end
+		i += 1
+		if i > #lines then
+			Screens.close()
+			if not has then
+				task.spawn(function()
+					local ok, err = request("wanderer")
+					if ok then
+						if sfx then sfx("buy") end -- (the server's own UNLOCKED toast says what it was)
+					elseif err then
+						Screens.toast({ kind = "error", text = err })
+					end
+				end)
+			end
+			return
+		end
+		hint.Text = i == #lines and (has and "TAP TO LEAVE" or "TAP TO TAKE THE PIXELS") or "TAP TO CONTINUE"
+		local s = lines[i]
+		typing = true
+		task.spawn(function()
+			for k = 1, #s do
+				if not typing or not body.Parent then break end
+				body.Text = string.sub(s, 1, k)
+				if k % 3 == 0 and sfx then sfx("tick") end
+				task.wait(0.035)
+			end
+			body.Text = s
+			typing = false
+		end)
+	end
+	o.Activated:Connect(nextLine)
+	nextLine()
 end
 
 --- OLD WICK'S WARDROBE: the candle-headed peddler's three skins (GLOWCAP, DEAD CHANNEL, SLEEPING STONE), for coins.

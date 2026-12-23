@@ -91,6 +91,7 @@ Cosmetics.ITEMS = {
 	{ id = "ko-star", kind = "ko", name = "STAR KO", rarity = "RARE", get = { pass = 15, premium = false } },
 	{ id = "ko-shatter", kind = "ko", name = "PIXEL SHATTER", rarity = "EPIC", get = { pass = 7, premium = true } },
 	{ id = "ko-bluescreen", kind = "ko", name = "BLUE SCREEN", rarity = "LEGENDARY", get = { pass = 18, premium = true } },
+	{ id = "ko-ghostpixels", kind = "ko", name = "GHOST PIXELS", rarity = "MIRACLE", get = { earn = "Talk to THE WANDERER in THE BACKROOMS' far field" }, secret = true },
 	{ id = "ko-soulflame", kind = "ko", name = "SOUL FLAME", rarity = "MIRACLE", get = { vip = true } },
 	-- name plates (your HUD plate in matches and your tag in the lobby)
 	{ id = "plate-basic", kind = "plate", name = "STANDARD", rarity = "COMMON", get = "free", color = Color3.fromRGB(16, 14, 24), trim = nil },

@@ -91,7 +91,9 @@ function BackroomsView.init(renderer, hud, sfxFn)
 	Renderer, Hud, sfx = renderer, hud, sfxFn
 	for i = 1, #B.levels * Config.BR.riftsPerLevel do rifts[i] = newRift() end
 	for i = 1, #B.levels do waters[i] = picture("water", Renderer.layers.Back) end
-	for i, L in B.levels do mementos[i] = picture(L.memento.id, Renderer.layers.Back) end
+	for i, L in B.levels do
+		if L.memento then mementos[i] = picture(L.memento.id, Renderer.layers.Back) end
+	end
 	water = Ui.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(90, 210, 235), BackgroundTransparency = 0.55, Visible = false, ZIndex = 4, Parent = Renderer.layers.Front }, {
 		Ui.new("Frame", { Name = "Top", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(232, 255, 255), BackgroundTransparency = 0.2, Size = UDim2.new(1, 0, 0, 2), ZIndex = 5 }),
 	})
@@ -121,7 +123,7 @@ function BackroomsView.set(data)
 	elseif p == "memento" then
 		sfx("coin")
 		sfx("whoosh")
-		Hud.big(data.all and "ALL FOUR MEMENTOS!\nLEVEL HOPPER" or (data.name .. "\nMEMENTO " .. data.found .. " / " .. #B.levels), Color3.fromRGB(122, 224, 240), 2.5, 40)
+		Hud.big(data.all and "ALL FOUR MEMENTOS!\nLEVEL HOPPER" or (data.name .. "\nMEMENTO " .. data.found .. " / " .. (data.of or 4)), Color3.fromRGB(122, 224, 240), 2.5, 40)
 	end
 end
 
@@ -130,6 +132,14 @@ function BackroomsView.frame(_, _)
 	local zone = Renderer.zoneId
 	local here = ZONES[zone or ""]
 	local t = os.clock()
+	-- THE WANDERER's talk spot walks with him
+	for _, spot in Config.SPOTS do
+		if spot.id == "wanderer" then
+			for _, L in B.levels do
+				if L.wanderer then spot.x = Renderer.wanderX(L.wanderer) end
+			end
+		end
+	end
 	if not here or not state then
 		for _, r in rifts do
 			r.holder.Visible = false
@@ -166,7 +176,7 @@ function BackroomsView.frame(_, _)
 		end
 	end
 	for i, m in mementos do
-		local L = B.levels[i]
+		local L = B.levels[i] -- (only levels with a MEMENTO have one here)
 		local have = state.mem and state.mem[L.memento.id]
 		m.Visible = not have
 		if not have then

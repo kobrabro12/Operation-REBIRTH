@@ -292,6 +292,39 @@ return {
 		y = -170,
 		solid = false,
 		bounce = 13,
+	}, {
+		x1 = 14716,
+		x2 = 16484,
+		y = 0,
+		solid = true,
+		bottom = 40,
+	}, {
+		x1 = 14700,
+		x2 = 14716,
+		y = -380,
+		solid = true,
+		bottom = 2,
+	}, {
+		x1 = 16484,
+		x2 = 16500,
+		y = -380,
+		solid = true,
+		bottom = 2,
+	}, {
+		x1 = 15040,
+		x2 = 15120,
+		y = -36,
+		solid = false,
+	}, {
+		x1 = 15080,
+		x2 = 15130,
+		y = -72,
+		solid = false,
+	}, {
+		x1 = 15880,
+		x2 = 16010,
+		y = -44,
+		solid = false,
 	} },
 	spawns = { {
 		x = -90,
@@ -460,6 +493,20 @@ return {
 		y = 0,
 		w = 80,
 		color = { 255, 80, 60 },
+	}, {
+		id = "wakeup",
+		name = "WAKE UP",
+		x = 16420,
+		y = 0,
+		w = 80,
+		color = { 255, 80, 60 },
+	}, {
+		id = "wanderer",
+		name = "THE WANDERER",
+		x = 15540,
+		y = 0,
+		w = 90,
+		color = { 150, 230, 255 },
 	} },
 	roam = {
 		x1 = -1160,
@@ -507,6 +554,12 @@ return {
 		x2 = 13900,
 		y1 = -380,
 		y2 = 80,
+	}, {
+		id = "br4",
+		x1 = 14700,
+		x2 = 16500,
+		y1 = -380,
+		y2 = 80,
 	} },
 	secret = {
 		grate = {
@@ -530,7 +583,7 @@ return {
 	},
 	blast = {
 		left = -2300,
-		right = 14200,
+		right = 16800,
 		top = -700,
 		bottom = 420,
 	},
@@ -580,14 +633,14 @@ return {
 				x = 5100,
 				y = -170,
 			} },
+			arrive = { 4420, 5000, 5640 },
+			dark = false,
 			memento = {
 				id = "keycard",
 				name = "A LOST KEYCARD",
 				x = 5236,
 				y = -170,
 			},
-			arrive = { 4420, 5000, 5640 },
-			dark = false,
 		}, {
 			id = "l1",
 			zone = "br1",
@@ -632,14 +685,14 @@ return {
 				x = 7250,
 				y = 0,
 			} },
+			arrive = { 7000, 7500, 8300 },
+			dark = true,
 			memento = {
 				id = "tape",
 				name = "A WORN TAPE",
 				x = 7960,
 				y = -230,
 			},
-			arrive = { 7000, 7500, 8300 },
-			dark = true,
 		}, {
 			id = "l2",
 			zone = "br2",
@@ -684,18 +737,18 @@ return {
 				x = 9700,
 				y = 0,
 			} },
-			memento = {
-				id = "duck",
-				name = "THE RUBBER DUCK",
-				x = 10570,
-				y = -200,
-			},
 			arrive = { 9620, 9750, 11150 },
 			dark = false,
 			pool = {
 				x1 = 9910,
 				x2 = 10920,
 				top = -44,
+			},
+			memento = {
+				id = "duck",
+				name = "THE RUBBER DUCK",
+				x = 10570,
+				y = -200,
 			},
 		}, {
 			id = "l3",
@@ -741,14 +794,65 @@ return {
 				x = 12380,
 				y = 0,
 			} },
+			arrive = { 12220, 12880, 13520 },
+			dark = false,
 			memento = {
 				id = "hat",
 				name = "A PARTY HAT",
 				x = 13690,
 				y = -210,
 			},
-			arrive = { 12220, 12880, 13520 },
+		}, {
+			id = "l4",
+			zone = "br4",
+			name = "LEVEL 4",
+			sub = "THE FAR FIELD",
+			x1 = 14700,
+			x2 = 16500,
+			y1 = -380,
+			y2 = 100,
+			rifts = { {
+				x = 14860,
+				y = 0,
+			}, {
+				x = 15250,
+				y = 0,
+			}, {
+				x = 15560,
+				y = 0,
+			}, {
+				x = 15950,
+				y = -44,
+			}, {
+				x = 16180,
+				y = 0,
+			}, {
+				x = 16350,
+				y = 0,
+			} },
+			waters = { {
+				x = 15100,
+				y = -72,
+			}, {
+				x = 15700,
+				y = 0,
+			}, {
+				x = 15945,
+				y = -44,
+			}, {
+				x = 16260,
+				y = 0,
+			}, {
+				x = 14900,
+				y = 0,
+			} },
+			arrive = { 14820, 15400, 16150 },
 			dark = false,
+			wanderer = {
+				x1 = 15200,
+				x2 = 15880,
+				period = 46,
+			},
 		} },
 	},
 	sky = "stage_city_sky",
@@ -842,6 +946,32 @@ return {
 		y = -380,
 		w = 776,
 		h = 480,
+	}, {
+		img = "stage_city_br4_p1",
+		x = 14700,
+		y = -380,
+		w = 1024,
+		h = 480,
+	}, {
+		img = "stage_city_br4_p2",
+		x = 15724,
+		y = -380,
+		w = 776,
+		h = 480,
+	}, {
+		img = "stage_npc_wanderer",
+		x = 15164,
+		y = -116,
+		w = 72,
+		h = 120,
+		frames = 8,
+		fps = 7,
+		z = 3,
+		wander = {
+			x1 = 15200,
+			x2 = 15880,
+			period = 46,
+		},
 	}, {
 		img = "stage_npc_hum",
 		x = 2978,

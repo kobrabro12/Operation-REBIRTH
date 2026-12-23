@@ -158,9 +158,12 @@ local function findMemento(player, L)
 	if d.secrets.mem[L.memento.id] then return end
 	d.secrets.mem[L.memento.id] = true
 	d.coins += R.mementoCoins
-	local n = 0
+	local n, of = 0, 0
 	for _ in d.secrets.mem do n += 1 end
-	local all = n >= #B.levels
+	for _, L2 in B.levels do
+		if L2.memento then of += 1 end
+	end
+	local all = n >= of
 	if all then
 		d.coins += R.allCoins
 		Progress.give(player, "title-levelhopper")
@@ -169,7 +172,7 @@ local function findMemento(player, L)
 	end
 	PlayerData.save(player)
 	ctx.sendProfile(player)
-	Backrooms.sendTo(player, { phase = "memento", name = L.memento.name, found = n, all = all })
+	Backrooms.sendTo(player, { phase = "memento", name = L.memento.name, found = n, of = of, all = all })
 end
 
 --- One frame: the SHIFT clock, then each player inside: rifts, bottles, mementos, swimming and bouncing.
@@ -223,7 +226,7 @@ function Backrooms.step()
 		-- the level's MEMENTO
 		local m = L.memento
 		local d = PlayerData.get(player)
-		if d and not (d.secrets.mem and d.secrets.mem[m.id]) and math.abs(f.x - m.x) <= 14 and f.y <= m.y + 2 and f.y >= m.y - 50 then
+		if m and d and not (d.secrets.mem and d.secrets.mem[m.id]) and math.abs(f.x - m.x) <= 14 and f.y <= m.y + 2 and f.y >= m.y - 50 then
 			findMemento(player, L)
 		end
 		-- LEVEL 2's pool: slow sinking, and every stroke (jump) works again
@@ -245,6 +248,21 @@ function Backrooms.step()
 			s.bounces = (s.bounces or 0) + 1
 		end
 	end
+end
+
+--- THE WANDERER's gift: talking to him in LEVEL 4 gives GHOST PIXELS (once). Returns ok, error text.
+function Backrooms.wanderer(player)
+	local s = ctx.session[player]
+	local f = s and s.fighter
+	local _, L = f and levelAt(f.x, f.y)
+	if not (L and L.wanderer) then return false, "HE'S GONE QUIET" end
+	local d = PlayerData.get(player)
+	if not d then return false, "TRY AGAIN" end
+	if d.owned["ko-ghostpixels"] then return false, nil end
+	Progress.give(player, "ko-ghostpixels")
+	PlayerData.save(player)
+	ctx.sendProfile(player)
+	return true
 end
 
 --- Sets the first SHIFT going.
