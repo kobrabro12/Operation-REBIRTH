@@ -233,10 +233,12 @@ local function uploadArt(status, given)
 	table.sort(pages, function(a, b) return a.name < b.name end)
 	status(("%d art pages to check"):format(#pages))
 	for i, page in pages do
+		-- each picture is remembered by its name AND its content hash, so a redrawn page (same name, new pixels)
+		-- uploads again instead of keeping the old picture
 		local key = "rebirth_art_" .. page.name .. "_" .. page.hash
 		local cached = plugin:GetSetting(key)
-		if map[page.name] and (cached == nil or cached == map[page.name]) then
-			done += 1 -- already in the game's art list
+		if cached ~= nil and map[page.name] == cached then
+			done += 1 -- this exact picture is already in the game's art list
 		elseif cached and typeof(cached) == "string" then
 			map[page.name] = cached
 			done += 1
