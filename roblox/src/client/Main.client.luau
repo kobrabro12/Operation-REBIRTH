@@ -350,11 +350,7 @@ local zoneMusicFor = nil
 --- Picks the zone's track when you move between zones (or leave the city) and eases the volume toward it.
 local function updateZoneMusic(dt)
 	local zone = screen == "lobby" and (Renderer.zoneId or "city") or nil
-	if zone == "br4" then
-		zone = "field" -- LEVEL 4 THE FAR FIELD has its own calm theme
-	elseif zone and string.sub(zone, 1, 2) == "br" then
-		zone = "backrooms" -- (LEVELS 1-3 share LEVEL 0's track)
-	end
+	if zone and Config.ZONE_MUSIC[zone] then zone = Config.ZONE_MUSIC[zone] end -- (each BACKROOMS level has its own theme)
 	local id = zone and (Config.MUSIC or {})[zone] or 0
 	if zone ~= zoneMusicFor then
 		zoneMusicFor = zone
