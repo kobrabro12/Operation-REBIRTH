@@ -161,6 +161,7 @@ local function useSpot(spot)
 		sfx("whoosh")
 	elseif spot.id == "hum" then Screens.humTalk()
 	elseif spot.id == "wick" then Screens.wickShop()
+	elseif spot.id == "wanderer" then Screens.wandererTalk()
 	elseif spot.id == "wakeup" then
 		task.spawn(request, "wakeup")
 		sfx("whoosh")

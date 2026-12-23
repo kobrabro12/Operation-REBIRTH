@@ -111,7 +111,7 @@ function Renderer.setStage(id)
 			label.BackgroundTransparency = 0
 			label.BackgroundColor3 = Color3.fromRGB(110, 76, 40)
 		end
-		table.insert(Renderer.tiles, { label = label, x = t.x, y = t.y, w = t.w, h = t.h, base = t.base, lost = t.lost, frames = t.frames, fps = t.fps })
+		table.insert(Renderer.tiles, { label = label, x = t.x, y = t.y, w = t.w, h = t.h, base = t.base, lost = t.lost, frames = t.frames, fps = t.fps, wander = t.wander })
 		if t.frames then -- an animated strip (THE UNDERCITY's NPCs): show one frame of it
 			label.ImageRectSize = Vector2.new(t.w, t.h)
 		end
@@ -317,6 +317,28 @@ function KO.shatter(x, y)
 		local sp = 1 + math.random() * 5
 		addParticle({ x = x, y = y - 20, vx = math.cos(a) * sp, vy = math.sin(a) * sp - 1, life = 40 + math.random() * 20, size = ({ 3, 4, 6 })[math.random(1, 3)], shape = "square", color = cols[math.random(1, 4)], grav = 0.08, drag = 0.97, spin = (math.random() - 0.5) * 30, z = 11 })
 	end
+end
+-- GHOST PIXELS (THE WANDERER's gift): the fighter comes apart into pale pixels that drift up and away, set free,
+-- with a few little pixel ghosts among them floating off in a wobble.
+local GHOST_SHAPE = { { 0, -2 }, { -1, -1 }, { 0, -1 }, { 1, -1 }, { -1, 0 }, { 0, 0 }, { 1, 0 }, { -1, 1 }, { 1, 1 } }
+function KO.ghostpixels(x, y)
+	local cols = { Color3.new(1, 1, 1), Color3.fromRGB(190, 240, 255), Color3.fromRGB(138, 232, 255), Color3.fromRGB(210, 200, 255) }
+	for _ = 1, 46 do
+		addParticle({ x = x + (math.random() - 0.5) * 34, y = y - 10 - math.random() * 40, vx = (math.random() - 0.5) * 1.6, vy = -0.4 - math.random() * 1.8,
+			life = 50 + math.random() * 40, size = ({ 2, 3, 4 })[math.random(1, 3)], shape = "square", color = cols[math.random(1, 4)], grav = -0.03, drag = 0.985, z = 11 })
+	end
+	for g = 1, 6 do
+		local gx, gy = x + (math.random() - 0.5) * 60, y - 20 - math.random() * 30
+		local vx, vy = (math.random() - 0.5) * 1.2, -0.8 - math.random() * 0.9
+		local life = 70 + g * 6
+		for _, o in GHOST_SHAPE do
+			addParticle({ x = gx + o[1] * 4, y = gy + o[2] * 4, vx = vx, vy = vy, life = life, size = 4, shape = "square", color = Color3.fromRGB(230, 250, 255), grav = -0.012, drag = 0.99, z = 12 })
+		end
+		for _, ex in { -1, 1 } do -- its two eyes
+			addParticle({ x = gx + ex * 4, y = gy - 4, vx = vx, vy = vy, life = life, size = 2, shape = "square", color = Color3.fromRGB(40, 60, 90), grav = -0.012, drag = 0.99, z = 13 })
+		end
+	end
+	addParticle({ x = x, y = y - 20, vx = 0, vy = 0, life = 18, size = 26, shape = "round", color = Color3.fromRGB(190, 240, 255), grow = 4, z = 10 })
 end
 function KO.bluescreen(x, y)
 	local sx, sy = toScreen(x, y)
@@ -604,6 +626,15 @@ function Renderer.drawSpots()
 			label.TextSize = math.floor((here and 20 or 15) * math.clamp(s / 2.3, 0.7, 1.3))
 		end)
 	end
+end
+
+--- Where a wandering NPC is now (x, and 1 / -1 for the way he faces): he walks from x1 to x2 and back every
+--- `period` seconds, easing at the ends, timed by the server's clock so every player sees him in the same place.
+function Renderer.wanderX(w)
+	local t = workspace:GetServerTimeNow()
+	local a = (t % w.period) / w.period * math.pi * 2
+	local k = 0.5 - 0.5 * math.cos(a)
+	return w.x1 + (w.x2 - w.x1) * k, math.sin(a) >= 0 and 1 or -1
 end
 
 --- The menu spot you're standing in (lobby only), or nil.
@@ -1355,7 +1386,16 @@ function Renderer.update(dt)
 		local ix, iy, sc = toScreen(t.x, t.y)
 		t.label.Position = UDim2.fromOffset(ix, iy)
 		t.label.Size = UDim2.fromOffset(t.w * sc + 1, t.h * sc)
-		if t.frames then t.label.ImageRectOffset = Vector2.new((math.floor(os.clock() * (t.fps or 6)) % t.frames) * t.w, 0) end
+		if t.wander then -- someone walking back and forth (THE WANDERER): same place on every screen (the server clock)
+			local wx, face = Renderer.wanderX(t.wander)
+			ix, iy, sc = toScreen(wx - t.w / 2, t.y)
+			t.label.Position = UDim2.fromOffset(ix, iy)
+			local fr = (math.floor(os.clock() * (t.fps or 6)) % t.frames) * t.w
+			t.label.ImageRectOffset = Vector2.new(face < 0 and fr + t.w or fr, 0)
+			t.label.ImageRectSize = Vector2.new(face < 0 and -t.w or t.w, t.h)
+		elseif t.frames then
+			t.label.ImageRectOffset = Vector2.new((math.floor(os.clock() * (t.fps or 6)) % t.frames) * t.w, 0)
+		end
 	end
 	-- fighters (blend positions between the two snapshots)
 	local prevBySlot = {}

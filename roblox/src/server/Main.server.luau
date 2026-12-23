@@ -1249,6 +1249,10 @@ handlers.surface = function(player)
 	return true
 end
 -- THE BACKROOMS' EXIT door: you wake up in NEON ALLEY
+handlers.wanderer = function(player) -- THE WANDERER (LEVEL 4) gives GHOST PIXELS
+	return Backrooms.wanderer(player)
+end
+
 handlers.wakeup = function(player)
 	local s = session[player]
 	if not s or s.where ~= "lobby" or not s.fighter then return false end
