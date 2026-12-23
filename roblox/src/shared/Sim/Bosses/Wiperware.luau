@@ -1832,6 +1832,7 @@ function K.view() end
 
 require(script.Parent.WiperwareDraw).attach(K)
 require(script.Parent.WiperwareVirus).attach(K) -- INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE, TOXIC CHAT
-require(script.Parent.WiperwareDecay).attach(K) -- DECAY MODE, THE FINAL KILL
+-- DECAY MODE / THE FINAL KILL (WiperwareDecay) are off: too frightening for ages 9+. He is deleted at 0 health instead.
+-- To bring them back: require(script.Parent.WiperwareDecay).attach(K)
 
 return K

@@ -18,9 +18,12 @@ Stages.LIST = {
 -- the match stages, from the web game (tools/roblox/capture_stage.mjs reads their platforms, spawns and pictures)
 local StageArt = require(script.Parent.Generated.StageArt)
 Stages.MATCH = {} -- ids, in a fixed order, for the map vote
+-- stages kept out of the vote and CLASSIC so the game suits ages 9+: STALINGRAD (a real war: artillery and a sniper)
+-- and 13 WILLOW LANE (a slasher-movie killer with a knife). Their art stays; take them out of here to bring them back.
+Stages.HIDDEN = { ["stalingrad"] = true, ["willow-lane"] = true }
 for id, art in StageArt do
 	Stages.LIST[id] = { name = art.name, platforms = art.platforms, spawns = art.spawns, blast = art.blast }
-	table.insert(Stages.MATCH, id)
+	if not Stages.HIDDEN[id] then table.insert(Stages.MATCH, id) end
 end
 table.sort(Stages.MATCH)
 -- the boss arenas (tools/roblox/capture_boss.mjs): "boss:<boss id>"

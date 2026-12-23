@@ -388,12 +388,12 @@ return {
 		h = 480,
 	}, {
 		img = "stage_npc_hum",
-		x = 2982,
-		y = -110,
-		w = 56,
-		h = 112,
-		frames = 6,
-		fps = 5,
+		x = 2978,
+		y = -126,
+		w = 64,
+		h = 128,
+		frames = 12,
+		fps = 8,
 		z = 3,
 	}, {
 		img = "stage_npc_wick",

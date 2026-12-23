@@ -911,7 +911,7 @@ end
 
 --------------------------------------------------------------------------- toasts (bottom left)
 local BADGE_NAMES = {
-	FIRST_BLOOD = { "FIRST BLOOD", "Win your first match" }, FIRST_KO = { "FIRST KO", "Knock someone out" },
+	FIRST_BLOOD = { "FIRST WIN", "Win your first match" }, FIRST_KO = { "FIRST KO", "Knock someone out" },
 	LIMIT_BREAK = { "LIMIT BREAK", "Use your Limit" }, CENTURION = { "CENTURION", "100 KOs" },
 	FLAWLESS = { "FLAWLESS", "Win without losing a stock" }, TIER_10 = { "RISING", "Reach pass tier 10" },
 	BOSS_COLOSSUS = { "GEARS STOPPED", "Beat THE CLOCKWORK COLOSSUS" }, BOSS_KARNAX = { "LAST LAUGH", "Beat KARNAX" },
