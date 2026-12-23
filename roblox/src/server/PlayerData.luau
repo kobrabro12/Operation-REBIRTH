@@ -44,6 +44,7 @@ local function defaults()
 		classic = {}, -- CLASSIC MODE clears: [fighter] = { normal, hard, nightmare }
 		secrets = {}, -- secret places found: under = THE UNDERCITY
 		trades = 0, -- trades finished at the TRADING POST
+		br = { day = 0, water = 0, hops = 0 }, -- THE BACKROOMS: almond water drunk today (day = days since 1970), noclips
 	}
 end
 

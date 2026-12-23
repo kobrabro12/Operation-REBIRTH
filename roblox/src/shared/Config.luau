@@ -72,6 +72,19 @@ Config.SECRET_STILL = 1200
 -- music for the parts of the city (asset ids; 0 = not uploaded yet, plays nothing). The files: roblox/build/music/
 -- (undercity.ogg from tools/audio/undercity_music.py, backrooms.ogg = the web game's Backrooms theme)
 Config.MUSIC = { city = 0, under = 0, backrooms = 0 }
+-- THE BACKROOMS' four levels (Generated/LobbyMap: rifts, almond water, mementos, the pool) and their rules
+-- (server/Features/Backrooms.luau)
+Config.BACKROOMS = LobbyMap.backrooms
+Config.BR = {
+	riftsPerLevel = 2, -- NOCLIP RIFTS open in each level at once
+	riftSpeed = 2.4, -- how fast you must be moving (pixels a frame) to slip through one
+	waterCoins = 15, -- coins for the first to grab a level's ALMOND WATER
+	waterDaily = 40, -- bottles a day that pay coins (after that they're just water)
+	darkFrom = 480, darkTo = 900, -- LEVEL 1's lights are out between these frames of each SHIFT
+	swimFall = 1.4, -- fastest you sink in LEVEL 2's pool
+	mementoCoins = 250, -- coins for each MEMENTO found (once)
+	allCoins = 1000, -- coins for finding all four
+}
 -- the TRADING POST (server/Features/Trade)
 Config.TRADE = {
 	maxItems = 8, -- things each side can put in one trade
@@ -135,6 +148,7 @@ Config.BADGES = {
 	SECRET_UNDERCITY = 0, -- find the way into THE UNDERCITY
 	FIRST_TRADE = 0, -- finish a trade at the TRADING POST
 	SECRET_BACKROOMS = 0, -- slip into THE BACKROOMS
+	BACKROOMS_ALL = 0, -- find all four MEMENTOS in THE BACKROOMS
 }
 
 -- coins and battle pass XP from a match

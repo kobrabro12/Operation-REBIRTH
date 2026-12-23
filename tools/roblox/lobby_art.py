@@ -83,8 +83,46 @@ UNDER = dict(x1=2600, y1=-440, w=1200, h=620, floor=(2640, 3760), arrive=(2760, 
 # THE BACKROOMS (LEVEL 0): the second secret, further east still. HUM in THE UNDERCITY hints at the way in: stand
 # perfectly still (no buttons, no stick) under the buzzing light on NEON ALLEY's sign roof (LIGHT) for 20 seconds.
 LIGHT = dict(x1=-1388, x2=-1344, y=-190)
-BACK = dict(x1=4300, y1=-380, w=960, h=480, floor=(4316, 5244), arrive=(4420, 0),
-            spots=[dict(id='wakeup', name='WAKE UP', x=5170, y=0, w=80, color=(255, 80, 60))])
+BACK = dict(x1=4300, y1=-380, w=1800, h=480, floor=(4316, 6084), arrive=(4420, 0),
+            spots=[dict(id='wakeup', name='WAKE UP', x=6020, y=0, w=80, color=(255, 80, 60))])
+# THE DEEP BACKROOMS: LEVEL 0 and three more levels further east, each its own zone (800 apart, so the camera never
+# mixes them up), 1800 wide, walled at both ends. Their own mechanic (server/Features/Backrooms.luau):
+# - NOCLIP RIFTS: glitching tears in the wall. Two of each level's `rifts` slots hold one; every SHIFT (25 s) the lights
+#   flicker and they jump to new slots. Run through one fast and you fall out of that level into another one at random.
+# - each level's twist: LEVEL 1's lights go out mid-shift (only a ring round you), LEVEL 2's pool (`pool`) lets you swim
+#   (slow sinking, endless strokes), LEVEL 3's bouncy castle and balloons (platforms with `bounce`) launch you.
+# - ALMOND WATER: one bottle per level per shift on a `waters` slot, first to grab it gets coins.
+# - a MEMENTO hidden in each level (`memento`); all four = the LEVEL HOPPER title and THE DEEP END plate.
+BR_Y1, BR_H = -380, 480
+LEVELS = [
+    dict(id='l0', zone='backrooms', name='LEVEL 0', sub='THE YELLOW HALLS', x1=4300,
+         ledges=[(4700, 4830, -80), (5440, 5580, -80), (5040, 5260, -170)],
+         rifts=[(4560, 0), (4930, 0), (5330, 0), (5150, -170), (5720, 0), (5900, 0)],
+         waters=[(4765, -80), (5510, -80), (4480, 0), (5800, 0), (5100, -170)],
+         memento=dict(id='keycard', name='A LOST KEYCARD', x=5236, y=-170), arrive=[4420, 5000, 5640]),
+    dict(id='l1', zone='br1', name='LEVEL 1', sub='THE CONCRETE HALLS', x1=6900,
+         ledges=[(7140, 7230, -56), (7560, 7800, -150), (8060, 8150, -56), (8240, 8400, -120), (7900, 8020, -230)],
+         rifts=[(7020, 0), (7380, 0), (7680, -150), (7980, 0), (8330, -120), (8560, 0)],
+         waters=[(7185, -56), (7700, -150), (8100, -56), (8500, 0), (7250, 0)],
+         memento=dict(id='tape', name='A WORN TAPE', x=7960, y=-230), arrive=[7000, 7500, 8300], dark=True),
+    dict(id='l2', zone='br2', name='LEVEL 2', sub='THE DEEP END', x1=9500,
+         ledges=[(9800, 9900, -70), (10250, 10360, -40), (10950, 11100, -110), (10500, 10640, -200)],
+         rifts=[(9620, 0), (10100, 0), (10600, 0), (11030, -110), (11180, 0), (10300, -40)],
+         waters=[(9860, -70), (10305, -40), (10700, 0), (11030, -110), (9700, 0)],
+         memento=dict(id='duck', name='THE RUBBER DUCK', x=10570, y=-200), arrive=[9620, 9750, 11150],
+         pool=dict(x1=9910, x2=10920, top=-44)),
+    dict(id='l3', zone='br3', name='LEVEL 3', sub='THE NEVER PARTY', x1=12100,
+         ledges=[(12900, 12960, -60), (13250, 13470, -50), (13330, 13390, -90), (13600, 13760, -210)],
+         bouncy=[(12500, 12760, -22, 11.5), (13000, 13090, -170, 13)],
+         rifts=[(12250, 0), (12850, 0), (13180, 0), (13550, 0), (13700, 0), (13360, -90)],
+         waters=[(12930, -60), (13045, -170), (13300, -50), (13840, 0), (12380, 0)],
+         memento=dict(id='hat', name='A PARTY HAT', x=13690, y=-210), arrive=[12220, 12880, 13520]),
+]
+for _L in LEVELS:
+    _L.update(x2=_L['x1'] + 1800, y1=BR_Y1, y2=BR_Y1 + BR_H)
+    _L.setdefault('bouncy', [])
+    _L['wakeup'] = _L['x2'] - 80
+BR_SHIFT = 25 * 60   # frames between SHIFTs
 
 rng = random.Random(7)
 
@@ -207,6 +245,7 @@ FONT = {
     '1': ['010', '110', '010', '010', '111'], '.': ['0', '0', '0', '0', '1'],
     '$': ['011', '110', '010', '011', '110'], '@': ['010', '101', '111', '100', '011'], '/': ['001', '001', '010', '100', '100'],
     '2': ['110', '001', '010', '100', '111'], '4': ['101', '101', '111', '001', '001'], '7': ['111', '001', '010', '010', '010'], "'": ['1', '1', '0', '0', '0'],
+    '0': ['111', '101', '101', '101', '111'], '3': ['110', '001', '010', '001', '110'], '?': ['110', '001', '010', '000', '010'], '-': ['000', '000', '111', '000', '000'],
 }
 
 
@@ -2196,7 +2235,7 @@ def draw_backrooms():
                 c = PAPER2
             put(*P(xx, yy), c)
     # damp stains running down
-    for _ in range(9):
+    for _ in range(16):
         sx = br.uniform(x1, x2)
         L = br.uniform(40, 200)
         for yy in range(CEIL_Y, int(CEIL_Y + L)):
@@ -2205,7 +2244,7 @@ def draw_backrooms():
                 if dith(0.35 * (1 - (yy - CEIL_Y) / L), xx, yy):
                     put(*P(xx, yy), PAPER3)
     # doorways onto more of the same: nested frames, darker and smaller further in
-    DOORS = [(4400, 110), (4560, 70), (4720, 130), (4900, 90), (5060, 120)]
+    DOORS = [(4400, 110), (4560, 70), (4720, 130), (4900, 90), (5060, 120), (5300, 100), (5480, 70), (5660, 130), (5840, 90)]
     for di, (dx, dw) in enumerate(DOORS):
         top = -190 + (130 - dw) * 0.4
         for k in range(6):
@@ -2228,7 +2267,7 @@ def draw_backrooms():
             put(*P(fx - 1, fy - 39), hexc(0xffffff))
             put(*P(fx + 1, fy - 39), hexc(0xffffff))
     # wall pillars in front (where the maze turns), with a lit edge
-    for px_ in (4330, 4640, 4980, 5230):
+    for px_ in (4330, 4640, 4980, 5390, 5760, 6070):
         rect(px_ - 14, CEIL_Y, px_ + 14, 0, PAPER2)
         rect(px_ - 14, CEIL_Y, px_ - 10, 0, PAPER4)
         rect(px_ + 10, CEIL_Y, px_ + 14, 0, hexc(0xf0e098))
@@ -2245,7 +2284,7 @@ def draw_backrooms():
             put(*P(xx, CEIL_Y + 1), CEIL2)
     hline(x1, x2, CEIL_Y, PAPER4)
     for i, lx in enumerate(range(int(x1) + 60, int(x2), 120)):
-        state = 'dead' if i == 4 else ('flicker' if i == 2 else 'on')
+        state = 'dead' if i in (4, 11) else ('flicker' if i in (2, 8) else 'on')
         rect(lx - 24, CEIL_Y - 18, lx + 24, CEIL_Y - 8, hexc(0xa8a08a))
         if state == 'dead':
             rect(lx - 22, CEIL_Y - 16, lx + 22, CEIL_Y - 10, hexc(0x6a6658))
@@ -2263,22 +2302,32 @@ def draw_backrooms():
     put(*P(4472, -36), OUT)
     put(*P(4475, -36), OUT)
     put(*P(4473, -31), OUT)
-    rect(4800, -10, 4830, -4, hexc(0x3a3a40))   # the chair, on its side
-    rect(4822, -26, 4828, -4, hexc(0x3a3a40))
-    line(4810, -4, 4800, 0, hexc(0x5a5a60))
-    line(4810, -4, 4820, 0, hexc(0x5a5a60))
+    rect(4880, -10, 4910, -4, hexc(0x3a3a40))   # the chair, on its side
+    rect(4902, -26, 4908, -4, hexc(0x3a3a40))
+    line(4890, -4, 4880, 0, hexc(0x5a5a60))
+    line(4890, -4, 4900, 0, hexc(0x5a5a60))
     rect(4950, -14, 4956, 0, hexc(0xe8e0c8, 200))
     rect(4951, -18, 4955, -14, hexc(0xc8c0a8))
-    # the honest EXIT: a grey door with a red sign
-    ex = Bk['spots'][0]['x']
-    rect(ex - 22, -84, ex + 22, 0, hexc(0x5a5a58))
-    rect(ex - 18, -80, ex + 18, 0, hexc(0x8a8a86))
-    rect(ex + 10, -44, ex + 15, -40, hexc(0xd8d8d0))
-    rect(ex - 18, -80, ex - 15, 0, hexc(0xa8a8a2))
-    rect(ex - 18, -106, ex + 18, -92, hexc(0x2a0a0a))
-    rect(ex - 16, -104, ex + 16, -94, hexc(0xd82020))
-    text(ex, -102, 'EXIT', hexc(0xffe8e0), 1, shadow=None)
-    glow(ex, -99, 30, hexc(0xff4030), 0.8)
+    br_exit(LEVELS[0]['wakeup'])
+    # LEVEL 0's climbable bits: cubicle partitions (their tops are ledges) and a ceiling duct
+    for (a, b, y) in LEVELS[0]['ledges']:
+        if y > -120:
+            rect(a, y, b, 0, hexc(0x9a9686))
+            rect(a, y, b, y + 4, hexc(0xc8c4b0))
+            rect(a, y + 4, b, y + 6, hexc(0x6a6658))
+            for xx in range(int(a) + 6, int(b), 6):
+                rect(xx, y + 10, xx + 1, -6, hexc(0x8a8676))
+            rect(a + 10, y + 20, a + 34, y + 34, hexc(0xe8e0c0))   # a note pinned on it
+            hline(a + 13, a + 30, y + 25, hexc(0x8a8676))
+            hline(a + 13, a + 26, y + 29, hexc(0x8a8676))
+        else:
+            rect(a, y, b, y + 14, hexc(0xb8b4a8))
+            rect(a, y, b, y + 3, hexc(0xe0dcd0))
+            rect(a, y + 12, b, y + 14, hexc(0x6a6658))
+            for xx in range(int(a) + 12, int(b), 24):
+                rect(xx, y + 4, xx + 2, y + 12, hexc(0x8a8676))
+            for hx in (a + 20, b - 20):
+                line(hx, y + 14, hx, CEIL_Y, hexc(0x6a6658))
     # the carpet: damp, stained, with the light pooled on it
     for yy in range(0, int(Bk['y1'] + Bk['h'])):
         for xx in range(int(x1), int(x2)):
@@ -2287,30 +2336,440 @@ def draw_backrooms():
             if (xx * 7 + yy * 13) % 29 == 0:
                 c = CARPET3
             put(*P(xx, yy), c)
-    for _ in range(7):
+    for _ in range(13):
         cx_, w2 = br.uniform(x1, x2), br.uniform(20, 60)
         for yy in range(2, 30):
             for xx in range(int(cx_ - w2), int(cx_ + w2)):
                 if ((xx - cx_) / w2) ** 2 + ((yy - 14) / 12) ** 2 < 1 and dith(0.6, xx, yy):
                     put(*P(xx, yy), CARPET3)
     hline(x1, x2, 0, hexc(0xc8b474))
-    # the hum in the air: faint grain, a yellow haze, a dark vignette
-    for yy in range(H):
-        for xx in range(W):
-            o = px[xx, yy]
-            g = br.randint(-6, 6)
+    br_scars(LEVELS[0], PAPER4)
+    br_walls(LEVELS[0], PAPER4, hexc(0xf0e098))
+    return br_finish(bimg, LEVELS[0], 'stage_city_back', (20, 16, 4), 1717)
+
+
+def br_scars(L, col):
+    """Hairline cracks in the wall at every rift slot: where a NOCLIP RIFT can open (the sharp-eyed see them)."""
+    rr = random.Random(L['x1'])
+    for (rx, ry) in L['rifts']:
+        x, y = rx, ry - 6
+        for _ in range(9):
+            nx, ny = x + rr.randint(-4, 4), y - rr.randint(5, 9)
+            line(x, y, nx, ny, col)
+            x, y = nx, ny
+
+
+def br_exit(ex, frame=hexc(0x5a5a58), door=hexc(0x8a8a86)):
+    """The honest EXIT: a plain door with a glowing red sign (the WAKE UP spot)."""
+    rect(ex - 22, -84, ex + 22, 0, frame)
+    rect(ex - 18, -80, ex + 18, 0, door)
+    rect(ex + 10, -44, ex + 15, -40, hexc(0xd8d8d0))
+    rect(ex - 18, -80, ex - 15, 0, lerpc(door, (255, 255, 255), 0.25))
+    rect(ex - 18, -106, ex + 18, -92, hexc(0x2a0a0a))
+    rect(ex - 16, -104, ex + 16, -94, hexc(0xd82020))
+    text(ex, -102, 'EXIT', hexc(0xffe8e0), 1, shadow=None)
+    glow(ex, -99, 30, hexc(0xff4030), 0.8)
+
+
+def br_walls(L, col, edge):
+    """The two end walls of a level (solid in the game too)."""
+    rect(L['x1'], L['y1'], L['x1'] + 16, 0, col)
+    rect(L['x2'] - 16, L['y1'], L['x2'], 0, col)
+    rect(L['x1'] + 14, L['y1'], L['x1'] + 16, 0, edge)
+    rect(L['x2'] - 16, L['y1'], L['x2'] - 14, 0, edge)
+
+
+def br_finish(image, L, prefix, haze, seed, grain=6, edge=90):
+    """Every level's last touches: rift scars, the end walls, the EXIT door, grain and a dark vignette; then cuts the
+    picture into 1024-wide tiles (prefix_p1, _p2, ...) and returns them."""
+    rr = random.Random(seed)
+    W_, H_ = image.size
+    pxx = image.load()
+    for yy in range(H_):
+        for xx in range(W_):
+            o = pxx[xx, yy]
+            g = rr.randint(-grain, grain)
             o = (max(0, min(255, o[0] + g)), max(0, min(255, o[1] + g)), max(0, min(255, o[2] + g - 2)), 255)
-            e = min(xx, W - 1 - xx, yy * 1.4, (H - 1 - yy) * 1.6) / 90
+            e = min(xx, W_ - 1 - xx, yy * 1.4, (H_ - 1 - yy) * 1.6) / edge
             if e < 1 and not dith(e, xx, yy):
-                o = lerpc(o, (20, 16, 4), 0.55)
-            px[xx, yy] = o
-    tiles_b = []
-    for i, x in enumerate(range(0, W, TILE)):
-        tw = min(TILE, W - x)
-        name = 'stage_city_back_p%d' % (i + 1)
-        bimg.crop((x, 0, x + tw, H)).save(os.path.join(OUT_ASSETS, name + '.png'))
-        tiles_b.append(dict(img=name, x=Bk['x1'] + x, y=Bk['y1'], w=tw, h=H))
-    return tiles_b
+                o = lerpc(o, haze, 0.55)
+            pxx[xx, yy] = o
+    out_t = []
+    for i, x in enumerate(range(0, W_, TILE)):
+        tw = min(TILE, W_ - x)
+        name = '%s_p%d' % (prefix, i + 1)
+        image.crop((x, 0, x + tw, H_)).save(os.path.join(OUT_ASSETS, name + '.png'))
+        out_t.append(dict(img=name, x=L['x1'] + x, y=L['y1'], w=tw, h=H_))
+    return out_t
+
+
+def br_canvas(L):
+    img_ = Image.new('RGBA', (L['x2'] - L['x1'], L['y2'] - L['y1']), (0, 0, 0, 255))
+    canvas(img_, L['x1'], L['y1'])
+    return img_
+
+
+def draw_level1():
+    """LEVEL 1 - THE CONCRETE HALLS: a damp underground car park that goes on forever - concrete blocks, hazard
+    stripes, caged orange lamps, dripping pipes along the ceiling, puddles, crates, a catwalk and a metal shelf."""
+    L = LEVELS[1]
+    im = br_canvas(L)
+    x1, x2, y1 = L['x1'], L['x2'], L['y1']
+    rr = random.Random(61)
+    CON, CON2, CON3, CON4 = hexc(0x8e8c84), hexc(0x7a7870), hexc(0x62605a), hexc(0x44423e)
+    CEIL_Y = -310
+    for yy in range(CEIL_Y, 0):
+        row = (yy - CEIL_Y) // 22
+        for xx in range(x1, x2):
+            c = CON
+            if (yy - CEIL_Y) % 22 == 0 or (xx + (row % 2) * 24) % 48 == 0:
+                c = CON3
+            elif (xx * 13 + yy * 7) % 37 == 0:
+                c = CON2
+            put(*P(xx, yy), c)
+    # a painted stripe along the wall and level numbers
+    rect(x1, -150, x2, -138, hexc(0x3a6a8a))
+    rect(x1, -136, x2, -132, hexc(0xe8e4d8))
+    for lx in range(x1 + 290, x2 - 100, 600):
+        text(lx, -120, 'LEVEL 1', hexc(0xe8e4d8), 3, shadow=CON4)
+        poly([(lx + 60, -104), (lx + 80, -96), (lx + 60, -88)], hexc(0xe8c040))
+    # leaks: dark streaks from the ceiling
+    for _ in range(18):
+        sx, Ln = rr.uniform(x1, x2), rr.uniform(60, 240)
+        for yy in range(CEIL_Y, int(CEIL_Y + Ln)):
+            k = 1 - (yy - CEIL_Y) / Ln
+            for xx in range(int(sx - 3 - 4 * k), int(sx + 3 + 4 * k)):
+                if dith(0.45 * k, xx, yy):
+                    put(*P(xx, yy), CON4)
+    # pillars with hazard stripes at the bottom
+    for px_ in range(x1 + 140, x2 - 60, 300):
+        rect(px_ - 18, CEIL_Y, px_ + 18, 0, CON2)
+        rect(px_ - 18, CEIL_Y, px_ - 13, 0, CON4)
+        rect(px_ + 13, CEIL_Y, px_ + 18, 0, hexc(0xa8a69c))
+        for yy in range(-46, 0):
+            for xx in range(px_ - 18, px_ + 18):
+                put(*P(xx, yy), hexc(0xe8c040) if ((xx + yy) // 8) % 2 == 0 else hexc(0x242220))
+    # the ceiling: slabs, big pipes, caged lamps
+    rect(x1, y1, x2, CEIL_Y, CON3)
+    for xx in range(x1, x2, 120):
+        rect(xx, y1, xx + 6, CEIL_Y, CON4)
+    for (py_, r_, col) in ((-344, 7, hexc(0x8a5a3a)), (-328, 5, hexc(0x5a7a8a)), (-356, 4, hexc(0x9a9a90))):
+        rect(x1, py_ - r_, x2, py_ + r_, col)
+        hline(x1, x2, py_ - r_, lerpc(col, (255, 255, 255), 0.35))
+        hline(x1, x2, py_ + r_ - 1, lerpc(col, (0, 0, 0), 0.4))
+        for xx in range(x1 + 30, x2, 170):
+            rect(xx, py_ - r_ - 2, xx + 6, py_ + r_ + 2, lerpc(col, (0, 0, 0), 0.25))
+    for i, lx in enumerate(range(x1 + 90, x2, 210)):
+        on = i % 5 != 3
+        line(lx, CEIL_Y, lx, CEIL_Y + 14, CON4)
+        rect(lx - 9, CEIL_Y + 14, lx + 9, CEIL_Y + 26, hexc(0x3a3834))
+        rect(lx - 6, CEIL_Y + 16, lx + 6, CEIL_Y + 24, hexc(0xffb050) if on else hexc(0x6a5a40))
+        for k in range(-8, 9, 4):
+            line(lx + k, CEIL_Y + 14, lx + k, CEIL_Y + 26, hexc(0x2a2824))
+        if on:
+            beam(lx, CEIL_Y + 26, math.pi / 2, 290, 10, 80, hexc(0xffb050), 16)
+            glow(lx, CEIL_Y + 20, 40, hexc(0xffa040), 0.8)
+    # the floor: dark concrete with painted bays and puddles that catch the lamps
+    for yy in range(0, L['y2']):
+        for xx in range(x1, x2):
+            c = CON3 if not dith(min(1, yy / 70), xx, yy) else CON4
+            if (xx * 5 + yy * 11) % 31 == 0:
+                c = CON2
+            put(*P(xx, yy), c)
+    for bx in range(x1 + 40, x2, 160):
+        rect(bx, 2, bx + 4, 40, hexc(0xd8d4c8))
+    for _ in range(10):
+        cx_, w2 = rr.uniform(x1 + 40, x2 - 40), rr.uniform(26, 70)
+        for yy in range(3, 26):
+            for xx in range(int(cx_ - w2), int(cx_ + w2)):
+                if ((xx - cx_) / w2) ** 2 + ((yy - 13) / 10) ** 2 < 1:
+                    put(*P(xx, yy), hexc(0x4a5a64) if not dith(0.3, xx, yy) else hexc(0x7a8a90))
+        hline(cx_ - w2 * 0.5, cx_ + w2 * 0.2, 9, hexc(0xffc070, 160))
+    hline(x1, x2, 0, hexc(0xa8a69c))
+    # the climbable bits
+    for (a, b, y) in L['ledges']:
+        if y == -56:   # wooden crates
+            for (ca, cb, cy) in ((a, b, y),):
+                rect(ca, cy, cb, 0, hexc(0x8a6234))
+                rect(ca, cy, cb, cy + 3, hexc(0xc49a5a))
+                rect(ca, cy, ca + 3, 0, hexc(0xa87a44))
+                line(ca + 3, cy + 3, cb - 3, -3, hexc(0x6a4824), 2)
+                line(cb - 3, cy + 3, ca + 3, -3, hexc(0x6a4824), 2)
+                text((ca + cb) / 2, cy + 18, 'FRAGILE', hexc(0x3a2414), 1, shadow=None)
+        elif y == -150:   # the catwalk, hung from the ceiling
+            rect(a, y, b, y + 5, hexc(0x5a5c60))
+            for xx in range(int(a), int(b), 4):
+                put(*P(xx, y + 2), hexc(0x2a2c30))
+            hline(a, b, y, hexc(0x9a9ca0))
+            rect(a, y - 22, b, y - 20, hexc(0xe8c040))
+            for xx in range(int(a), int(b) + 1, 30):
+                rect(xx, y - 22, xx + 2, y, hexc(0xe8c040))
+            for hx in (a + 10, b - 10):
+                line(hx, y - 20, hx, CEIL_Y + 26, hexc(0x3a3c40))
+        elif y == -120:   # a metal shelf with boxes
+            rect(a, y, b, y + 4, hexc(0x6a7a8a))
+            rect(a, -60, b, -56, hexc(0x6a7a8a))
+            rect(a, y, a + 4, 0, hexc(0x4a5a6a))
+            rect(b - 4, y, b, 0, hexc(0x4a5a6a))
+            for bx in range(int(a) + 10, int(b) - 20, 34):
+                rect(bx, -90, bx + 26, -60, hexc(0xb89868))
+                hline(bx, bx + 26, -78, hexc(0x8a6a44))
+        else:   # the high pipe
+            rect(a, y, b, y + 16, hexc(0x7a8a5a))
+            hline(a, b, y, hexc(0xb8c890))
+            hline(a, b, y + 15, hexc(0x4a5a34))
+            for hx in (a + 6, b - 14):
+                rect(hx, y - 4, hx + 8, y + 20, hexc(0x5a6a3a))
+            line(a, y + 8, x1, y + 8, hexc(0x5a6a3a), 3)
+    br_scars(L, CON4)
+    br_walls(L, CON4, hexc(0x9a9890))
+    br_exit(L['wakeup'])
+    return br_finish(im, L, 'stage_city_br1', (8, 8, 10), 61)
+
+
+def draw_level2():
+    """LEVEL 2 - THE DEEP END: bright, quiet poolrooms - white tiles everywhere, tiled arches, skylights, a long pool of
+    still blue water (you can swim in it), a diving board, a floating ring, a tiled step and a balcony up in an arch."""
+    L = LEVELS[2]
+    im = br_canvas(L)
+    x1, x2, y1 = L['x1'], L['x2'], L['y1']
+    pool = L['pool']
+    rr = random.Random(62)
+    T1, T2, T3, GROUT = hexc(0xf4f6f2), hexc(0xe2e8e6), hexc(0xc8d4d4), hexc(0xb0c0c2)
+    CEIL_Y = -330
+    for yy in range(y1, 0):
+        for xx in range(x1, x2):
+            c = T1 if ((xx // 12) + (yy // 12)) % 7 else T2
+            if xx % 12 == 0 or yy % 12 == 0:
+                c = GROUT
+            put(*P(xx, yy), c)
+    # tiled arches opening onto more pools far off (lighter, bluer the further in)
+    for ax in range(x1 + 150, x2 - 100, 260):
+        aw = 90
+        for k in range(5):
+            sh = k * 0.18
+            w2 = aw / 2 * (1 - sh)
+            top = -230 + k * 22
+            col = lerpc(hexc(0xd8eeee), hexc(0x9adce8), k * 0.22)
+            rect(ax - w2, top, ax + w2, -10 - k * 8, col)
+            disc(ax, top, w2, col)
+            rect(ax - w2, -18 - k * 8, ax + w2, -10 - k * 8, lerpc(hexc(0x5ad0e8), col, 0.3))
+        rect(ax - aw / 2 - 8, -240, ax - aw / 2, 0, T3)
+        rect(ax + aw / 2, -240, ax + aw / 2 + 8, 0, T3)
+    # skylights: soft square light from above
+    rect(x1, y1, x2, CEIL_Y, T2)
+    for sx in range(x1 + 100, x2, 300):
+        rect(sx - 40, y1, sx + 40, CEIL_Y, hexc(0xfdfff8))
+        rect(sx - 44, CEIL_Y - 2, sx + 44, CEIL_Y + 2, T3)
+        beam(sx, CEIL_Y, math.pi / 2, 330, 40, 90, hexc(0xffffff), 26)
+    # the floor tiles round the pool
+    for yy in range(0, L['y2']):
+        for xx in range(x1, x2):
+            c = T2 if (xx // 16 + yy // 16) % 2 else T3
+            if xx % 16 == 0 or yy % 16 == 0:
+                c = GROUT
+            put(*P(xx, yy), c)
+    # the pool: a sunk basin of still blue water (its surface is drawn over you by the game, so you look submerged)
+    for yy in range(pool['top'], L['y2']):
+        for xx in range(pool['x1'], pool['x2']):
+            k = (yy - pool['top']) / (L['y2'] - pool['top'])
+            c = lerpc(hexc(0x7ae0f0), hexc(0x1a7aa8), k)
+            if (xx // 16 + yy // 16) % 2 == 0:
+                c = lerpc(c, (255, 255, 255), 0.06)
+            put(*P(xx, yy), c)
+    for _ in range(140):   # caustic light
+        cx_, cy_ = rr.uniform(pool['x1'], pool['x2']), rr.uniform(pool['top'] + 6, L['y2'])
+        line(cx_, cy_, cx_ + rr.uniform(4, 12), cy_ + rr.uniform(-2, 2), hexc(0xd8ffff, 150))
+    rect(pool['x1'] - 6, pool['top'] - 4, pool['x1'], 0, T3)
+    rect(pool['x2'], pool['top'] - 4, pool['x2'] + 6, 0, T3)
+    hline(pool['x1'], pool['x2'], pool['top'], hexc(0xe8ffff))
+    for lx in (pool['x1'] + 14, pool['x2'] - 22):   # ladders
+        for hx in (lx, lx + 10):
+            rect(hx, pool['top'] - 30, hx + 2, 0, hexc(0xd8dcdc))
+        for ly in range(pool['top'] - 24, 0, 10):
+            hline(lx, lx + 12, ly, hexc(0xb8bcbc))
+    # lane rope across the water
+    for xx in range(pool['x1'], pool['x2'], 6):
+        disc(xx + 3, pool['top'] + 2, 2, hexc(0xff6a6a) if (xx // 6) % 4 < 2 else hexc(0xffffff))
+    for (a, b, y) in L['ledges']:
+        if y == -70:   # the diving board
+            rect(a, y, b, y + 4, hexc(0x3a9ad8))
+            hline(a, b, y, hexc(0x8ad0ff))
+            rect(a, y + 4, a + 14, 0, hexc(0xc8ccd0))
+            rect(a + 2, y + 4, a + 4, 0, hexc(0xe8ecf0))
+        elif y == -40:   # the floating ring (a lilo)
+            rect(a, y, b, y + 8, hexc(0xff7ab0))
+            hline(a, b, y, hexc(0xffc0dc))
+            for xx in range(int(a) + 8, int(b), 16):
+                rect(xx, y + 2, xx + 2, y + 7, hexc(0xc84a80))
+        elif y == -110:   # a tiled step
+            for yy in range(y, 0):
+                for xx in range(int(a), int(b)):
+                    c = T1 if (xx // 10 + yy // 10) % 2 else T2
+                    if xx % 10 == 0 or yy % 10 == 0:
+                        c = GROUT
+                    put(*P(xx, yy), c)
+            hline(a, b, y, hexc(0xffffff))
+            rect(b - 4, y, b, 0, T3)
+        else:   # the balcony up in an arch
+            for k, col in enumerate((hexc(0xc8eef2), hexc(0xaee4ec), hexc(0x94dae6))):
+                w2 = (b - a) / 2 + 6 - k * 10
+                disc((a + b) / 2, y - 70 + k * 6, w2, col)
+                rect((a + b) / 2 - w2, y - 70 + k * 6, (a + b) / 2 + w2, y, col)
+            rect(a, y, b, y + 8, T3)
+            hline(a, b, y, hexc(0xffffff))
+            for xx in range(int(a), int(b), 12):
+                rect(xx, y + 8, xx + 3, y + 18, T3)
+    # a lifeguard chair nobody sits in, and a sign
+    lx = 11240
+    rect(lx - 10, -96, lx + 10, -88, hexc(0xe8e0d0))
+    rect(lx - 12, -96, lx - 9, 0, hexc(0xd8d0c0))
+    rect(lx + 9, -96, lx + 12, 0, hexc(0xd8d0c0))
+    for ly in range(-80, 0, 16):
+        hline(lx - 10, lx + 10, ly, hexc(0xd8d0c0))
+    rect(9560, -150, 9680, -116, hexc(0x2a6a9a))
+    text(9620, -144, 'NO RUNNING', hexc(0xffffff), 1, shadow=None)
+    text(9620, -132, 'NO DIVING', hexc(0xffffff), 1, shadow=None)
+    br_scars(L, hexc(0x8a9a9c))
+    br_walls(L, T3, hexc(0xffffff))
+    br_exit(L['wakeup'], hexc(0xb8c0c4), hexc(0xe8ecee))
+    return br_finish(im, L, 'stage_city_br2', (150, 190, 200), 62, grain=3, edge=110)
+
+
+def balloon(bx, by, r, col, string_to=None):
+    """A party balloon: an oval with a shine and a knot, on a string down to string_to (y)."""
+    for yy in range(int(by - r * 1.2), int(by + r * 1.2) + 1):
+        for xx in range(int(bx - r), int(bx + r) + 1):
+            if ((xx - bx) / r) ** 2 + ((yy - by) / (r * 1.2)) ** 2 <= 1:
+                put(*P(xx, yy), col)
+    shade = lerpc(col, (0, 0, 0), 0.25)
+    for yy in range(int(by), int(by + r * 1.2) + 1):
+        for xx in range(int(bx), int(bx + r) + 1):
+            if ((xx - bx) / r) ** 2 + ((yy - by) / (r * 1.2)) ** 2 <= 1 and ((xx - bx) / r) ** 2 + ((yy - by) / (r * 1.2)) ** 2 > 0.45:
+                put(*P(xx, yy), shade)
+    rect(bx - r * 0.45, by - r * 0.7, bx - r * 0.2, by - r * 0.3, lerpc(col, (255, 255, 255), 0.6))
+    poly([(bx - 2, by + r * 1.2 + 3), (bx + 2, by + r * 1.2 + 3), (bx, by + r * 1.2)], shade)
+    if string_to is not None:
+        yy, xx = by + r * 1.2 + 3, bx
+        while yy < string_to:
+            put(*P(int(xx + math.sin(yy * 0.15) * 2), int(yy)), hexc(0xf0e8d8))
+            yy += 1
+
+
+def draw_level3():
+    """LEVEL 3 - THE NEVER PARTY: a birthday party that has been going on forever and nobody remembers whose -
+    mustard wallpaper with polka dots, bunting, balloons, a banner that can't spell the date, a long table with a giant
+    cake, presents, a bouncy castle and a bunch of balloons you can bounce on."""
+    L = LEVELS[3]
+    im = br_canvas(L)
+    x1, x2, y1 = L['x1'], L['x2'], L['y1']
+    rr = random.Random(63)
+    PAP, PAP2, DOT = hexc(0xe6c45a), hexc(0xd4b04a), hexc(0xf090b0)
+    BAL = [hexc(0xff5a7a), hexc(0x5ac8ff), hexc(0xffd040), hexc(0x8aee6a), hexc(0xc07aff), hexc(0xff9a4a)]
+    CEIL_Y = -320
+    for yy in range(CEIL_Y, 0):
+        for xx in range(x1, x2):
+            c = PAP if (xx // 40) % 2 else PAP2
+            dx, dy = (xx + (yy // 30) % 2 * 15) % 30 - 15, yy % 30 - 15
+            if dx * dx + dy * dy < 14:
+                c = DOT
+            put(*P(xx, yy), c)
+    rect(x1, -70, x2, -60, hexc(0xc04a6a))
+    rect(x1, -60, x2, 0, hexc(0xb8964a))
+    for xx in range(x1, x2, 20):
+        rect(xx, -58, xx + 1, 0, hexc(0x9a7a3a))
+    # the ceiling, bunting and lights
+    rect(x1, y1, x2, CEIL_Y, hexc(0xf0e2b0))
+    hline(x1, x2, CEIL_Y, hexc(0xa88a3a))
+    for bx in range(x1, x2 - 100, 200):
+        bunting(bx, CEIL_Y + 10, bx + 200, CEIL_Y + 10, 34, BAL)
+    for bx in range(x1 + 100, x2 - 100, 400):
+        string_lights(bx, CEIL_Y + 6, bx + 200, CEIL_Y + 6, 50, [hexc(0xfff0a0), hexc(0xffa0d0), hexc(0xa0e8ff)])
+    # the banner that can't remember the date
+    for bx in (12350, 13150):
+        rect(bx - 150, -268, bx + 150, -226, hexc(0xffffff))
+        rect(bx - 150, -268, bx + 150, -264, hexc(0xff5a7a))
+        rect(bx - 150, -230, bx + 150, -226, hexc(0xff5a7a))
+        text(bx, -258, 'HAPPY ??? DAY!', hexc(0xc04a6a), 3, shadow=hexc(0xf0c0d0))
+    # balloons stuck on the ceiling, strings hanging
+    for _ in range(46):
+        bx, r = rr.uniform(x1 + 30, x2 - 30), rr.uniform(9, 14)
+        balloon(bx, CEIL_Y + r * 1.2 + 2, r, BAL[rr.randint(0, 5)], CEIL_Y + rr.uniform(60, 160))
+    # the floor: a checked party carpet
+    for yy in range(0, L['y2']):
+        for xx in range(x1, x2):
+            c = hexc(0x8a4a7a) if (xx // 20 + yy // 20) % 2 else hexc(0x7a3a6a)
+            if not dith(min(1, yy / 90), xx, yy):
+                c = lerpc(c, (255, 200, 230), 0.08)
+            put(*P(xx, yy), c)
+    hline(x1, x2, 0, hexc(0xd88ab8))
+    # confetti on everything
+    for _ in range(900):
+        cx_, cy_ = rr.uniform(x1, x2), rr.uniform(y1, L['y2'])
+        c = BAL[rr.randint(0, 5)]
+        rect(cx_, cy_, cx_ + 2, cy_ + 1 + rr.randint(0, 1), c)
+    # the bouncy castle (its mat is a bouncy platform)
+    a, b, y, _ = L['bouncy'][0]
+    rect(a, -150, b, y, hexc(0x5ac8ff))
+    for tx in (a, (a + b) / 2 - 22, b - 44):
+        rect(tx, -190, tx + 44, -150, hexc(0xff5a7a))
+        for k in range(4):
+            disc(tx + 6 + k * 11, -190, 6, hexc(0xff5a7a))
+        disc(tx + 22, -200, 8, hexc(0xffd040))
+    for xx in range(int(a) + 20, int(b) - 10, 40):
+        rect(xx, -140, xx + 24, y - 10, hexc(0x3a9ad8))
+        disc(xx + 12, -140, 12, hexc(0x3a9ad8))
+    rect(a - 6, y, b + 6, 0, hexc(0xffd040))
+    rect(a - 6, y, b + 6, y + 4, hexc(0xfff09a))
+    for xx in range(int(a), int(b), 20):
+        rect(xx, y + 6, xx + 10, -4, hexc(0xe8b030))
+    text((a + b) / 2, -120, 'BOUNCE!', hexc(0xffffff), 3, shadow=hexc(0x1a5a9a))
+    # the bunch of balloons you can stand on (a bouncy platform)
+    a, b, y, _ = L['bouncy'][1]
+    for i, (ox, oy, r) in enumerate(((0, 0, 18), (26, -6, 20), (52, -2, 18), (78, 2, 16), (14, 22, 16), (40, 20, 18), (66, 24, 16))):
+        balloon(a + 6 + ox, y + 14 + oy, r, BAL[i % 6])
+    for k in range(7):
+        line(a + 30 + k * 5, y + 40, a + 46, 0, hexc(0xf0e8d8))
+    rect(a + 38, -14, a + 56, 0, hexc(0x8a6a4a))   # weighed down by a little brick
+    # presents (a ledge)
+    a, b, y = L['ledges'][0]
+    for (pa, pb, py0, py1, col) in ((a, b, y + 26, 0, BAL[1]), (a + 6, b - 6, y, y + 26, BAL[0])):
+        rect(pa, py0, pb, py1, col)
+        rect((pa + pb) / 2 - 3, py0, (pa + pb) / 2 + 3, py1, hexc(0xffd040))
+        rect(pa, (py0 + py1) / 2 - 3, pb, (py0 + py1) / 2 + 3, hexc(0xffd040))
+    disc((a + b) / 2 - 6, y - 3, 5, hexc(0xffd040))
+    disc((a + b) / 2 + 6, y - 3, 5, hexc(0xffd040))
+    # the long table and the giant cake
+    a, b, y = L['ledges'][1]
+    rect(a, y, b, y + 26, hexc(0xffffff))
+    for xx in range(int(a), int(b), 16):
+        rect(xx, y + 20, xx + 8, y + 28, hexc(0xff9ab8))
+    for lx in (a + 10, b - 16):
+        rect(lx, y + 26, lx + 6, 0, hexc(0x8a5a3a))
+    for (cx_, py_) in ((a + 30, y), (b - 40, y)):
+        rect(cx_, py_ - 10, cx_ + 14, py_, hexc(0xff5a7a))   # cups
+        rect(cx_ + 20, py_ - 4, cx_ + 40, py_, hexc(0xffffff))   # plates
+    a2, b2, y2 = L['ledges'][2]
+    rect(a2 - 16, y2 + 22, b2 + 16, y, hexc(0xffe0f0))
+    rect(a2 - 8, y2 + 8, b2 + 8, y2 + 22, hexc(0xffc0dc))
+    rect(a2, y2, b2, y2 + 8, hexc(0xffa0c8))
+    for xx in range(int(a2) - 16, int(b2) + 16, 8):
+        disc(xx + 4, y2 + 22, 3, hexc(0xffffff))
+    for k in range(5):
+        cx_ = a2 + 6 + k * 12
+        rect(cx_, y2 - 14, cx_ + 3, y2, BAL[k])
+        disc(cx_ + 1, y2 - 18, 2, hexc(0xffd040))
+        glow(cx_ + 1, y2 - 18, 12, hexc(0xffd040), 0.6)
+    # the high shelf where the hats are kept
+    a, b, y = L['ledges'][3]
+    rect(a, y, b, y + 8, hexc(0xa8743a))
+    hline(a, b, y, hexc(0xd8a868))
+    for bx_ in (a + 10, b - 18):
+        poly([(bx_, y + 8), (bx_ + 8, y + 8), (bx_, y + 30)], hexc(0x8a5a2a))
+    br_scars(L, hexc(0x9a7a3a))
+    br_walls(L, hexc(0xc04a6a), hexc(0xff9ab8))
+    br_exit(L['wakeup'], hexc(0xc04a6a), hexc(0xff9ab8))
+    return br_finish(im, L, 'stage_city_br3', (60, 20, 40), 63, grain=4)
 
 
 # ---------------------------------------------------------------- THE UNDERCITY (the super secret area), on its own picture
@@ -2621,6 +3080,9 @@ def draw_undercity():
 
 tiles += draw_undercity()
 tiles += draw_backrooms()
+tiles += draw_level1()
+tiles += draw_level2()
+tiles += draw_level3()
 tiles += draw_npcs()
 
 
@@ -2644,22 +3106,34 @@ platforms += [dict(x1=c['x1'], x2=c['x2'], y=c['y'], solid=False) for c in CLOUD
 platforms += [dict(x1=a, x2=b, y=y, solid=False) for (a, b, y) in LEDGES]
 platforms += [dict(x1=UNDER['floor'][0], x2=UNDER['floor'][1], y=0, solid=True, bottom=40)]
 platforms += [dict(x1=a, x2=b, y=y, solid=False) for (a, b, y) in UNDER['ledges']]
-platforms += [dict(x1=BACK['floor'][0], x2=BACK['floor'][1], y=0, solid=True, bottom=40)]
+for L in LEVELS:   # THE BACKROOMS: each level's floor, end walls, ledges and bouncy things
+    platforms += [dict(x1=L['x1'] + 16, x2=L['x2'] - 16, y=0, solid=True, bottom=40),
+                  dict(x1=L['x1'], x2=L['x1'] + 16, y=L['y1'], solid=True, bottom=2),
+                  dict(x1=L['x2'] - 16, x2=L['x2'], y=L['y1'], solid=True, bottom=2)]
+    platforms += [dict(x1=a, x2=b, y=y, solid=False) for (a, b, y) in L['ledges']]
+    platforms += [dict(x1=a, x2=b, y=y, solid=False, bounce=k) for (a, b, y, k) in L['bouncy']]
+BR_SPOTS = [dict(id='wakeup', name='WAKE UP', x=L['wakeup'], y=0, w=80, color=(255, 80, 60)) for L in LEVELS]
 out = dict(
     name='THE SKY CITY',
     platforms=platforms,
     spawns=[dict(x=x, y=y) for (x, y) in SPAWNS],
     pads=[dict(id=p['id'], name=p['name'], x=p['x'], y=0, w=p['w'], players=p['players'], sub=p['sub'], color=list(p['color'])) for p in PADS],
-    spots=[dict(id=s['id'], name=s['name'], x=s['x'], y=s['y'], w=s['w'], color=list(s['color'])) for s in SPOTS + UNDER['spots'] + BACK['spots']],
+    spots=[dict(id=s['id'], name=s['name'], x=s['x'], y=s['y'], w=s['w'], color=list(s['color'])) for s in SPOTS + UNDER['spots'] + BR_SPOTS],
     roam=dict(x1=-1160, x2=1240),
     bounds=dict(x1=-2040, x2=2080, y1=-560, y2=120),
     # the camera keeps to the part of the map you're in: the city, or THE UNDERCITY
     zones=[dict(id='city', x1=-2040, x2=2080, y1=-560, y2=120),
            dict(id='under', x1=UNDER['x1'], x2=UNDER['x1'] + UNDER['w'], y1=UNDER['y1'], y2=UNDER['y1'] + UNDER['h'] - 20),
-           dict(id='backrooms', x1=BACK['x1'], x2=BACK['x1'] + BACK['w'], y1=BACK['y1'], y2=BACK['y1'] + BACK['h'] - 20)],
+           ] + [dict(id=L['zone'], x1=L['x1'], x2=L['x2'], y1=L['y1'], y2=L['y2'] - 20) for L in LEVELS],
     secret=dict(grate=dict(x=GRATE['x'], w=GRATE['w'], y=0), arrive=dict(x=UNDER['arrive'][0], y=UNDER['arrive'][1]),
                 light=dict(x1=LIGHT['x1'], x2=LIGHT['x2'], y=LIGHT['y']), backrooms=dict(x=BACK['arrive'][0], y=BACK['arrive'][1])),
-    blast=dict(left=-2300, right=5500, top=-700, bottom=420),
+    blast=dict(left=-2300, right=LEVELS[-1]['x2'] + 300, top=-700, bottom=420),
+    # THE BACKROOMS' levels for server/Features/Backrooms.luau (rifts, almond water, mementos, the pool) and the client
+    backrooms=dict(shift=BR_SHIFT, levels=[dict(
+        id=L['id'], zone=L['zone'], name=L['name'], sub=L['sub'], x1=L['x1'], x2=L['x2'], y1=L['y1'], y2=L['y2'],
+        rifts=[dict(x=x, y=y) for (x, y) in L['rifts']], waters=[dict(x=x, y=y) for (x, y) in L['waters']],
+        memento=dict(id=L['memento']['id'], name=L['memento']['name'], x=L['memento']['x'], y=L['memento']['y']),
+        arrive=L['arrive'], dark=L.get('dark', False), **({'pool': L['pool']} if 'pool' in L else {})) for L in LEVELS]),
     sky='stage_city_sky',
     tiles=tiles,
 )

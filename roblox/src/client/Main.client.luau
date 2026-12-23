@@ -21,6 +21,7 @@ local BossView = require(script.Parent.BossView)
 local SocialUi = require(script.Parent.SocialUi)
 local ClassicScreen = require(script.Parent.ClassicScreen)
 local TradeUi = require(script.Parent.TradeUi)
+local BackroomsView = require(script.Parent.BackroomsView)
 
 local player = Players.LocalPlayer
 pcall(function()
@@ -67,6 +68,7 @@ local SOUNDS = {
 	shuriken = { "rbxasset://sounds/swordlunge.wav", 0.45, 1.6 },
 	servo = { "rbxasset://sounds/electronicpingshort.wav", 0.35, 0.5 }, dialup = { "rbxasset://sounds/electronicpingshort.wav", 0.4, 1.7 },
 	clocktick = { "rbxasset://sounds/clickfast.wav", 0.6, 0.8 },
+	coin = { "rbxasset://sounds/electronicpingshort.wav", 0.5, 1.6 }, -- (THE BACKROOMS' almond water, mementos)
 }
 local soundObjs = {}
 local function sfx(name)
@@ -94,6 +96,7 @@ gui.ScreenInsets = Enum.ScreenInsets.None
 gui.Parent = player:WaitForChild("PlayerGui")
 
 Renderer.init(gui)
+BackroomsView.init(Renderer, Hud, sfx)
 
 local profile = nil
 local roster, you, inLobby = {}, 0, true
@@ -296,6 +299,8 @@ Net.State.OnClientEvent:Connect(function(kind, data)
 		TradeUi.done(data)
 	elseif kind == "tradeClosed" then
 		TradeUi.closed(data)
+	elseif kind == "br" then -- THE BACKROOMS (rifts, almond water, mementos, the SHIFT)
+		BackroomsView.set(data)
 	elseif kind == "secret" then -- THE UNDERCITY: the grate giving way, then the fall in
 		if data.phase == "rumble" then
 			sfx("rumble")
@@ -344,6 +349,7 @@ local zoneMusicFor = nil
 --- Picks the zone's track when you move between zones (or leave the city) and eases the volume toward it.
 local function updateZoneMusic(dt)
 	local zone = screen == "lobby" and (Renderer.zoneId or "city") or nil
+	if zone and string.sub(zone, 1, 2) == "br" then zone = "backrooms" end -- (all four levels share LEVEL 0's track)
 	local id = zone and (Config.MUSIC or {})[zone] or 0
 	if zone ~= zoneMusicFor then
 		zoneMusicFor = zone

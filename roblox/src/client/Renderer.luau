@@ -55,6 +55,7 @@ function Renderer.init(screenGui)
 	for i, name in { "Sky", "Island", "Back", "Fighters", "Front", "Tags" } do
 		layers[name] = Ui.new("Frame", { Name = name, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = i, Parent = world })
 	end
+	Renderer.layers = layers -- (client/BackroomsView draws in them)
 	-- the dark that falls over the stage during a Limit
 	Renderer.dim = Ui.new("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 4, 20), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 100, Parent = layers.Back })
 	-- STORY: the fog / the bell's dark (a ring of dark round you: a huge stroke on a round frame) and the survive clock
@@ -1385,7 +1386,7 @@ function Renderer.update(dt)
 	dim.BackgroundTransparency += (dimTarget - dim.BackgroundTransparency) * math.min(1, dt * 8)
 	-- STORY: the fog round you, the survive clock
 	local st = s.st
-	Renderer.fog.Visible = (st ~= nil and st.d == 1) or (not isLobby and s.bs ~= nil and s.bs.fg == 1)
+	Renderer.fog.Visible = (isLobby and Renderer.forceFog == true) or (st ~= nil and st.d == 1) or (not isLobby and s.bs ~= nil and s.bs.fg == 1)
 	if Renderer.fog.Visible then
 		for _, fe in s.fs do
 			if fe[1] == you then
