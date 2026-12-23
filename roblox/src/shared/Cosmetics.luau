@@ -21,7 +21,7 @@ Cosmetics.FIGHTERS = {
 	{ id = "hero-knight", name = "LACY", blurb = "Swordfighter. A charged home-run swing, a spinning sword, a counter." },
 	{ id = "nu", name = "NU", blurb = "Frontman. Walls of sound, a mic on a cord, an amp that drops from the sky." },
 	{ id = "aero", name = "AERO", blurb = "Floaty. Bubbles that trap, a boomerang fish, a little computer helper." },
-	{ id = "gnash", name = "GNASH", blurb = "Heavy. A giant axe he throws, a psycho scream, ground-shaking slams." },
+	{ id = "gnash", name = "GNASH", blurb = "Heavy. A giant axe he throws, a wild war cry, ground-shaking slams." },
 	{ id = "lumen", name = "LUMEN", blurb = "Star caster. Plants stars, fires comets, blinks through the sky." },
 	{ id = "vanta", name = "VANTA", blurb = "Neon samurai. A quick-draw cut, ghost dashes with echoes, a save state." },
 	{ id = "kami", name = "KAMI", blurb = "Paper fighter. Homing cranes, a paper cut dash, a paper wall counter." },

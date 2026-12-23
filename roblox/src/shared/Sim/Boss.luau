@@ -47,7 +47,9 @@ local function kindOf(id)
 end
 
 -- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV, V, VIII, IX)
-Boss.LIST = { "colossus", "demon", "knight", "machine", "stareater", "hopple", "kagari", "wiperware" }
+-- (HOPPLE is left out: his fight is analog horror with gore and a dark story - the game is made for ages 9+.
+-- His module stays for later; put "hopple" back here (and in Extras.BOSSES) to bring him back.)
+Boss.LIST = { "colossus", "demon", "knight", "machine", "stareater", "kagari", "wiperware" }
 -- each boss's number in the web game's BOSS FIGHTS
 Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", stareater = "VIII", hopple = "IX", kagari = "X", wiperware = "XI" }
 --- A boss's module (its NAME, TITLE, COLOR, COINS, BLURB...).

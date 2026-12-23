@@ -40,13 +40,18 @@ const WARDENS = {
   stareater: { fighter: 'lumen', stage: 'sky-sanctum', cpu: 2, rules: { giant: true, atk: 1.3, def: 0.8, limitFull: true, foeStocks: 4 }, stocks: 3 },
 };
 
+// The Roblox version is made for ages 9+: a few words in the web story's text are softened on the way out.
+const KID_SAFE = [['THE KILL SCREEN', 'THE GLITCH SCREEN'], ['BLOOD MOON', 'CRIMSON MOON'], ['rowed the dead across', 'rowed lost souls across']];
+/** A story text with KID_SAFE's swaps made (ids, which are lower case with dashes, are left alone). */
+const kidSafe = (t) => KID_SAFE.reduce((s, [a, b]) => s.split(a).join(b), t);
+
 const LUA_WORDS = new Set(['and', 'break', 'continue', 'do', 'else', 'elseif', 'end', 'false', 'for', 'function', 'if', 'in', 'local', 'nil', 'not', 'or', 'repeat', 'return', 'then', 'true', 'until', 'while']);
 /** Turns a JS value into Luau source (tables with `key = value`, 1-based lists). */
 function toLuau(v, ind = '') {
   if (v === null || v === undefined) return 'nil';
   if (typeof v === 'number') return Number.isFinite(v) ? String(Math.round(v * 1e6) / 1e6) : '0';
   if (typeof v === 'boolean') return String(v);
-  if (typeof v === 'string') return JSON.stringify(v);
+  if (typeof v === 'string') return JSON.stringify(kidSafe(v));
   const next = ind + '\t';
   if (Array.isArray(v)) {
     if (!v.length) return '{}';

@@ -1,11 +1,11 @@
 -- INFECTED.EXE's hazards (port of src/stage/infectedStage.js) - three infamous viruses take turns with the machine:
---   YOU ARE AN IDIOT  laughing pop-ups flashing black and white bounce all over the screen and slam into whoever
+--   YOU ARE INFECTED  laughing pop-ups flashing black and white bounce all over the screen and slam into whoever
 --                     they touch. Twenty of them - and hitting them does nothing.
 --   ILOVEYOU          "1 NEW MESSAGE". Love letters rain onto the taskbar and burst into hearts - then it mails
 --                     itself to everyone: a second wave falls right on top of each fighter.
---   THE RED ROOM      "Do you like the red room?" won't stay closed. The screen goes red, a crosshair picks someone
+--   THE RED SCREEN      "Do you like the red screen?" won't stay closed. The screen goes red, a crosshair picks someone
 --                     and follows them... then locks on, and a red window slams down on that spot.
--- (YOU ARE AN IDIOT's song and the mail voice are Mason's recordings: not on Roblox yet.)
+-- (YOU ARE INFECTED's song and the mail voice are Mason's recordings: not on Roblox yet.)
 
 local H = {}
 
@@ -15,9 +15,9 @@ local P = {
 	red = 0x8a0000, redHot = 0xff2a2a, redDark = 0x2a0000, outline = 0x0a0a12,
 }
 H.CYCLE = { kinds = { "idiot", "love", "redroom" }, gap = 560, jitter = 240, first = 360, warn = 90, color = 0xffffff }
--- YOU ARE AN IDIOT's pop-ups: how long the hazard lasts, a new one this often, how many, their size
+-- YOU ARE INFECTED's pop-ups: how long the hazard lasts, a new one this often, how many, their size
 local IDIOT = { ["end"] = 920, every = 16, max = 20, total = 20, w = 80, h = 64 }
--- THE RED ROOM's Japanese: "It's your fault for doing this", "She's still alive", "Welcome to the red room"
+-- THE RED SCREEN's Japanese: "It's your fault for doing this", "She's still alive", "Welcome to the red screen"
 local JP = { "これをしたあなたのせいだ", "彼女はまだ生きている", "赤い部屋へようこそ" }
 local JP_FLASHES = 16 -- how many lines can be flashing on screen at once
 
@@ -25,9 +25,9 @@ function H.new()
 	return {}
 end
 
---------------------------------------------------------------------------- YOU ARE AN IDIOT
+--------------------------------------------------------------------------- YOU ARE INFECTED
 function H.start_idiot(st, m, h)
-	h.title = "YOU ARE AN IDIOT"
+	h.title = "YOU ARE INFECTED"
 	h.wins, h.n, h.spawned = {}, 0, 0
 end
 --- A new pop-up at (x, y), flying off in a random direction.
@@ -126,9 +126,9 @@ function H.step_love(st, m, h, out)
 	return h.sent and not live
 end
 
---------------------------------------------------------------------------- THE RED ROOM
+--------------------------------------------------------------------------- THE RED SCREEN
 function H.start_redroom(st, m, h)
-	h.title = "THE RED ROOM"
+	h.title = "THE RED SCREEN"
 	local alive = {}
 	for _, f in m.fighters do
 		if f.alive and f.state ~= "respawn" then table.insert(alive, f) end
@@ -262,7 +262,7 @@ function H.draw(g, s)
 			end
 		end
 		if #s.w > 0 and not closing then -- the caption across the sky, flashing with them
-			g:text(0, -222, "YOU ARE AN IDIOT!\nHA HA HA HA HA", { size = 14, color = inv and 0x000000 or 0xffffff, stroke = inv and 0xffffff or 0x000000, strokeW = 4 })
+			g:text(0, -222, "YOU ARE INFECTED!\nHA HA HA HA HA", { size = 14, color = inv and 0x000000 or 0xffffff, stroke = inv and 0xffffff or 0x000000, strokeW = 4 })
 		end
 	elseif s.k == "love" then
 		if s.t < 70 then -- the new-mail alert, bouncing above the stage
@@ -311,12 +311,12 @@ function H.draw(g, s)
 	end
 end
 
---- How red the room is at frame t of THE RED ROOM (0..1).
+--- How red the room is at frame t of THE RED SCREEN (0..1).
 local function redness(t)
 	return math.clamp((t - 100) / 20, 0, 1) * math.clamp((380 - t) / 30, 0, 1)
 end
 
---- Behind the stage (the wallpaper): YOU ARE AN IDIOT's flicker, THE RED ROOM's flood and its pasted welcome.
+--- Behind the stage (the wallpaper): YOU ARE INFECTED's flicker, THE RED SCREEN's flood and its pasted welcome.
 function H.drawSky(g, s, frame)
 	if s.k == "idiot" then
 		if s.t < IDIOT["end"] - 30 and #s.w > 0 then
@@ -341,7 +341,7 @@ function H.drawSky(g, s, frame)
 	end
 end
 
---- On the glass (over everything): THE RED ROOM's pop-up, its red tint and the phrases flashing everywhere.
+--- On the glass (over everything): THE RED SCREEN's pop-up, its red tint and the phrases flashing everywhere.
 function H.drawScreen(g, s)
 	if s.k ~= "redroom" then return end
 	local t = s.t
@@ -351,7 +351,7 @@ function H.drawScreen(g, s)
 			drawWindow(g, 220, 112, 200, 92, P.win, t >= 74 and P.red or P.title)
 			bevel(g, 262, 178, 40, 14)
 			bevel(g, 338, 178, 40, 14) -- [YES] [NO] - neither one closes it
-			g:text(320, 150, "DO YOU LIKE THE\nRED ROOM?", { size = 9, color = t >= 74 and 0x8a0000 or 0x000000, stroke = false })
+			g:text(320, 150, "DO YOU LIKE THE\nRED SCREEN?", { size = 9, color = t >= 74 and 0x8a0000 or 0x000000, stroke = false })
 			g:text(282, 186, "YES", { size = 8, color = 0x000000, stroke = false })
 			g:text(358, 186, "NO", { size = 8, color = 0x000000, stroke = false })
 		end
@@ -360,7 +360,7 @@ function H.drawScreen(g, s)
 	if red > 0 then
 		g:fillStyle(P.red, 0.18 * red)
 		g:fillRect(0, 0, 640, 360)
-		if t > 120 and t < 280 and (t // 16) % 2 == 1 then g:text(320, 40, "DO YOU LIKE THE RED ROOM?", { size = 9, color = 0xff2a2a }) end
+		if t > 120 and t < 280 and (t // 16) % 2 == 1 then g:text(320, 40, "DO YOU LIKE THE RED SCREEN?", { size = 9, color = 0xff2a2a }) end
 		-- the phrases, flashing all over (faster and more of them as the slam comes)
 		local step = t > 280 and 3 or 6
 		local slot = t // step

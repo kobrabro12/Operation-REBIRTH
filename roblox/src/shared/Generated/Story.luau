@@ -248,7 +248,7 @@ return {
 				stamina = 120,
 			},
 			perk = "heavy",
-			lore = "He rowed the dead across before there was a bridge. He would like to be paid, and you look like you have something worth taking.",
+			lore = "He rowed lost souls across before there was a bridge. He would like to be paid, and you look like you have something worth taking.",
 			art = 7,
 		},
 		["gentleman-below"] = {
@@ -721,7 +721,7 @@ return {
 			power = 8000,
 			region = "wilds",
 			foes = {
-				{"gnash", "BLOOD MOON"},
+				{"gnash", "CRIMSON MOON"},
 			},
 			stage = "elderwood-hollow",
 			rules = {
@@ -945,8 +945,8 @@ return {
 			power = 12900,
 			region = "edge",
 			foes = {
-				{"null", "BLOOD MOON CUT"},
-				{"gnash", "BLOOD MOON"},
+				{"null", "CRIMSON MOON CUT"},
+				{"gnash", "CRIMSON MOON"},
 			},
 			stage = "sky-sanctum",
 			rules = {
@@ -1182,7 +1182,7 @@ return {
 		},
 		["kill-screen"] = {
 			id = "kill-screen",
-			name = "THE KILL SCREEN",
+			name = "THE GLITCH SCREEN",
 			tier = 5,
 			power = 17400,
 			region = "machines",

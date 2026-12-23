@@ -39,7 +39,7 @@ local COLS, ROWS = math.ceil(640 / GLITCH.cell), math.ceil(360 / GLITCH.cell)
 local TOXIC = {
 	open = 40, waves = { [2] = 3, [3] = 4 }, every = 62, warn = 34, v = 6.2, gap = 74, per = 4, hit = { 6, { 40, 3.6, 0.4 } },
 	lanes = { lo = -22, mid = -86, hi = -150 },
-	words = { "L", "GG EZ", "SKILL ISSUE", "NOOB", "UNINSTALL", "COPE", "RATIO", "BOT", "MAD?", "LAG?", "GIT GUD", "ZZZ", "TRASH", "0 IQ", "CRY" },
+	words = { "LAG?", "BRB", "LOL", "AFK", "SPAM", "POP-UP!", "LOADING...", "404", "ZZZ", "PING 999", "WIFI?", "BUFFERING", "OOPS", "REBOOT?", "ERROR" },
 	hammer = { track = 70, lock = 18, fall = 20, hit = { 16, { 80, 6.8, 1.0 } }, wave = { 8, { 55, 4.8, 0.5 } }, waveV = 6.5 },
 	waste = { life = 320, r = 40, tick = 28, hit = { 3, { 90, 2, 0 } }, n = 3, gap = 95 },
 	acid = 0x9dff2a, slime = 0x4a8a10,
@@ -333,7 +333,7 @@ function V.attach(K)
 		B:sfx("popup")
 		B:sfx("glitch")
 		B:shake(6)
-		quip(B, "toxic", "CHAT, SAY HI TO THE LOSER.", 40)
+		quip(B, "toxic", "CHAT, SAY HI TO OUR GUEST.", 40)
 	end
 	function K.atk_toxic(B, a)
 		local C = B.chatWin

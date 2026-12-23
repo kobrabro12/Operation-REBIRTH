@@ -67,7 +67,7 @@ Extras.MODS = {
 -- the DAILY BREACH's difficulty (HARD) and reward
 Extras.DAILY_BREACH = { tier = 2, coins = 500, xp = 500 }
 -- (the same as Boss.LIST: keep in step)
-local BOSSES = { "colossus", "demon", "knight", "machine", "stareater", "hopple", "kagari", "wiperware" }
+local BOSSES = { "colossus", "demon", "knight", "machine", "stareater", "kagari", "wiperware" } -- (no HOPPLE: see Boss.LIST)
 
 --- Today's DAILY BREACH (the same for everyone): { day, boss, mod }.
 function Extras.dailyBreach(day)
