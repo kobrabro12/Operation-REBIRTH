@@ -44,6 +44,65 @@ const FIGHTERS = [
   F('src/fighters/null.js', 'NULL', 'nl', 'null', ['crystal', 'reaper']),
   F('src/fighters/melodie.js', 'MELODIE', 'ml', 'melodie', ['seraph', 'astral'], { sizes: { strip: [64, 80], moves: [112, 104] } }),
 ];
+// OLD WICK's skins (THE UNDERCITY): new looks made here from a fighter's own frames, pixel by pixel, so every frame
+// of every move has them. Each recolour maps a pixel's brightness onto its own colour ramp (the shading survives),
+// keeps the dark outline, and adds its own touch: GLOWCAP's green glow and spore spots, DEAD CHANNEL's white static and scanlines,
+// SLEEPING STONE's cracks and crystal light. `fighter` = the def id; the look's atlas is <atlas>_<id>.
+const RECOLORS = [
+  { fighter: 'gnash', id: 'glowcap', name: 'GLOWCAP', kind: 'glowcap' },
+  { fighter: 'vanta', id: 'deadchannel', name: 'DEAD CHANNEL', kind: 'static' },
+  { fighter: 'melodie', id: 'sleepingstone', name: 'SLEEPING STONE', kind: 'stone' },
+];
+const RAMPS = {
+  glowcap: [[6, 16, 24], [12, 46, 56], [20, 96, 104], [46, 176, 180], [140, 250, 250]],
+  static: [[10, 10, 12], [58, 58, 64], [116, 116, 124], [176, 176, 184], [236, 236, 240]],
+  stone: [[26, 28, 38], [58, 64, 80], [98, 108, 126], [150, 162, 180], [206, 214, 226]],
+};
+/** A fixed pseudo-random number 0..1 for (x, y, n): the same pixel of the same frame always gets the same noise. */
+const hash = (x, y, n) => { let h = (x * 374761393 + y * 668265263 + n * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** Smooth value noise (for SLEEPING STONE's cracks), 0..1. */
+function vnoise(x, y, n) {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+  const s = (t) => t * t * (3 - 2 * t);
+  const a = hash(xi, yi, n), b = hash(xi + 1, yi, n), c = hash(xi, yi + 1, n), d = hash(xi + 1, yi + 1, n);
+  return a + (b - a) * s(fx) + (c - a) * s(fy) + (a - b - c + d) * s(fx) * s(fy);
+}
+/**
+ * Repaints one trimmed frame in a recolour's look (in place). `fr` = { buf, w, h, ox, oy } from cutSheet; `n` = the
+ * frame's number (so static changes from frame to frame). Outline pixels (very dark) stay dark.
+ */
+function recolorFrame(fr, kind, n) {
+  const ramp = RAMPS[kind], b = fr.buf;
+  for (let y = 0; y < fr.h; y++) for (let x = 0; x < fr.w; x++) {
+    const i = (y * fr.w + x) * 4;
+    if (b[i + 3] === 0) continue;
+    const r = b[i], g = b[i + 1], bl = b[i + 2];
+    const lum = (0.3 * r + 0.59 * g + 0.11 * bl) / 255;
+    const sat = (Math.max(r, g, bl) - Math.min(r, g, bl)) / 255;
+    if (lum < 0.09) continue;   // the outline
+    const gx = fr.ox + x, gy = fr.oy + y;
+    let k = Math.min(ramp.length - 1, Math.floor(lum * (ramp.length - 0.01) + (hash(gx, gy, 3) < 0.5 ? 0.2 : -0.2) * 0.5));
+    let c = ramp[Math.max(0, k)];
+    if (kind === 'glowcap') {
+      if (sat > 0.45 && lum > 0.3) c = hash(gx, gy, 23) < 0.85 ? [150, 255, 110] : [230, 255, 200];   // what glowed glows mushroom-green now
+      else if (lum > 0.25 && hash(Math.floor(gx / 3), Math.floor(gy / 3), 11) < 0.05) c = [190, 255, 250];   // spore spots
+    } else if (kind === 'static') {
+      if (sat > 0.45 && lum > 0.3) { const q = hash(gx, gy, n + 31); c = q < 0.55 ? [250, 250, 255] : q < 0.85 ? [170, 170, 182] : [90, 90, 100]; }   // the neon is snow now: white static, new every frame
+      else {
+        const noise = hash(gx, gy, n + 17);
+        k = Math.max(0, Math.min(ramp.length - 1, k + (noise < 0.18 ? -1 : noise > 0.82 ? 1 : 0)));
+        c = ramp[k];
+        if ((fr.oy + y) % 2 === 1) c = c.map((v) => Math.max(0, v - 18));   // scanlines
+      }
+    } else if (kind === 'stone') {
+      if (sat > 0.4 && lum > 0.35) c = [200, 138, 255];   // the colour becomes star-shard crystal
+      else if (Math.abs(vnoise(gx / 7, gy / 7, 5) - 0.5) < 0.035) c = [18, 18, 26];   // cracks
+      else if (vnoise(gx / 4, gy / 4, 9) > 0.78 && k > 0) c = [74, 104, 70];   // moss
+    }
+    b[i] = c[0]; b[i + 1] = c[1]; b[i + 2] = c[2];
+  }
+}
+
 // Luau's reserved words can't be bare table keys ({ end = 28 } doesn't parse): they're written as ["end"]
 const LUA_WORDS = new Set(['and', 'break', 'continue', 'do', 'else', 'elseif', 'end', 'false', 'for', 'function', 'if', 'in', 'local', 'nil', 'not', 'or', 'repeat', 'return', 'then', 'true', 'until', 'while']);
 
@@ -133,11 +192,15 @@ async function main() {
     const def = mod[F.export];
     const looks = [{ id: 'default', atlas: F.atlas, sheets: { ...STRIPS(F.dir, F.prefix, F.roles, F.sizes), ...F.extra } }];
     for (const c of F.costumes) looks.push({ id: c, atlas: F.atlas + '_' + c, sheets: STRIPS(F.dir + c + '/', F.prefix + '_' + c, F.roles, F.sizes) });
+    for (const rc of RECOLORS.filter((q) => q.fighter === def.id)) {
+      looks.push({ id: rc.id, name: rc.name, recolor: rc.kind, atlas: F.atlas + '_' + rc.id, sheets: STRIPS(F.dir, F.prefix + '_' + rc.id, F.roles, F.sizes) });
+    }
     const sizes = {}, lookOut = [];
     for (const look of looks) {
       const items = [], refs = [];
       for (const [key, [file, fw, fh]] of Object.entries(look.sheets)) {
         const cut = await cutSheet(file, fw, fh);
+        if (look.recolor) cut.frames.forEach((fr, i) => { if (fr) recolorFrame(fr, look.recolor, i); });
         sizes[key] = [fw, fh];
         sheets[key] = { fw, fh, atlas: look.atlas, count: cut.frames.length, frames: [] };
         cut.frames.forEach((fr, i) => { if (fr) { refs.push([key, i, fr]); items.push(fr); } });
@@ -155,7 +218,7 @@ async function main() {
       // which sheet key plays each strip in this look
       const roleKeys = Object.fromEntries(F.roles.map((r) => [r, look.id === 'default' ? F.prefix + '_' + r : F.prefix + '_' + look.id + '_' + r]));
       const skin = (SKINS[def.id] || []).find((k) => k.sheetSet === look.id);
-      lookOut.push({ id: look.id, name: look.id === 'default' ? 'DEFAULT' : (skin ? skin.name : look.id.toUpperCase()), atlas: look.atlas, sheets: roleKeys });
+      lookOut.push({ id: look.id, name: look.id === 'default' ? 'DEFAULT' : (look.name || (skin ? skin.name : look.id.toUpperCase())), atlas: look.atlas, sheets: roleKeys });
       console.log(`${def.id}/${look.id}: ${items.length} frames on ${names.length} page(s)`);
     }
     const out = pickDef(def, F.atlas, sizes);

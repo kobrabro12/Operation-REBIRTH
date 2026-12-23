@@ -138,6 +138,7 @@ local function profileFor(player)
 		coins2x = hasBoost(player, "COINS2X"),
 		xp2x = hasBoost(player, "XP2X"),
 		owned = ownedList,
+		secrets = table.clone(d.secrets or {}),
 		equip = d.equip,
 		stats = d.stats,
 		claimed = d.claimed,
@@ -467,6 +468,24 @@ local function enterUndercity(player)
 	StateRemote:FireClient(player, "secret", { phase = "in", first = first })
 end
 
+--- Slips a player out of the world into THE BACKROOMS (LEVEL 0). The first time: the NOCLIPPED title and a badge.
+local function enterBackrooms(player)
+	local s, d = session[player], PlayerData.get(player)
+	if not s or not d or not s.fighter then return end
+	local A = Config.SECRET.backrooms
+	s.fighter:placeAt(A.x, A.y - 60)
+	s.fighter.invincible = 60
+	local first = not d.secrets.backrooms
+	d.secrets.backrooms = true
+	if first then
+		Progress.give(player, "title-noclipped")
+		awardBadge(player, "SECRET_BACKROOMS")
+		PlayerData.save(player)
+		sendProfile(player)
+	end
+	StateRemote:FireClient(player, "secret", { phase = "noclip", first = first })
+end
+
 -- standing on a pad in the lobby joins its queue
 local function updatePads()
 	for player, s in session do
@@ -502,6 +521,19 @@ local function updatePads()
 				end
 			else
 				s.kneel = 0
+			end
+			-- THE BACKROOMS' way in: stand perfectly still under the buzzing light on the sign roof
+			local L = Config.SECRET.light
+			local c = s.ctrl
+			if f.grounded and c and math.abs(c.x) < 0.2 and math.abs(c.y) < 0.2 and c.heldMask == 0 and math.abs(f.y - L.y) < 3 and f.x >= L.x1 and f.x <= L.x2 then
+				s.still = (s.still or 0) + 1
+				if s.still == 600 then StateRemote:FireClient(player, "secret", { phase = "hum" }) end
+				if s.still >= Config.SECRET_STILL then
+					s.still = 0
+					enterBackrooms(player)
+				end
+			else
+				s.still = 0
 			end
 		end
 	end
@@ -1211,6 +1243,14 @@ handlers.surface = function(player)
 	if not s or s.where ~= "lobby" or not s.fighter then return false end
 	local G = Config.SECRET.grate
 	s.fighter:placeAt(G.x + 50, -40)
+	s.fighter.invincible = 30
+	return true
+end
+-- THE BACKROOMS' EXIT door: you wake up in NEON ALLEY
+handlers.wakeup = function(player)
+	local s = session[player]
+	if not s or s.where ~= "lobby" or not s.fighter then return false end
+	s.fighter:placeAt(-1600, -40)
 	s.fighter.invincible = 30
 	return true
 end

@@ -630,7 +630,7 @@ function Screens.lostStall()
 	local grid = Ui.new("Frame", { Position = UDim2.fromOffset(30, 80), Size = UDim2.new(1, -60, 1, -110), BackgroundTransparency = 1, ZIndex = 52, Parent = p })
 	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(170, 220), CellPadding = UDim2.fromOffset(16, 16), HorizontalAlignment = Enum.HorizontalAlignment.Center, Parent = grid })
 	for _, it in Cosmetics.ITEMS do
-		if it.secret and type(it.get) == "table" and it.get.coins then
+		if it.secret and type(it.get) == "table" and it.get.coins and not it.seller then
 			local owned = prof.owned[it.id] == true
 			card(grid, it, prof, false, function()
 				if owned then return end
@@ -645,6 +645,107 @@ function Screens.lostStall()
 		end
 	end
 	Ui.text({ Text = "YOU HAVE " .. Ui.num(prof.coins) .. " COINS  -  TAP SOMETHING TO BUY IT  -  THEY CAN BE TRADED", Font = Ui.BOLD, TextSize = 13, TextColor3 = Ui.DIM, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -40, 0, 18), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 52, Parent = p })
+end
+
+--------------------------------------------------------------------------- THE UNDERCITY's two characters
+-- what each says (HUM's lines are the way into THE BACKROOMS, in riddles; the last one changes once you've been)
+local HUM_LINES = {
+	"...you hear it too, don't you. the hum.",
+	"i came from under every place. yellow walls. wet carpet. lights that never go off.",
+	"you don't walk there. you slip. when you stop moving and the light keeps humming.",
+	"up in the alley, where the city spells its name in pink, one light never stopped buzzing.",
+	"stand under it. hands off everything. don't move at all. twenty seconds. count them.",
+	"if you move, the floor remembers it's a floor.",
+	"when you're in, find the door that says EXIT. it's honest. mostly.",
+}
+local HUM_BACK = "...you came back. most don't. the carpet remembers you now."
+local WICK_LINES = {
+	"Mind the wax, friend. Everything on this rack was sewn by candlelight - you won't find a stitch of it upstairs.",
+	"Three skins, one of each. Well. One of each for every fool with the coin.",
+	"GLOWCAP grew on the cave roof. DEAD CHANNEL I pulled out of an old television. SLEEPING STONE... don't ask who wore it first.",
+	"Burn bright, burn short, that's my motto. Buy something before I'm a puddle.",
+}
+
+--- A character's animated portrait: their strip's frames cycled in a box (the same picture as in the city).
+local function npcPortrait(parent, id, fw, fh, frames, fps, pos, scale)
+	local box = Ui.new("Frame", { Position = pos, Size = UDim2.fromOffset(fw * scale, fh * scale), BackgroundTransparency = 1, ZIndex = 54, Parent = parent })
+	local im = Sprites.newLabel(box, 55)
+	im.Size = UDim2.fromScale(1, 1)
+	im.Image = Sprites.image("stage_npc_" .. id) or ""
+	im.ImageRectSize = Vector2.new(fw, fh)
+	task.spawn(function()
+		while im.Parent do
+			im.ImageRectOffset = Vector2.new((math.floor(os.clock() * fps) % frames) * fw, 0)
+			task.wait(1 / fps)
+		end
+	end)
+	return box
+end
+
+--- Talking to HUM: a dialogue box along the bottom, his flickering picture, one line at a time (tap / E / NEXT).
+function Screens.humTalk()
+	local prof = getProfile()
+	Screens.close()
+	local o = Ui.new("TextButton", { Name = "Talk", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, ZIndex = 50, Parent = gui })
+	overlay, open = o, "hum"
+	local p = Ui.panel({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(900, 190), Color = Color3.fromRGB(30, 26, 12), Trim = Color3.fromRGB(226, 206, 122), ZIndex = 51, Parent = o })
+	npcPortrait(p, "hum", 56, 112, 6, 5, UDim2.fromOffset(18, -70), 2)
+	Ui.text({ Text = "HUM", Font = Ui.PIXEL, TextSize = 20, TextColor3 = Color3.fromRGB(255, 240, 150), Position = UDim2.fromOffset(150, 14), Size = UDim2.fromOffset(300, 26), ZIndex = 53, Stroke = 2, Parent = p })
+	local body = Ui.text({ Text = "", Font = Ui.SEMI, TextSize = 20, TextColor3 = Color3.fromRGB(240, 230, 190), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(150, 48), Size = UDim2.new(1, -170, 0, 90), ZIndex = 53, Parent = p })
+	local hint = Ui.text({ Text = "TAP TO CONTINUE", Font = Ui.BOLD, TextSize = 12, TextColor3 = Ui.DIM, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -12), Size = UDim2.fromOffset(240, 16), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 53, Parent = p })
+	local lines = table.clone(HUM_LINES)
+	if prof and prof.secrets and prof.secrets.backrooms then lines = { HUM_BACK, HUM_LINES[7] } end
+	local i, typing = 0, false
+	local function nextLine()
+		if typing then typing = false return end
+		i += 1
+		if i > #lines then Screens.close() return end
+		hint.Text = i == #lines and "TAP TO LEAVE" or "TAP TO CONTINUE"
+		local s = lines[i]
+		typing = true
+		task.spawn(function()
+			for k = 1, #s do
+				if not typing or not body.Parent then break end
+				body.Text = string.sub(s, 1, k)
+				if k % 3 == 0 and sfx then sfx("tick") end
+				task.wait(0.03)
+			end
+			body.Text = s
+			typing = false
+		end)
+	end
+	o.Activated:Connect(nextLine)
+	nextLine()
+	if sfx then sfx("rumble") end
+end
+
+--- OLD WICK'S WARDROBE: the candle-headed peddler's three skins (GLOWCAP, DEAD CHANNEL, SLEEPING STONE), for coins.
+function Screens.wickShop()
+	local prof = getProfile()
+	if not prof then return end
+	local accent = Color3.fromRGB(255, 170, 70)
+	local _, p = modal("OLD WICK'S WARDROBE", accent)
+	open = "wick"
+	npcPortrait(p, "wick", 104, 120, 6, 6, UDim2.fromOffset(24, 40), 2)
+	Ui.text({ Text = "\"" .. WICK_LINES[math.random(#WICK_LINES)] .. "\"", Font = Ui.SEMI, TextSize = 17, TextColor3 = Color3.fromRGB(255, 226, 180), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(250, 44), Size = UDim2.new(1, -280, 0, 70), ZIndex = 52, Parent = p })
+	local grid = Ui.new("Frame", { Position = UDim2.fromOffset(250, 120), Size = UDim2.new(1, -280, 1, -160), BackgroundTransparency = 1, ZIndex = 52, Parent = p })
+	Ui.new("UIGridLayout", { CellSize = UDim2.fromOffset(200, 270), CellPadding = UDim2.fromOffset(20, 16), Parent = grid })
+	for _, it in Cosmetics.ITEMS do
+		if it.seller == "wick" then
+			local owned = prof.owned[it.id] == true
+			card(grid, it, prof, false, function()
+				if owned then return end
+				local ok, err = request("buy", it.id)
+				if ok then
+					if sfx then sfx("buy") end
+					Screens.toast({ kind = "unlock", text = "NEW SKIN: " .. it.name .. "  (EQUIP IT IN THE LOCKER)" })
+				else
+					Screens.toast({ kind = "error", text = err or "CAN'T" })
+				end
+			end)
+		end
+	end
+	Ui.text({ Text = "YOU HAVE " .. Ui.num(prof.coins) .. " COINS  -  TAP A SKIN TO BUY IT  -  ONLY SOLD DOWN HERE, BUT THEY CAN BE TRADED", Font = Ui.BOLD, TextSize = 13, TextColor3 = Ui.DIM, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, -40, 0, 18), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 52, Parent = p })
 end
 
 --------------------------------------------------------------------------- SHOP
@@ -819,6 +920,7 @@ local BADGE_NAMES = {
 	STREAK_7 = { "LOYAL", "Log in 7 days in a row" }, CLASSIC_CLEAR = { "CHAMPION", "Clear CLASSIC MODE" }, MASTERY_10 = { "MASTERED", "Mastery 10 with a fighter" },
 	PARTY_WIN = { "SQUAD UP", "Win with your party" },
 	SECRET_UNDERCITY = { "BENEATH IT ALL", "Find THE UNDERCITY" }, FIRST_TRADE = { "DEAL!", "Finish a trade" },
+	SECRET_BACKROOMS = { "NOCLIP", "Slip into THE BACKROOMS" },
 }
 function Screens.toast(t)
 	local title, sub, color = "", "", Ui.PANEL2
@@ -873,7 +975,8 @@ function Screens.refresh()
 	elseif open == "pass" then Screens.pass()
 	elseif open == "challenges" then Screens.challenges()
 	elseif open == "shop" then Screens.shop()
-	elseif open == "lost" then Screens.lostStall() end
+	elseif open == "lost" then Screens.lostStall()
+	elseif open == "wick" then Screens.wickShop() end
 end
 
 return Screens
