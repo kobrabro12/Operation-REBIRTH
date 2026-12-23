@@ -2,15 +2,15 @@
 Run:  python3 tools/audio/undercity_music.py OUT_DIR      (writes undercity.wav)
 then  ffmpeg -i undercity.wav -c:a libvorbis -q:a 4 undercity.ogg      (upload it in the Creator Hub, id -> Config.MUSIC)
 
-"Lantern Hours": 62 BPM, 32 bars (about two minutes), loops seamlessly. An original liminal 8-bit piece: the feeling
-of a place you half remember - warm, empty, and very slightly wrong.
-  the chords   - D major 7, B minor 9, G major 7 #11, A suspended: soft, unresolved, never landing on home
-  the bass     - a 4-bit triangle on long roots
-  the music box - a slow 12.5% pulse arpeggio, echoing as if down a long hall
-  the melody   - two square waves a few cents apart (they beat against each other), long notes, sighing down
-  wrong notes  - now and then a flattened sixth where the major one should be
-  the tape     - everything wobbles in pitch (wow and flutter), with soft hiss and cave drips
-  the room     - a long circular echo, so the tail wraps into the loop's start
+"Level Hum": an original 8-bit Backrooms track - only the four NES-style channels (two pulses, a triangle, noise), no
+reverb or tape effects; any echo is the old trick of replaying a note quieter a beat later. 72 BPM, 32 bars (about
+1:47), loops seamlessly.
+  the hum     - a low 12.5% pulse droning on one note, pulsing like a fluorescent tube that's about to go
+  the flicker - short noise ticks in uneven clumps (a light stuttering), and now and then a long buzz
+  the bass    - a triangle creeping up and down a half step, never settling
+  the maze    - a slow pulse arpeggio over whole-tone chords (no home key), with its echo, the same shape every
+                time but shifted, like walking past the same corner again
+  the call    - a thin melody fragment a tritone away, sparse, that stops before it finishes
 """
 import os, sys
 import numpy as np
@@ -19,82 +19,62 @@ from chiptune import Track, SR
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
 BARS = 32
-t = Track(62, BARS * 4)
-rng = np.random.default_rng(1313)
+BEATS = BARS * 4
+t = Track(72, BEATS)
+rng = np.random.default_rng(1717)
 
-# ---- chords, one per 2 bars (8 beats); the last pass slips a flattened 6th in
-CHORDS = [
-    (38, [62, 66, 69, 73]),   # D maj7
-    (35, [59, 62, 66, 73]),   # B min9
-    (31, [59, 62, 66, 73]),   # G maj7 #11 (over G)
-    (33, [57, 62, 64, 69]),   # A sus2/4
-]
+# ---- the hum: a low pulse note re-struck every half beat, its volume wavering like a failing tube
+for k in range(BEATS * 2):
+    b = k * 0.5
+    g = 0.026 + 0.01 * np.sin(k * 0.37) + (0.012 if k % 7 == 0 else 0)
+    t.pulse(34, 0.5, b, g, duty=0.125, release=0.02)
+    t.pulse(46, 0.5, b, g * 0.35, duty=0.125, release=0.02)   # its buzzing overtone
+
+# ---- the bass: a triangle that creeps a half step and back, 4 bars per move
+BASS = [38, 39, 38, 37, 38, 39, 41, 39]
+for i in range(BARS // 4):
+    t.tri(BASS[i % len(BASS)], 15.5, i * 16, 0.12)
+
+# ---- the maze: whole-tone chord arpeggios (C D E F# G# A#), 2 bars each, the shape repeated but shifted
+WHOLE = [[60, 64, 68, 72], [62, 66, 70, 74], [58, 62, 66, 70], [64, 68, 72, 76]]
 for i in range(BARS // 2):
-    root, notes = CHORDS[i % 4]
+    if i in (6, 7, 14):
+        continue   # gaps where it just goes quiet
+    ch = WHOLE[i % 4]
     beat = i * 8
-    t.tri(root, 8, beat, 0.40)
-    t.tri(root + 12, 2, beat + 6, 0.14)
-    # the music box: up-and-down arpeggio, quavers, very soft
-    seq = notes + notes[-2:0:-1]
-    for k in range(16):
-        m = seq[k % len(seq)] + 12
-        if i >= 12 and m % 12 == 11 and k % 3 == 0:
-            m -= 1   # the wrong note: a flat 6th where the major one belongs
-        t.pulse(m, 0.42, beat + k * 0.5, 0.05, duty=0.125, decay=5, release=0.12)
+    pattern = [0, 2, 1, 3, 2, 0, 3, 1]
+    for k, p in enumerate(pattern):
+        m = ch[p]
+        b = beat + k
+        t.pulse(m, 0.45, b, 0.11, duty=0.25, decay=3, release=0.08)
+        t.pulse(m, 0.45, b + 0.75, 0.045, duty=0.25, decay=3, release=0.08)   # the echo: same note, quieter, later
 
-# ---- the melody (bars 5-12 and 17-28), two detuned pulses, long notes falling
-A = [(78, 3), (76, 1), (73, 4), (None, 2), (74, 2), (73, 2), (71, 2), (69, 8), (None, 4),
-     (71, 3), (73, 1), (74, 4), (76, 2), (73, 2), (69, 12)]
-B = [(81, 4), (78, 4), (76, 2), (74, 2), (73, 4), (None, 4),
-     (74, 3), (73, 1), (71, 4), (70, 2), (69, 2), (66, 12), (None, 4)]
-
-
-def lead(notes, start, gain):
-    """Plays a melody on two pulses a few cents apart, gently, with vibrato and slow attacks."""
+# ---- the call: a thin fragment a tritone up, that never gets to finish (bars 9-12, 21-24, 29-30)
+CALL = [(78, 1.5), (77, 0.5), (73, 3), (None, 1), (78, 1), (77, 1), (72, 4), (None, 4)]
+for start in (32, 80, 112):
     b = start
-    for m, length in notes:
+    for m, length in CALL:
+        if start == 112 and b >= start + 7:
+            break   # the last time it stops mid-phrase
         if m is not None:
-            t.pulse(m, length * 0.94, b, gain, duty=0.25, vib=0.005, release=0.35, attack=0.09)
-            t.pulse(m + 0.09, length * 0.94, b + 0.02, gain * 0.55, duty=0.5, vib=0.004, release=0.35, attack=0.14)
+            t.pulse(m, length * 0.9, b, 0.085, duty=0.5, vib=0.004, attack=0.03, release=0.15)
+            t.pulse(m, length * 0.9, b + 0.5, 0.022, duty=0.5, attack=0.03, release=0.15)
         b += length
 
+# ---- the flicker: noise ticks in uneven clumps, and a long buzz every so often
+b = 0.0
+while b < BEATS - 1:
+    b += float(rng.choice([1.5, 2.25, 3.0, 4.75, 6.0]))
+    for k in range(int(rng.integers(2, 6))):
+        tb = b + k * 0.125
+        if tb < BEATS - 0.1:
+            t.hat(tb, 0.12, 0.03)
+for buzz in (24, 56, 88, 120):   # a long electrical buzz: a 120 Hz square roughened with noise
+    n = int(1.5 * 60 / 72 * SR)
+    tt = np.arange(n) / SR
+    env = np.minimum(1, tt / 0.05) * np.minimum(1, (tt[-1] - tt) / 0.2)
+    sig = np.sign(np.sin(2 * np.pi * 120 * tt)) * 0.6 + rng.choice([-1.0, 1.0], n) * 0.4
+    t.add(sig * env, buzz, 0.035)
 
-lead(A, 16, 0.13)
-lead(B, 64, 0.12)
-lead(A, 96, 0.11)
-
-# ---- footsteps far away (a very soft kick on 1 and 3, from bar 9)
-for beat in range(32, BARS * 4, 2):
-    t.kick(beat, 0.10)
-
-# ---- cave drips: single high blips with an echo, at odd moments
-for beat in rng.uniform(0, BARS * 4, 26):
-    m = int(rng.choice([93, 96, 98, 100]))
-    for e, g in enumerate((0.05, 0.025, 0.012)):
-        t.pulse(m, 0.06, beat + e * 0.6, g, duty=0.5, decay=40, release=0.02)
-
-x = t.out.copy()
-n = len(x)
-
-# ---- the room: a long circular echo (rolled copies wrap, so the loop stays seamless)
-d = int(SR * 0.43)
-wet = np.zeros(n)
-for k, g in enumerate((0.42, 0.26, 0.16, 0.10, 0.06), start=1):
-    wet += np.roll(x, d * k) * g
-x = x + wet
-x = np.convolve(np.concatenate([x[-8:], x, x[:8]]), np.ones(5) / 5, mode='same')[8:-8]   # duller, like tape
-
-# ---- tape wow and flutter: read the loop at a slowly wandering speed (circular, so it still loops)
-tt = np.arange(n) / SR
-loop_s = n / SR
-wow = 0.0022 * np.sin(2 * np.pi * tt * (round(0.27 * loop_s) / loop_s)) + 0.0007 * np.sin(2 * np.pi * tt * (round(5.3 * loop_s) / loop_s))
-pos = np.arange(n) + np.cumsum(wow) * SR * 0.02
-x = np.interp(pos % n, np.arange(n + 1), np.append(x, x[0]))
-
-# ---- hiss, and a low cave hum under everything
-x += rng.normal(0, 0.006, n) * np.max(np.abs(x))
-x += np.sin(2 * np.pi * 55 * tt) * 0.012 * np.max(np.abs(x))
-
-t.out = x
 secs = t.save(os.path.join(OUT, 'undercity.wav'))
 print('undercity.wav', round(secs, 1), 's')
