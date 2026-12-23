@@ -39,7 +39,7 @@ function Draw.attach(K)
 	local SC = C.SC
 	local BossArt = nil
 	local function part(name)
-		BossArt = BossArt or require(script.Parent.Parent.Parent.Generated.BossArt)
+		BossArt = BossArt or require(script.Parent.Parent.Parent.BossArtAll)
 		return BossArt.wiperware and BossArt.wiperware.parts[name]
 	end
 	--- A picture with its anchor at (ax, ay): scale, flip, rotation (round the anchor), alpha, tint, crop ({ c0, r0, c1, r1 } in its pixels), stretch.

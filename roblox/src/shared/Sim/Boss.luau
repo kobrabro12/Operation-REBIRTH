@@ -35,7 +35,7 @@ local PER_PLAYER = 0.6
 
 local KINDS = {}
 -- boss id -> its module in Sim/Bosses
-Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine", stareater = "Vesperion", hopple = "Hopple", kagari = "Kagari", wiperware = "Wiperware" }
+Boss.MODULES = { colossus = "Colossus", demon = "Karnax", knight = "Thornward", machine = "Machine", stareater = "Vesperion", hopple = "Hopple", kagari = "Kagari", wiperware = "Wiperware", vacancy = "Vacancy" }
 --- The boss modules by id (filled lazily so the Bosses folder can require this one).
 local function kindOf(id)
 	if not KINDS[id] then
@@ -51,7 +51,7 @@ end
 -- His module stays for later; put "hopple" back here (and in Extras.BOSSES) to bring him back.)
 Boss.LIST = { "colossus", "demon", "knight", "machine", "stareater", "kagari", "wiperware" }
 -- each boss's number in the web game's BOSS FIGHTS
-Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", stareater = "VIII", hopple = "IX", kagari = "X", wiperware = "XI" }
+Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", stareater = "VIII", hopple = "IX", kagari = "X", wiperware = "XI", vacancy = "??" } -- (VACANCY: the secret boss behind THE FRONT DESK, not in BOSS FIGHTS)
 --- A boss's module (its NAME, TITLE, COLOR, COINS, BLURB...).
 function Boss.info(id)
 	return kindOf(id)

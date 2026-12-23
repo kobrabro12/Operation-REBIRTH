@@ -69,6 +69,7 @@ local SOUNDS = {
 	servo = { "rbxasset://sounds/electronicpingshort.wav", 0.35, 0.5 }, dialup = { "rbxasset://sounds/electronicpingshort.wav", 0.4, 1.7 },
 	clocktick = { "rbxasset://sounds/clickfast.wav", 0.6, 0.8 },
 	coin = { "rbxasset://sounds/electronicpingshort.wav", 0.5, 1.6 }, -- (THE BACKROOMS' almond water, mementos)
+	alarm = { "rbxasset://sounds/electronicpingshort.wav", 0.7, 0.4 }, bell = { "rbxasset://sounds/electronicpingshort.wav", 0.6, 2.2 },
 }
 local soundObjs = {}
 local function sfx(name)
@@ -139,7 +140,8 @@ end
 local SPOT_VERB = { locker = "OPEN THE LOCKER", shop = "OPEN THE SHOP", pass = "OPEN THE BATTLE PASS", challenges = "SEE CHALLENGES",
 	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU", story = "STEP INTO THE RIFT  -  STORY", boss = "ENTER THE BREACH  -  BOSS FIGHTS", classic = "CLASSIC MODE",
 	trade = "TRADE WITH SOMEONE", lost = "BROWSE $@L'S STALL", surface = "CLIMB BACK UP",
-	hum = "TALK TO HUM", wick = "BROWSE OLD WICK'S WARDROBE", wakeup = "WAKE UP" }
+	hum = "TALK TO HUM", wick = "BROWSE OLD WICK'S WARDROBE", wakeup = "WAKE UP",
+	wanderer = "TALK TO THE WANDERER", reddoor = "OPEN THE RED DOOR", frontdesk = "RING THE BELL" }
 local spotNow = nil
 --- Opens what a menu spot is for.
 local function useSpot(spot)
@@ -162,6 +164,10 @@ local function useSpot(spot)
 	elseif spot.id == "hum" then Screens.humTalk()
 	elseif spot.id == "wick" then Screens.wickShop()
 	elseif spot.id == "wanderer" then Screens.wandererTalk()
+	elseif spot.id == "reddoor" then
+		task.spawn(request, "reddoor")
+		sfx("whoosh")
+	elseif spot.id == "frontdesk" then Screens.frontDesk()
 	elseif spot.id == "wakeup" then
 		task.spawn(request, "wakeup")
 		sfx("whoosh")

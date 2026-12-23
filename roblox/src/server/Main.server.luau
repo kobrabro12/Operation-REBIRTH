@@ -893,8 +893,12 @@ local function finishBoss(m)
 					local c = daily.coins * (hasBoost(p, "COINS2X") and 2 or 1)
 					out.daily = { coins = c, xp = daily.xp }
 				end
-				awardBadge(p, ({ colossus = "BOSS_COLOSSUS", demon = "BOSS_KARNAX", knight = "BOSS_THORNWARD", machine = "BOSS_MACHINE", hopple = "BOSS_HOPPLE", stareater = "BOSS_STAREATER", kagari = "BOSS_KAGARI", wiperware = "BOSS_WIPERWARE" })[F.id])
+				awardBadge(p, ({ colossus = "BOSS_COLOSSUS", demon = "BOSS_KARNAX", knight = "BOSS_THORNWARD", machine = "BOSS_MACHINE", hopple = "BOSS_HOPPLE", stareater = "BOSS_STAREATER", kagari = "BOSS_KAGARI", wiperware = "BOSS_WIPERWARE", vacancy = "BOSS_VACANCY" })[F.id])
 				if F.tier >= 3 then awardBadge(p, "NIGHTMARE") end
+				if F.id == "vacancy" then -- the secret boss's own rewards
+					Progress.give(p, "title-checkedout")
+					if F.tier >= 3 then Progress.give(p, "plate-novacancy") end
+				end
 				Progress.checkEarned(p)
 			end
 			d.stats.matches += 1
@@ -1249,6 +1253,19 @@ handlers.surface = function(player)
 	return true
 end
 -- THE BACKROOMS' EXIT door: you wake up in NEON ALLEY
+handlers.reddoor = function(player) -- LIGHTS OUT's red door: into LEVEL ! (and the chase)
+	return Backrooms.redDoor(player)
+end
+
+handlers.frontdesk = function(player, tier) -- THE FRONT DESK: ring the bell and VACANCY comes (solo, a tier 1..3)
+	if not Backrooms.canRing(player) then return false, "NOBODY ANSWERS..." end
+	tier = math.clamp(math.floor(tonumber(tier) or 1), 1, 3)
+	local d = PlayerData.get(player)
+	bossRoomN += 1
+	startBossMatch({ id = "v" .. bossRoomN, boss = "vacancy", tier = tier, members = { player }, solo = true, fighter = d.equip.fighter })
+	return true
+end
+
 handlers.wanderer = function(player) -- THE WANDERER (LEVEL 4) gives GHOST PIXELS
 	return Backrooms.wanderer(player)
 end

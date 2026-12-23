@@ -75,7 +75,7 @@ Config.SECRET_STILL = 1200
 -- (deep_end.ogg), party = LEVEL 3 (never_party.ogg), field = LEVEL 4 (far_field.ogg) - tools/audio/*_music.py
 Config.MUSIC = { city = 0, under = 0, backrooms = 0, concrete = 0, pool = 0, party = 0, field = 0 }
 -- which Config.MUSIC track each camera zone plays (zones not listed play the track named after them)
-Config.ZONE_MUSIC = { br1 = "concrete", br2 = "pool", br3 = "party", br4 = "field" }
+Config.ZONE_MUSIC = { br1 = "concrete", br2 = "pool", br3 = "party", br4 = "field", br5 = "backrooms", br6 = "backrooms", br9 = "backrooms", br11 = "backrooms", brrun = "backrooms" }
 -- THE BACKROOMS' four levels (Generated/LobbyMap: rifts, almond water, mementos, the pool) and their rules
 -- (server/Features/Backrooms.luau)
 Config.BACKROOMS = LobbyMap.backrooms
@@ -153,6 +153,8 @@ Config.BADGES = {
 	FIRST_TRADE = 0, -- finish a trade at the TRADING POST
 	SECRET_BACKROOMS = 0, -- slip into THE BACKROOMS
 	BACKROOMS_ALL = 0, -- find all four MEMENTOS in THE BACKROOMS
+	BACKROOMS_RUN = 0, -- survive LEVEL ! and reach THE FRONT DESK
+	BOSS_VACANCY = 0, -- beat the secret boss VACANCY
 }
 
 -- coins and battle pass XP from a match

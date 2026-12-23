@@ -51,7 +51,7 @@ function Draw.attach(K)
 	local FLOOR, LEDGE, BOX = C.FLOOR, C.LEDGE, C.BOX
 	local BossArt = nil
 	local function part(name)
-		BossArt = BossArt or require(script.Parent.Parent.Parent.Generated.BossArt)
+		BossArt = BossArt or require(script.Parent.Parent.Parent.BossArtAll)
 		return BossArt.hopple and BossArt.hopple.parts[name]
 	end
 	--- His colours now (cartoon blending into the lost build).

@@ -154,6 +154,8 @@ Cosmetics.ITEMS = {
 	-- THE BACKROOMS (found through HUM's hints)
 	{ id = "title-noclipped", kind = "title", name = "NOCLIPPED", rarity = "MIRACLE", get = { earn = "Slip out of the world" }, secret = true, color = Color3.fromRGB(226, 206, 122) },
 	{ id = "title-levelhopper", kind = "title", name = "LEVEL HOPPER", rarity = "MIRACLE", get = { earn = "Find all four MEMENTOS in THE BACKROOMS" }, secret = true, color = Color3.fromRGB(122, 224, 240) },
+	{ id = "title-checkedout", kind = "title", name = "CHECKED OUT", rarity = "MIRACLE", get = { earn = "Beat VACANCY, the secret boss at THE FRONT DESK" }, secret = true, color = Color3.fromRGB(255, 58, 90) },
+	{ id = "plate-novacancy", kind = "plate", name = "NO VACANCY", rarity = "MIRACLE", get = { earn = "Beat VACANCY on NIGHTMARE" }, secret = true, color = Color3.fromRGB(40, 14, 18), trim = Color3.fromRGB(255, 58, 90) },
 	{ id = "plate-deepend", kind = "plate", name = "THE DEEP END", rarity = "MIRACLE", get = { earn = "Find all four MEMENTOS in THE BACKROOMS" }, secret = true, color = Color3.fromRGB(26, 122, 168), trim = Color3.fromRGB(232, 255, 255) },
 }
 

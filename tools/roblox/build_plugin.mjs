@@ -40,6 +40,8 @@ const FILES = [
   ...fs.readdirSync(path.join(ROOT, 'roblox/src/shared/Sim/Bosses')).filter((f) => f.endsWith('.luau')).sort()
     .map((f) => ['src/shared/Sim/Bosses/' + f, 'ReplicatedStorage/Rebirth/Sim/Bosses/' + f.replace('.luau', ''), 'ModuleScript']),
   ['src/shared/Generated/BossArt.luau', 'ReplicatedStorage/Rebirth/Generated/BossArt', 'ModuleScript'],
+  ['src/shared/Generated/BossArtVacancy.luau', 'ReplicatedStorage/Rebirth/Generated/BossArtVacancy', 'ModuleScript'],
+  ['src/shared/BossArtAll.luau', 'ReplicatedStorage/Rebirth/BossArtAll', 'ModuleScript'],
   ['src/shared/Generated/WiperFrames.luau', 'ReplicatedStorage/Rebirth/Generated/WiperFrames', 'ModuleScript'],
   ['src/shared/Generated/Classic.luau', 'ReplicatedStorage/Rebirth/Generated/Classic', 'ModuleScript'],
   ['src/shared/Sim/Items.luau', 'ReplicatedStorage/Rebirth/Sim/Items', 'ModuleScript'],
@@ -161,7 +163,7 @@ async function main() {
   for (const m of (stageArt + lobbyMap).matchAll(/"(stage_[\w]+)"/g)) names.add(m[1]);
   const story = fs.readFileSync(R('src/shared/Generated/Story.luau'), 'utf8');
   for (const m of story.matchAll(/"(story_[\w]+)"/g)) names.add(m[1]);
-  const bossArt = fs.readFileSync(R('src/shared/Generated/BossArt.luau'), 'utf8');
+  const bossArt = fs.readFileSync(R('src/shared/Generated/BossArt.luau'), 'utf8') + fs.readFileSync(R('src/shared/Generated/BossArtVacancy.luau'), 'utf8');
   for (const m of bossArt.matchAll(/"(boss_[\w]+)"/g)) names.add(m[1]);
   const classic = fs.readFileSync(R('src/shared/Generated/Classic.luau'), 'utf8');
   for (const m of classic.matchAll(/"(classic_p\d+)"/g)) names.add(m[1]);

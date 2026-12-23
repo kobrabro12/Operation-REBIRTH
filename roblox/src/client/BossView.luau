@@ -4,7 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Rebirth")
-local BossArt = require(Shared.Generated.BossArt)
+local BossArt = require(Shared.BossArtAll)
 local Boss = require(Shared.Sim.Boss)
 local Sprites = require(script.Parent.Sprites)
 local Ui = require(script.Parent.Ui)
