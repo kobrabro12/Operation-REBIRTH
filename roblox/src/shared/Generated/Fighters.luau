@@ -2880,6 +2880,11 @@ return {
 			gn_gravemoon_jump = {160, 96},
 			gn_gravemoon_fall = {160, 96},
 			gn_gravemoon_moves = {180, 168},
+			gn_glowcap_idle = {160, 96},
+			gn_glowcap_run = {160, 96},
+			gn_glowcap_jump = {160, 96},
+			gn_glowcap_fall = {160, 96},
+			gn_glowcap_moves = {180, 168},
 		},
 		moves = {
 			grab = {
@@ -3424,6 +3429,18 @@ return {
 					jump = "gn_gravemoon_jump",
 					fall = "gn_gravemoon_fall",
 					moves = "gn_gravemoon_moves",
+				},
+			},
+			{
+				id = "glowcap",
+				name = "GLOWCAP",
+				atlas = "gn_glowcap",
+				sheets = {
+					idle = "gn_glowcap_idle",
+					run = "gn_glowcap_run",
+					jump = "gn_glowcap_jump",
+					fall = "gn_glowcap_fall",
+					moves = "gn_glowcap_moves",
 				},
 			},
 		},
@@ -4043,6 +4060,11 @@ return {
 			vt_chrome_jump = {64, 64},
 			vt_chrome_fall = {64, 64},
 			vt_chrome_moves = {112, 104},
+			vt_deadchannel_idle = {64, 64},
+			vt_deadchannel_run = {64, 64},
+			vt_deadchannel_jump = {64, 64},
+			vt_deadchannel_fall = {64, 64},
+			vt_deadchannel_moves = {112, 104},
 		},
 		moves = {
 			grab = {
@@ -4582,6 +4604,18 @@ return {
 					jump = "vt_chrome_jump",
 					fall = "vt_chrome_fall",
 					moves = "vt_chrome_moves",
+				},
+			},
+			{
+				id = "deadchannel",
+				name = "DEAD CHANNEL",
+				atlas = "vt_deadchannel",
+				sheets = {
+					idle = "vt_deadchannel_idle",
+					run = "vt_deadchannel_run",
+					jump = "vt_deadchannel_jump",
+					fall = "vt_deadchannel_fall",
+					moves = "vt_deadchannel_moves",
 				},
 			},
 		},
@@ -6384,6 +6418,11 @@ return {
 			ml_astral_jump = {64, 80},
 			ml_astral_fall = {64, 80},
 			ml_astral_moves = {112, 104},
+			ml_sleepingstone_idle = {64, 80},
+			ml_sleepingstone_run = {64, 80},
+			ml_sleepingstone_jump = {64, 80},
+			ml_sleepingstone_fall = {64, 80},
+			ml_sleepingstone_moves = {112, 104},
 		},
 		moves = {
 			grab = {
@@ -6904,6 +6943,18 @@ return {
 					jump = "ml_astral_jump",
 					fall = "ml_astral_fall",
 					moves = "ml_astral_moves",
+				},
+			},
+			{
+				id = "sleepingstone",
+				name = "SLEEPING STONE",
+				atlas = "ml_sleepingstone",
+				sheets = {
+					idle = "ml_sleepingstone_idle",
+					run = "ml_sleepingstone_run",
+					jump = "ml_sleepingstone_jump",
+					fall = "ml_sleepingstone_fall",
+					moves = "ml_sleepingstone_moves",
 				},
 			},
 		},

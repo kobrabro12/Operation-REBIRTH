@@ -128,6 +128,12 @@ return {
 		x2 = 3700,
 		y = -130,
 		solid = false,
+	}, {
+		x1 = 4316,
+		x2 = 5244,
+		y = 0,
+		solid = true,
+		bottom = 40,
 	} },
 	spawns = { {
 		x = -90,
@@ -254,6 +260,27 @@ return {
 		y = 0,
 		w = 90,
 		color = { 255, 214, 120 },
+	}, {
+		id = "hum",
+		name = "TALK TO HUM",
+		x = 3010,
+		y = 0,
+		w = 70,
+		color = { 255, 240, 150 },
+	}, {
+		id = "wick",
+		name = "OLD WICK'S WARDROBE",
+		x = 3600,
+		y = 0,
+		w = 80,
+		color = { 255, 170, 70 },
+	}, {
+		id = "wakeup",
+		name = "WAKE UP",
+		x = 5170,
+		y = 0,
+		w = 80,
+		color = { 255, 80, 60 },
 	} },
 	roam = {
 		x1 = -1160,
@@ -277,6 +304,12 @@ return {
 		x2 = 3800,
 		y1 = -440,
 		y2 = 160,
+	}, {
+		id = "backrooms",
+		x1 = 4300,
+		x2 = 5260,
+		y1 = -380,
+		y2 = 80,
 	} },
 	secret = {
 		grate = {
@@ -288,10 +321,19 @@ return {
 			x = 2760,
 			y = 0,
 		},
+		light = {
+			x1 = -1388,
+			x2 = -1344,
+			y = -190,
+		},
+		backrooms = {
+			x = 4420,
+			y = 0,
+		},
 	},
 	blast = {
 		left = -2300,
-		right = 4100,
+		right = 5500,
 		top = -700,
 		bottom = 420,
 	},
@@ -338,5 +380,29 @@ return {
 		y = -440,
 		w = 176,
 		h = 620,
+	}, {
+		img = "stage_city_back_p1",
+		x = 4300,
+		y = -380,
+		w = 960,
+		h = 480,
+	}, {
+		img = "stage_npc_hum",
+		x = 2982,
+		y = -110,
+		w = 56,
+		h = 112,
+		frames = 6,
+		fps = 5,
+		z = 3,
+	}, {
+		img = "stage_npc_wick",
+		x = 3548,
+		y = -118,
+		w = 104,
+		h = 120,
+		frames = 6,
+		fps = 6,
+		z = 3,
 	} },
 }

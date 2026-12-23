@@ -75,7 +75,16 @@ GRATE = dict(x=-1925, w=34)
 UNDER = dict(x1=2600, y1=-440, w=1200, h=620, floor=(2640, 3760), arrive=(2760, 0),
              ledges=[(2760, 2900, -120), (3010, 3150, -210), (3560, 3700, -130)],
              spots=[dict(id='lost', name="$@L'S STALL", x=3460, y=0, w=120, color=(255, 90, 140)),
-                    dict(id='surface', name='CLIMB BACK UP', x=2690, y=0, w=90, color=(255, 214, 120))])
+                    dict(id='surface', name='CLIMB BACK UP', x=2690, y=0, w=90, color=(255, 214, 120)),
+                    dict(id='hum', name='TALK TO HUM', x=3010, y=0, w=70, color=(255, 240, 150)),
+                    dict(id='wick', name="OLD WICK'S WARDROBE", x=3600, y=0, w=80, color=(255, 170, 70))],
+             # the two who live down there (animated strips: draw_npcs)
+             npcs=[dict(id='hum', x=3010), dict(id='wick', x=3600)])
+# THE BACKROOMS (LEVEL 0): the second secret, further east still. HUM in THE UNDERCITY hints at the way in: stand
+# perfectly still (no buttons, no stick) under the buzzing light on NEON ALLEY's sign roof (LIGHT) for 20 seconds.
+LIGHT = dict(x1=-1388, x2=-1344, y=-190)
+BACK = dict(x1=4300, y1=-380, w=960, h=480, floor=(4316, 5244), arrive=(4420, 0),
+            spots=[dict(id='wakeup', name='WAKE UP', x=5170, y=0, w=80, color=(255, 80, 60))])
 
 rng = random.Random(7)
 
@@ -1068,6 +1077,15 @@ rect(-1470, -264, -1340, -262, NEON['pink'])
 rect(-1470, -232, -1340, -230, NEON['pink'])
 neon_text(-1405, -258, 'NEON', NEON['cyan'], 2)
 neon_text(-1405, -246, 'ALLEY', NEON['pink'], 2)
+# under the sign: one bare fluorescent tube that has never stopped buzzing (stand still under it... - HUM's hints)
+rect(-1384, -228, -1348, -222, hexc(0xa8a08a))
+rect(-1382, -227, -1350, -223, hexc(0xfffbe0))
+line(-1380, -230, -1380, -228, hexc(0x5a5478))
+line(-1352, -230, -1352, -228, hexc(0x5a5478))
+beam(-1366, -222, math.pi / 2, 34, 14, 26, hexc(0xfff6c0), 34)
+glow(-1366, -225, 22, hexc(0xfff6c0), 1.0)
+for k in range(3):
+    line(-1392 - k * 3, -232 + k * 4, -1396 - k * 3, -234 + k * 4, hexc(0xfff6c0))
 for k in range(9):  # bulbs round the frame
     for yy in (-266, -228):
         disc(-1466 + k * 15.5, yy, 1.5, NEON['gold'])
@@ -1859,6 +1877,376 @@ for i, x in enumerate(range(0, W, TILE)):
 sky.save(os.path.join(OUT_ASSETS, 'stage_city_sky.png'))
 
 
+# ---------------------------------------------------------------- THE UNDERCITY's two characters (animated strips)
+# Each is a strip of frames (stage_npc_<id>.png, frames side by side), drawn here pixel by pixel; the Renderer cycles them
+# (`frames` / `fw` / `fps` on a LobbyMap tile) and the talk screens show frame 1 as the portrait.
+class Px:
+    """A tiny pixel canvas for one NPC frame: integer coordinates, (0, 0) top-left."""
+
+    def __init__(self, w, h):
+        self.im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        self.d = ImageDraw.Draw(self.im)
+        self.p = self.im.load()
+        self.w, self.h = w, h
+
+    def put(self, x, y, c):
+        x, y = int(round(x)), int(round(y))
+        if 0 <= x < self.w and 0 <= y < self.h:
+            if len(c) == 4 and c[3] < 255:   # 'over' compositing, so a glow on empty pixels stays its own colour
+                o = self.p[x, y]
+                a, oa = c[3] / 255, o[3] / 255
+                na = a + oa * (1 - a)
+                if na <= 0:
+                    return
+                self.p[x, y] = tuple(int((c[i] * a + o[i] * oa * (1 - a)) / na) for i in range(3)) + (int(na * 255),)
+            else:
+                self.p[x, y] = c[:3] + (255,)
+
+    def rect(self, x1, y1, x2, y2, c):
+        for y in range(int(y1), int(y2)):
+            for x in range(int(x1), int(x2)):
+                self.put(x, y, c)
+
+    def poly(self, pts, c):
+        self.d.polygon([(round(x), round(y)) for x, y in pts], fill=c)
+
+    def ell(self, x1, y1, x2, y2, c):
+        self.d.ellipse([round(x1), round(y1), round(x2), round(y2)], fill=c)
+
+    def line(self, x1, y1, x2, y2, c, w=1):
+        self.d.line([(round(x1), round(y1)), (round(x2), round(y2))], fill=c, width=w)
+
+    def halo(self, cx, cy, r, c, a=60):
+        for y in range(int(cy - r), int(cy + r) + 1):
+            for x in range(int(cx - r), int(cx + r) + 1):
+                dd = math.hypot(x - cx, y - cy) / r
+                if dd <= 1 and (dd < 0.7 or dith(0.5, x, y)):
+                    self.put(x, y, (*c[:3], int(a * (1 - dd * 0.6))))
+
+    def outline(self, col=OUT):
+        """Gives everything drawn a 1-pixel dark outline (the game's sprite look); glows are left soft."""
+        src = self.im.copy().load()
+        for y in range(self.h):
+            for x in range(self.w):
+                if src[x, y][3] < 200:
+                    for (ox, oy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        q = (x + ox, y + oy)
+                        if 0 <= q[0] < self.w and 0 <= q[1] < self.h and src[q][3] >= 250:
+                            self.p[x, y] = col[:3] + (255,)
+                            break
+
+
+def small_text(c, x, y, s, col, flip=False):
+    """3x5 letters onto an NPC frame at (x, y) - upside down if `flip`."""
+    cx = x
+    for ch in s:
+        rows = FONT.get(ch, FONT[' '])
+        for j, row in enumerate(rows):
+            for i, bit in enumerate(row):
+                if bit == '1':
+                    if flip:
+                        c.put(x + (len(s) * 4 - 2) - (cx - x + i), y + 4 - j, col)
+                    else:
+                        c.put(cx + i, y + j, col)
+        cx += len(rows[0]) + 1
+
+
+def draw_hum(fr):
+    """HUM, the thing from the Backrooms: a gaunt figure whose body is yellowed wallpaper (a chevron print, damp
+    stains), a buzzing fluorescent tube where a head should be, carpet for feet, holding an EXIT sign upside down."""
+    FW, FH = 56, 112
+    c = Px(FW, FH)
+    sway = [0, 0, 1, 1, 0, -1][fr]
+    tube = [1.0, 1.0, 0.35, 1.0, 0.0, 0.9][fr]   # the light flickers
+    cx = 28 + sway
+    WALL, WALL2, WALL3, STAIN = hexc(0xe2ce7a), hexc(0xc4ae58), hexc(0x9a8640), hexc(0x7a6a34)
+    CARPET, CARPET2 = hexc(0x9a8a54), hexc(0x6e6036)
+    # legs (thin, too long) and carpet-tuft feet
+    for s_ in (-1, 1):
+        lx = cx + s_ * 6
+        c.rect(lx - 2, 74, lx + 2, 106, WALL2)
+        c.rect(lx - 2, 74, lx - 1, 106, WALL3)
+        c.rect(lx - 5, 104, lx + 5, 110, CARPET)
+        for k in range(-4, 5, 2):
+            c.put(lx + k, 103, CARPET2)
+    # the body: a tall wallpaper panel, narrower at the waist, chevrons, a tear and a water stain
+    body = [(cx - 12, 34), (cx + 12, 34), (cx + 9, 60), (cx + 10, 78), (cx - 10, 78), (cx - 9, 60)]
+    c.poly(body, WALL)
+    for y in range(36, 78, 6):
+        for x in range(cx - 11, cx + 11, 6):
+            c.line(x, y + 3, x + 3, y, WALL2)
+            c.line(x + 3, y, x + 6, y + 3, WALL2)
+    c.rect(cx + 7, 36, cx + 11, 76, WALL2)
+    c.rect(cx - 12, 36, cx - 9, 76, hexc(0xf4e4a0))
+    for (dx, L) in ((-5, 14), (-2, 22), (3, 10), (6, 18)):   # damp running down it
+        for k in range(L):
+            if k % 3 != 2:
+                c.put(cx + dx, 42 + k, STAIN)
+    c.line(cx + 2, 40, cx + 6, 48, WALL3)
+    c.line(cx + 6, 48, cx + 3, 52, WALL3)
+    c.rect(cx - 10, 76, cx + 10, 79, hexc(0x6a5a2a))   # a baseboard for a belt
+    # arms: too long, hanging past the knees; the left one holds the EXIT sign upside down
+    for s_ in (-1, 1):
+        ax = cx + s_ * 14
+        c.line(cx + s_ * 11, 37, ax, 60, WALL2, 3)
+        c.line(ax, 60, ax + s_ * 1, 86, WALL2, 3)
+        c.ell(ax + s_ * 1 - 3, 85, ax + s_ * 1 + 3, 92, WALL)
+    sx, sy = cx - 25, 84
+    c.rect(sx, sy, sx + 20, sy + 10, hexc(0x2a0a0a))
+    c.rect(sx + 1, sy + 1, sx + 19, sy + 9, hexc(0xc81a1a) if tube > 0.2 else hexc(0x7a1010))
+    small_text(c, sx + 3, sy + 3, 'EXIT', hexc(0xffe0d0), flip=True)
+    # the neck: a conduit pipe, then the fixture
+    c.rect(cx - 1, 22, cx + 2, 35, hexc(0x8a8a80))
+    c.rect(cx - 16, 14, cx + 17, 22, hexc(0xd8d4c0))   # the housing
+    c.rect(cx - 16, 20, cx + 17, 22, hexc(0x9a9684))
+    c.rect(cx - 14, 16, cx + 15, 20, lerpc(hexc(0x5a5a50), hexc(0xfffbe0), tube))   # the tube
+    if tube > 0.5:
+        c.rect(cx - 14, 16, cx + 15, 17, hexc(0xffffff))
+    c.outline()
+    if tube > 0.1:   # the light it casts (after the outline, so it stays soft)
+        c.halo(cx, 19, 26, hexc(0xfff6c0), int(70 * tube))
+        for k in range(3):
+            if (fr + k) % 2 == 0:
+                c.put(cx - 20 - k * 2, 12 + k * 3, hexc(0xfff6c0))
+                c.put(cx + 21 + k * 2, 12 + k * 3, hexc(0xfff6c0))
+    return c.im
+
+
+def draw_wick(fr):
+    """OLD WICK, the underground peddler: a hunched candle-headed salesman in a patched coat lined with costume
+    swatches, a living flame for a head, a towering wardrobe on his back hung with the skins he sells."""
+    FW, FH = 104, 120
+    c = Px(FW, FH)
+    swing = [0, 1, 2, 1, 0, -1][fr]
+    cx = 50
+    COAT, COAT2, COAT3 = hexc(0x4a2a54), hexc(0x341c3c), hexc(0x6a3c74)
+    WOOD, WOOD2 = hexc(0x8a5a3a), hexc(0x5a3426)
+    # the wardrobe on his back: a wooden frame, a rail, three hanging skins (their colours), coat hangers, a lantern
+    c.rect(cx - 2, 6, cx + 44, 10, WOOD)
+    c.rect(cx + 40, 6, cx + 44, 84, WOOD2)
+    c.rect(cx - 2, 6, cx + 2, 40, WOOD2)
+    c.rect(cx + 2, 70, cx + 44, 76, WOOD)
+    for i, col in enumerate((0x2ad8d8, 0x9a9aa8, 0xa87ae8)):
+        hx = cx + 10 + i * 12 + swing * (0.5 if i % 2 else -0.5)
+        c.line(hx, 10, hx, 14, hexc(0xc8c8d0))
+        c.poly([(hx - 5, 15), (hx + 5, 15), (hx + 6, 40), (hx - 6, 40)], hexc(col))
+        c.poly([(hx - 5, 15), (hx, 15), (hx - 1, 40), (hx - 6, 40)], lerpc(hexc(col), (255, 255, 255), 0.3))
+        c.line(hx - 5, 15, hx + 5, 15, lerpc(hexc(col), (0, 0, 0), 0.4))
+    for k in range(3):  # empty hangers
+        hx = cx + 14 + k * 10 + swing
+        c.line(hx - 4, 50 + k, hx + 4, 50 + k, hexc(0xc8c8d0))
+        c.line(hx - 4, 50 + k, hx, 46 + k, hexc(0xc8c8d0))
+        c.line(hx + 4, 50 + k, hx, 46 + k, hexc(0xc8c8d0))
+    c.line(cx + 44, 20, cx + 46, 26, hexc(0x3a3640))
+    c.ell(cx + 41, 26, cx + 51, 38, hexc(0xffc060))
+    c.rect(cx + 43, 30, cx + 49, 32, hexc(0xc87a2a))
+    # legs and boots under the coat
+    for s_ in (-1, 1):
+        c.rect(cx + s_ * 8 - 3, 98, cx + s_ * 8 + 3, 112, hexc(0x2a1a24))
+        c.rect(cx + s_ * 8 - 5, 110, cx + s_ * 8 + 6, 116, hexc(0x5a3426))
+    # the coat: long, hunched, patched, hanging open on a lining of swatches
+    coat = [(cx - 18, 40), (cx + 16, 40), (cx + 22, 104), (cx - 24, 104)]
+    c.poly(coat, COAT)
+    c.poly([(cx - 18, 40), (cx - 8, 40), (cx - 14, 104), (cx - 24, 104)], COAT3)
+    c.poly([(cx - 6, 46), (cx + 8, 46), (cx + 10, 102), (cx - 8, 102)], hexc(0x1a0e1e))   # opening
+    for i, col in enumerate((0x2ad8d8, 0x9a9aa8, 0xa87ae8, 0xff6ad8, 0xffc84a)):
+        y = 50 + i * 10
+        c.rect(cx - 4, y, cx + 7, y + 7, hexc(col))
+        c.put(cx - 4, y, hexc(0xffffff))
+    for (px_, py_, pc) in ((cx - 20, 70, 0x3a8a7a), (cx + 12, 84, 0xb08a3a), (cx - 16, 92, 0x8a3a4a)):  # patches + stitches
+        c.rect(px_, py_, px_ + 8, py_ + 8, hexc(pc))
+        for k in range(0, 8, 2):
+            c.put(px_ + k, py_ - 1, hexc(0xe0d0b0))
+            c.put(px_ + k, py_ + 8, hexc(0xe0d0b0))
+    c.rect(cx - 24, 100, cx + 22, 104, COAT2)
+    # arms: one leaning on a crooked cane, one holding out a price tag on a string
+    c.line(cx - 16, 46, cx - 26, 70, COAT2, 6)
+    c.line(cx - 28, 70, cx - 32, 116, WOOD, 2)
+    c.ell(cx - 34, 66, cx - 24, 74, hexc(0xf0e0c0))
+    c.line(cx + 14, 46, cx + 26, 62 + swing, COAT2, 6)
+    c.ell(cx + 22, 58 + swing, cx + 30, 66 + swing, hexc(0xf0e0c0))
+    c.line(cx + 28, 64 + swing, cx + 34, 78 + swing, hexc(0xd8c8a0))
+    c.poly([(cx + 30, 78 + swing), (cx + 40, 78 + swing), (cx + 40, 86 + swing), (cx + 30, 86 + swing)], hexc(0xf4e8c8))
+    c.put(cx + 32, 80 + swing, OUT)
+    # the head: a melted candle with drips and two hollow eyes; a scarf
+    c.rect(cx - 14, 38, cx + 14, 44, hexc(0x8a2a3a))
+    c.rect(cx - 9, 16, cx + 9, 40, hexc(0xf0e2c4))
+    c.rect(cx + 5, 16, cx + 9, 40, hexc(0xd0bc98))
+    for (dx, L) in ((-9, 8), (-4, 14), (3, 6), (8, 11)):
+        c.rect(cx + dx, 16, cx + dx + 2, 16 + L, hexc(0xfff4dc))
+        c.ell(cx + dx - 1, 15 + L, cx + dx + 3, 18 + L, hexc(0xfff4dc))
+    c.ell(cx - 9, 12, cx + 9, 20, hexc(0xfff4dc))
+    for ex in (cx - 4, cx + 3):
+        c.rect(ex, 25, ex + 2, 29, hexc(0x2a1810))
+        c.put(ex, 25, hexc(0xffa040))
+    c.line(cx, 10, cx, 14, hexc(0x2a1810))
+    c.outline()
+    # the flame (after the outline): it dances
+    fx = cx + [0, 1, 0, -1, 0, 1][fr]
+    fh = [12, 14, 11, 13, 15, 12][fr]
+    c.halo(fx, 4, 22, hexc(0xffb040), 70)
+    c.poly([(fx - 4, 10), (fx + 4, 10), (fx + [1, 2, 0, -1, 1, 0][fr], 10 - fh)], hexc(0xff7a2a))
+    c.poly([(fx - 2, 10), (fx + 2, 10), (fx, 10 - fh * 0.6)], hexc(0xfff0a0))
+    return c.im
+
+
+NPC_ART = dict(hum=(draw_hum, 56, 112, 6, 5), wick=(draw_wick, 104, 120, 6, 6))   # draw, frame w, h, frames, fps
+
+
+def draw_npcs():
+    """Writes each NPC's strip and returns its LobbyMap tile (standing with its feet on the street)."""
+    out = []
+    for n in UNDER['npcs']:
+        fn, fw, fh, nf, fps = NPC_ART[n['id']]
+        strip = Image.new('RGBA', (fw * nf, fh), (0, 0, 0, 0))
+        for i in range(nf):
+            strip.alpha_composite(fn(i), (i * fw, 0))
+        name = 'stage_npc_' + n['id']
+        strip.save(os.path.join(OUT_ASSETS, name + '.png'))
+        out.append(dict(img=name, x=n['x'] - fw // 2, y=-fh + 2, w=fw, h=fh, frames=nf, fps=fps, z=3))
+    return out
+
+# ---------------------------------------------------------------- THE BACKROOMS (LEVEL 0): the other secret, on its own picture
+def draw_backrooms():
+    """LEVEL 0: an endless yellow office maze - damp wallpaper, buzzing ceiling lights (one dead, one flickering), wet
+    carpet, doorways opening onto more of the same, something tall standing far down one of them, and an honest EXIT."""
+    Bk = BACK
+    bimg = Image.new('RGBA', (Bk['w'], Bk['h']), (0, 0, 0, 255))
+    canvas(bimg, Bk['x1'], Bk['y1'])
+    x1, x2 = Bk['x1'], Bk['x1'] + Bk['w']
+    y1 = Bk['y1']
+    br = random.Random(1717)
+    PAPER, PAPER2, PAPER3, PAPER4 = hexc(0xd6c26c), hexc(0xc4ae58), hexc(0xa8944a), hexc(0x7a6a34)
+    CEIL, CEIL2 = hexc(0xe0d8b0), hexc(0xb0a47a)
+    CARPET, CARPET2, CARPET3 = hexc(0xa89458), hexc(0x8a7844), hexc(0x6a5a30)
+    CEIL_Y = -300
+    # the wall: wallpaper with a faint chevron print and vertical seams
+    for yy in range(CEIL_Y, 0):
+        for xx in range(int(x1), int(x2)):
+            c = PAPER
+            if (xx - x1) % 64 == 0:
+                c = PAPER3
+            elif ((xx + abs((yy % 12) - 6)) % 12) == 0:
+                c = PAPER2
+            put(*P(xx, yy), c)
+    # damp stains running down
+    for _ in range(9):
+        sx = br.uniform(x1, x2)
+        L = br.uniform(40, 200)
+        for yy in range(CEIL_Y, int(CEIL_Y + L)):
+            w2 = 6 + 10 * (1 - (yy - CEIL_Y) / L)
+            for xx in range(int(sx - w2), int(sx + w2)):
+                if dith(0.35 * (1 - (yy - CEIL_Y) / L), xx, yy):
+                    put(*P(xx, yy), PAPER3)
+    # doorways onto more of the same: nested frames, darker and smaller further in
+    DOORS = [(4400, 110), (4560, 70), (4720, 130), (4900, 90), (5060, 120)]
+    for di, (dx, dw) in enumerate(DOORS):
+        top = -190 + (130 - dw) * 0.4
+        for k in range(6):
+            sh = k * 0.16
+            w2 = dw / 2 * (1 - sh)
+            ty = top + (0 - top) * sh * 0.55
+            by = -2 - k * 10
+            col = lerpc(PAPER3, hexc(0x2a2410), min(1, k * 0.2))
+            rect(dx - w2, ty, dx + w2, by, col)
+            hline(dx - w2, dx + w2, ty, lerpc(CEIL2, (0, 0, 0), k * 0.15))
+            for yy in range(int(ty), int(by)):  # a light far in, a band of glow on the ceiling of each room
+                if k and yy - ty < 3:
+                    put(*P(dx, yy), lerpc(hexc(0xfff6c0), col, k * 0.15))
+        if di == 2:  # in the deepest one: something tall and thin, standing very still
+            fx, fy = dx + 4, -60
+            rect(fx - 2, fy - 34, fx + 2, fy, hexc(0x0a0804))
+            disc(fx, fy - 38, 3, hexc(0x0a0804))
+            rect(fx - 5, fy - 30, fx - 3, fy - 10, hexc(0x0a0804))
+            rect(fx + 3, fy - 30, fx + 5, fy - 8, hexc(0x0a0804))
+            put(*P(fx - 1, fy - 39), hexc(0xffffff))
+            put(*P(fx + 1, fy - 39), hexc(0xffffff))
+    # wall pillars in front (where the maze turns), with a lit edge
+    for px_ in (4330, 4640, 4980, 5230):
+        rect(px_ - 14, CEIL_Y, px_ + 14, 0, PAPER2)
+        rect(px_ - 14, CEIL_Y, px_ - 10, 0, PAPER4)
+        rect(px_ + 10, CEIL_Y, px_ + 14, 0, hexc(0xf0e098))
+        for yy in range(CEIL_Y, 0, 12):
+            put(*P(px_, yy), PAPER3)
+    # the ceiling: tiles, and fluorescent panels (one dead, one flickering)
+    rect(x1, y1, x2, CEIL_Y, CEIL)
+    for xx in range(int(x1), int(x2), 40):
+        rect(xx, y1, xx + 1, CEIL_Y, CEIL2)
+    for yy in range(int(y1), CEIL_Y, 26):
+        hline(x1, x2, yy, CEIL2)
+    for xx in range(int(x1), int(x2)):
+        if dith(0.3, xx, 0):
+            put(*P(xx, CEIL_Y + 1), CEIL2)
+    hline(x1, x2, CEIL_Y, PAPER4)
+    for i, lx in enumerate(range(int(x1) + 60, int(x2), 120)):
+        state = 'dead' if i == 4 else ('flicker' if i == 2 else 'on')
+        rect(lx - 24, CEIL_Y - 18, lx + 24, CEIL_Y - 8, hexc(0xa8a08a))
+        if state == 'dead':
+            rect(lx - 22, CEIL_Y - 16, lx + 22, CEIL_Y - 10, hexc(0x6a6658))
+            continue
+        rect(lx - 22, CEIL_Y - 16, lx + 22, CEIL_Y - 10, hexc(0xfffbe0) if state == 'on' else hexc(0xd8d0a0))
+        beam(lx, CEIL_Y - 8, math.pi / 2, 300, 22, 90, hexc(0xfff6c0), 22 if state == 'on' else 10)
+        glow(lx, CEIL_Y - 13, 46, hexc(0xfff6c0), 0.9 if state == 'on' else 0.4)
+        if state == 'flicker':
+            for k in range(4):
+                line(lx - 30 - k * 3, CEIL_Y - 20 + k * 4, lx - 34 - k * 3, CEIL_Y - 22 + k * 4, hexc(0xfff6c0))
+    # baseboard, an outlet, a knocked-over office chair, an unlabelled bottle
+    rect(x1, -8, x2, 0, PAPER4)
+    hline(x1, x2, -8, PAPER3)
+    rect(4470, -40, 4478, -28, hexc(0xf0ead0))
+    put(*P(4472, -36), OUT)
+    put(*P(4475, -36), OUT)
+    put(*P(4473, -31), OUT)
+    rect(4800, -10, 4830, -4, hexc(0x3a3a40))   # the chair, on its side
+    rect(4822, -26, 4828, -4, hexc(0x3a3a40))
+    line(4810, -4, 4800, 0, hexc(0x5a5a60))
+    line(4810, -4, 4820, 0, hexc(0x5a5a60))
+    rect(4950, -14, 4956, 0, hexc(0xe8e0c8, 200))
+    rect(4951, -18, 4955, -14, hexc(0xc8c0a8))
+    # the honest EXIT: a grey door with a red sign
+    ex = Bk['spots'][0]['x']
+    rect(ex - 22, -84, ex + 22, 0, hexc(0x5a5a58))
+    rect(ex - 18, -80, ex + 18, 0, hexc(0x8a8a86))
+    rect(ex + 10, -44, ex + 15, -40, hexc(0xd8d8d0))
+    rect(ex - 18, -80, ex - 15, 0, hexc(0xa8a8a2))
+    rect(ex - 18, -106, ex + 18, -92, hexc(0x2a0a0a))
+    rect(ex - 16, -104, ex + 16, -94, hexc(0xd82020))
+    text(ex, -102, 'EXIT', hexc(0xffe8e0), 1, shadow=None)
+    glow(ex, -99, 30, hexc(0xff4030), 0.8)
+    # the carpet: damp, stained, with the light pooled on it
+    for yy in range(0, int(Bk['y1'] + Bk['h'])):
+        for xx in range(int(x1), int(x2)):
+            k = min(1, yy / 60)
+            c = CARPET if not dith(k, xx, yy) else CARPET2
+            if (xx * 7 + yy * 13) % 29 == 0:
+                c = CARPET3
+            put(*P(xx, yy), c)
+    for _ in range(7):
+        cx_, w2 = br.uniform(x1, x2), br.uniform(20, 60)
+        for yy in range(2, 30):
+            for xx in range(int(cx_ - w2), int(cx_ + w2)):
+                if ((xx - cx_) / w2) ** 2 + ((yy - 14) / 12) ** 2 < 1 and dith(0.6, xx, yy):
+                    put(*P(xx, yy), CARPET3)
+    hline(x1, x2, 0, hexc(0xc8b474))
+    # the hum in the air: faint grain, a yellow haze, a dark vignette
+    for yy in range(H):
+        for xx in range(W):
+            o = px[xx, yy]
+            g = br.randint(-6, 6)
+            o = (max(0, min(255, o[0] + g)), max(0, min(255, o[1] + g)), max(0, min(255, o[2] + g - 2)), 255)
+            e = min(xx, W - 1 - xx, yy * 1.4, (H - 1 - yy) * 1.6) / 90
+            if e < 1 and not dith(e, xx, yy):
+                o = lerpc(o, (20, 16, 4), 0.55)
+            px[xx, yy] = o
+    tiles_b = []
+    for i, x in enumerate(range(0, W, TILE)):
+        tw = min(TILE, W - x)
+        name = 'stage_city_back_p%d' % (i + 1)
+        bimg.crop((x, 0, x + tw, H)).save(os.path.join(OUT_ASSETS, name + '.png'))
+        tiles_b.append(dict(img=name, x=Bk['x1'] + x, y=Bk['y1'], w=tw, h=H))
+    return tiles_b
+
+
 # ---------------------------------------------------------------- THE UNDERCITY (the super secret area), on its own picture
 def canvas(image, x0, y0):
     """Points every drawing helper at another picture whose top-left corner is world (x0, y0)."""
@@ -2018,8 +2406,8 @@ def draw_undercity():
     # giant mushrooms
     mushroom(2840, 0, 150, 52, [hexc(0xc8ffff), hexc(0x4af0ff), hexc(0x1a8ab8), hexc(0x0a4a6a)])
     mushroom(3380, 0, 190, 64, [hexc(0xffd8f4), hexc(0xff6ad8), hexc(0xb02a98), hexc(0x5a0a4a)])
-    mushroom(3640, 0, 110, 40, [hexc(0xd8ffd0), hexc(0x7aff8a), hexc(0x2aa84a), hexc(0x0a5a2a)])
-    mushroom(3050, 0, 70, 28, [hexc(0xfff0c0), hexc(0xffc84a), hexc(0xb07a1a), hexc(0x5a3a0a)])
+    mushroom(3712, 0, 110, 40, [hexc(0xd8ffd0), hexc(0x7aff8a), hexc(0x2aa84a), hexc(0x0a5a2a)])
+    mushroom(2944, 0, 70, 28, [hexc(0xfff0c0), hexc(0xffc84a), hexc(0xb07a1a), hexc(0x5a3a0a)])
     # THE UNDERCITY arch over the street, carved stone with glowing runes
     ax = 3150
     for s_ in (-1, 1):
@@ -2166,6 +2554,8 @@ def draw_undercity():
 
 
 tiles += draw_undercity()
+tiles += draw_backrooms()
+tiles += draw_npcs()
 
 
 def lua(v, ind=''):
@@ -2188,19 +2578,22 @@ platforms += [dict(x1=c['x1'], x2=c['x2'], y=c['y'], solid=False) for c in CLOUD
 platforms += [dict(x1=a, x2=b, y=y, solid=False) for (a, b, y) in LEDGES]
 platforms += [dict(x1=UNDER['floor'][0], x2=UNDER['floor'][1], y=0, solid=True, bottom=40)]
 platforms += [dict(x1=a, x2=b, y=y, solid=False) for (a, b, y) in UNDER['ledges']]
+platforms += [dict(x1=BACK['floor'][0], x2=BACK['floor'][1], y=0, solid=True, bottom=40)]
 out = dict(
     name='THE SKY CITY',
     platforms=platforms,
     spawns=[dict(x=x, y=y) for (x, y) in SPAWNS],
     pads=[dict(id=p['id'], name=p['name'], x=p['x'], y=0, w=p['w'], players=p['players'], sub=p['sub'], color=list(p['color'])) for p in PADS],
-    spots=[dict(id=s['id'], name=s['name'], x=s['x'], y=s['y'], w=s['w'], color=list(s['color'])) for s in SPOTS + UNDER['spots']],
+    spots=[dict(id=s['id'], name=s['name'], x=s['x'], y=s['y'], w=s['w'], color=list(s['color'])) for s in SPOTS + UNDER['spots'] + BACK['spots']],
     roam=dict(x1=-1160, x2=1240),
     bounds=dict(x1=-2040, x2=2080, y1=-560, y2=120),
     # the camera keeps to the part of the map you're in: the city, or THE UNDERCITY
     zones=[dict(id='city', x1=-2040, x2=2080, y1=-560, y2=120),
-           dict(id='under', x1=UNDER['x1'], x2=UNDER['x1'] + UNDER['w'], y1=UNDER['y1'], y2=UNDER['y1'] + UNDER['h'] - 20)],
-    secret=dict(grate=dict(x=GRATE['x'], w=GRATE['w'], y=0), arrive=dict(x=UNDER['arrive'][0], y=UNDER['arrive'][1])),
-    blast=dict(left=-2300, right=4100, top=-700, bottom=420),
+           dict(id='under', x1=UNDER['x1'], x2=UNDER['x1'] + UNDER['w'], y1=UNDER['y1'], y2=UNDER['y1'] + UNDER['h'] - 20),
+           dict(id='backrooms', x1=BACK['x1'], x2=BACK['x1'] + BACK['w'], y1=BACK['y1'], y2=BACK['y1'] + BACK['h'] - 20)],
+    secret=dict(grate=dict(x=GRATE['x'], w=GRATE['w'], y=0), arrive=dict(x=UNDER['arrive'][0], y=UNDER['arrive'][1]),
+                light=dict(x1=LIGHT['x1'], x2=LIGHT['x2'], y=LIGHT['y']), backrooms=dict(x=BACK['arrive'][0], y=BACK['arrive'][1])),
+    blast=dict(left=-2300, right=5500, top=-700, bottom=420),
     sky='stage_city_sky',
     tiles=tiles,
 )

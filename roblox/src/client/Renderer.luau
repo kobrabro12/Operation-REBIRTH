@@ -110,7 +110,10 @@ function Renderer.setStage(id)
 			label.BackgroundTransparency = 0
 			label.BackgroundColor3 = Color3.fromRGB(110, 76, 40)
 		end
-		table.insert(Renderer.tiles, { label = label, x = t.x, y = t.y, w = t.w, h = t.h, base = t.base, lost = t.lost })
+		table.insert(Renderer.tiles, { label = label, x = t.x, y = t.y, w = t.w, h = t.h, base = t.base, lost = t.lost, frames = t.frames, fps = t.fps })
+		if t.frames then -- an animated strip (THE UNDERCITY's NPCs): show one frame of it
+			label.ImageRectSize = Vector2.new(t.w, t.h)
+		end
 		if t.lost then label.Visible = false end
 	end
 end
@@ -1255,6 +1258,7 @@ local function updateCamera(s, dt)
 				break
 			end
 		end
+		Renderer.zoneId = B.id or "city"
 		if B ~= lastZone then
 			if lastZone ~= nil then snapCam = true end
 			lastZone = B
@@ -1350,6 +1354,7 @@ function Renderer.update(dt)
 		local ix, iy, sc = toScreen(t.x, t.y)
 		t.label.Position = UDim2.fromOffset(ix, iy)
 		t.label.Size = UDim2.fromOffset(t.w * sc + 1, t.h * sc)
+		if t.frames then t.label.ImageRectOffset = Vector2.new((math.floor(os.clock() * (t.fps or 6)) % t.frames) * t.w, 0) end
 	end
 	-- fighters (blend positions between the two snapshots)
 	local prevBySlot = {}

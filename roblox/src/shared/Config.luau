@@ -66,6 +66,12 @@ end
 Config.ZONES = LobbyMap.zones
 Config.SECRET = LobbyMap.secret
 Config.SECRET_KNEEL = 150
+-- THE BACKROOMS' way in (HUM's hints): stand perfectly still under the buzzing light on NEON ALLEY's sign roof
+-- (`Config.SECRET.light`) this many frames - no stick, no buttons
+Config.SECRET_STILL = 1200
+-- music for the parts of the city (asset ids; 0 = not uploaded yet, plays nothing). The files: roblox/build/music/
+-- (undercity.ogg from tools/audio/undercity_music.py, backrooms.ogg = the web game's Backrooms theme)
+Config.MUSIC = { city = 0, under = 0, backrooms = 0 }
 -- the TRADING POST (server/Features/Trade)
 Config.TRADE = {
 	maxItems = 8, -- things each side can put in one trade
@@ -128,6 +134,7 @@ Config.BADGES = {
 	CLASSIC_CLEAR = 0, -- clear CLASSIC MODE (earn a CLASSIC TROPHY)
 	SECRET_UNDERCITY = 0, -- find the way into THE UNDERCITY
 	FIRST_TRADE = 0, -- finish a trade at the TRADING POST
+	SECRET_BACKROOMS = 0, -- slip into THE BACKROOMS
 }
 
 -- coins and battle pass XP from a match

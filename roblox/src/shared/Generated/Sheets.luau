@@ -782,6 +782,36 @@ return {
 			atlas = "gn_gravemoon",
 			count = 528,
 		},
+		gn_glowcap_idle = {
+			fw = 160,
+			fh = 96,
+			atlas = "gn_glowcap",
+			count = 50,
+		},
+		gn_glowcap_run = {
+			fw = 160,
+			fh = 96,
+			atlas = "gn_glowcap",
+			count = 8,
+		},
+		gn_glowcap_jump = {
+			fw = 160,
+			fh = 96,
+			atlas = "gn_glowcap",
+			count = 4,
+		},
+		gn_glowcap_fall = {
+			fw = 160,
+			fh = 96,
+			atlas = "gn_glowcap",
+			count = 4,
+		},
+		gn_glowcap_moves = {
+			fw = 180,
+			fh = 168,
+			atlas = "gn_glowcap",
+			count = 528,
+		},
 		lm_idle = {
 			fw = 64,
 			fh = 64,
@@ -960,6 +990,36 @@ return {
 			fw = 112,
 			fh = 104,
 			atlas = "vt_chrome",
+			count = 864,
+		},
+		vt_deadchannel_idle = {
+			fw = 64,
+			fh = 64,
+			atlas = "vt_deadchannel",
+			count = 32,
+		},
+		vt_deadchannel_run = {
+			fw = 64,
+			fh = 64,
+			atlas = "vt_deadchannel",
+			count = 8,
+		},
+		vt_deadchannel_jump = {
+			fw = 64,
+			fh = 64,
+			atlas = "vt_deadchannel",
+			count = 4,
+		},
+		vt_deadchannel_fall = {
+			fw = 64,
+			fh = 64,
+			atlas = "vt_deadchannel",
+			count = 4,
+		},
+		vt_deadchannel_moves = {
+			fw = 112,
+			fh = 104,
+			atlas = "vt_deadchannel",
 			count = 864,
 		},
 		km_idle = {
@@ -1322,6 +1382,36 @@ return {
 			atlas = "ml_astral",
 			count = 864,
 		},
+		ml_sleepingstone_idle = {
+			fw = 64,
+			fh = 80,
+			atlas = "ml_sleepingstone",
+			count = 32,
+		},
+		ml_sleepingstone_run = {
+			fw = 64,
+			fh = 80,
+			atlas = "ml_sleepingstone",
+			count = 8,
+		},
+		ml_sleepingstone_jump = {
+			fw = 64,
+			fh = 80,
+			atlas = "ml_sleepingstone",
+			count = 4,
+		},
+		ml_sleepingstone_fall = {
+			fw = 64,
+			fh = 80,
+			atlas = "ml_sleepingstone",
+			count = 4,
+		},
+		ml_sleepingstone_moves = {
+			fw = 112,
+			fh = 104,
+			atlas = "ml_sleepingstone",
+			count = 864,
+		},
 	},
 	atlases = {
 		ss = {
@@ -1435,6 +1525,12 @@ return {
 			"gn_gravemoon_p3",
 			"gn_gravemoon_p4",
 		},
+		gn_glowcap = {
+			"gn_glowcap_p1",
+			"gn_glowcap_p2",
+			"gn_glowcap_p3",
+			"gn_glowcap_p4",
+		},
 		lm = {
 			"lm_p1",
 			"lm_p2",
@@ -1465,6 +1561,11 @@ return {
 			"vt_chrome_p1",
 			"vt_chrome_p2",
 			"vt_chrome_p3",
+		},
+		vt_deadchannel = {
+			"vt_deadchannel_p1",
+			"vt_deadchannel_p2",
+			"vt_deadchannel_p3",
 		},
 		km = {
 			"km_p1",
@@ -1530,6 +1631,12 @@ return {
 			"ml_astral_p3",
 			"ml_astral_p4",
 			"ml_astral_p5",
+		},
+		ml_sleepingstone = {
+			"ml_sleepingstone_p1",
+			"ml_sleepingstone_p2",
+			"ml_sleepingstone_p3",
+			"ml_sleepingstone_p4",
 		},
 	},
 }

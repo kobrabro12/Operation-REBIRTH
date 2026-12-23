@@ -145,6 +145,13 @@ Cosmetics.ITEMS = {
 	{ id = "e-hush", kind = "emote", name = "SHHH...", rarity = "EPIC", get = { coins = 2000 }, secret = true, color = Color3.fromRGB(138, 240, 255), anim = "shake" },
 	{ id = "trail-spores", kind = "trail", name = "CAVE SPORES", rarity = "LEGENDARY", get = { coins = 4500 }, secret = true, colors = { Color3.fromRGB(138, 240, 255), Color3.fromRGB(255, 168, 232), Color3.fromRGB(255, 240, 160) } },
 	{ id = "plate-sleeper", kind = "plate", name = "THE SLEEPER", rarity = "MIRACLE", get = { coins = 9000 }, secret = true, color = Color3.fromRGB(20, 14, 34), trim = Color3.fromRGB(180, 106, 255) },
+	-- OLD WICK's three skins (THE UNDERCITY; `seller = "wick"` keeps them off $@L's stall): looks made by
+	-- tools/roblox/export.mjs (RECOLORS) from the fighter's own frames
+	{ id = "gn-glowcap", kind = "costume", fighter = "gnash", look = "glowcap", name = "GLOWCAP", rarity = "MIRACLE", get = { coins = 6000 }, secret = true, seller = "wick" },
+	{ id = "vt-deadchannel", kind = "costume", fighter = "vanta", look = "deadchannel", name = "DEAD CHANNEL", rarity = "LEGENDARY", get = { coins = 5000 }, secret = true, seller = "wick" },
+	{ id = "ml-sleepingstone", kind = "costume", fighter = "melodie", look = "sleepingstone", name = "SLEEPING STONE", rarity = "MIRACLE", get = { coins = 6500 }, secret = true, seller = "wick" },
+	-- THE BACKROOMS (found through HUM's hints)
+	{ id = "title-noclipped", kind = "title", name = "NOCLIPPED", rarity = "MIRACLE", get = { earn = "Slip out of the world" }, secret = true, color = Color3.fromRGB(226, 206, 122) },
 }
 
 -- each fighter's mastery titles (Shared/Extras MASTERY_REWARDS: level 5 ADEPT, level 8 MASTER)

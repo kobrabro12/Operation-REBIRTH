@@ -135,7 +135,8 @@ end
 ---------------------------------------------------------------------------- the city's menu spots: walk up, press E (or tap)
 local SPOT_VERB = { locker = "OPEN THE LOCKER", shop = "OPEN THE SHOP", pass = "OPEN THE BATTLE PASS", challenges = "SEE CHALLENGES",
 	hall = "HALL OF CHAMPIONS", training = "WARP TO VS CPU", story = "STEP INTO THE RIFT  -  STORY", boss = "ENTER THE BREACH  -  BOSS FIGHTS", classic = "CLASSIC MODE",
-	trade = "TRADE WITH SOMEONE", lost = "BROWSE $@L'S STALL", surface = "CLIMB BACK UP" }
+	trade = "TRADE WITH SOMEONE", lost = "BROWSE $@L'S STALL", surface = "CLIMB BACK UP",
+	hum = "TALK TO HUM", wick = "BROWSE OLD WICK'S WARDROBE", wakeup = "WAKE UP" }
 local spotNow = nil
 --- Opens what a menu spot is for.
 local function useSpot(spot)
@@ -154,6 +155,11 @@ local function useSpot(spot)
 	elseif spot.id == "lost" then Screens.lostStall()
 	elseif spot.id == "surface" then
 		task.spawn(request, "surface")
+		sfx("whoosh")
+	elseif spot.id == "hum" then Screens.humTalk()
+	elseif spot.id == "wick" then Screens.wickShop()
+	elseif spot.id == "wakeup" then
+		task.spawn(request, "wakeup")
 		sfx("whoosh")
 	end
 end
@@ -294,6 +300,12 @@ Net.State.OnClientEvent:Connect(function(kind, data)
 		if data.phase == "rumble" then
 			sfx("rumble")
 			Hud.big("...", Ui.DIM, 0.8)
+		elseif data.phase == "hum" then -- halfway through standing still under the light
+			sfx("rumble")
+			Hud.big("bzzzzz...", Color3.fromRGB(255, 240, 150), 1.2, 56)
+		elseif data.phase == "noclip" then
+			sfx("glitch")
+			Hud.big(data.first and "YOU NOCLIPPED OUT OF REALITY" or "LEVEL 0", Color3.fromRGB(226, 206, 122), 2.5, data.first and 36 or 64)
 		elseif data.phase == "in" then
 			sfx("glitch")
 			sfx("whoosh")
@@ -321,7 +333,33 @@ Input.onKey = function(key)
 end
 
 ---------------------------------------------------------------------------- every frame
+-- the music of the part of the city you're in (Config.MUSIC: THE UNDERCITY's liminal theme, LEVEL 0's hum...),
+-- faded in and out; nothing plays for a part whose id isn't set yet
+local zoneMusic = Instance.new("Sound")
+zoneMusic.Name = "ZoneMusic"
+zoneMusic.Looped = true
+zoneMusic.Volume = 0
+zoneMusic.Parent = SoundService
+local zoneMusicFor = nil
+--- Picks the zone's track when you move between zones (or leave the city) and eases the volume toward it.
+local function updateZoneMusic(dt)
+	local zone = screen == "lobby" and (Renderer.zoneId or "city") or nil
+	local id = zone and (Config.MUSIC or {})[zone] or 0
+	if zone ~= zoneMusicFor then
+		zoneMusicFor = zone
+		if id ~= 0 then
+			zoneMusic.SoundId = "rbxassetid://" .. tostring(id)
+			zoneMusic.TimePosition = 0
+			zoneMusic:Play()
+		end
+	end
+	local want = (id ~= 0) and 0.5 or 0
+	zoneMusic.Volume += (want - zoneMusic.Volume) * math.min(1, dt * 2)
+	if want == 0 and zoneMusic.Volume < 0.01 and zoneMusic.IsPlaying then zoneMusic:Stop() end
+end
+
 RunService.RenderStepped:Connect(function(dt)
+	updateZoneMusic(dt)
 	local menu = Screens.isOpen()
 	Input.enabled = (screen == "lobby" or screen == "match") and (menu == nil) and not SocialUi.partyOpen() and not TradeUi.isOpen()
 	Input.showTouch(Input.enabled)
