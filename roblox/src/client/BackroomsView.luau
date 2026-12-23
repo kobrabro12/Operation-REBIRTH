@@ -14,6 +14,8 @@ local stateAt = 0 -- os.clock() it came
 local flashUntil = 0 -- the SHIFT's flicker
 local rifts, waters, mementos = {}, {}, {}
 local water = nil -- LEVEL 2's water surface (in front of the fighters)
+local wall = nil -- LEVEL !'s wall of static (and its glow)
+local chaseAt, chase = 0, nil -- when the run started (os.clock) and its { x0, v, a, max } from the server
 local line = nil
 local ZONES = {}
 for i, L in B.levels do ZONES[L.zone] = i end
@@ -97,6 +99,12 @@ function BackroomsView.init(renderer, hud, sfxFn)
 	water = Ui.new("Frame", { BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(90, 210, 235), BackgroundTransparency = 0.55, Visible = false, ZIndex = 4, Parent = Renderer.layers.Front }, {
 		Ui.new("Frame", { Name = "Top", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(232, 255, 255), BackgroundTransparency = 0.2, Size = UDim2.new(1, 0, 0, 2), ZIndex = 5 }),
 	})
+	-- LEVEL !'s wall of static: a black-and-red slab with jittering bands, a jagged leading edge and a red glow
+	wall = Ui.new("Frame", { BackgroundColor3 = Color3.fromRGB(8, 0, 2), BorderSizePixel = 0, Visible = false, ZIndex = 9, Parent = Renderer.layers.Front })
+	for i = 1, 26 do
+		Ui.new("Frame", { Name = "S" .. i, BorderSizePixel = 0, BackgroundColor3 = (i % 3 == 0) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(220, 20, 40), ZIndex = 10, Parent = wall })
+	end
+	Ui.new("Frame", { Name = "Glow", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(255, 30, 40), BackgroundTransparency = 0.6, Size = UDim2.new(0, 60, 1, 0), Position = UDim2.new(1, 0, 0, 0), ZIndex = 9, Parent = wall })
 	line = Ui.text({ Text = "", Font = Ui.PIXEL, TextSize = 16, TextColor3 = Color3.fromRGB(226, 206, 122), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(600, 22), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 60, Stroke = 2, Visible = false, Parent = Renderer.layers.Tags })
 	Renderer.onFrame(BackroomsView.frame)
 end
@@ -105,6 +113,7 @@ end
 function BackroomsView.set(data)
 	state, stateAt = data, os.clock()
 	local p = data.phase
+	if p == "arrive" and chase then return end -- (LEVEL !'s own banner is up)
 	if p == "arrive" or p == "noclip" then
 		local L = B.levels[data.level]
 		if p == "noclip" then
@@ -112,6 +121,18 @@ function BackroomsView.set(data)
 			sfx("whoosh")
 		end
 		if L then Hud.big(L.name .. "\n" .. L.sub, p == "noclip" and Color3.fromRGB(160, 250, 255) or Color3.fromRGB(226, 206, 122), 2, 46) end
+	elseif p == "run" then
+		chase, chaseAt = data.chase, os.clock()
+		sfx("alarm")
+		Hud.big("LEVEL !\nRUN FOR YOUR LIFE", Color3.fromRGB(255, 60, 60), 2.2, 52)
+	elseif p == "escaped" then
+		chase = nil
+		sfx("coin")
+		Hud.big(data.first and "YOU MADE IT\nRING THE BELL... IF YOU DARE" or "YOU MADE IT", Color3.fromRGB(255, 214, 120), 3, 44)
+	elseif p == "caught" then
+		chase = nil
+		sfx("glitch")
+		Hud.big("CAUGHT\nBACK TO LEVEL 0", Color3.fromRGB(255, 60, 60), 2.2, 46)
 	elseif p == "shift" then
 		flashUntil = os.clock() + 1.2
 		sfx("buzz")
@@ -147,9 +168,43 @@ function BackroomsView.frame(_, _)
 		end
 		for _, w in waters do w.Visible = false end
 		for _, m in mementos do m.Visible = false end
-		water.Visible, line.Visible = false, false
+		water.Visible, line.Visible, wall.Visible = false, false, false
 		Renderer.forceFog = false
+		chase = nil
 		return
+	end
+	-- LEVEL !'s wall, worked out here from when the run started (same sums as the server)
+	if chase and B.levels[here].desk then
+		local n = (os.clock() - chaseAt) * 60
+		local tMax = (chase[4] - chase[2]) / chase[3]
+		local wx
+		if n < tMax then
+			wx = chase[1] + chase[2] * n + 0.5 * chase[3] * n * n
+		else
+			wx = chase[1] + chase[2] * tMax + 0.5 * chase[3] * tMax * tMax + chase[4] * (n - tMax)
+		end
+		local Lr = B.levels[here]
+		local ax, ay, sc = Renderer.toScreen(Lr.x1 - 400, Lr.y1)
+		local bx, by = Renderer.toScreen(wx, Lr.y2)
+		wall.Visible = bx > ax
+		wall.Position = UDim2.fromOffset(ax, ay)
+		wall.Size = UDim2.fromOffset(math.max(0, bx - ax), by - ay)
+		local rng = Random.new(math.floor(t * 20))
+		for _, b in wall:GetChildren() do
+			if string.sub(b.Name, 1, 1) == "S" then
+				local h = rng:NextNumber(2, 10) * sc
+				b.Position = UDim2.new(1, -rng:NextNumber(0, 120) * sc, 0, rng:NextNumber(0, 1) * (by - ay))
+				b.Size = UDim2.fromOffset(rng:NextNumber(20, 120) * sc, h)
+				b.BackgroundTransparency = rng:NextNumber(0, 0.5)
+			end
+		end
+		local gl = wall:FindFirstChild("Glow")
+		if gl then
+			gl.Size = UDim2.new(0, 60 * sc, 1, 0)
+			gl.BackgroundTransparency = 0.55 + 0.2 * math.sin(t * 14)
+		end
+	else
+		wall.Visible = false
 	end
 	-- the SHIFT: the whole picture flickers
 	local flick = t < flashUntil and (math.floor(t * 18) % 3 == 0)
@@ -205,7 +260,7 @@ function BackroomsView.frame(_, _)
 	-- the SHIFT clock
 	local left = math.max(0, (state.next or 0) - math.floor(t - stateAt))
 	line.Visible = true
-	line.Text = string.format("%s  -  %s     NOCLIP RIFTS SHIFT IN %d", L.name, L.sub, left)
+	line.Text = L.norift and (chase and "DON'T STOP RUNNING" or "LEVEL !  -  RUN FOR YOUR LIFE") or string.format("%s  -  %s     NOCLIP RIFTS SHIFT IN %d", L.name, L.sub, left)
 	line.TextColor3 = (left <= 3 and math.floor(t * 4) % 2 == 0) and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(226, 206, 122)
 end
 

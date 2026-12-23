@@ -56,7 +56,7 @@ local function reroll()
 	for i, L in B.levels do
 		local was = open[i] and open[i].rifts or nil
 		local rifts = pick(#L.rifts, R.riftsPerLevel, (was and #L.rifts > R.riftsPerLevel * 2) and was or nil)
-		open[i] = { rifts = rifts, water = math.random(1, #L.waters) }
+		open[i] = { rifts = rifts, water = #L.waters > 0 and math.random(1, #L.waters) or nil }
 	end
 end
 
@@ -76,7 +76,7 @@ local function view(player, extra)
 		end
 		local w = open[i].water and L.waters[open[i].water]
 		if w then table.insert(waters, { i, w.x, w.y }) end
-		if isDark(L) then table.insert(dark, i) end
+		if isDark(L) or L.night then table.insert(dark, i) end
 	end
 	local d = PlayerData.get(player)
 	local mem = {}
@@ -113,8 +113,8 @@ end
 --- Drops a player out of the level they're in into another one at random (a NOCLIP RIFT).
 local function noclip(player, s, from)
 	local choices = {}
-	for i = 1, #B.levels do
-		if i ~= from then table.insert(choices, i) end
+	for i, L2 in B.levels do
+		if i ~= from and not L2.norift then table.insert(choices, i) end -- (LEVEL ! is only reached by its red door)
 	end
 	local to = choices[math.random(1, #choices)]
 	local L = B.levels[to]
@@ -178,6 +178,7 @@ end
 --- One frame: the SHIFT clock, then each player inside: rifts, bottles, mementos, swimming and bouncing.
 function Backrooms.step()
 	frame += 1
+	Backrooms.stepChases()
 	local L1 = nil
 	for _, L in B.levels do
 		if L.dark then L1 = L end
@@ -250,6 +251,78 @@ function Backrooms.step()
 	end
 end
 
+-- LEVEL ! - RUN FOR YOUR LIFE: a wall of static chases you from its start. Its speed (pixels a frame) grows from
+-- `v` by `a` each frame up to `max`; it starts `lead` pixels behind you. Caught = back to LEVEL 0; reach THE FRONT DESK
+-- (`desk` - `safe`) and it stops (d.secrets.desk: the desk lets you ring for VACANCY from then on).
+local RUN = { v = 1.9, a = 0.0006, max = 2.5, lead = 150, safe = 140 }
+local chase = {} -- [player] = { x, v, frames }
+
+--- Which level is LEVEL ! (the one with THE FRONT DESK), and its index.
+local function runLevel()
+	for i, L in B.levels do
+		if L.desk then return i, L end
+	end
+	return nil
+end
+
+--- The RED DOOR in LIGHTS OUT: into LEVEL !, and the wall starts coming.
+function Backrooms.redDoor(player)
+	local s = ctx.session[player]
+	local f = s and s.fighter
+	local _, here = f and levelAt(f.x, f.y)
+	if not (here and here.night) then return false end
+	local i, L = runLevel()
+	if not i then return false end
+	f:placeAt(L.arrive[1], -40)
+	f.vx, f.vy = 0, 0
+	chase[player] = { x = L.arrive[1] - RUN.lead, v = RUN.v, frames = 0 }
+	inside[player] = i
+	Backrooms.sendTo(player, { phase = "run", level = i, chase = { chase[player].x, RUN.v, RUN.a, RUN.max } })
+	return true
+end
+
+--- One frame of every chase: the wall moves; caught = LEVEL 0; reached the desk = safe.
+function Backrooms.stepChases()
+	local _, L = runLevel()
+	if not L then return end
+	for player, c in chase do
+		local s = ctx.session[player]
+		local f = s and s.fighter
+		if not (f and s.where == "lobby" and f.x >= L.x1 and f.x <= L.x2) then
+			chase[player] = nil -- (they left: woke up, the menu...)
+			continue
+		end
+		c.frames += 1
+		c.v = math.min(RUN.max, c.v + RUN.a)
+		c.x += c.v
+		if f.x >= L.desk - RUN.safe then
+			chase[player] = nil
+			local d = PlayerData.get(player)
+			local first = d and not d.secrets.desk
+			if d then d.secrets.desk = true end
+			if first then ctx.awardBadge(player, "BACKROOMS_RUN") end
+			Backrooms.sendTo(player, { phase = "escaped", first = first })
+		elseif f.x <= c.x + 6 then
+			chase[player] = nil
+			local L0 = B.levels[1]
+			f:placeAt(L0.arrive[1], -40)
+			f.vx, f.vy = 0, 0
+			f.invincible = 60
+			inside[player] = 1
+			Backrooms.sendTo(player, { phase = "caught", level = 1 })
+		end
+	end
+end
+
+--- THE FRONT DESK: you can ring for VACANCY once you've survived LEVEL ! (and are standing at the desk).
+function Backrooms.canRing(player)
+	local s = ctx.session[player]
+	local f = s and s.fighter
+	local _, L = runLevel()
+	local d = PlayerData.get(player)
+	return f ~= nil and L ~= nil and d ~= nil and d.secrets.desk == true and math.abs(f.x - L.desk) < 160 and chase[player] == nil
+end
+
 --- THE WANDERER's gift: talking to him in LEVEL 4 gives GHOST PIXELS (once). Returns ok, error text.
 function Backrooms.wanderer(player)
 	local s = ctx.session[player]
@@ -273,7 +346,7 @@ end
 
 --- A player left the game.
 function Backrooms.onLeave(player)
-	cool[player], inside[player] = nil, nil
+	cool[player], inside[player], chase[player] = nil, nil, nil
 end
 
 return Backrooms

@@ -125,11 +125,35 @@ LEVELS = [
          waters=[(15100, -72), (15700, 0), (15945, -44), (16260, 0), (14900, 0)],
          arrive=[14820, 15400, 16150],
          wanderer=dict(x1=15200, x2=15880, period=46)),
+    # five more of the infamous ones (original takes): THE HOTEL, LIGHTS OUT (always dark; a red door in it leads to
+    # LEVEL !), THE SUBURBS, THE ENDLESS CITY (rooftops), and LEVEL ! - RUN FOR YOUR LIFE (no rifts in or out: a wall
+    # of static chases you down it; reach THE FRONT DESK at its end - the way to the secret boss VACANCY)
+    dict(id='l5', zone='br5', name='LEVEL 5', sub='THE HOTEL', x1=17300,
+         ledges=[(17700, 17800, -64), (18150, 18330, -96), (18650, 18760, -64), (18860, 18980, -150)],
+         rifts=[(17460, 0), (17930, 0), (18240, -96), (18520, 0), (18900, -150), (18960, 0)],
+         waters=[(17750, -64), (18240, -96), (18700, -64), (18400, 0)], arrive=[17420, 18050, 18600]),
+    dict(id='l6', zone='br6', name='LEVEL 6', sub='LIGHTS OUT', x1=19900, night=True,
+         ledges=[(20300, 20400, -60), (20800, 20900, -110), (21300, 21420, -60)],
+         rifts=[(20060, 0), (20500, 0), (20850, -110), (21100, 0), (21360, -60)],
+         waters=[(20350, -60), (20850, -110), (21200, 0), (20700, 0)], arrive=[20020, 20600, 21000],
+         reddoor=21520),
+    dict(id='l9', zone='br9', name='LEVEL 9', sub='THE SUBURBS', x1=22500,
+         ledges=[(22760, 22880, -70), (23250, 23370, -70), (23740, 23860, -70), (24230, 24350, -70), (23480, 23620, -150)],
+         rifts=[(22660, 0), (23060, 0), (23550, -150), (23980, 0), (24300, -70), (24100, 0)],
+         waters=[(22820, -70), (23550, -150), (24290, -70), (23400, 0)], arrive=[22620, 23150, 23900]),
+    dict(id='l11', zone='br11', name='LEVEL 11', sub='THE ENDLESS CITY', x1=25100,
+         ledges=[(25260, 25420, -80), (25500, 25620, -150), (25700, 25880, -110), (25960, 26080, -200), (26160, 26340, -140),
+                 (26420, 26520, -230), (26600, 26780, -170), (26260, 26360, -290)],
+         rifts=[(25340, -80), (25560, -150), (25790, -110), (26250, -140), (26690, -170), (26500, 0)],
+         waters=[(25560, -150), (26020, -200), (26470, -230), (26300, -290), (25900, 0)], arrive=[25200, 25700, 26400]),
+    dict(id='lrun', zone='brrun', name='LEVEL !', sub='RUN FOR YOUR LIFE', x1=27700, norift=True,
+         ledges=[], rifts=[], waters=[], arrive=[27800], hurdles=[28050, 28300, 28520, 28800, 29020],
+         ducts=[(28600, 28700, -110)], desk=29400),
 ]
 for _L in LEVELS:
     _L.update(x2=_L['x1'] + 1800, y1=BR_Y1, y2=BR_Y1 + BR_H)
     _L.setdefault('bouncy', [])
-    _L['wakeup'] = _L['x2'] - 80
+    _L['wakeup'] = (_L['x1'] + 60) if _L['id'] == 'lrun' else (_L['x2'] - 80)
 BR_SHIFT = 25 * 60   # frames between SHIFTs
 
 rng = random.Random(7)
@@ -253,7 +277,8 @@ FONT = {
     '1': ['010', '110', '010', '010', '111'], '.': ['0', '0', '0', '0', '1'],
     '$': ['011', '110', '010', '011', '110'], '@': ['010', '101', '111', '100', '011'], '/': ['001', '001', '010', '100', '100'],
     '2': ['110', '001', '010', '100', '111'], '4': ['101', '101', '111', '001', '001'], '7': ['111', '001', '010', '010', '010'], "'": ['1', '1', '0', '0', '0'],
-    '0': ['111', '101', '101', '101', '111'], '3': ['110', '001', '010', '001', '110'], '?': ['110', '001', '010', '000', '010'], '-': ['000', '000', '111', '000', '000'],
+    '0': ['111', '101', '101', '101', '111'], '5': ['111', '100', '110', '001', '110'], '6': ['011', '100', '111', '101', '111'],
+    '8': ['111', '101', '111', '101', '111'], '9': ['111', '101', '111', '001', '110'], 'Q': ['111', '101', '101', '111', '001'], ':': ['0', '1', '0', '1', '0'], '3': ['110', '001', '010', '001', '110'], '?': ['110', '001', '010', '000', '010'], '-': ['000', '000', '111', '000', '000'],
 }
 
 
@@ -2981,6 +3006,366 @@ def draw_wanderer_strip():
                  wander=dict(x1=W_['x1'], x2=W_['x2'], period=W_['period']))]
 
 
+def draw_level5():
+    """LEVEL 5 - THE HOTEL: a grand old hotel corridor that never reaches the lobby - red and gold damask wallpaper,
+    dark wood panelling, numbered doors that never open, brass sconces, chandeliers, a patterned carpet, a luggage
+    cart, a mezzanine balcony, a side table with a lamp and a picture ledge high up."""
+    L = LEVELS[5]
+    im = br_canvas(L)
+    x1, x2, y1 = L['x1'], L['x2'], L['y1']
+    rr = random.Random(65)
+    WALL, WALL2, GOLD = hexc(0x7a1e24), hexc(0x641820), hexc(0xc8a050)
+    CEIL_Y = -320
+    for yy in range(CEIL_Y, -70):
+        for xx in range(x1, x2):
+            dx, dy = (xx % 32) - 16, (yy % 40) - 20
+            c = WALL if (abs(dx) + abs(dy * 0.8)) > 11 else WALL2
+            if abs(abs(dx) + abs(dy * 0.8) - 11) < 0.8:
+                c = lerpc(WALL, GOLD, 0.35)
+            put(*P(xx, yy), c)
+    rect(x1, -76, x2, 0, hexc(0x4a2a18))   # wood panelling
+    rect(x1, -76, x2, -72, hexc(0x8a5a30))
+    for xx in range(x1, x2, 60):
+        rect(xx + 6, -64, xx + 54, -10, hexc(0x5a341e))
+        hline(xx + 6, xx + 54, -64, hexc(0x7a4a28))
+    rect(x1, y1, x2, CEIL_Y, hexc(0xe8dcc0))   # the ceiling and its crown moulding
+    rect(x1, CEIL_Y, x2, CEIL_Y + 8, GOLD)
+    hline(x1, x2, CEIL_Y + 8, hexc(0x8a6a30))
+    # numbered doors (they never open) with brass sconces between them
+    for i, dx in enumerate(range(x1 + 120, x2 - 120, 210)):
+        rect(dx - 26, -150, dx + 26, 0, hexc(0x3a1c10))
+        rect(dx - 22, -146, dx + 22, 0, hexc(0x6a3a20))
+        for py_ in (-136, -70):
+            rect(dx - 16, py_, dx + 16, py_ + 54, hexc(0x5a3018))
+        disc(dx + 14, -70, 3, GOLD)
+        rect(dx - 14, -178, dx + 14, -162, GOLD)
+        text(dx, -175, str(500 + i * 2 + (1 if i % 3 == 2 else 0)), hexc(0x3a1c10), 2, shadow=None)
+        for sx in (dx - 105,):
+            if sx > x1 + 40:
+                rect(sx - 3, -170, sx + 3, -150, GOLD)
+                disc(sx, -176, 6, hexc(0xffe0a0))
+                glow(sx, -176, 50, hexc(0xffc070), 0.9)
+    # chandeliers
+    for cx_ in range(x1 + 330, x2 - 200, 520):
+        line(cx_, CEIL_Y + 8, cx_, -270, GOLD)
+        for k in range(-3, 4):
+            line(cx_, -270, cx_ + k * 12, -256 + abs(k) * 3, GOLD)
+            disc(cx_ + k * 12, -260 + abs(k) * 3, 3, hexc(0xfff0c0))
+        glow(cx_, -262, 110, hexc(0xffd890), 0.9)
+    # the carpet: deep red with a gold diamond pattern
+    for yy in range(0, L['y2']):
+        for xx in range(x1, x2):
+            c = hexc(0x8a1a22) if ((xx + yy * 2) // 12 + (xx - yy * 2) // 12) % 3 else hexc(0x6a1218)
+            if (xx + yy * 2) % 24 == 0 or (xx - yy * 2) % 24 == 0:
+                c = hexc(0xa87a3a)
+            put(*P(xx, yy), c)
+    hline(x1, x2, 0, GOLD)
+    # the furniture you can stand on
+    a, b, y = L['ledges'][0]   # a luggage cart
+    rect(a, y, b, y + 4, GOLD)
+    for px_ in (a + 4, b - 6):
+        rect(px_, y - 50, px_ + 3, y, GOLD)
+    rect(a + 2, y - 52, b - 2, y - 48, GOLD)
+    rect(a + 10, y + 4, b - 10, -8, hexc(0x6a4a30))
+    rect(a + 16, y - 30, a + 50, y, hexc(0x4a6a8a))
+    rect(a + 54, y - 22, b - 12, y, hexc(0x8a5a3a))
+    for wx in (a + 10, b - 10):
+        disc(wx, -5, 5, hexc(0x2a2a2a))
+    a, b, y = L['ledges'][1]   # the mezzanine balcony
+    rect(a, y, b, y + 10, hexc(0x5a341e))
+    hline(a, b, y, GOLD)
+    for xx in range(int(a), int(b), 10):
+        rect(xx, y - 26, xx + 3, y, GOLD)
+    rect(a, y - 28, b, y - 25, GOLD)
+    for px_ in (a + 6, b - 14):
+        rect(px_, y + 10, px_ + 8, 0, hexc(0x4a2a18))
+    a, b, y = L['ledges'][2]   # a side table with a lamp
+    rect(a, y, b, y + 6, hexc(0x5a341e))
+    hline(a, b, y, hexc(0x8a5a30))
+    for px_ in (a + 6, b - 10):
+        rect(px_, y + 6, px_ + 4, 0, hexc(0x4a2a18))
+    rect((a + b) / 2 - 2, y - 26, (a + b) / 2 + 2, y, GOLD)
+    poly([((a + b) / 2 - 14, y - 26), ((a + b) / 2 + 14, y - 26), ((a + b) / 2 + 9, y - 42), ((a + b) / 2 - 9, y - 42)], hexc(0xf0d8a0))
+    glow((a + b) / 2, y - 34, 50, hexc(0xffd890), 0.8)
+    a, b, y = L['ledges'][3]   # a picture ledge, high up, with a painting of the same corridor
+    rect(a, y, b, y + 5, hexc(0x8a5a30))
+    rect(a + 14, y - 60, b - 14, y - 4, GOLD)
+    rect(a + 18, y - 56, b - 18, y - 8, hexc(0x7a1e24))
+    for k in range(4):
+        rect(a + 24 + k * 6, y - 50 + k * 3, b - 24 - k * 6, y - 14 - k * 3, lerpc(hexc(0x7a1e24), hexc(0x2a0808), k / 4))
+    br_scars(L, hexc(0x3a0c10))
+    br_walls(L, hexc(0x3a1c10), GOLD)
+    br_exit(L['wakeup'], hexc(0x3a1c10), hexc(0x6a3a20))
+    return br_finish(im, L, 'stage_city_br5', (30, 8, 6), 65, grain=4)
+
+
+def draw_level6():
+    """LEVEL 6 - LIGHTS OUT: an office in total darkness (the game only lets you see a small ring round you) - dim
+    blue-grey walls, desks and chairs as shapes, an emergency sign glowing green, a computer left on, and far along,
+    a RED DOOR glowing faintly: the way to LEVEL !."""
+    L = LEVELS[6]
+    im = br_canvas(L)
+    x1, x2, y1 = L['x1'], L['x2'], L['y1']
+    rr = random.Random(66)
+    for yy in range(y1, L['y2']):
+        for xx in range(x1, x2):
+            c = hexc(0x1a1c24) if yy < 0 else hexc(0x121318)
+            if yy < 0 and (xx * 3 + yy * 5) % 17 == 0:
+                c = hexc(0x20232c)
+            put(*P(xx, yy), c)
+    rect(x1, -300, x2, -296, hexc(0x262a34))
+    hline(x1, x2, 0, hexc(0x2e323c))
+    for xx in range(x1 + 60, x2, 160):   # dead ceiling lights
+        rect(xx - 30, -298, xx + 30, -292, hexc(0x2a2e38))
+    for (a, b, y) in L['ledges']:   # desks and filing cabinets, as dark shapes with a dim rim
+        rect(a, y, b, 0, hexc(0x24262e))
+        hline(a, b, y, hexc(0x3a3e4a))
+        rect(a + 6, y + 8, b - 6, y + 12, hexc(0x1a1c22))
+    for _ in range(9):   # chairs
+        cx_ = rr.uniform(x1 + 50, x2 - 150)
+        rect(cx_, -26, cx_ + 18, -22, hexc(0x2a2c34))
+        rect(cx_ + 14, -46, cx_ + 18, -22, hexc(0x2a2c34))
+        line(cx_ + 9, -22, cx_ + 9, 0, hexc(0x2a2c34))
+    for ex in range(x1 + 400, x2 - 300, 600):   # emergency exit signs (green, dim)
+        rect(ex - 16, -230, ex + 16, -218, hexc(0x0a3a1a))
+        text(ex, -228, 'EXIT', hexc(0x5aff8a), 1, shadow=None)
+        glow(ex, -224, 40, hexc(0x3aff7a), 0.7)
+    cx_ = x1 + 900   # a computer somebody left on
+    rect(cx_ - 14, -100, cx_ + 14, -78, hexc(0x2a2c34))
+    rect(cx_ - 11, -97, cx_ + 11, -81, hexc(0x5a8aff))
+    glow(cx_, -89, 50, hexc(0x5a8aff), 0.8)
+    # THE RED DOOR (spot `reddoor`)
+    rx = L['reddoor']
+    rect(rx - 20, -90, rx + 20, 0, hexc(0x3a0808))
+    rect(rx - 16, -86, rx + 16, 0, hexc(0x8a1414))
+    for (py_, ph_) in ((-78, 30), (-40, 30)):
+        rect(rx - 11, py_, rx + 11, py_ + ph_, hexc(0x701010))
+    disc(rx + 11, -44, 2, hexc(0xffd070))
+    glow(rx, -44, 90, hexc(0xff2020), 0.9)
+    text(rx, -104, '!', hexc(0xff4040), 2, shadow=None)
+    br_scars(L, hexc(0x0e0f14))
+    br_walls(L, hexc(0x0e0f14), hexc(0x2a2e38))
+    br_exit(L['wakeup'], hexc(0x2a2a30), hexc(0x3a3a42))
+    return br_finish(im, L, 'stage_city_br6', (4, 4, 8), 66, grain=3)
+
+
+def draw_level9():
+    """LEVEL 9 - THE SUBURBS: a quiet street at night, the same house again and again - a deep blue sky with far too
+    big a moon, streetlights with cones of orange light, lawns, picket fences, mailboxes, porches you can stand on and
+    a treehouse."""
+    L = LEVELS[7]
+    im = br_canvas(L)
+    x1, x2, y1 = L['x1'], L['x2'], L['y1']
+    rr = random.Random(69)
+    SKY = [hexc(0x0a0c22), hexc(0x10143a), hexc(0x1a2050), hexc(0x283068)]
+    for yy in range(y1, 0):
+        k = (yy - y1) / (0 - y1) * (len(SKY) - 1)
+        i = min(len(SKY) - 2, int(k))
+        for xx in range(x1, x2):
+            put(*P(xx, yy), SKY[i] if not dith(k - i, xx, yy) else SKY[i + 1])
+    for _ in range(220):
+        sx, sy = rr.uniform(x1, x2), rr.uniform(y1, -160)
+        put(*P(sx, sy), hexc(0xd8e0ff) if rr.random() < 0.7 else hexc(0xfff0c0))
+    mx, my = x1 + 1100, -270   # far too big a moon
+    glow(mx, my, 150, hexc(0xc8d0ff), 0.8)
+    disc(mx, my, 60, hexc(0xe8ecf8))
+    for (ox, oy, r) in ((-20, -10, 10), (18, 14, 8), (-6, 24, 6), (24, -22, 5)):
+        disc(mx + ox, my + oy, r, hexc(0xc8cce0))
+    # the same house, again and again
+    for i, hx in enumerate(range(x1 + 120, x2 - 100, 490)):
+        w2 = 130
+        rect(hx, -180, hx + w2 * 2, 0, hexc(0x3a4060))
+        poly([(hx - 14, -180), (hx + w2 * 2 + 14, -180), (hx + w2, -250)], hexc(0x22263a))
+        rect(hx + w2 * 2 - 50, -270, hx + w2 * 2 - 30, -215, hexc(0x2a2e44))   # chimney
+        for wx in (hx + 30, hx + 190):
+            lit = (i + (wx > hx + 100)) % 3 == 0
+            rect(wx, -150, wx + 40, -110, hexc(0xffd890) if lit else hexc(0x1a1e30))
+            if lit:
+                glow(wx + 20, -130, 40, hexc(0xffc070), 0.6)
+            line(wx + 20, -150, wx + 20, -110, hexc(0x2a2e44))
+        rect(hx + 110, -100, hx + 150, 0, hexc(0x5a3a2a))   # the front door
+        disc(hx + 144, -50, 2, hexc(0xd8b060))
+    # porches (ledges) and the treehouse
+    for (a, b, y) in L['ledges'][:4]:
+        rect(a, y, b, y + 6, hexc(0x6a5a50))
+        hline(a, b, y, hexc(0x8a7a6a))
+        for px_ in (a + 4, b - 8):
+            rect(px_, y + 6, px_ + 4, 0, hexc(0x5a4a40))
+        rect(a, y - 34, b, y - 30, hexc(0x4a4050))
+    a, b, y = L['ledges'][4]
+    tx = (a + b) / 2
+    rect(tx - 8, -230, tx + 8, 0, hexc(0x3a2a20))
+    for (ox, oy, r) in ((0, -230, 60), (-50, -200, 40), (50, -200, 40)):
+        disc(tx + ox, oy, r, hexc(0x14241c))
+    rect(a, y - 44, b, y, hexc(0x6a4a30))
+    poly([(a - 8, y - 44), (b + 8, y - 44), (tx, y - 70)], hexc(0x4a3020))
+    rect(tx - 12, y - 34, tx + 12, y - 16, hexc(0xffd890))
+    for ly in range(y, 0, 14):
+        hline(a + 4, a + 14, ly, hexc(0x5a3a24))
+    # lawns, fences, the sidewalk; streetlights with their cones
+    rect(x1, -20, x2, 0, hexc(0x1a3a24))
+    for xx in range(x1, x2, 12):
+        rect(xx, -30, xx + 4, -10, hexc(0xc8c8d0))
+    rect(x1, -24, x2, -22, hexc(0xb0b0b8))
+    for yy in range(0, L['y2']):
+        for xx in range(x1, x2):
+            put(*P(xx, yy), hexc(0x5a5a64) if xx % 40 else hexc(0x44444c))
+    hline(x1, x2, 0, hexc(0x8a8a94))
+    for lx in range(x1 + 360, x2 - 100, 490):
+        rect(lx - 2, -190, lx + 2, 0, hexc(0x2a2a30))
+        rect(lx - 2, -190, lx + 22, -186, hexc(0x2a2a30))
+        rect(lx + 14, -186, lx + 26, -180, hexc(0xffd070))
+        beam(lx + 20, -180, math.pi / 2, 180, 6, 70, hexc(0xffb050), 24)
+        glow(lx + 20, -182, 40, hexc(0xffc070), 0.9)
+    for mx_ in range(x1 + 260, x2, 490):   # mailboxes
+        rect(mx_, -40, mx_ + 3, 0, hexc(0x4a4a50))
+        rect(mx_ - 6, -52, mx_ + 10, -40, hexc(0x3a5a8a))
+    br_scars(L, hexc(0x0a0c1a))
+    br_walls(L, hexc(0x0a0c1a), hexc(0x283068))
+    br_exit(L['wakeup'], hexc(0x2a2e44), hexc(0x5a3a2a))
+    return br_finish(im, L, 'stage_city_br9', (4, 6, 18), 69, grain=3)
+
+
+def draw_level11():
+    """LEVEL 11 - THE ENDLESS CITY: a sunny skyline that never ends, seen from its rooftops - far towers in the haze,
+    rooftops at every height to jump between (water towers, air vents, antennas, a billboard), the empty street far
+    below."""
+    L = LEVELS[8]
+    im = br_canvas(L)
+    x1, x2, y1 = L['x1'], L['x2'], L['y1']
+    rr = random.Random(611)
+    SKY = [hexc(0x5aa0e8), hexc(0x78b4ee), hexc(0x9ac8f2), hexc(0xc4e0f4)]
+    for yy in range(y1, 0):
+        k = (yy - y1) / (0 - y1) * (len(SKY) - 1)
+        i = min(len(SKY) - 2, int(k))
+        for xx in range(x1, x2):
+            put(*P(xx, yy), SKY[i] if not dith(k - i, xx, yy) else SKY[i + 1])
+    for band, (col, hmin, hmax, wmin) in enumerate(((hexc(0xa8c4dc), 120, 260, 30), (hexc(0x86a4c4), 80, 200, 40))):
+        xx = x1
+        while xx < x2:
+            w_ = rr.randint(wmin, wmin + 40)
+            h_ = rr.randint(hmin, hmax)
+            rect(xx, -h_, xx + w_, 0, col)
+            for wy in range(-h_ + 8, -6, 10):
+                for wx in range(xx + 4, xx + w_ - 4, 8):
+                    if rr.random() < 0.5:
+                        rect(wx, wy, wx + 3, wy + 4, lerpc(col, hexc(0xffffff), 0.3))
+            xx += w_ + rr.randint(2, 10)
+    # the rooftops you jump across: each is a building, its roof the ledge
+    BLD = [hexc(0x8a6a5a), hexc(0x6a7a8a), hexc(0x9a8a6a), hexc(0x5a6a7a), hexc(0xa07a6a), hexc(0x7a7a8a)]
+    for i, (a, b, y) in enumerate(sorted(L['ledges'], key=lambda q: -q[2])):
+        col = BLD[i % len(BLD)]
+        rect(a, y, b, 0, col)
+        rect(a, y, b, y + 4, lerpc(col, hexc(0xffffff), 0.3))
+        rect(b - 6, y, b, 0, lerpc(col, hexc(0x000000), 0.25))
+        for wy in range(int(y) + 14, -10, 16):
+            for wx in range(int(a) + 8, int(b) - 12, 16):
+                rect(wx, wy, wx + 8, wy + 9, hexc(0x2a3a4a) if (wx + wy) % 3 else hexc(0xbcdcf0))
+        if i % 3 == 0:   # a water tower
+            tx = a + 20
+            rect(tx, y - 44, tx + 26, y - 14, hexc(0x8a5a3a))
+            poly([(tx - 2, y - 44), (tx + 28, y - 44), (tx + 13, y - 56)], hexc(0x6a4a2a))
+            for lx in (tx + 2, tx + 22):
+                line(lx, y - 14, lx, y, hexc(0x4a3a2a))
+        elif i % 3 == 1:   # air vents
+            rect(b - 40, y - 14, b - 14, y, hexc(0xb0b4b8))
+            for vx in range(int(b) - 38, int(b) - 16, 4):
+                line(vx, y - 12, vx, y - 2, hexc(0x7a7e84))
+        else:   # an antenna
+            line(a + 30, y, a + 30, y - 60, hexc(0x3a3a3a))
+            disc(a + 30, y - 60, 2, hexc(0xff4040))
+    a, b, y = max(L['ledges'], key=lambda q: -q[2])   # a billboard on the tallest
+    rect(a + 10, y - 70, b - 10, y - 30, hexc(0xf0e8d8))
+    text((a + b) / 2, y - 60, 'YOU ARE', hexc(0x3a5a8a), 1, shadow=None)
+    text((a + b) / 2, y - 50, 'HOME NOW', hexc(0x3a5a8a), 1, shadow=None)
+    for yy in range(0, L['y2']):   # the street
+        for xx in range(x1, x2):
+            put(*P(xx, yy), hexc(0x3a3a40) if (xx // 40) % 2 or yy > 4 else hexc(0xe8d060))
+    hline(x1, x2, 0, hexc(0x8a8a94))
+    br_scars(L, hexc(0x3a4a5a))
+    br_walls(L, hexc(0x4a5a6a), hexc(0xc4e0f4))
+    br_exit(L['wakeup'])
+    return br_finish(im, L, 'stage_city_br11', (200, 220, 240), 611, grain=3)
+
+
+def draw_level_run():
+    """LEVEL ! - RUN FOR YOUR LIFE: a long corridor under red emergency lights - flashing alarm lamps, hazard tape,
+    RUN painted on the walls, barriers to jump, a duct overhead, and at the very end, warm and gold and calm, THE
+    FRONT DESK of a grand hotel lobby (spot `frontdesk`: the way to VACANCY)."""
+    L = LEVELS[9]
+    im = br_canvas(L)
+    x1, x2, y1 = L['x1'], L['x2'], L['y1']
+    desk = L['desk']
+    END = desk - 160   # where the corridor opens into the lobby
+    for yy in range(y1, L['y2']):
+        for xx in range(x1, END):
+            c = hexc(0x3a0a0e) if yy < 0 else hexc(0x1e0608)
+            if yy < 0 and ((xx // 64) + (yy // 48)) % 2:
+                c = hexc(0x340a0c)
+            put(*P(xx, yy), c)
+    rect(x1, -300, END, -280, hexc(0x240608))
+    for xx in range(x1, END, 8):   # hazard tape along the floor and ceiling
+        rect(xx, -10, xx + 4, -4, hexc(0xe8c040))
+        rect(xx + 4, -10, xx + 8, -4, hexc(0x141414))
+        rect(xx, -286, xx + 4, -280, hexc(0xe8c040))
+    for i, ax in enumerate(range(x1 + 120, END, 200)):   # alarm lamps
+        rect(ax - 8, -280, ax + 8, -272, hexc(0x5a1010))
+        disc(ax, -268, 7, hexc(0xff3030))
+        glow(ax, -268, 70 if i % 2 else 40, hexc(0xff2020), 0.9)
+        beam(ax, -262, math.pi / 2 + (0.5 if i % 2 else -0.5), 240, 6, 80, hexc(0xff3030), 22)
+    for rx in range(x1 + 300, END - 200, 400):   # RUN, painted on the walls
+        text(rx, -190, 'RUN', hexc(0xd82020), 6, shadow=hexc(0x1a0204))
+        poly([(rx + 70, -190), (rx + 100, -172), (rx + 70, -154)], hexc(0xd82020))
+    hline(x1, END, 0, hexc(0x8a2020))
+    for hx in L['hurdles']:   # the barriers you jump
+        rect(hx - 10, -34, hx + 10, 0, hexc(0x5a5a5a))
+        for yy in range(-34, 0):
+            for xx in range(hx - 10, hx + 10):
+                if ((xx + yy) // 6) % 2:
+                    put(*P(xx, yy), hexc(0xe8c040))
+        hline(hx - 10, hx + 10, -34, hexc(0xffffff))
+    for (a, b, y) in L['ducts']:
+        rect(a, y, b, y + 16, hexc(0x6a6a70))
+        hline(a, b, y, hexc(0x9a9aa0))
+        for xx in range(int(a) + 8, int(b), 16):
+            rect(xx, y + 4, xx + 8, y + 12, hexc(0x3a3a40))
+        for hx2 in (a + 10, b - 10):
+            line(hx2, y, hx2, -280, hexc(0x4a4a50))
+    # THE FRONT DESK: the corridor opens into a warm, gold hotel lobby that shouldn't be here
+    for yy in range(y1, L['y2']):
+        for xx in range(END, x2):
+            if yy < 0:
+                c = hexc(0xd8b878) if (xx // 24) % 2 else hexc(0xceac6c)
+            else:
+                c = hexc(0x6a1a20) if ((xx // 16) + (yy // 16)) % 2 else hexc(0x5a141a)
+            put(*P(xx, yy), c)
+    rect(END - 8, y1, END + 8, 0, hexc(0x8a6a30))
+    rect(END, y1, x2, -300, hexc(0xf0e0b8))
+    for cx_ in (END + 70, x2 - 70):   # chandeliers
+        line(cx_, -300, cx_, -250, hexc(0xc8a050))
+        for k in range(-3, 4):
+            disc(cx_ + k * 10, -244 + abs(k) * 3, 3, hexc(0xfff0c0))
+        glow(cx_, -246, 100, hexc(0xffd890), 1.0)
+    rect(desk - 260 + 160, -210, x2 - 20, -110, hexc(0x5a3018))   # the key wall behind the desk
+    for ky in range(-200, -120, 16):
+        for kx in range(int(desk) - 90, int(x2) - 30, 14):
+            line(kx, ky, kx, ky + 8, hexc(0xd8b060))
+            disc(kx, ky + 10, 2, hexc(0xd8b060))
+    rect(desk - 70, -50, desk + 70, 0, hexc(0x6a3a20))   # the desk itself
+    rect(desk - 74, -54, desk + 74, -48, hexc(0xc8a050))
+    for px_ in range(int(desk) - 60, int(desk) + 60, 30):
+        rect(px_, -42, px_ + 22, -8, hexc(0x5a3018))
+    disc(desk + 30, -60, 6, hexc(0xd8b060))   # the bell
+    rect(desk + 23, -56, desk + 37, -54, hexc(0xa8843a))
+    rect(desk - 60, -250, desk + 60, -224, hexc(0x1a0a0a))   # the VACANCY sign (neon)
+    text(desk, -244, 'VACANCY', hexc(0xff5070), 2, shadow=None)
+    glow(desk, -237, 80, hexc(0xff4060), 0.9)
+    text(desk, -96, 'FRONT DESK', hexc(0x3a1c10), 2, shadow=None)
+    br_walls(L, hexc(0x240608), hexc(0x8a2020))
+    br_exit(L['wakeup'], hexc(0x3a0a0e), hexc(0x5a1414))
+    return br_finish(im, L, 'stage_city_brrun', (24, 2, 4), 699, grain=4)
+
+
 # ---------------------------------------------------------------- THE UNDERCITY (the super secret area), on its own picture
 def canvas(image, x0, y0):
     """Points every drawing helper at another picture whose top-left corner is world (x0, y0)."""
@@ -3294,6 +3679,11 @@ tiles += draw_level2()
 tiles += draw_level3()
 tiles += draw_level4()
 tiles += draw_wanderer_strip()
+tiles += draw_level5()
+tiles += draw_level6()
+tiles += draw_level9()
+tiles += draw_level11()
+tiles += draw_level_run()
 tiles += draw_npcs()
 
 
@@ -3323,9 +3713,13 @@ for L in LEVELS:   # THE BACKROOMS: each level's floor, end walls, ledges and bo
                   dict(x1=L['x2'] - 16, x2=L['x2'], y=L['y1'], solid=True, bottom=2)]
     platforms += [dict(x1=a, x2=b, y=y, solid=False) for (a, b, y) in L['ledges']]
     platforms += [dict(x1=a, x2=b, y=y, solid=False, bounce=k) for (a, b, y, k) in L['bouncy']]
+    platforms += [dict(x1=hx - 10, x2=hx + 10, y=-34, solid=True, bottom=0) for hx in L.get('hurdles', [])]
+    platforms += [dict(x1=a, x2=b, y=y, solid=False) for (a, b, y) in L.get('ducts', [])]
 BR_SPOTS = [dict(id='wakeup', name='WAKE UP', x=L['wakeup'], y=0, w=80, color=(255, 80, 60)) for L in LEVELS]
 # THE WANDERER's spot moves with him (the client puts it where he is, from the shared server clock - see `wander`)
 _WD = LEVELS[4]['wanderer']
+BR_SPOTS.append(dict(id='reddoor', name='A RED DOOR', x=LEVELS[6]['reddoor'], y=0, w=50, color=(255, 60, 60)))
+BR_SPOTS.append(dict(id='frontdesk', name='THE FRONT DESK', x=LEVELS[9]['desk'], y=0, w=90, color=(255, 214, 120)))
 BR_SPOTS.append(dict(id='wanderer', name='THE WANDERER', x=(_WD['x1'] + _WD['x2']) // 2, y=0, w=90, color=(150, 230, 255)))
 out = dict(
     name='THE SKY CITY',
@@ -3348,7 +3742,9 @@ out = dict(
         rifts=[dict(x=x, y=y) for (x, y) in L['rifts']], waters=[dict(x=x, y=y) for (x, y) in L['waters']],
         arrive=L['arrive'], dark=L.get('dark', False), **({'pool': L['pool']} if 'pool' in L else {}),
         **({'memento': dict(id=L['memento']['id'], name=L['memento']['name'], x=L['memento']['x'], y=L['memento']['y'])} if 'memento' in L else {}),
-        **({'wanderer': L['wanderer']} if 'wanderer' in L else {})) for L in LEVELS]),
+        **({'wanderer': L['wanderer']} if 'wanderer' in L else {}),
+        **({'night': True} if L.get('night') else {}), **({'norift': True} if L.get('norift') else {}),
+        **({'desk': L['desk']} if 'desk' in L else {})) for L in LEVELS]),
     sky='stage_city_sky',
     tiles=tiles,
 )

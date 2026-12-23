@@ -27,7 +27,7 @@ for id, art in StageArt do
 end
 table.sort(Stages.MATCH)
 -- the boss arenas (tools/roblox/capture_boss.mjs): "boss:<boss id>"
-local BossArt = require(script.Parent.Generated.BossArt)
+local BossArt = require(script.Parent.BossArtAll)
 for id, art in BossArt do
 	Stages.LIST["boss:" .. id] = { name = art.name, platforms = art.platforms, spawns = art.spawns }
 end

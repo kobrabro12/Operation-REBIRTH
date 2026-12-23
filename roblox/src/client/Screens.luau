@@ -765,6 +765,33 @@ local WANDERER_AGAIN = {
 
 --- Talking to THE WANDERER: his walking picture, his lines one at a time; at the end the server gives you
 --- GHOST PIXELS (once).
+-- THE FRONT DESK (the end of LEVEL !): ring the bell and the secret boss VACANCY comes. Pick how hard.
+local DESK_TIERS = { { "NORMAL", Color3.fromRGB(90, 216, 106) }, { "HARD", Color3.fromRGB(255, 168, 58) }, { "NIGHTMARE", Color3.fromRGB(255, 58, 90) } }
+
+--- THE FRONT DESK: the bell, a line from the dark, and NORMAL / HARD / NIGHTMARE.
+function Screens.frontDesk()
+	Screens.close()
+	local o = Ui.new("TextButton", { Name = "Desk", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(10, 2, 4), BackgroundTransparency = 0.35, ZIndex = 50, Parent = gui })
+	overlay, open = o, "frontdesk"
+	local p = Ui.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 330), Color = Color3.fromRGB(40, 14, 18), Trim = Color3.fromRGB(255, 214, 120), ZIndex = 51, Parent = o })
+	Ui.text({ Text = "THE FRONT DESK", Font = Ui.PIXEL, TextSize = 26, TextColor3 = Color3.fromRGB(255, 214, 120), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.new(1, -40, 0, 30), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 53, Stroke = 2, Parent = p })
+	Ui.text({ Text = "A brass bell. A sign: PLEASE RING FOR THE MANAGER.\nSomething tall is standing just past the light, waiting.", Font = Ui.SEMI, TextSize = 18, TextColor3 = Color3.fromRGB(240, 220, 200), TextWrapped = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 62), Size = UDim2.new(1, -60, 0, 60), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 53, Parent = p })
+	Ui.text({ Text = "SECRET BOSS:  VACANCY, THE MANAGER OF EVERY LEVEL", Font = Ui.BOLD, TextSize = 14, TextColor3 = Color3.fromRGB(255, 90, 110), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 132), Size = UDim2.new(1, -40, 0, 20), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 53, Parent = p })
+	for i, t in DESK_TIERS do
+		Ui.button({ Text = "RING  -  " .. t[1], Color = t[2], TextColor = Ui.INK, NoStroke = true, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, (i - 2) * 196, 0, 180), Size = UDim2.fromOffset(186, 52), TextSize = 15, ZIndex = 53, Parent = p }, function()
+			Screens.close()
+			if sfx then sfx("bell") end
+			task.spawn(function()
+				local ok, err = request("frontdesk", i)
+				if not ok and err then Screens.toast({ kind = "error", text = err }) end
+			end)
+		end)
+	end
+	Ui.button({ Text = "WALK AWAY", Color = Ui.PANEL2, Size = UDim2.fromOffset(200, 42), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), TextSize = 14, ZIndex = 53, Parent = p }, function()
+		Screens.close()
+	end)
+end
+
 function Screens.wandererTalk()
 	local prof = getProfile()
 	Screens.close()

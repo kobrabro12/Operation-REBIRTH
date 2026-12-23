@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Rebirth")
 local Boss = require(Shared.Sim.Boss)
 local Extras = require(Shared.Extras)
-local BossArt = require(Shared.Generated.BossArt)
+local BossArt = require(Shared.BossArtAll)
 local Sprites = require(script.Parent.Sprites)
 local Ui = require(script.Parent.Ui)
 
@@ -20,7 +20,7 @@ local info = { rooms = {}, beaten = {}, daily = nil }
 local mineId = nil
 local myUserId = game:GetService("Players").LocalPlayer.UserId
 -- each boss's card picture (a captured pose) and how big it's drawn on its card
-local CARD = { colossus = { "body", 0.42 }, demon = { "k_pose", 0.62 }, knight = { "t_pose", 0.72 }, machine = { "pose", 0.62 }, hopple = { "pose", 0.78 }, stareater = { "pose", 0.42 }, kagari = { "pose", 0.7 }, wiperware = { "b_ribs_0", 0.42 } }
+local CARD = { colossus = { "body", 0.42 }, demon = { "k_pose", 0.62 }, knight = { "t_pose", 0.72 }, machine = { "pose", 0.62 }, hopple = { "pose", 0.78 }, stareater = { "pose", 0.42 }, kagari = { "pose", 0.7 }, wiperware = { "b_ribs_0", 0.42 }, vacancy = { "pose", 0.5 } }
 -- the boss cards: size, gap, how many in a row (the list scrolls when there are more rows than fit)
 local CW, CH, CGAP, PER_ROW = 160, 232, 12, 4
 local CRIMSON = Color3.fromRGB(255, 64, 84)
