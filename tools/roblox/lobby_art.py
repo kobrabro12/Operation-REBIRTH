@@ -1689,7 +1689,9 @@ def void_eye(x, y, s, rr):
 
 def reality_hole(cx, cy, w, h, tilt, seed, eyes=2, hand=False, teeth=False):
     """A tear in the world at (cx, cy): `w` x `h` (h = its length), leaning by `tilt` radians. Burnt peeling edges, a
-    void with stars and static, eyes, and optionally a long-fingered hand reaching out or a row of teeth along the rim."""
+    void with stars and static, eyes, and optionally a long-fingered hand reaching out or a row of teeth along the rim.
+    For ages 9+ the Roblox city draws them without the eyes, hand or teeth (just the glitching starry void)."""
+    eyes, hand, teeth = 0, False, False
     rr = random.Random(seed)
     ca, sa = math.cos(tilt), math.sin(tilt)
     rot = lambda u, v: (cx + u * ca - v * sa, cy + u * sa + v * ca)
@@ -2247,7 +2249,7 @@ def draw_npcs():
 # ---------------------------------------------------------------- THE BACKROOMS (LEVEL 0): the other secret, on its own picture
 def draw_backrooms():
     """LEVEL 0: an endless yellow office maze - damp wallpaper, buzzing ceiling lights (one dead, one flickering), wet
-    carpet, doorways opening onto more of the same, something tall standing far down one of them, and an honest EXIT."""
+    carpet, doorways opening onto more of the same (nobody in them: kept mild for ages 9+), and an honest EXIT."""
     Bk = BACK
     bimg = Image.new('RGBA', (Bk['w'], Bk['h']), (0, 0, 0, 255))
     canvas(bimg, Bk['x1'], Bk['y1'])
@@ -2291,14 +2293,6 @@ def draw_backrooms():
             for yy in range(int(ty), int(by)):  # a light far in, a band of glow on the ceiling of each room
                 if k and yy - ty < 3:
                     put(*P(dx, yy), lerpc(hexc(0xfff6c0), col, k * 0.15))
-        if di == 2:  # in the deepest one: something tall and thin, standing very still
-            fx, fy = dx + 4, -60
-            rect(fx - 2, fy - 34, fx + 2, fy, hexc(0x0a0804))
-            disc(fx, fy - 38, 3, hexc(0x0a0804))
-            rect(fx - 5, fy - 30, fx - 3, fy - 10, hexc(0x0a0804))
-            rect(fx + 3, fy - 30, fx + 5, fy - 8, hexc(0x0a0804))
-            put(*P(fx - 1, fy - 39), hexc(0xffffff))
-            put(*P(fx + 1, fy - 39), hexc(0xffffff))
     # wall pillars in front (where the maze turns), with a lit edge
     for px_ in (4330, 4640, 4980, 5390, 5760, 6070):
         rect(px_ - 14, CEIL_Y, px_ + 14, 0, PAPER2)
