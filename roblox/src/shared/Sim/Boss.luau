@@ -49,7 +49,8 @@ end
 -- the bosses in the Roblox version, in BOSS FIGHTS order (I, III, IV, V, VIII, IX)
 -- (HOPPLE is left out: his fight is analog horror with gore and a dark story - the game is made for ages 9+.
 -- His module stays for later; put "hopple" back here (and in Extras.BOSSES) to bring him back.)
-Boss.LIST = { "colossus", "demon", "knight", "machine", "stareater", "kagari", "wiperware" }
+-- (no VESPERION either, for ages 9+: his fight beheads him and bursts his eye; his modules stay)
+Boss.LIST = { "colossus", "demon", "knight", "machine", "kagari", "wiperware" }
 -- each boss's number in the web game's BOSS FIGHTS
 Boss.ROMAN = { colossus = "I", poly = "II", demon = "III", knight = "IV", machine = "V", smudge = "VI", maestro = "VII", stareater = "VIII", hopple = "IX", kagari = "X", wiperware = "XI", vacancy = "??" } -- (VACANCY: the secret boss behind THE FRONT DESK, not in BOSS FIGHTS)
 --- A boss's module (its NAME, TITLE, COLOR, COINS, BLURB...).

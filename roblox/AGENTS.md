@@ -10,6 +10,8 @@ Attack effects: every normal and up special sends a `swoosh` event (`Fighter:emi
 The Roblox version is kept suitable for 9-15 year olds; the web game keeps everything. Left out or softened here:
 - **HOPPLE** is not in `Boss.LIST` / `Extras.BOSSES` (analog horror with gore and a dead-child story); his modules stay. In STORY he's only a giant AERO stand-in, which stays.
 - **STALINGRAD** (a real war) and **13 WILLOW LANE** (a slasher killer with a knife) are in `Stages.HIDDEN`: out of the map vote and CLASSIC.
+- **VESPERION** is not in `Boss.LIST` / `Extras.BOSSES` either (THE BEHEADING cutscene and the eye bursting); his modules stay.
+- The city's HOLES IN REALITY round THE BREACH have no eyes, teeth or reaching hands (`reality_hole` ignores them), and LEVEL 0 has nobody standing in its doorways.
 - **WIPERWARE** has no DECAY MODE / THE FINAL KILL (`WiperwareDecay` isn't attached): the fight ends at FULL SYSTEM WIPE.
 - Words: TOXIC CHAT is silly gamer chatter, not insults; INFECTED.EXE says YOU ARE INFECTED and THE RED SCREEN (no "idiot", no "red room"); KARNAX's creepy taunt, GNASH's "psycho" blurb and the FIRST BLOOD badge name are softened; `export_story.mjs` swaps a few story words (`KID_SAFE`: THE KILL SCREEN -> THE GLITCH SCREEN, BLOOD MOON -> CRIMSON MOON).
 - Keep new content to cartoon violence and mild scares (no blood, gore, real-world wars, weapons used on people, or bullying words). Reaching under-16 players also needs the Creator Hub's Manage audience requirements (maturity questionnaire answers, the account checks and enough engaged players).

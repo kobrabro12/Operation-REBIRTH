@@ -540,14 +540,8 @@ return {
 		solid = true,
 		bottom = 0,
 	}, {
-		x1 = 28990,
-		x2 = 29010,
-		y = -34,
-		solid = true,
-		bottom = 0,
-	}, {
-		x1 = 29230,
-		x2 = 29250,
+		x1 = 29010,
+		x2 = 29030,
 		y = -34,
 		solid = true,
 		bottom = 0,
