@@ -53,7 +53,8 @@ const CREEP = { every: [480, 780], sub: 4, stare: 150, twitch: 8,
   lines: ['I CAN SEE YOU.', 'YOU CAN\'T CLOSE ME.', 'I WAS HERE BEFORE YOU.', 'DON\'T LOOK AT THE CORNERS.', 'SOMETHING ELSE IS IN HERE WITH US.', 'YOUR HANDS ARE SHAKING.', 'STAY. STAY. STAY.', 'THEY\'RE LISTENING.'] };
 // his usual moods -> DECAY MODE's faces
 const DK = { skull: 'dk_idle', smug: 'dk_idle', scanning: 'dk_idle', blank: 'dk_idle', furious: 'dk_rage', laughing: 'dk_laugh', corrupted: 'dk_hurt', fear: 'dk_fear',
-  talk0: 'dk_talk0', talk1: 'dk_talk1', talk2: 'dk_talk2', bored1: 'dk_talk1', bored2: 'dk_talk2', snob: 'dk_idle', snob1: 'dk_talk1', snob2: 'dk_talk2' };
+  talk0: 'dk_talk0', talk1: 'dk_talk1', talk2: 'dk_talk2', bored1: 'dk_talk1', bored2: 'dk_talk2', snob: 'dk_idle', snob1: 'dk_talk1', snob2: 'dk_talk2',
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5].flatMap((k) => [['buf' + k, 'dk_watch'], ['lol' + k, 'dk_smile'], ['heat' + k, 'dk_rage']])) };   // (the animated faces in DECAY MODE)
 
 const lerp = (a, b, k) => a + (b - a) * k;
 // how many frames an animation has on the body sheet showing now

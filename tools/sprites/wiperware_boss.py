@@ -57,7 +57,8 @@ TOPPLE = {'topple': 12}
 DECAY_ROLL = 14
 FACES = ['blank', 'skull', 'smug', 'furious', 'laughing', 'scanning', 'corrupted', 'talk0', 'talk1', 'talk2', 'fear', 'flatline', 'snob', 'snob1', 'snob2', 'roll0', 'roll1', 'roll2', 'roll3', 'bored1', 'bored2',
          'dk_idle', 'dk_rage', 'dk_laugh', 'dk_talk0', 'dk_talk1', 'dk_talk2', 'dk_scream', 'dk_hurt', 'dk_boot', 'dk_fear', 'dk_void', 'dk_smile', 'dk_watch', 'dk_sub',
-         'kl_lock', 'kl_talk0', 'kl_talk1', 'kl_talk2', 'kl_grin', 'kl_smash']
+         'kl_lock', 'kl_talk0', 'kl_talk1', 'kl_talk2', 'kl_grin', 'kl_smash',
+         'buf0', 'buf1', 'buf2', 'buf3', 'buf4', 'buf5', 'lol0', 'lol1', 'lol2', 'lol3', 'heat0', 'heat1', 'heat2', 'heat3', 'heat4', 'heat5']   # (BUFFERING / LOL / OVERHEAT: the animated faces)
 
 
 def save_pal(arr, path):
