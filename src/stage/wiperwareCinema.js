@@ -134,6 +134,7 @@ export class WiperCinema {
     if (this.dels.length) { this.dels = []; this.rebuildFloor(match || this.match); }
     if (this.clearVirus) this.clearVirus();
     if (this.clearDecay) this.clearDecay();
+    if (this.clearWare) this.clearWare(match);   // (WIPERWARE.EXE cut short: everyone back out on the board)
   }
   /** PHASE II at PHASE.format (bossBase's rage): FORMAT C:. */
   onRage(match) { if (this.wantsTV(match)) { this.startAbsorb(match); return; } this.startCut(match, 'format', FMT.n, () => this.formatNow(match)); }   // (a computer / video-game costume: THE POP-UP HEART instead - wiperwareTV.js)
