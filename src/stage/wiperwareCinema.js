@@ -134,6 +134,7 @@ export class WiperCinema {
     if (this.dels.length) { this.dels = []; this.rebuildFloor(match || this.match); }
     if (this.clearVirus) this.clearVirus();
     if (this.clearDecay) this.clearDecay();
+    if (this.clearOrb) this.clearOrb();          // (the orb's attacks cut short: satellites back on its ring)
     if (this.clearWare) this.clearWare(match);   // (WIPERWARE.EXE cut short: everyone back out on the board)
   }
   /** PHASE II at PHASE.format (bossBase's rage): FORMAT C:. */
