@@ -491,6 +491,78 @@ def dk_sub():
     return im
 import math
 
+
+# ------------------------------------------------------------------ three animated expressions (frames cycled by the game)
+WHEEL = [(255, 255, 255), (255, 200, 200), (255, 130, 130), (230, 60, 70), (180, 30, 40), (130, 16, 26), (100, 10, 20), (80, 8, 16)]
+
+
+def buffering(k):
+    """BUFFERING (thinking up something nasty; frame k of 6): both eyes are spinning loading wheels (the right one a
+    step behind), one brow cocked, the mouth a progress bar crawling along, LOADING and its dots ticking, a ? blinking."""
+    im, d = backdrop(seed=31 + k % 2)
+    for (cx, cy), lag in (((20, 26), 0), ((44, 26), 3)):
+        d.ellipse((cx - 11, cy - 11, cx + 11, cy + 11), fill=(24, 2, 6)); d.ellipse((cx - 11, cy - 11, cx + 11, cy + 11), outline=(110, 10, 18))                 # the socket
+        for i in range(8):
+            import math
+            q = i / 8 * math.tau - math.pi / 2
+            age = (k * 8 // 6 + lag - i) % 8                                            # (the head runs round as k counts)
+            x, y = cx + math.cos(q) * 7, cy + math.sin(q) * 7
+            d.rectangle((round(x) - 2, round(y) - 2, round(x) + 1, round(y) + 1), fill=WHEEL[age])
+    d.line((9, 12, 30, 12), fill=W, width=2); d.line((34, 13, 55, 8), fill=W, width=2)   # one brow flat, one cocked
+    d.rectangle((12, 42, 52, 49), outline=W)                                            # the progress bar
+    fill = 2 + k * 7
+    d.rectangle((14, 44, 14 + fill, 47), fill=W)
+    for x in range(16, 14 + fill, 4): d.point((x, 45), fill=RED)                         # (stripes in it)
+    word(d, 4, 55, 'LOADING' + '.' * (k % 4), W)
+    if k % 2 == 0: word(d, 55, 3, '?', W, 2)
+    return im
+
+
+def lol(k):
+    """LOL (mocking you after a hit lands; frame k of 4): one eye winked shut, the other rolling at you, a wide grin with
+    its tongue waggling out side to side, the face bobbing with the laugh, LOL bouncing in the corner."""
+    im, d = backdrop(seed=33 + k)
+    dy = (0, -2, 0, 2)[k]
+    d.ellipse((10, 17 + dy, 28, 33 + dy), fill=W)                                       # the open eye
+    px = (19, 21, 22, 20)[k]; d.rectangle((px - 2, 22 + dy, px + 2, 28 + dy), fill=K); d.point((px - 1, 23 + dy), fill=W)
+    d.line([(37, 27 + dy), (45, 21 + dy), (53, 27 + dy)], fill=W, width=3)              # the wink: ^
+    d.line((9, 13 + dy, 28, 10 + dy), fill=W, width=2); d.line((37, 16 + dy, 55, 15 + dy), fill=W, width=2)
+    top = 39 + dy
+    d.polygon([(10, top), (54, top), (46, top + 12), (18, top + 12)], fill=K)             # the grin, wide open
+    d.rectangle((11, top, 53, top + 3), fill=W)
+    for x in range(15, 53, 5): d.line((x, top, x, top + 3), fill=K)
+    tx = 32 + (-4, 0, 4, 0)[k]                                                          # the tongue, waggling
+    d.ellipse((tx - 6, top + 5, tx + 6, top + 17), fill=(236, 90, 110)); d.line((tx, top + 7, tx, top + 14), fill=(170, 40, 60))
+    word(d, 42, (4, 2, 4, 6)[k], 'LOL', W)
+    for i in range(2): d.point((8 + i * 2, 36 + dy + (k + i) % 3), fill=(255, 200, 200))   # (a tear of laughter)
+    return im
+
+
+def overheat(k):
+    """OVERHEAT (boiling with rage after you land hit after hit; frame k of 6): the screen flickering hot, eyes of fire,
+    a hard V brow shaking, a clenched grin rattling, steam boiling off the top and a thermometer climbing into the red."""
+    hot = k % 2
+    im, d = backdrop(bg=(150 + hot * 40, 12, 10), dark=(90, 4, 6), seed=40 + k, lines=(120 + hot * 30, 8, 8))
+    sx = (-1, 1, 0, 1, -1, 0)[k]
+    for cx in (19, 43):                                                                 # eyes of fire
+        tip = 13 + (k * 3 + cx) % 5
+        d.polygon([(cx - 8 + sx, 32), (cx - 5 + sx, 21), (cx - 2 + sx, 25), (cx + sx, tip), (cx + 3 + sx, 24), (cx + 6 + sx, 19), (cx + 8 + sx, 32)], fill=HOT)
+        d.polygon([(cx - 5 + sx, 32), (cx - 2 + sx, 26), (cx + sx, tip + 6), (cx + 3 + sx, 26), (cx + 5 + sx, 32)], fill=(255, 200, 60))
+        d.rectangle((cx - 2 + sx, 29, cx + 2 + sx, 32), fill=W)
+    d.line((5 + sx, 12, 29 + sx, 22), fill=W, width=3); d.line((57 + sx, 12, 33 + sx, 22), fill=W, width=3)   # the V brow
+    my = 41 + (0, 1, 0, -1, 1, 0)[k]
+    d.rectangle((12 + sx, my, 46 + sx, my + 9), fill=W); d.rectangle((12 + sx, my, 46 + sx, my + 9), outline=K)   # the clenched grin
+    for x in range(16, 46, 5): d.line((x + sx, my, x + sx, my + 9), fill=K)
+    d.line((12 + sx, my + 4, 46 + sx, my + 4), fill=K)
+    for i in range(4):                                                                  # steam boiling off the top
+        y = 9 - (k * 2 + i * 5) % 10; x = 8 + i * 13 + (k + i) % 3
+        d.ellipse((x, y, x + 6 + i % 2 * 2, y + 5), fill=(230, 220, 220) if i % 2 else (190, 170, 170))
+    d.rectangle((53, 8, 59, 50), outline=W); d.ellipse((51, 48, 61, 58), fill=W)       # the thermometer
+    lvl = 48 - k * 7
+    d.rectangle((55, lvl, 57, 50), fill=HOT); d.ellipse((53, 50, 59, 56), fill=HOT)
+    if k >= 4: word(d, 46, 2 + hot, '!', W, 2)
+    return im
+
 FACES = {'smug': smug, 'furious': furious, 'laughing': laughing, 'scanning': scanning, 'corrupted': corrupted,
          'talk0': lambda: talk(0), 'talk1': lambda: talk(1), 'talk2': lambda: talk(2), 'fear': fear, 'flatline': flatline,
          'snob': lambda: snob(), 'snob1': lambda: snob(1), 'snob2': lambda: snob(2),
@@ -498,7 +570,9 @@ FACES = {'smug': smug, 'furious': furious, 'laughing': laughing, 'scanning': sca
          'dk_idle': dk_idle, 'dk_rage': dk_rage, 'dk_laugh': dk_laugh, 'dk_talk0': lambda: dk_talk(0), 'dk_talk1': lambda: dk_talk(1), 'dk_talk2': lambda: dk_talk(2),
          'dk_scream': dk_scream, 'dk_hurt': dk_hurt, 'dk_boot': dk_boot, 'dk_fear': dk_fear, 'dk_void': dk_void,
          'dk_smile': dk_smile, 'dk_watch': dk_watch, 'dk_sub': dk_sub,
-         'kl_lock': kill_lock, 'kl_talk0': lambda: kill_talk(0), 'kl_talk1': lambda: kill_talk(1), 'kl_talk2': lambda: kill_talk(2), 'kl_grin': kill_grin, 'kl_smash': kill_smash}
+         'kl_lock': kill_lock, 'kl_talk0': lambda: kill_talk(0), 'kl_talk1': lambda: kill_talk(1), 'kl_talk2': lambda: kill_talk(2), 'kl_grin': kill_grin, 'kl_smash': kill_smash,
+         **{'buf%d' % k: (lambda k=k: buffering(k)) for k in range(6)}, **{'lol%d' % k: (lambda k=k: lol(k)) for k in range(4)},
+         **{'heat%d' % k: (lambda k=k: overheat(k)) for k in range(6)}}
 
 if __name__ == '__main__':
     import sys

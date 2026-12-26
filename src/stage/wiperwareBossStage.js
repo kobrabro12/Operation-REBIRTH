@@ -55,7 +55,12 @@ export const WIPE = { secs: [95, 85, 75], crumble: [[0.4, 222], [0.7, 168]] };
 // his faces (the order of faces.png)
 export const FACE = { blank: 0, skull: 1, smug: 2, furious: 3, laughing: 4, scanning: 5, corrupted: 6, talk0: 7, talk1: 8, talk2: 9, fear: 10, flatline: 11, snob: 12, snob1: 13, snob2: 14, roll0: 15, roll1: 16, roll2: 17, roll3: 18, bored1: 19, bored2: 20,
   dk_idle: 21, dk_rage: 22, dk_laugh: 23, dk_talk0: 24, dk_talk1: 25, dk_talk2: 26, dk_scream: 27, dk_hurt: 28, dk_boot: 29, dk_fear: 30, dk_void: 31, dk_smile: 32, dk_watch: 33, dk_sub: 34,
-  kl_lock: 35, kl_talk0: 36, kl_talk1: 37, kl_talk2: 38, kl_grin: 39, kl_smash: 40 };   // (THE FINAL KILL - wiperwareKill.js)
+  kl_lock: 35, kl_talk0: 36, kl_talk1: 37, kl_talk2: 38, kl_grin: 39, kl_smash: 40,
+  buf0: 41, buf1: 42, buf2: 43, buf3: 44, buf4: 45, buf5: 46, lol0: 47, lol1: 48, lol2: 49, lol3: 50, heat0: 51, heat1: 52, heat2: 53, heat3: 54, heat4: 55, heat5: 56 };   // (the animated faces BUFFERING / LOL / OVERHEAT - their frames cycled by faceRaw: FACE_ANIM)
+// his animated faces: setFace(name) with one of these plays [frame name prefix, frames, game frames per frame] on a loop
+const FACE_ANIM = { buffer: ['buf', 6, 5], lol: ['lol', 4, 6], heat: ['heat', 6, 4] };
+// OVERHEAT: this many hits on him within `win` frames makes him boil for `hold` frames
+const HEAT = { hits: 4, win: 150, hold: 120 };   // (THE FINAL KILL - wiperwareKill.js)
 // the attacks' tunables ([dmg, [angle, base, growth]] = a hit)
 const SWIPE = { warn: 52, v: 15, hit: [12, [40, 6, 0.9]] };
 const CLICK = { track: 64, drop: 16, stuck: 70, hit: [14, [80, 6.4, 0.9]], wave: [7, [60, 4.5, 0.5]], waveV: 6 };
@@ -212,7 +217,8 @@ export class WiperwareBossStage extends BossArena {
       if (m && v.key.startsWith('wwv_kill_')) return 'kl_talk' + lv;   // (THE FINAL KILL's taunts: the grinning mouth)
       if (m) return 'talk' + lv;
     }
-    return this.face;
+    const A = FACE_ANIM[this.face];                                        // (BUFFERING / LOL / OVERHEAT: cycle their frames)
+    return A ? A[0] + Math.floor(this.t / A[2]) % A[1] : this.face;
   }
   /** His resting face: the skull; FURIOUS once his chest is open; LAUGHING while the wipe runs; FEAR under 10% health. */
   restFace() { return this.boss && !this.boss.dying && this.boss.hp < this.boss.max * 0.1 ? 'fear' : this.ph === 4 ? 'dk_idle' : this.ph === 3 ? 'laughing' : this.ph === 2 ? 'furious' : 'skull'; }   // (FEAR when he's nearly deleted)
@@ -292,7 +298,21 @@ export class WiperwareBossStage extends BossArena {
   /** A random living fighter (or null). */
   victim(match) { const L = match.fighters.filter((f) => f.alive && f.state !== 'respawn'); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
   /** A hit he takes: his face glitches when it's big, his heart flinches; caught leaning in (DOUBLE CLICK stuck) is a MISTAKE. */
-  onHurt(match, r, d) { if (this.tv) return; if (d >= 8 || r.heart || r.super) this.setFace('corrupted', 18); if (r.heart) this.beatV = 2.4; if (r.screen && this.an.name === 'lean' && this.an.f > 4) this.voice('mistake'); }
+  onHurt(match, r, d) { if (this.tv) return; if (d >= 8 || r.heart || r.super) this.setFace('corrupted', 18); this.heatCheck(match); if (r.heart) this.beatV = 2.4; if (r.screen && this.an.name === 'lean' && this.an.f > 4) this.voice('mistake'); }
+  /** OVERHEAT: counts the hits he's taking; `HEAT.hits` inside `HEAT.win` frames and he boils (steam, a hiss). */
+  heatCheck(match) {
+    this.heatHits = (this.heatHits || []).filter((t) => this.t - t < HEAT.win); this.heatHits.push(this.t);
+    if (this.heatHits.length >= HEAT.hits && !this.cut && !(this.boss && this.boss.dying)) { this.heatHits = []; this.setFace('heat', HEAT.hold); sfx('buzz', 0.5, 0.5); sfx('glitch', 0.4, 0.6); }
+  }
+  /** His face's own life between attacks: now and then he BUFFERS (thinking up the next one); OVERHEAT vents steam off his screen. */
+  faceLife() {
+    const B = this.boss;
+    if (B && !B.atk && !this.cut && !B.dying && this.face === this.restFace() && this.t % 540 === 270) this.setFace('buffer', 80);
+    if (this.face === 'heat' && this.t % 3 === 0 && this.shown > 0.5) {
+      const S = this.screenAt(), [a, b] = S.pts, x = a.x + Math.random() * (b.x - a.x);
+      this.pix.push({ x, y: Math.min(a.y, b.y) - 2, vx: (Math.random() - 0.5) * 1.2, vy: -1.2 - Math.random(), life: 34, s: 4 + Math.random() * 4, c: [0xd8d0d0, 0xa89898, 0xffffff][this.t % 3] });
+    }
+  }
   /**
    * Plays one of Mason's clips for him: 'mistake' (one of his tricks backfires - at most every VOICE.gap frames, never
    * in a cutscene or his death) or 'death' (his deletion). A new clip cuts off the one playing.
@@ -312,6 +332,7 @@ export class WiperwareBossStage extends BossArena {
     for (const f of match.fighters) { const d = f.stats.damageTaken; if (f.wwSeen !== undefined && d > f.wwSeen) hit = true; f.wwSeen = d; }
     if (!hit || this.landId === a.id) return;
     this.landId = a.id;
+    if (!this.cut) this.setFace('lol', 72);   // LOL: his attack just landed - he mocks you
     if (a.name === this.sameName) this.same++; else { this.sameName = a.name; this.same = 1; }
     if (this.same >= BORED.hits) { this.same = 0; this.voice('bored'); }
   }
@@ -321,7 +342,8 @@ export class WiperwareBossStage extends BossArena {
   /** Every frame: him, the fight (the phases changing, the wipe), every effect; out of a boss fight his hazards. */
   step(match) {
     this.ambient();
-    if (this.orbPen) this.stepOrb(match);                                    // (the orb's own life: blinks, glitches, afterimages - wiperwareOrb.js)
+    if (this.orbPen) this.stepOrb(match);
+    this.faceLife();                                                         // (BUFFERING between attacks, OVERHEAT's steam)                                    // (the orb's own life: blinks, glitches, afterimages - wiperwareOrb.js)
     if (!this.boss || !(this.boss.dying || this.boss.gloat)) this.stepSay();   // (his pop-up lines in the fight - without this one stuck at its first frame, invisible, blipping every frame forever; his death and gloat step it themselves)
     this.marks = this.marks.filter((m) => m.keep && --m.keep > 0);   // (last frame's marks go here, BEFORE the attacks push this frame's - clearing them after, in stepFx, wiped every warning before it was drawn)
     const out = [];

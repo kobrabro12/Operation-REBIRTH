@@ -178,7 +178,7 @@ export class WiperOrb {
   start_nf(match, a) {
     const T = this.boss ? this.boss.cfg.tier : 0;
     a.n = NF.hops[Math.max(0, Math.min(2, T))]; a.burst = NF.burst[Math.max(0, Math.min(2, T))]; a.i = 0; a.st = 'out'; a.t0 = 0;
-    this.setFace('smug', 260); this.quip('nf', '404: TARGET NOT FOUND. ...JUST KIDDING.');
+    this.setFace('buffer', 40); this.quip('nf', '404: TARGET NOT FOUND. ...JUST KIDDING.');
     this.orbNF = { tags: [], next: null, col: null };
     this.nfPick(match, a);
   }
@@ -245,7 +245,7 @@ export class WiperOrb {
     for (let i = 0; i < n; i++) { const k = n > 1 ? i / (n - 1) : 0.5; hops.push({ x: sd * (230 - 460 * k) + (Math.random() - 0.5) * 40, y: i % 2 ? -150 - Math.random() * 60 : -26 - Math.random() * 14, ms: 3 + Math.floor(Math.random() * 90) }); }
     this.orbTrace = { hops, shown: 0, seg: -1, u: 0, live: [], px: null, py: null };
     a.t0 = 0; a.st = 'show';
-    this.setFace('scanning', 200); this.quip('trace', 'TRACING ROUTE TO USER...');
+    this.setFace('buffer', 70); this.quip('trace', 'TRACING ROUTE TO USER...');
     sfx('dialup', 0.25, 1.8);
   }
   /** One frame of TRACEROUTE: the hops appear one by one, then the packet runs the route burning each line. */
@@ -293,7 +293,7 @@ export class WiperOrb {
     this.orbMesh = { lines: [], st: 'go', live: 0, round: 0 };
     a.r = 0; a.t0 = 0; a.st = 'go';
     this.meshPlace(a);
-    this.setFace('smug', 300); this.quip('mesh', 'CONNECTING NODES... ALL OF THEM.');
+    this.setFace('buffer', 60); this.quip('mesh', 'CONNECTING NODES... ALL OF THEM.');
     sfx('servo', 0.7, 1.4); sfx('dialup', 0.3, 1.5);
   }
   /** Sends the satellites to this round's layout (a little shuffled) and links them up in a ring. */
