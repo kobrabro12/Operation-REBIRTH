@@ -41,6 +41,9 @@ const SC = 2;
 const BODY = { y: -66, tick: 5 };
 // his hands: size, how quickly they ease to where they're sent, where they hover at rest (x either side, y)
 const HANDS = { sc: 1.45, ease: 0.16, rest: [262, -100] };
+// his arms: how long each segment is before it telescopes (px), how quickly the elbow eases to where it should be, how far
+// up his body's arm stub (from the hidden wrist socket) the shoulder joint sits
+const ARM = { len: 108, ease: 0.35, root: 64 };
 // the web orb: where it floats, its size
 const ORB = { home: [150, -262], sc: 1.6 };
 // damage multipliers: his screen (more while he leans in or is dazed), his heart by phase (0 = the ribs: a clang), his hands
@@ -138,11 +141,11 @@ export class WiperwareBossStage extends BossArena {
     this.heartIm = s.add.image(0, 0, 'ww_heart').setScale(1.25); world.push(this.heartIm);
     this.ribG = s.add.graphics(); world.push(this.ribG);                                // (the ribs over his heart while they're there)
     this.faceIm = s.add.image(0, 0, 'ww_faces', FACE.skull); world.push(this.faceIm);
-    this.cableG = s.add.graphics(); world.push(this.cableG);
     this.boardIm = s.add.image(0, 0, 'ww_board').setOrigin(0).setScale(SC); world.push(this.boardIm);
     const st = WF.stage, place = (im, P, x, y) => im.setPosition(x - P.ax * SC, y - P.ay * SC).setOrigin(0).setScale(SC);
     place(this.boardIm, st.board, 0, 0);
     this.ramIm = [-1, 1].map((sd) => { const im = s.add.image(0, 0, 'ww_ram').setFlipX(sd < 0); place(im, st.ram, sd * 165, -95); world.push(im); return im; });
+    this.cableG = s.add.graphics(); world.push(this.cableG);                          // (his arms: in front of the board like his hands, so they read as arms reaching out, not poles out of the floor)
     this.midG = s.add.graphics(); world.push(this.midG);                                // (on the board: marks, deleted sectors, webs, windows)
     this.handIm = this.hands.map((h) => { const im = s.add.image(h.x, h.y, 'ww_hand_open').setOrigin(0.5, 0.9).setScale(HANDS.sc).setFlipX(h.s < 0); world.push(im); return im; });
     this.orbIm = s.add.image(this.orb.x, this.orb.y, 'ww_orb', 0).setScale(ORB.sc).setVisible(false); world.push(this.orbIm);   // (the old 8-frame orb, kept for nothing but safety)
@@ -709,18 +712,54 @@ export class WiperwareBossStage extends BossArena {
     this.faceIm.setFrame(FACE[this.faceNow()] ?? FACE.skull).setPosition(S.x, S.y).setRotation(Math.atan2(b.y - a.y, b.x - a.x))
       .setDisplaySize(Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(d.x - a.x, d.y - a.y)).setVisible(vis && this.shown > 0.3);
     if (this.face === 'corrupted' || this.glitchK > 0) this.faceIm.setPosition(S.x + (Math.random() - 0.5) * 6, S.y);
-    // the cables from his wrists to his hands: black, red bands, sagging
+    // his arms from his shoulder sockets to his hands: jointed, with an elbow (drawArm)
     const c = this.cableG; c.clear();
     for (let i = 0; i < 2; i++) {
       const H = this.hands[i], im = this.handIm[i], w = this.wrist(H.s);
       im.setTexture('ww_hand_' + H.kind).setPosition(H.x, H.y).setRotation(H.rot + Math.PI / 2).setVisible(vis && !H.gone).setTint(this.decayed ? 0xff5a5a : 0xffffff);   // (red in DECAY MODE)
       if (!vis || H.gone) continue;
-      const ex = H.x - Math.cos(H.rot) * 6, ey = H.y - Math.sin(H.rot) * 6, sag = Math.min(90, Math.hypot(ex - w.x, ey - w.y) * 0.35);
-      const pts = []; for (let k = 0; k <= 16; k++) { const q = k / 16; pts.push({ x: lerp(w.x, ex, q), y: lerp(w.y, ey, q) + Math.sin(q * Math.PI) * sag }); }
-      c.lineStyle(7, 0x0e0e12, 1); c.strokePoints(pts);
-      for (let k = 1; k < 16; k += 2) { c.lineStyle(5, k % 4 === 1 ? (this.decayed ? (k % 8 === 1 ? 0xff2020 : 0x5a0008) : 0xc81820) : 0x18181c, 1); c.lineBetween(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y); }
+      const root = { x: w.x - Math.cos(w.a) * ARM.root, y: w.y - Math.sin(w.a) * ARM.root };   // (up his body's own arm stub to where it shows above the board)
+      this.drawArm(c, root, H.x - Math.cos(H.rot) * 6, H.y - Math.sin(H.rot) * 6, H);
     }
     this.drawOrb(vis);                                                       // (THE BUFFERING EYE - wiperwareOrb.js)
+  }
+
+  /** One of his ARMS, shoulder socket `w` to the hand's port (ex, ey): two armoured segments solved like a real arm (the
+   * elbow bends out and down, eased so it swings rather than snaps), a ball shoulder, a bolted elbow, a hydraulic piston
+   * along the upper arm, red bands on the forearm; when the hand flies further than the arm reaches, each segment
+   * TELESCOPES - a chrome rod slides out of its sleeve - instead of stretching like a wire. */
+  drawArm(c, w, ex, ey, H) {
+    const dk = this.decayed, ink = 0x0e0e12, metal = dk ? 0x2a0808 : 0x34343c, hi = dk ? 0x5a1010 : 0x62626e, band = dk ? 0xff2020 : 0xc81820, rod = dk ? 0x8a3a3a : 0xb8bcc8;
+    const d = Math.max(1, Math.hypot(ex - w.x, ey - w.y)), L = Math.max(ARM.len, d / 2 * 1.04), ux = (ex - w.x) / d, uy = (ey - w.y) / d;
+    const along = d / 2, side = Math.sqrt(Math.max(0, L * L - along * along)), mx = w.x + ux * along, my = w.y + uy * along;
+    const e1 = { x: mx - uy * side, y: my + ux * side }, e2 = { x: mx + uy * side, y: my - ux * side };
+    const score = (e) => (e.y - my) + H.s * (e.x - mx) * 0.7;                        // (the elbow goes out from his body and down)
+    const want = score(e1) >= score(e2) ? e1 : e2;
+    if (H.elx === undefined || Math.hypot(H.elx - want.x, H.ely - want.y) > 220) { H.elx = want.x; H.ely = want.y; }
+    H.elx = lerp(H.elx, want.x, ARM.ease); H.ely = lerp(H.ely, want.y, ARM.ease);
+    const el = { x: H.elx, y: H.ely };
+    /** One segment from a to b: a tapered armoured sleeve (`w0` -> `w1` wide), a chrome rod showing past `sleeve` px when it's telescoped. */
+    const seg = (a, b, w0, w1, bands) => {
+      const len = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)), vx = (b.x - a.x) / len, vy = (b.y - a.y) / len, nx = -vy, ny = vx;
+      const sleeve = Math.min(len, ARM.len * 0.92), s2 = { x: a.x + vx * sleeve, y: a.y + vy * sleeve };
+      if (len > sleeve + 2) { c.lineStyle(9, ink, 1); c.lineBetween(s2.x, s2.y, b.x, b.y); c.lineStyle(5, rod, 1); c.lineBetween(s2.x, s2.y, b.x, b.y); c.lineStyle(1, 0xffffff, 0.7); c.lineBetween(s2.x + nx, s2.y + ny, b.x + nx, b.y + ny); }
+      const q = (k, wd) => ({ x: a.x + vx * sleeve * k + nx * wd / 2, y: a.y + vy * sleeve * k + ny * wd / 2 }), r = (k, wd) => ({ x: a.x + vx * sleeve * k - nx * wd / 2, y: a.y + vy * sleeve * k - ny * wd / 2 });
+      c.fillStyle(ink, 1); c.fillPoints([q(0, w0 + 4), q(1, w1 + 4), r(1, w1 + 4), r(0, w0 + 4)], true);
+      c.fillStyle(metal, 1); c.fillPoints([q(0, w0), q(1, w1), r(1, w1), r(0, w0)], true);
+      c.fillStyle(hi, 1); c.fillPoints([q(0.05, w0 * 0.8), q(0.95, w1 * 0.8), q(0.95, w1 * 0.25), q(0.05, w0 * 0.25)], true);   // (the lit edge)
+      for (const k of bands) { const wd = lerp(w0, w1, k) + 1; c.lineStyle(3, band, 1); c.lineBetween(q(k, wd).x, q(k, wd).y, r(k, wd).x, r(k, wd).y); }
+      c.lineStyle(2, ink, 1); c.lineBetween(q(0.97, w1 + 2).x, q(0.97, w1 + 2).y, r(0.97, w1 + 2).x, r(0.97, w1 + 2).y);   // (the sleeve's lip)
+    };
+    // the hydraulic piston along the upper arm (shoulder top to the forearm's first third), behind the arm
+    const pa = { x: w.x, y: w.y - 6 }, pb = { x: lerp(el.x, ex, 0.3), y: lerp(el.y, ey, 0.3) - 4 }, pm = { x: lerp(pa.x, pb.x, 0.55), y: lerp(pa.y, pb.y, 0.55) };
+    c.lineStyle(5, ink, 1); c.lineBetween(pa.x, pa.y, pb.x, pb.y); c.lineStyle(3, hi, 1); c.lineBetween(pa.x, pa.y, pm.x, pm.y); c.lineStyle(2, rod, 1); c.lineBetween(pm.x, pm.y, pb.x, pb.y);
+    seg(w, el, 26, 19, [0.55]);                                                        // the upper arm
+    seg(el, { x: ex, y: ey }, 19, 14, [0.35, 0.7]);                                    // the forearm
+    // the shoulder ball and the elbow joint (bolted, with a red light that pulses)
+    c.fillStyle(ink, 1); c.fillCircle(w.x, w.y, 16); c.fillStyle(metal, 1); c.fillCircle(w.x, w.y, 13); c.fillStyle(hi, 1); c.fillCircle(w.x - 3, w.y - 3, 4);
+    c.fillStyle(ink, 1); c.fillCircle(el.x, el.y, 14); c.fillStyle(metal, 1); c.fillCircle(el.x, el.y, 11); c.fillStyle(hi, 1); c.fillCircle(el.x - 2, el.y - 3, 3);
+    c.fillStyle(band, 0.6 + 0.4 * Math.sin(this.t * 0.15 + H.s)); c.fillCircle(el.x, el.y, 3);
+    c.fillStyle(ink, 1); c.fillCircle(ex, ey, 6); c.fillStyle(hi, 1); c.fillCircle(ex, ey, 4);   // (the wrist)
   }
 
   /** The void: drifting red voxels, the wipe's red glow pulsing; behind him the format charge. */
