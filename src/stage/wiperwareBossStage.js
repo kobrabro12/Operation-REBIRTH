@@ -32,6 +32,7 @@ import { WiperTVHeart } from './wiperwareTVHeart.js';
 import { WiperTVStory } from './wiperwareTVStory.js';
 import { WiperTVMem } from './wiperwareTVMem.js';
 import { WiperWare } from './wiperwareWare.js';
+import { WiperOrb } from './wiperwareOrb.js';
 
 const DIR = 'assets/stages/wiperware/';
 // every render is shown at 2x (one render pixel = 2 world px)
@@ -66,10 +67,10 @@ const STORM = { waves: 3, warn: 46, v: 9, gap: 74, hit: [7, [40, 4.5, 0.5]] };
 const FORMAT = { warn: 74, live: 44, hit: [22, [80, 7.2, 1.1]] };
 // the attacks by phase
 const PATTERN = {
-  1: ['swipe', 'click', 'ping', 'popups', 'scan', 'install', 'glitch'],
-  2: ['swipe', 'click', 'ping', 'popups', 'delete', 'web', 'pulse', 'dive', 'install', 'ransom', 'gift', 'glitch', 'toxic', 'ware'],   // (WIPERWARE.EXE: his microgames - wiperwareWare.js)
-  3: ['click', 'ping', 'delete', 'web', 'pulse', 'dive', 'storm', 'format', 'swipe', 'install', 'ransom', 'gift', 'glitch', 'toxic', 'toxic', 'ware'],   // (TOXIC CHAT twice: his signature)
-  4: ['choir', 'choir', 'smash', 'smash', 'dragons', 'dragons', 'dive', 'pulse', 'storm', 'format', 'ping', 'click', 'swipe', 'delete', 'glitch', 'toxic', 'install'],   // DECAY MODE (wiperwareDecay.js): THE HOLLOW CHOIR is his signature now
+  1: ['swipe', 'click', 'ping', 'popups', 'scan', 'install', 'glitch', 'nf', 'trace'],   // (404 NOT FOUND / TRACEROUTE / MESH NETWORK: the orb's own - wiperwareOrb.js)
+  2: ['swipe', 'click', 'ping', 'popups', 'delete', 'web', 'pulse', 'dive', 'install', 'ransom', 'gift', 'glitch', 'toxic', 'ware', 'trace', 'mesh'],   // (WIPERWARE.EXE: his microgames - wiperwareWare.js)
+  3: ['click', 'ping', 'delete', 'web', 'pulse', 'dive', 'storm', 'format', 'swipe', 'install', 'ransom', 'gift', 'glitch', 'toxic', 'toxic', 'ware', 'nf', 'mesh'],   // (TOXIC CHAT twice: his signature)
+  4: ['choir', 'choir', 'smash', 'smash', 'dragons', 'dragons', 'dive', 'pulse', 'storm', 'format', 'ping', 'click', 'swipe', 'delete', 'glitch', 'toxic', 'install', 'nf', 'mesh'],   // DECAY MODE (wiperwareDecay.js): THE HOLLOW CHOIR is his signature now
 };
 // the longest pause between attacks by phase (x110 frames), divided by the difficulty's speed
 const WAIT = { 1: 1, 2: 0.8, 3: 0.6, 4: 0.5 };
@@ -144,7 +145,8 @@ export class WiperwareBossStage extends BossArena {
     this.ramIm = [-1, 1].map((sd) => { const im = s.add.image(0, 0, 'ww_ram').setFlipX(sd < 0); place(im, st.ram, sd * 165, -95); world.push(im); return im; });
     this.midG = s.add.graphics(); world.push(this.midG);                                // (on the board: marks, deleted sectors, webs, windows)
     this.handIm = this.hands.map((h) => { const im = s.add.image(h.x, h.y, 'ww_hand_open').setOrigin(0.5, 0.9).setScale(HANDS.sc).setFlipX(h.s < 0); world.push(im); return im; });
-    this.orbIm = s.add.image(this.orb.x, this.orb.y, 'ww_orb', 0).setScale(ORB.sc); world.push(this.orbIm);
+    this.orbIm = s.add.image(this.orb.x, this.orb.y, 'ww_orb', 0).setScale(ORB.sc).setVisible(false); world.push(this.orbIm);   // (the old 8-frame orb, kept for nothing but safety)
+    this.orbMakeWorld(s, world);                                                       // (THE BUFFERING EYE, drawn every frame - wiperwareOrb.js)
     this.tvMakeBg(s, world);                                                           // (THE POP-UP HEART's dream background - wiperwareTVFx.js)
     this.tvG = s.add.graphics().setVisible(false); world.push(this.tvG);
     this.tvMakeHeart(s, world);
@@ -316,6 +318,7 @@ export class WiperwareBossStage extends BossArena {
   /** Every frame: him, the fight (the phases changing, the wipe), every effect; out of a boss fight his hazards. */
   step(match) {
     this.ambient();
+    if (this.orbPen) this.stepOrb(match);                                    // (the orb's own life: blinks, glitches, afterimages - wiperwareOrb.js)
     if (!this.boss || !(this.boss.dying || this.boss.gloat)) this.stepSay();   // (his pop-up lines in the fight - without this one stuck at its first frame, invisible, blipping every frame forever; his death and gloat step it themselves)
     this.marks = this.marks.filter((m) => m.keep && --m.keep > 0);   // (last frame's marks go here, BEFORE the attacks push this frame's - clearing them after, in stepFx, wiped every warning before it was drawn)
     const out = [];
@@ -444,7 +447,7 @@ export class WiperwareBossStage extends BossArena {
       if (a.t >= at + this.sp(PING.aim)) {
         const dx = tx - O.x, dy = ty - O.y, d = Math.hypot(dx, dy) || 1;
         for (let i = 0; i < PING.links; i++) this.shots.push({ kind: 'link', x: O.x, y: O.y, ux: dx / d, uy: dy / d, v: PING.v, s: 0, delay: i * 4, ph: i * 0.9, id: this.nid('ping'), hit: PING.hit, r: 8 });
-        sfx('ding', 0.6, 1.8); sfx('laser', 0.6, 1.2); a.k++;
+        sfx('ding', 0.6, 1.8); sfx('laser', 0.6, 1.2); a.k++; this.orbKick(dx, dy);
       }
     }
     if (a.k >= PING.volleys && a.t > at + 50) { this.orb.tx = null; return true; }
@@ -597,7 +600,7 @@ export class WiperwareBossStage extends BossArena {
     this.waves = this.waves.filter((w) => Math.abs(w.x) < this.half + 10);
     for (const s of this.shots) {
       if (s.delay > 0) { s.delay--; continue; }
-      s.s += s.v; const zig = Math.sin(s.s * 0.06 + s.ph) * 22;
+      s.s += s.v; const zig = s.straight ? 0 : Math.sin(s.s * 0.06 + s.ph) * 22;
       s.x += s.ux * s.v - s.uy * (zig - (s.zig || 0)); s.y += s.uy * s.v + s.ux * (zig - (s.zig || 0)); s.zig = zig;
       push(this.bhit(s.id, s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r, ...s.hit, { dirX: Math.sign(s.ux) || 1 }));
       if (Math.abs(s.x) > 420 || s.y > 60 || s.y < -480) s.dead = true;
@@ -717,7 +720,7 @@ export class WiperwareBossStage extends BossArena {
       c.lineStyle(7, 0x0e0e12, 1); c.strokePoints(pts);
       for (let k = 1; k < 16; k += 2) { c.lineStyle(5, k % 4 === 1 ? (this.decayed ? (k % 8 === 1 ? 0xff2020 : 0x5a0008) : 0xc81820) : 0x18181c, 1); c.lineBetween(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y); }
     }
-    const O = this.orb; this.orbIm.setFrame(Math.floor(this.t / 6) % WF.orb.n).setPosition(O.x, O.y).setVisible(vis && !this.orbGone).setTint(this.decayed ? 0xff4a4a : O.glow > 0 ? 0xffd0d0 : 0xffffff);
+    this.drawOrb(vis);                                                       // (THE BUFFERING EYE - wiperwareOrb.js)
   }
 
   /** The void: drifting red voxels, the wipe's red glow pulsing; behind him the format charge. */
@@ -832,7 +835,7 @@ export class WiperwareBossStage extends BossArena {
 }
 
 // THE VIRUSES (INSTALL, RANSOMWARE, FREE GIFTS, DISPLAY DRIVER FAILURE) and THE CINEMA (the intro, FORMAT C:, FULL SYSTEM WIPE, his death, his gloat, the pop-up dialogue) - a name used twice throws on load
-for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin], ['wiperwareInfect.js', WiperInfect], ['wiperwareTV.js', WiperTV], ['wiperwareTVFx.js', WiperTVFx], ['wiperwareTVHeart.js', WiperTVHeart], ['wiperwareTVStory.js', WiperTVStory], ['wiperwareTVMem.js', WiperTVMem], ['wiperwareWare.js', WiperWare]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
+for (const [file, M] of [['wiperwareVirus.js', WiperVirus], ['wiperwareToxic.js', WiperToxic], ['wiperwareCinema.js', WiperCinema], ['wiperwareDecay.js', WiperDecay], ['wiperwareKill.js', WiperKill], ['wiperwareOrigin.js', WiperOrigin], ['wiperwareInfect.js', WiperInfect], ['wiperwareTV.js', WiperTV], ['wiperwareTVFx.js', WiperTVFx], ['wiperwareTVHeart.js', WiperTVHeart], ['wiperwareTVStory.js', WiperTVStory], ['wiperwareTVMem.js', WiperTVMem], ['wiperwareWare.js', WiperWare], ['wiperwareOrb.js', WiperOrb]]) for (const n of Object.getOwnPropertyNames(M.prototype)) {
   if (n === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(WiperwareBossStage.prototype, n)) throw new Error(file + ' redefines ' + n);
   WiperwareBossStage.prototype[n] = M.prototype[n];
