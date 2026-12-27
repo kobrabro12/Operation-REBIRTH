@@ -52,7 +52,7 @@ export class ElmuenoMoves {
     if (id === 'milpa') return ['machete', 'skulltoss', 'hoe', 'scatter', 'kernels', 'sickle', ...(this.fx.beasts.some((b) => b.kind === 'xolo') ? [] : ['xolo']), 'skulltoss', 'scatter'];
     if (id === 'fiesta') return ['uppercut', 'armfly', 'ribdrum', 'headbutt', 'suplex', 'splash', 'storm', 'armfly', 'ribdrum'];
     if (id === 'bridge') return ['lasso', 'ribcage', 'serpent', 'catch', 'guide', 'jaguar', 'eagle', ...(this.fx.holes.length ? [] : ['crumble']), 'ribcage', 'serpent'];
-    return [...(this.fx.minions.length < 3 ? ['raise'] : []), 'fists', 'obsidian', 'danza', 'daggers', 'ddash', 'stampede', 'obsidian', 'danza', 'erupt', 'erupt'];
+    return [...(this.fx.minions.length < 3 ? ['raise'] : []), 'fists', 'obsidian', 'danza', 'daggers', 'ddash', 'stampede', 'obsidian', 'danza', 'erupt', 'erupt', ...(this.fx.minions.length < 4 ? ['legion', 'legion'] : [])];
   }
 
   // ================================================================ ACT I - THE LAST HARVEST
@@ -612,6 +612,7 @@ export class ElmuenoMoves {
     m.t++; m.life--;
     if (m.life <= 0 || m.hp <= 0) { if (!m.dead) { m.dead = true; this.petalBurst(match, m.x, -24, true); sfx('glass', 0.4, 1.6); } return; }
     if (m.t < 0) return;                                                                        // still clawing its way up
+    if (this.stepLegion(match, m, out)) return;                                                  // (LA LEGIÓN's kinds: elmuenoLegion.js)
     const tg = this.nearest(match, m.x); if (!tg) return;
     m.dir = Math.sign(tg.x - m.x) || m.dir;
     if (m.kind === 'grunt') {
@@ -630,7 +631,8 @@ export class ElmuenoMoves {
       if (!hb.owner) continue;
       for (const m of this.fx.minions) {
         if (m.dead || m.t < 0 || (m.seen && m.seen.has(hb.id))) continue;
-        if (hb.x1 < m.x + 14 && hb.x2 > m.x - 14 && hb.y1 < 0 && hb.y2 > -60) { (m.seen = m.seen || new Set()).add(hb.id); m.hp--; m.x = clamp(m.x + Math.sign(m.x - hb.owner.x || 1) * 10, -265, 265); sfx('hit', 0.5, 1.4); match.puff(m.x, -30, P.bone, 5); if (m.hp <= 0) match.popText({ x: m.x, y: -70 }, 'SMASH!', '#ff3ab8'); }
+        const [bx1, by1, bx2, by2] = this.minionBox(m);
+        if (hb.x1 < bx2 && hb.x2 > bx1 && hb.y1 < by2 && hb.y2 > by1) { (m.seen = m.seen || new Set()).add(hb.id); m.hp--; m.x = clamp(m.x + Math.sign(m.x - hb.owner.x || 1) * 10, -265, 265); sfx('hit', 0.5, 1.4); match.puff(m.x, -30, P.bone, 5); if (m.hp <= 0) match.popText({ x: m.x, y: -70 }, 'SMASH!', '#ff3ab8'); }
       }
       for (const b of this.fx.beasts) {
         if (b.kind !== 'xolo' || b.dead || !this.real(b.w) || (b.seen && b.seen.has(hb.id))) continue;
@@ -758,6 +760,7 @@ export class ElmuenoMoves {
   }
   /** A skeleton minion of Mictlan: a black skeleton with a neon glow (a bandana on the grunts, a bag of bones on the throwers), clawing up out of the ground first. */
   drawMinion(g, gl, m, t) {
+    if (this.drawLegion(g, gl, m, t)) return;
     const sink = m.t < 0 ? (-m.t / RAISE.up) * 60 : 0, x = m.x, y = sink, d = m.dir, sw = m.swing > 0 ? (m.kind === 'grunt' ? (m.swing > 8 ? -1 : 1) : 1) : 0, walk = Math.sin(t * 0.25 + x) * 5;
     const neon = m.kind === 'grunt' ? P.neonL : P.neonC;
     gl.fillStyle(neon, 0.2); gl.fillCircle(x, y - 32, 26);
