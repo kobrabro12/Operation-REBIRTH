@@ -34,6 +34,7 @@ import { ElmuenoCinema } from './elmuenoCinema.js';
 import { ElmuenoBones } from './elmuenoBones.js';
 import { Model3D, ElmuenoModel } from './elmueno3d.js';
 import { ElmuenoRest } from './elmuenoRest.js';
+import { ElmuenoFloat } from './elmuenoFloat.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -81,6 +82,8 @@ export const POSES = {
   spin: { lean: -0.05, head: -0.1, u1: 2.75, f1: 2.9, u2: 0.5, f2: 0.9, sw: 0, sw2: 2.6 },
   // his three RESTS (elmuenoRest.js): flat on his back, hands behind his skull, one knee up (LA SIESTA); bent double,
   // hands on his knees (¡AY, MI ESPALDA!) and arched back to crack it; sitting knees-up with a cup (UN CAFECITO), and sipping it
+  // THE LORD floating between attacks (elmuenoFloat.js): arms held out and low, daggers trailing, a slight lean
+  hover: { lean: 0.1, head: -0.08, u1: 0.75, f1: 1.35, u2: 0.55, f2: 1.05, sw: 1.9, sw2: 2.1 },
   siesta: { lean: -1.42, head: -0.15, u1: -2.2, f1: -0.6, u2: -2.4, f2: -0.9, sw: 2.8, sw2: 2.8, t1: 2.25, s1: 0.55, t2: 1.55, s2: 1.6 },
   espalda: { lean: 0.95, head: 0.3, u1: -0.5, f1: -0.6, u2: -0.35, f2: -0.45, sw: 2.8, sw2: 2.8, t1: 0.7, s1: -0.2, t2: 0.25, s2: -0.55 },
   crack: { lean: -0.42, head: -0.45, u1: -0.7, f1: 0.9, u2: -0.8, f2: 1.0, sw: 2.8, sw2: 2.8 },
@@ -426,7 +429,7 @@ export class ElmuenoBossStage extends BossArena {
     const K = this.k, p = K.p, d = K.dir, sc = K.size, down = (a, l) => ({ x: Math.sin(a) * d * l * sc, y: Math.cos(a) * l * sc });
     const k1 = down(p.t1, DM.thigh), f1 = down(p.s1, DM.shin), k2 = down(p.t2, DM.thigh), f2 = down(p.s2, DM.shin);
     const drop = Math.max(k1.y + f1.y, k2.y + f2.y);
-    const hip = { x: K.x, y: K.y + K.sink - drop };
+    const hip = { x: K.x, y: K.y + K.sink - drop - (this.lift || 0) };                   // (lift: THE LORD floats - elmuenoFloat.js)
     const chest = { x: hip.x + Math.sin(p.lean) * d * DM.torso * sc, y: hip.y - Math.cos(p.lean) * DM.torso * sc };
     const nl = (DM.neck + DM.head) * sc, head = { x: chest.x + Math.sin(p.lean + p.head) * d * nl, y: chest.y - Math.cos(p.lean + p.head) * nl };
     const add = (a, v) => ({ x: a.x + v.x, y: a.y + v.y });
@@ -443,6 +446,7 @@ export class ElmuenoBossStage extends BossArena {
   aim(name, k) { const Q = { ...LEGS, ...POSES[name] }, p = this.k.p; for (const key of Object.keys(Q)) p[key] = lerp(p[key] ?? Q[key], Q[key], k); }
   /** His walk toward x at sp: legs swinging, his sarape / jacket / cape flapping. Returns true once he's there. */
   walkTo(x, sp) {
+    if (this.floating() && (this.lift || 0) > 4) { this.aim('hover', 0.15); this.faceTo({ x }); return this.glide(clamp(x, -DM.range, DM.range), sp * 1.2); }   // (THE LORD glides)
     const K = this.k, dx = clamp(x, -DM.range, DM.range) - K.x;
     if (Math.abs(dx) < 6) return true;
     K.dir = Math.sign(dx); K.x += Math.sign(dx) * Math.min(Math.abs(dx), sp); K.walk += sp * 0.08;
@@ -533,6 +537,7 @@ export class ElmuenoBossStage extends BossArena {
   /** At rest: he faces you, breathes, and stalks in close if you keep away. */
   idle(match) {
     if (this.restIdle(match)) return;                                                          // (worn out: one of his rests - elmuenoRest.js)
+    if (this.floating()) { this.floatIdle(match); return; }                                    // (THE LORD drifts instead of walking - elmuenoFloat.js)
     const K = this.k, tg = this.victim(match);
     if (K.y < 0) { K.y = Math.min(0, K.y + 8); return; }
     if (tg && Math.abs(tg.x - K.x) > AGGRO.near + 30) this.walkTo(tg.x - Math.sign(tg.x - K.x) * AGGRO.near, this.speed() * AGGRO.chase);
@@ -584,6 +589,7 @@ export class ElmuenoBossStage extends BossArena {
       this.actCheck(match); if (this.cut) return out;
       this.bossStep(match, out); this.aggro();
       if (!this.boss.dying) { this.stepFx(match, out); this.stepBones(match, out); }
+      this.stepFloat(match);
       if (!this.boss.atk && !this.boss.dying) { this.k.hidden = false; this.k.alpha = 1; }
     }
     this.stepHoles(match);
@@ -622,6 +628,7 @@ export class ElmuenoBossStage extends BossArena {
     const sim = !!(this.scene.bossFight && this.scene.bossFight.cpu);                        // (the headless sim: nobody sees him, so no 3D model)
     if (ACTS[this.act].id === 'bridge') this.drawBridge(this.bridgeG, t);
     this.drawMarks(b, t);
+    this.drawFloatShadow(b);
     if (this.props) this.drawProps(b, x, gl, t);
     if (!sim) this.drawDancers(g, gl, t);
     for (const gh of this.fx.ghosts) this.drawGhost(g, gh);
@@ -746,7 +753,7 @@ export function drawMictlanPreview(g, x, y, w, h) {
   g.fillStyle(P.red, 1); g.fillRect(cx - h * 0.08, cy - h * 0.13, h * 0.16, 2);
 }
 
-for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest]]) {
+for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat]]) {
   for (const key of Object.getOwnPropertyNames(Mix.prototype)) {
     if (key === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(ElmuenoBossStage.prototype, key)) throw new Error('elmuenoBossStage: ' + file + ' redefines ' + key);
