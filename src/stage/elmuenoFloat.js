@@ -25,7 +25,7 @@ export class ElmuenoFloat {
   /** One frame: eases his hover height toward where it should be, bobs, lets his legs hang, drips motes. */
   stepFloat(match) {
     const K = this.k, on = this.floating(), B = this.boss;
-    const low = B && B.atk && B.atk.name !== 'erupt';                                          // (LA ERUPCIÓN keeps him up high, and its laugh lifts him higher: liftBoost)
+    const low = B && B.atk && B.atk.name !== 'erupt' && B.atk.name !== 'sol';                                          // (LA ERUPCIÓN keeps him up high, and its laugh lifts him higher: liftBoost)
     const want = on ? (low ? HOVER.low : HOVER.high) + (this.liftBoost || 0) + BOB.reduce((s, [a, w]) => s + Math.sin(this.t * w) * a, 0) : 0;
     this.lift = lerp(this.lift || 0, want, HOVER.ease);
     if (this.lift < 0.3 && !on) this.lift = 0;

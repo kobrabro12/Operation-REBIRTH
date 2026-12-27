@@ -25,6 +25,10 @@ const LIT = nrm([-0.5, -0.8, -0.55]), HV = nrm([LIT[0], LIT[1], LIT[2] - 1]);
 const INKW = 3.2, LAT = { leg: 7, arm: 11 };
 // how far his skull turns its face toward the camera (radians)
 const SKULL_TURN = 0.6;
+// THE LORD's crown, in the skull's frame (px at size 1): `c` = the cranium's centre (fw, up, lat) it sits on; the band from
+// `lo` (radii `rLo`, just outside the dome there) to `hi` (radii `rHi`, flared); `seg` band facets; `spikes`; spike heights
+// [base, extra on every other, extra in front]; `flare` = how far the tips lean out
+const CROWN = { c: [-2, 3.5, 0], lo: 7, hi: 13.5, rLo: [12.7, 10.5], rHi: [14.2, 12], seg: 18, spikes: 9, h: [9, 6, 13], flare: 3 };
 // clothes, metal and other colours that aren't in P
 // the LORD's obsidian bones (a little lighter than P.obs so the 3D shading shows)
 const OBS3 = 0x2e2644;
@@ -364,18 +368,48 @@ export class ElmuenoModel {
     M.ball(Q(-1, char ? 23 : 20.5, 0), (char ? 9.5 : 10.5) * sc, (char ? 11 : 8) * sc, (char ? 9 : 10) * sc, brim, { seg: 10, rings: 6, spec: char ? 0.35 : 0, paint: (u) => (u[1] < -0.6 && !char ? brim2 : brim) });
     M.ball(Q(-1, 15.8, 0), 11.2 * sc, 2.4 * sc, 10.6 * sc, char ? C.silver : P.red, { seg: 12, rings: 4, e: 2.2, spec: char ? 0.6 : 0 });
   }
-  /** The LORD's crown in 3D: a gold band, a wild ring of obsidian spikes with fire on their tips, a neon gem in front. */
+  /**
+   * The LORD's crown in 3D, fitted to his skull: built in the skull's own frame (turned SKULL_TURN like it, centred on
+   * the cranium `CRANIUM`), a flared gold band that wraps the dome where it's widest enough to hold it, studded with neon
+   * gems, and a wild ring of obsidian spikes rising from its rim along the head's own up (so it tilts with him), fire on
+   * every tip, the tallest in front over a big gem. Split into a back half (drawn behind the skull) and a front half.
+   */
   crown3d(gl, h, tilt, d, sc, t) {
-    const M = this.m3, Q = (fw, up, lat) => this.hq(h, tilt, d, sc, this.k.x, fw, up, lat), gem = this.world === 'dead' ? P.neonC : P.neonP;
-    M.ball(Q(-1, 14, 0), 12.5 * sc, 3.2 * sc, 11.5 * sc, P.gold, { seg: 14, rings: 4, spec: 0.9 });
-    const fs = [];
-    for (let i = 0; i < 8; i++) {
-      const a = i / 8 * Math.PI * 2 + 0.3, hgt = (10 + (i % 3) * 6 + Math.sin(t * 0.12 + i) * 1.5) * sc, p = Q(-1 + Math.cos(a) * 11, 15.5, Math.sin(a) * 10.5);
-      fs.push(...this.spike(p[0], p[1], p[2], 4.5 * sc, hgt, P.obs));
-      const tp = M.pr([p[0], p[1] - hgt, p[2]]); this.flame(gl, tp.x, tp.y + 3, 1.8 * sc, 7 * sc, t + i * 7, P.mari); gl.fillStyle(P.mari, 0.16); gl.fillCircle(tp.x, tp.y, 4.5 * sc);
+    const M = this.m3, tc = Math.cos(SKULL_TURN), ts = Math.sin(SKULL_TURN);
+    const Q = (fw, up, lat) => this.hq(h, tilt, d, sc, this.k.x, tc * fw + ts * lat, up, -ts * fw + tc * lat);
+    const gem = this.world === 'dead' ? P.neonC : P.neonP, gem2 = this.world === 'dead' ? P.neonP : P.neonL, k = this.crownK ?? 1;
+    const [cf, cu, cl] = CROWN.c, N = CROWN.seg, rim = (a, up, r) => Q(cf + Math.cos(a) * r[0], up, cl + Math.sin(a) * r[1]);
+    const ctr = Q(cf, cu, cl), side = (p) => (p[2] > ctr[2] ? 'back' : 'front');
+    const halves = { back: { f: [], ink: [] }, front: { f: [], ink: [] } };
+    const out = (pts, ref) => { const m = pts.reduce((q, w) => [q[0] + w[0] / pts.length, q[1] + w[1] / pts.length, q[2] + w[2] / pts.length], [0, 0, 0]); return nrm([m[0] - ref[0], m[1] - ref[1], m[2] - ref[2]]); };
+    // the band: a ring of quads from its bottom edge (hugging the dome) to its flared top edge, gold outside, dark gold inside
+    for (let i = 0; i < N; i++) {
+      const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2;
+      const p = [rim(a0, CROWN.lo, CROWN.rLo), rim(a1, CROWN.lo, CROWN.rLo), rim(a1, CROWN.hi, CROWN.rHi), rim(a0, CROWN.hi, CROWN.rHi)];
+      const n = out(p, Q(cf, (CROWN.lo + CROWN.hi) / 2, cl)), H = halves[side(p[0])];
+      H.f.push({ p, n, c: i % 2 ? P.gold : 0xffd24a }, { p, n: n.map((v) => -v), c: 0x7a5410 });
+      H.ink.push({ pl: [p[0], p[1]], e: 2.2 }, { pl: [p[3], p[2]], e: 2.2 });
     }
-    M.mesh(fs, null, { spec: 0.9 });
-    const g0 = Q(11, 14, 0); M.ball(g0, 3.2 * sc, 3.2 * sc, 2 * sc, gem, { emit: true, seg: 7, rings: 4, e: 2 }); const p = M.pr(g0); gl.fillStyle(gem, 0.5); gl.fillCircle(p.x, p.y, 9 * sc);
+    M.add(halves.back.f, halves.back.ink, { spec: 0.9, bias: 3 });
+    // the spikes, rising from the rim (tallest in front), each its own little pyramid with fire on its tip
+    for (let i = 0; i < CROWN.spikes; i++) {
+      const a = i / CROWN.spikes * Math.PI * 2, front = Math.cos(a), hgt = (CROWN.h[0] + (front > 0.9 ? CROWN.h[2] : (i % 2 ? CROWN.h[1] : 0)) + Math.sin(t * 0.12 + i) * 1.2) * k;
+      const w = (front > 0.9 ? 4.6 : 3.2), da = w / CROWN.rHi[0], fl = CROWN.flare;
+      const b0 = rim(a - da, CROWN.hi - 0.5, CROWN.rHi), b1 = rim(a + da, CROWN.hi - 0.5, CROWN.rHi), b2 = rim(a, CROWN.hi - 0.5, [CROWN.rHi[0] - w, CROWN.rHi[1] - w]);
+      const tip = Q(cf + Math.cos(a) * (CROWN.rHi[0] + fl), CROWN.hi + hgt, cl + Math.sin(a) * (CROWN.rHi[1] + fl));
+      const fs = [[b0, b1, tip], [b1, b2, tip], [b2, b0, tip]].map((q) => ({ p: q, n: out(q, Q(cf + Math.cos(a) * (CROWN.rHi[0] - w / 2), CROWN.hi + hgt / 3, cl + Math.sin(a) * (CROWN.rHi[1] - w / 2))), c: front > 0.9 || i % 3 === 1 ? P.gold : P.obs }));
+      const back = side(tip) === 'back';
+      M.add(fs, [{ poly: [b0, tip, b1], e: 2.2 }], { spec: 0.9, bias: back ? 2.5 : -4 });
+      if (k > 0.3) { const tp = M.pr(tip); this.flame(gl, tp.x, tp.y + 2, 1.6 * sc, (5 + hgt * 0.25) * sc, t + i * 7, P.mari); gl.fillStyle(P.mari, 0.14); gl.fillCircle(tp.x, tp.y, 4 * sc); }
+    }
+    M.add(halves.front.f, halves.front.ink, { spec: 0.9, bias: -5 });
+    // the gems on the band: a big one in front, smaller ones round it
+    for (const [a, r, c] of [[0, 2.6, gem], [0.9, 1.5, gem2], [-0.9, 1.5, gem2], [1.8, 1.3, gem], [-1.8, 1.3, gem]]) {
+      const g0 = rim(a, (CROWN.lo + CROWN.hi) / 2, [CROWN.rLo[0] + 1.6, CROWN.rLo[1] + 1.6]);
+      if (side(g0) === 'back') continue;
+      M.ball(g0, r * sc, r * sc, r * 0.7 * sc, c, { emit: true, seg: 7, rings: 4, e: 1.8, bias: -6 });
+      if (a === 0) { const p = M.pr(g0); gl.fillStyle(c, 0.35); gl.fillCircle(p.x, p.y, 5 * sc); }
+    }
   }
   /** A four-sided spike standing up from (x, y, z): base w, height h (faces only). */
   spike(x, y, z, w, h, col) {
