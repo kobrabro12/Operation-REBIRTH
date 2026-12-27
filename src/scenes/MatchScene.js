@@ -602,7 +602,7 @@ export class MatchScene extends Phaser.Scene {
     }
     f.ko();
     if (this.mode !== 'time' && !this.isTraining && this.bossFight) {   // a boss fight is lost when every player is out
-      if (this.fighters.every((x) => x.eliminated) && !this.over) { this.bossOutcome = 'lose'; this.bossCard = this.stage.cardInfo ? this.stage.cardInfo() : null; this.endMatch('DEFEATED...'); this.bossTauntLine = this.stage.bossTaunt ? this.stage.bossTaunt(this) : null; }
+      if (this.fighters.every((x) => x.eliminated) && !this.over) { this.bossOutcome = 'lose'; this.bossCard = this.stage.cardInfo ? this.stage.cardInfo() : null; this.endMatch('DEFEATED...'); this.bossTauntLine = this.stage.bossTaunt ? this.stage.bossTaunt(this) : null; if (this.stage.gloatLen) this.over = Math.max(this.over, this.stage.gloatLen()); }   // (a boss with a longer loss sequence)
     } else if (this.storyRules) this.storyRules.afterKO();   // STORY MODE: you're out = lost, every foe out = won (allies may still stand)
     else if (this.mode !== 'time' && !this.isTraining) {
       const left = this.fighters.filter((x) => !x.eliminated);
