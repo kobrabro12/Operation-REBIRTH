@@ -541,7 +541,7 @@ SCREENS = {
 def main():
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
-        if f.endswith('.png') and not f.startswith('story-'): os.remove(os.path.join(OUT, f))
+        if f.endswith('.png') and not f.startswith(('story-', 'elmueno-')): os.remove(os.path.join(OUT, f))   # (loading_elmueno.py's own)
     previews = []
     for sid, (bgf, herof) in SCREENS.items():
         bg = bgf(); hero = herof() if herof else hero_from(*POSES[sid])

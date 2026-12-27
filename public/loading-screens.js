@@ -18,6 +18,10 @@
     { id: 'limit', name: 'LIMIT', place: 'THE SCRAPYARD', lore: 'Under the overpass the crushers never stop. Somewhere in the heaps a kid with two engines for hands pulls the throttle, and the whole yard answers.', a: '#ff8a3a', b: '#2a142c', fx: 'embers', hx: 62, px: 2, hb: 8 },
     { id: 'limit-demon', name: 'IGNITION', place: 'THE BURNING YARD', lore: 'Feed the engine enough and it stops being his. The horns come first, then the furnace in his chest, then the yard goes up like dry paper.', a: '#ffb84a', b: '#5a0a06', fx: 'embers', hx: 62, px: 2, hb: 8 },
     { id: 'limit-rider', name: 'NIGHT RIDER', place: 'THE OVERPASS, MIDNIGHT', lore: 'Two saws, no headlights. They say if you hear the engine behind you on the overpass, it is already in LAST GEAR.', a: '#5ab8ff', b: '#0a1430', fx: 'neon', hx: 62, px: 2, hb: 8 },
+    // DON ELMUENO, boss XI (tools/sprites/loading_elmueno.py: the heroes are his in-game 3D model)
+    { id: 'elmueno-harvest', name: 'DON ELMUENO', place: 'THE LAST HARVEST', lore: 'Once a year the marigolds light a path home. One old farmer always follows it back to the same little field - and he does not like visitors in his corn.', a: '#ffb84a', b: '#5a1650', fx: 'petals', hx: 64, px: 1, hb: 4 },
+    { id: 'elmueno-fiesta', name: 'EL LUCHADOR', place: 'THE CEMETERY FIESTA', lore: 'They still set a plate for him on the ofrenda. That is all it took. The mask goes on, the band strikes up, and the old man remembers how to fight.', a: '#ff3a9a', b: '#16d0c0', fx: 'confetti', hx: 64, px: 1, hb: 4 },
+    { id: 'elmueno-mictlan', name: 'LORD OF MICTLAN', place: 'THE LAND OF THE DEAD', lore: 'Below the marigold bridge the sun is black and the bones glow. Down here the farmer wears a crown, and every skeleton in Mictlan answers to him.', a: '#ff3ab8', b: '#3af0ff', fx: 'rave', hx: 64, px: 1, hb: 3 },
     { id: 'hanz', name: 'HANZ & $@L', place: 'THE TRUE SHOPKEEPER', lore: 'Two halves of one man behind one counter. The shop is open. Nobody remembers coming in.', a: '#ff4a6a', b: '#d2d0cc', fx: 'glitch', hx: 66, px: 0.5, hb: 4 },
     // STORIES: a whole story in one picture (tools/sprites/loading_stories.py) - no hero layer, the title and the tale underneath
     { id: 'story-names', story: true, name: 'THEIR NAMES', place: 'A SOUL SUMMONER STORY', lore: 'Every night he walks the Sanctum graves and says their names out loud. Every night, one of them answers.', a: '#8ae8ff', b: '#1a3a6a', fx: 'souls' },
@@ -111,6 +115,8 @@
     neon: { n: 40, make: () => ({ x: R() * W * 1.3, y: -R() * H, vx: -2.2, vy: 2.2, c: R() < 0.5 ? '#3af0ff' : '#ff3aa8', len: 3 + Math.floor(R() * 6) }) },
     paper: { n: 22, make: () => ({ x: R() * W, y: -10 - R() * 20, vx: 0.15, vy: 0.25 + R() * 0.3, c: R() < 0.7 ? '#efe0c0' : '#ff5a4a', wob: R() * 6, spin: R() * 6 }) },
     glass: { n: 46, make: () => ({ x: R() * W, y: H + R() * 20, vx: 0, vy: -0.2 - R() * 0.35, c: ['#ff6a2a', '#7ae8ff', '#ffe04a', '#a04aff'][Math.floor(R() * 4)], s: R() < 0.35 ? 2 : 1, wob: R() * 6, tw: R() * 6 }) },
+    petals: { n: 46, make: () => ({ x: R() * W, y: -R() * 20, vx: 0.25 + R() * 0.3, vy: 0.35 + R() * 0.45, c: ['#ff9a1a', '#ffc63a', '#ff7a1a'][Math.floor(R() * 3)], wob: R() * 6, spin: R() * 6 }) },
+    rave: { n: 50, make: () => ({ x: R() * W, y: H + R() * 20, vx: 0, vy: -0.3 - R() * 0.6, c: ['#ff3ab8', '#3af0ff', '#b8ff3a'][Math.floor(R() * 3)], s: R() < 0.3 ? 2 : 1, wob: R() * 6, tw: R() * 6 }) },
     glitch: { n: 18, make: () => ({ x: R() * W, y: R() * H, vx: 0, vy: 0, c: ['#ff2a3a', '#d2d0cc', '#2fd6c6', '#ff7ab8'][Math.floor(R() * 4)], w: 4 + R() * 30, h: 1 + R() * 3, life: 6 + R() * 24 }) },
   };
   const K = KIND[S.fx] || KIND.embers;
@@ -135,6 +141,7 @@
       else if (S.fx === 'rain') { g.fillRect(Math.round(p.x), Math.round(p.y), 1, 4); }
       else if (S.fx === 'neon') { for (let k = 0; k < p.len; k++) g.fillRect(Math.round(p.x + k), Math.round(p.y - k), 1, 1); }
       else if (S.fx === 'paper') { const w = Math.round(Math.abs(Math.cos(f * 0.05 + p.spin)) * 3) + 1; g.fillRect(Math.round(p.x), Math.round(p.y), w, 4); }
+      else if (S.fx === 'petals') { const w = Math.round(Math.abs(Math.cos(f * 0.08 + p.spin)) * 2) + 1; g.fillRect(Math.round(p.x), Math.round(p.y), w, 2); }
       else if (S.fx === 'confetti') { const w = Math.abs(Math.cos(f * 0.1 + p.spin)) * 2 + 1; g.fillRect(Math.round(p.x), Math.round(p.y), Math.round(w), 2); }
       else g.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
     }

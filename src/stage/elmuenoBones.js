@@ -17,6 +17,8 @@ import { sfx } from '../audio/sfx.js';
 import { INK, P, FLOOR } from './elmuenoBossStage.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
+// a stand-in for the glow layer that draws nothing (the false dancers have no glows)
+const NO_GLOW = new Proxy({}, { get: () => function () { return this; } });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------------------------------------------------------------- tunables (frames at NORMAL - sp() shortens them)
@@ -434,29 +436,35 @@ export class ElmuenoBones {
   }
 
   // ================================================================ drawing them
-  /** The false dancers of DANZA MACABRA: drawn like him (his own drawHim, moved onto each), but with no fire in their hearts. */
+  /**
+   * The false dancers of DANZA MACABRA, dancing in unison: drawn like him (his own drawHim) but with cold hearts and
+   * fewer facets - one figure built per facing and stamped at each dancer's spot (the 3D model's `capture` / `stamp`);
+   * a lunging one is built on its own.
+   */
   drawDancers(g, gl, t) {
     const D = this.bx.dance; if (!D) return;
-    const K = this.k, keep = { x: K.x, dir: K.dir, p: { ...K.p }, noHeart: K.noHeart, hidden: K.hidden };
+    const K = this.k, M = this.m3, keep = { x: K.x, y: K.y, dir: K.dir, p: { ...K.p }, noHeart: K.noHeart }, built = {};
     for (const d of D.ds) {
       if (d.dead || d.real) continue;
-      K.x = d.x; K.dir = d.dir || 1; K.noHeart = true;
-      if (d.lunge) this.aim('slash1', 1); else this.dancePose(K.p, D.t + d.ph);
-      this.drawHim(g, gl, false, t);
+      const dir = d.dir || 1, key = d.lunge ? 'l' + d.i : dir;
+      if (!built[key]) {
+        K.x = d.x; K.dir = dir; K.noHeart = true;
+        if (d.lunge) this.aim('slash1', 1); else this.dancePose(K.p, D.t);
+        const from = M.parts.length; this.lodK = 0.6; this.drawHim(g, NO_GLOW, false, t); this.lodK = 1;   // (no glows: every copy looks the same)
+        built[key] = { ops: M.capture(from), x: d.x };
+      }
+      M.stamp(built[key].ops, d.x - built[key].x, 0);
     }
     Object.assign(K, keep);
   }
   /** Draws the tricks: the skull in flight (or in his hand), the scattered bones, flying forearms, drum waves and chord, the cage, the serpent, the wall and the wind. */
   drawBones(g, gl, t) {
     const X = this.bx, K = this.k, sc = K.size, f = K.form;
-    if (X.heldSkull) { const j = this.joints(); this.skull(g, gl, { x: j.h1.x, y: j.h1.y - 12 }, 0.3, K.dir, sc, f, t, 0.5); }
-    if (X.skull) { const S = X.skull; gl.fillStyle(P.mari, 0.25); gl.fillCircle(S.x, S.y, 22); this.skull(g, gl, S, S.rot, S.dir, sc * 0.95, f, t, S.jaw); if (S.st === 'out') { g.fillStyle(INK, 0.25); g.fillEllipse(S.x, 0, 26, 6); } }
-    for (const b of X.bones) this.drawBonePiece(g, gl, b.x, b.y, b.rot, b.kind, sc, t);
-    for (const arm of X.arms) {                                                               // a flying forearm: two bones, a grasping hand, a marigold trail
-      const L = Math.hypot(arm.vx, arm.vy) || 1, ux = arm.vx / L || this.k.dir, uy = arm.vy / L, e = { x: arm.x - ux * 22 * sc, y: arm.y - uy * 22 * sc };
-      for (let i = 1; i < 5; i++) { gl.fillStyle(f === 'lord' ? P.neonP : P.mari, 0.3 - i * 0.05); gl.fillCircle(e.x - ux * i * 8, e.y - uy * i * 8, 6 - i); }
-      this.bone(g, e, arm, 4.6 * sc, gl, null, true); this.hand(g, arm, f, t, gl, true, e, !!arm.prey);
-    }
+    const M = this.m3;
+    if (X.heldSkull) { const j = this.joints(), h = { x: j.h1.x, y: j.h1.y - 12 }; M.org = [h.x, h.y]; this.skull3d(gl, h, 0.3, K.dir, sc, f, 0.5, h.x, 0.8, t); }
+    if (X.skull) { const S = X.skull; gl.fillStyle(P.mari, 0.25); gl.fillCircle(S.x, S.y, 22); M.org = [S.x, S.y]; this.skull3d(gl, S, S.rot, S.dir, sc * 0.95, f, S.jaw, S.x, 0.8, t); if (S.st === 'out') { g.fillStyle(INK, 0.25); g.fillEllipse(S.x, 0, 26, 6); } }
+    for (const b of X.bones) this.bonePiece3d(gl, b.x, b.y, b.rot, b.kind, t);
+    for (const arm of X.arms) this.arm3d(gl, arm);                                      // a flying forearm (elmueno3d.js)
     for (const w of X.waves) {                                                                // a rolling note: arcs of sound and a note glyph
       const [y1, y2] = DRUM[w.kind], cy = (y1 + y2) / 2, col = w.kind === 'hi' ? P.teal : P.pink, a = Math.min(1, w.life / 20);
       for (let i = 0; i < 3; i++) { g.lineStyle(3 - i * 0.6, col, a * (1 - i * 0.25)); g.beginPath(); g.arc(w.x - w.dir * i * 7, cy, (y2 - y1) / 2 + 2, w.dir > 0 ? -1.1 : Math.PI - 1.1, w.dir > 0 ? 1.1 : Math.PI + 1.1); g.strokePath(); }
@@ -468,15 +476,6 @@ export class ElmuenoBones {
     if (X.snake) this.drawSnake(g, gl, t);
     if (X.wall) this.drawWall(g, gl, X.wall, t);
     if (X.wind) this.drawWind(g, gl, X.wind, t);
-  }
-  /** One loose bone lying about (SE DESARMA): his skull, his ribcage, his pelvis, a long bone or a short one. */
-  drawBonePiece(g, gl, x, y, rot, kind, sc, t) {
-    const f = this.k.form;
-    if (kind === 'skull') { this.skull(g, gl, { x, y: y - 8 }, rot, this.k.dir, sc * 0.9, f, t, 0.3); return; }
-    const c = Math.cos(rot), s = Math.sin(rot), R = (dx, dy) => ({ x: x + dx * c - dy * s, y: y + dx * s + dy * c }), col = f === 'lord' ? P.obs : P.bone;
-    if (kind === 'ribs') { for (let i = 0; i < 4; i++) { const p0 = R(-10, -8 + i * 5), p1 = R(0, -11 + i * 5), p2 = R(10, -8 + i * 5); g.lineStyle(5, INK, 1); g.strokePoints([p0, p1, p2], false); g.lineStyle(2.4, col, 1); g.strokePoints([p0, p1, p2], false); g.lineStyle(0); } this.limb(g, R(0, -12), R(0, 8), 3, col); return; }
-    if (kind === 'pelvis') { this.poly(g, [R(-12, -4), R(12, -4), R(8, 6), R(0, 8), R(-8, 6)], col); g.fillStyle(INK, 1); g.fillCircle(R(-5, 1).x, R(-5, 1).y, 2.5); g.fillCircle(R(5, 1).x, R(5, 1).y, 2.5); return; }
-    const L = kind === 'long' ? 15 : 8; this.bone(g, R(-L, 0), R(L, 0), 4.4 * sc, gl, null);
   }
   /** JAULA DE COSTILLAS: rib tips poking up out of the ground (the warning), then two banks of giant ribs arching over and meeting, a spine along the top. */
   drawCage(g, gl, C, t) {

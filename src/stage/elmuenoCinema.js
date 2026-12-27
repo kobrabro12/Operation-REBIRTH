@@ -261,7 +261,7 @@ export class ElmuenoCinema {
     if (Pr.hoe) { const hx = GX - 34; this.limb(b, { x: hx, y: 2 }, { x: hx - 22, y: -64 }, 4, 0x9a6a34); this.poly(b, [{ x: hx - 2, y: 0 }, { x: hx + 14, y: -4 }, { x: hx + 12, y: 4 }, { x: hx, y: 6 }], 0x8a8a98); }
     if (!Pr.out) { this.poly(x, [{ x: GX - 56, y: 2 }, { x: GX - 40, y: -12 }, { x: GX - 10, y: -18 }, { x: GX + 20, y: -16 }, { x: GX + 50, y: -8 }, { x: GX + 60, y: 2 }], 0x5a3420); for (let i = 0; i < 8; i++) { x.fillStyle(i % 2 ? 0x7a4a2a : 0x3e2414, 1); x.fillCircle(GX - 46 + i * 13, -8 - (i % 3) * 3, 3); } }
     else { this.poly(b, [{ x: GX - 60, y: 2 }, { x: GX - 48, y: -9 }, { x: GX - 26, y: -4 }, { x: GX + 26, y: -4 }, { x: GX + 50, y: -10 }, { x: GX + 64, y: 2 }], 0x5a3420); b.fillStyle(0x1a0c06, 1); b.fillEllipse(GX, -1, 54, 6); }
-    const S = Pr.skull; if (S) this.skull(x, gl, S, S.rot, this.k.dir, this.k.size, 'farmer', t, S.st === 'screw' ? Math.abs(Math.sin(this.t * 0.6)) : 0.2);
+    const S = Pr.skull; if (S) { this.m3.org = [S.x, S.y]; this.skull3d(gl, S, S.rot, this.k.dir, this.k.size, 'farmer', S.st === 'screw' ? Math.abs(Math.sin(this.t * 0.6)) : 0.2, S.x, 1, t); }
     for (const F of Pr.fly) { if (F.kind === 'hat') this.hatAt(x, F.cx ?? F.x, F.cy ?? F.y, Math.sin(F.t * 0.6) * 0.3); else { const c = Math.cos(F.rot), s = Math.sin(F.rot); this.limb(x, { x: F.x - c * 30, y: F.y - s * 30 }, { x: F.x + c * 30, y: F.y + s * 30 }, 4, 0x9a6a34); } }
   }
   /** His straw sombrero on its own (on the cross, flying to his head): brim, crown, red band. */
