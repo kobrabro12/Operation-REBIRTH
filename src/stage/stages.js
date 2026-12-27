@@ -28,6 +28,7 @@ import { SmudgeBossStage, drawBlankCanvasPreview } from './smudgeBossStage.js';
 import { MaestroBossStage, drawGrandOperaPreview } from './maestroBossStage.js';
 import { HoppleBossStage, drawHappyHillsPreview } from './hoppleBossStage.js';
 import { KagariBossStage, drawNeonRooftopPreview } from './kagariBossStage.js';
+import { ElmuenoBossStage, drawMictlanPreview } from './elmuenoBossStage.js';
 import { TakeStage, drawTakePreview } from './takeStage.js';
 import { StarBossStage, drawObservatoryPreview } from './starBossStage.js';
 import { UndergroundStage, drawUndergroundPreview } from './undergroundStage.js';
@@ -233,6 +234,9 @@ export const STAGES = [
   { id: 'neon-rooftop', music: 'bgm_boss_kagari', name: 'THE NEON ROOFTOP', available: true, bossArena: 'kagari', make: (scene) => new KagariBossStage(scene),
     blurb: ['A rooftop in the rain, high over a neon city,', 'a dead kaiju lying across the skyline.'],
     hazard: 'NEON SIGN: A SIGN TEARS LOOSE AND FALLS ON THE MARK.\nSTEAM VENT: A ROOF VENT BLASTS A COLUMN OF STEAM.', preview: drawNeonRooftopPreview },
+  { id: 'road-to-mictlan', music: 'bgm_boss_elmueno', name: 'THE ROAD TO MICTLAN', available: true, bossArena: 'elmueno', make: (scene) => new ElmuenoBossStage(scene),
+    blurb: ['A poor farmer\'s milpa on the Day of the Dead,', 'and the long marigold road down to Mictlan.'],
+    hazard: 'CALAVERA RAIN: SUGAR SKULLS FALL ON THE GLOWING MARKS.\nCANDLE FLARE: A CANDLE FLARES INTO A COLUMN OF FIRE.', preview: drawMictlanPreview },
   { id: 'sector-zero', music: 'bgm_boss_wiperware', name: 'SECTOR ZERO', available: true, bossArena: 'wiperware', make: (scene) => new WiperwareBossStage(scene),
     blurb: ['The inside of a dying computer, hanging in', 'a red void. Something in it is still beating.'],
     hazard: 'POP-UP STORM: ERROR WINDOWS FALL, THEN LIE AS LEDGES.\nSCANNING: A RED SCAN LINE FIRES ACROSS THE FLOOR.', preview: drawWiperPreview },
