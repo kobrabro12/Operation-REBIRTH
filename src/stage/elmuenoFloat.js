@@ -21,7 +21,7 @@ const EDGE = 252;
 /** THE LORD floats instead of walking: hover height, bob, gliding drift, limp legs, his shadow and dripping motes. */
 export class ElmuenoFloat {
   /** Is he floating now (his final form, not resting / in a cutscene / dying)? */
-  floating() { const B = this.boss; return this.k.form === 'lord' && !!B && !B.dying && !this.rest && !this.cut; }
+  floating() { const B = this.boss; return this.k.form === 'lord' && !!B && !B.dying && !B.gloat && !this.rest && !this.cut; }
   /** One frame: eases his hover height toward where it should be, bobs, lets his legs hang, drips motes. */
   stepFloat(match) {
     const K = this.k, on = this.floating(), B = this.boss;

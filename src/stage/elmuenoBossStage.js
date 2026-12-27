@@ -37,6 +37,7 @@ import { ElmuenoRest } from './elmuenoRest.js';
 import { ElmuenoFloat } from './elmuenoFloat.js';
 import { ElmuenoErupt, VOLC } from './elmuenoErupt.js';
 import { ElmuenoLegion } from './elmuenoLegion.js';
+import { ElmuenoEndings } from './elmuenoEndings.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -647,6 +648,7 @@ export class ElmuenoBossStage extends BossArena {
     else if (!B) this.drawHim(g, gl, false, t);
     this.drawFx(x, gl, t);
     this.drawErupt(x, gl, b, t);
+    this.drawGloat(x, gl, t); this.drawHome(x, gl, t);                                         // (his win / his death: elmuenoEndings.js)
     this.drawBones(x, gl, t);
     if (!sim) { this.drawRest(x); this.drawSteam(gl, t); }
     this.m3.flush(K.hidden ? 1 : K.alpha);
@@ -765,7 +767,7 @@ export function drawMictlanPreview(g, x, y, w, h) {
   g.fillStyle(P.red, 1); g.fillRect(cx - h * 0.08, cy - h * 0.13, h * 0.16, 2);
 }
 
-for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat], ['elmuenoErupt.js', ElmuenoErupt], ['elmuenoLegion.js', ElmuenoLegion]]) {
+for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat], ['elmuenoErupt.js', ElmuenoErupt], ['elmuenoLegion.js', ElmuenoLegion], ['elmuenoEndings.js', ElmuenoEndings]]) {
   for (const key of Object.getOwnPropertyNames(Mix.prototype)) {
     if (key === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(ElmuenoBossStage.prototype, key)) throw new Error('elmuenoBossStage: ' + file + ' redefines ' + key);

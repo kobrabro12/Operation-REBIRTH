@@ -28,7 +28,6 @@ const CUTS = {
   mictlan: { n: 470, crack: 60, fall: 120, black: 170, light: [190, 280], cape: 290, crown: 320, daggers: 350, roar: 400, l: [[6, 'NO... NOT YET. I\'M NOT DONE.'], [300, 'YOU CAME FOR THE HARVEST...'], [370, 'THEN REAP WHAT LIES BELOW. ¡SOY EL SEÑOR DEL MICTLAN!']] },
 };
 // his death: its length, when his bones turn white, when he starts to drift away, his lines
-const DIE = { len: 470, white: 120, rise: 300, gone: 420, lines: [[20, '...AY. THE CROWN... IT\'S SO HEAVY.'], [150, '...HAH. YOU FIGHT LIKE MY GRANDSON.'], [250, 'GRACIAS, AMIGO. I\'D FORGOTTEN HOW GOOD IT FEELS... TO BE REMEMBERED.'], [360, 'TELL THEM... I MADE IT HOME.']] };
 // the letterbox's bar height
 const BARS = 30;
 
@@ -279,11 +278,7 @@ export class ElmuenoCinema {
   /** The camera for cutscenes and his death (when someone's watching), or the intro's. */
   introCam() {
     const B = this.boss;
-    if (!this.cut && B && B.dying && this.watched && this.ccam) {
-      const j = this.joints(), w = B.dying < DIE.white ? { x: j.chest.x, y: j.chest.y - 10, zoom: 1.4 } : { x: this.k.x, y: -70, zoom: 1.45 };   // (later: low enough that the sombrero he leaves stays above the HUD)
-      this.ccam = { x: lerp(this.ccam.x, w.x, 0.05), y: lerp(this.ccam.y, w.y, 0.05), zoom: lerp(this.ccam.zoom, w.zoom, 0.05) };
-      return { ...this.ccam, exact: true };
-    }
+    if (!this.cut) { const ec = this.endCam(); if (ec) return ec; }                          // (his win / his death: elmuenoEndings.js)
     if (!this.cut) return BossArena.prototype.introCam.call(this);
     const w = this.cut.shot || { x: 0, y: -120, zoom: 1 };
     this.ccam = { x: lerp(this.ccam.x, w.x, 0.08), y: lerp(this.ccam.y, w.y, 0.08), zoom: lerp(this.ccam.zoom, w.zoom, 0.08) };
@@ -291,36 +286,11 @@ export class ElmuenoCinema {
   }
 
   // ---------------------------------------------------------------- his death, his gloat
-  deathLen() { return DIE.len; }
   /** The death begins: everything stops, the letterbox closes, the camera moves in. */
   onDeath(match) {
     this.clearFx(); this.fx.minions = []; this.cut = null; this.next = null;
     if (this.watched && match) { const cam = match.worldCam || match.cameras.main; this.ccam = { x: cam.midPoint.x, y: cam.midPoint.y, zoom: cam.zoom }; this.barsOn = true; duckMusic(0.4); }
   }
-  /**
-   * THE LAST HARVEST, again: the LORD staggers, his crown cracks and his daggers gutter out; the neon drains from his
-   * bones until they're white again and he's the old farmer in his sombrero, kneeling; marigold light breaks through
-   * Mictlan; he thanks you, and drifts up and away as marigold petals - his sombrero left behind on the ground.
-   */
-  stepDeath(match) {
-    const B = this.boss, t = B.dying, K = this.k; K.y = 0; K.hidden = false;
-    if (t < DIE.white) { this.aim('kneel', 0.05); K.x += Math.sin(t * 0.8) * 0.6; if (t % 14 === 0) { sfx('glass', 0.4, 0.6 + t / 300); match.shake(3, 5); } if (t === 40) { K.wp = null; K.wp2 = null; sfx('flame', 0.6, 0.5); } this.neonK = Math.max(0, 1 - t / DIE.white); }
-    if (t === DIE.white) { this.flashW = 10; K.form = 'farmer'; this.neonK = 1; this.goldK = 0; sfx('ding', 0.8, 0.7); this.petalBurst(match, K.x, -70); }
-    if (t > DIE.white) { this.aim('pray', 0.05); this.goldK = Math.min(1, (t - DIE.white) / 80); }
-    if (t > DIE.rise) { K.alpha = Math.max(0, 1 - (t - DIE.rise) / (DIE.gone - DIE.rise)); if (t % 2 === 0) { const j = this.joints(); match.particles.push({ x: j.chest.x + (Math.random() - 0.5) * 50, y: j.chest.y + (Math.random() - 0.5) * 80, vx: (Math.random() - 0.5) * 1.2, vy: -1.2 - Math.random() * 1.5, life: 70, color: [P.mari, P.mari2, 0xffffff][t % 3], size: 3, drag: 0.99 }); } }
-    if (t === DIE.gone) { this.leftHat = { x: K.x + 14, y: -4 }; K.hidden = true; sfx('ding', 0.6, 1.2); }
-    if (this.watched) { for (const [at, line] of DIE.lines) if (t === at) this.say(line, 'DON ELMUENO', 100); }
-    else if (t === 150) match.popText({ x: K.x, y: -160 }, 'GRACIAS, AMIGO.', '#ffc23a');
-  }
-  /** You lost: he dances a zapateado and whoops (¡AJUA!). */
-  onGloat(match, t) {
-    const K = this.k; Object.assign(K, { hidden: false, alpha: 1 }); K.y = Math.min(0, K.y + 10);
-    const s = Math.sin(t * 0.35); this.aim('raise', 0.1); K.p.t1 = 0.3 + s * 0.5; K.p.s1 = K.p.t1 - 0.4; K.p.t2 = -0.2 - s * 0.5; K.p.s2 = K.p.t2 - 0.4;
-    K.p.u1 = 2.4 + Math.sin(t * 0.2) * 0.4; K.p.u2 = 2.4 - Math.sin(t * 0.2) * 0.4;
-    if (t % 11 === 0) sfx('land', 0.3, 1.4 + (t % 22 ? 0 : 0.2));
-    if (t === 12) this.word('¡AJÚA!', '#ff9a1a');
-  }
-
   // ---------------------------------------------------------------- the screen layer
   /** The letterbox, the dusk-to-night / into-the-dark washes, flashes, the world label and indicator, sound words, the subtitle. */
   drawScreen(t) {
