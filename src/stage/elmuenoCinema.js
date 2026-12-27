@@ -14,7 +14,13 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (q) => 1 - Math.pow(1 - clamp(q, 0, 1), 3);
 // the intro's length (frames of entrance) and its beats (fractions of it)
-const INTRO = { n: 460, hoe: 0.34, look: 0.38, l1: 0.4, l2: 0.6, draw: 0.76, l3: 0.8 };
+// THE OPENING (frames into the entrance, after bossBase's wide shot): the caption, the candles lighting, the grave shaking, his hands
+// bursting out, hauling himself up, headless, the skull popping out, picked up, screwed on, the stretch and his first line, the hat,
+// the hoe, turning to you, his lines, the machete drawn, the last line, his eyes igniting; n = its length
+const INTRO = { n: 900, title: 150, candles: 110, grave: 250, hand: 292, out: 336, up: 404, skull: 428, pick: 478, screw: 494, click: 514, stretch: 526, l1: 540, hat: 616, hoe: 640, turn: 664, l2: 668, l3: 744, draw: 800, l4: 818, ignite: 872 };
+// his grave's x (his starting spot); the path's candles: how many, the first one's x, the gap, frames between lightings
+const GX = 120;
+const CANDLES = { n: 9, x0: -236, step: 36, every: 15 };
 // the act changes: their lengths and beats (frames)
 const CUTS = {
   ofrenda: { n: 430, walk: 40, kneel: 150, light: 190, night: 250, flash: 320, rise: 340, l: [[4, '...AY. MIS HUESOS. MY OLD BONES.'], [160, 'THEY STILL SET A PLATE FOR ME... THEY STILL REMEMBER.'], [345, '¡AHORA SI! LET\'S DANCE, AMIGO!']] },
@@ -123,6 +129,7 @@ export class ElmuenoCinema {
    */
   onHurt(match, r, d) {
     const B = this.boss; if (!B) return;
+    this.danzaHurt(match);
     const nx = this.act + 1;
     if (nx < ACTS.length) B.hp = Math.max(B.hp, B.max * ACTS[nx].at - 1);
     if (r.head && this.dizzy > 0) match.popText({ x: this.core().x, y: this.core().y - 70 }, '¡AY!', '#ffe060');
@@ -135,33 +142,136 @@ export class ElmuenoCinema {
   }
 
   // ---------------------------------------------------------------- the intro
-  /** A real player's intro: from now on cutscenes play (`watched`); the entrance runs long (`INTRO.n`). */
-  startIntro(match) { this.introEnter = INTRO.n; BossArena.prototype.startIntro.call(this, match); this.watched = true; }
+  /** A real player's intro: from now on cutscenes play (`watched`); the entrance runs long (`INTRO.n`); his grave is dressed. */
+  startIntro(match) { this.introEnter = INTRO.n; BossArena.prototype.startIntro.call(this, match); this.watched = true; this.introStart(); }
+  /** The opening's starting state: he's under his field (no head, no hat, nothing in his hands); the candles are out, his hat on the cross, his hoe in the dirt. */
+  introStart() {
+    Object.assign(this.k, { x: GX, y: 150, dir: -1, hidden: true, noHead: true, noHat: true, wp: null, wp2: null, jaw: 0 });
+    this.props = { lit: 0, hat: true, hoe: true, out: false, skull: null, fly: [], flare: 0 };
+  }
   /**
-   * THE ENTRANCE (k = 0..1): he's hoeing his milpa at dusk, humming; he stops, leans on the hoe and looks at you
-   * - ¿EH? A VISITOR... -, tells you this field is all he has left, then swaps the hoe for his machete: harvest me first.
+   * THE OPENING (k = 0..1 of `INTRO.n` frames, after bossBase's wide shot of the empty field): 2 DE NOVIEMBRE -
+   * DIA DE MUERTOS over the dusk; the camera follows a path of marigold petals as its candles light one by one, up to
+   * an old grave in the corn (a cross with a straw hat on it, a hoe in the dirt); the ground shakes, two bony hands burst
+   * out of the soil and he claws his way up out of his grave - with no head. He pats his neck, puzzled; his skull pops
+   * out of the dirt and rolls to his feet; he picks it up and screws it back on (CLICK), stretches (CRACK! CRACK!),
+   * takes his hat off the cross and his hoe out of the dirt, and notices you. Three lines, then he flings the hoe away,
+   * draws his machete, the candles flare, a gust of marigolds - and his eyes ignite.
    */
   introPose(match, k, t, n) {
     this.t++; this.tickFx();
-    const K = this.k; K.x = 120; K.y = 0;
-    if (k < INTRO.hoe) {
-      K.wp = 'hoe'; K.dir = 1; this.aim(Math.floor(t / 34) % 2 ? 'chop' : 'wind', 0.12);
-      if (t % 34 === 17) { sfx('land', 0.4, 0.9); this.dirt(match, K.x + 40); }
-      if (t % 50 === 10) match.particles.push({ x: K.x - 4, y: -150, vx: 0.5, vy: -0.6, life: 50, color: P.mari2, size: 3, drag: 0.99 });   // humming: a little note of light
-    } else if (k < INTRO.draw) { K.wp = 'hoe'; K.dir = -1; this.aim('idle', 0.1); K.p.sw = lerp(K.p.sw, 0.3, 0.1); }
-    else { K.wp = 'machete'; K.dir = -1; this.aim('stance', 0.12); }
-    if (t === Math.round(INTRO.look * n)) { sfx('ding', 0.5, 1.4); }
-    if (t === Math.round(INTRO.l1 * n)) this.say('¿EH? A VISITOR... ON THE NIGHT THE DEAD COME HOME?', 'DON ELMUENO', 110);
-    if (t === Math.round(INTRO.l2 * n)) this.say('THIS LITTLE FIELD IS ALL I HAVE LEFT, AMIGO.', 'DON ELMUENO', 100);
-    if (t === Math.round(INTRO.draw * n)) { sfx('shing', 1, 0.8); const j = this.joints(); this.arc(j.chest.x, j.chest.y, 50, -1.2, 1.0, P.mari2); }
-    if (t === Math.round(INTRO.l3 * n)) this.say('IF YOU WANT IT... YOU\'LL HAVE TO HARVEST ME FIRST.', 'DON ELMUENO', 110);
+    if (k <= 0) { this.introStart(); return; }
+    if (k >= 1) { this.introEnd(); return; }
+    const K = this.k, Pr = this.props, at = (x) => t === x;
+    this.stepProps(match);
+    if (at(1)) { this.caption = { a: '2 DE NOVIEMBRE', b: 'DIA DE MUERTOS  -  THE NIGHT THE DEAD COME HOME', t: 0, life: INTRO.title }; sfx('wind', 0.4, 0.7); }
+    if (t >= INTRO.candles) { const lit = Math.min(CANDLES.n, Math.floor((t - INTRO.candles) / CANDLES.every) + 1); if (lit > Pr.lit) { Pr.lit = lit; const cx = CANDLES.x0 + (lit - 1) * CANDLES.step; sfx('ding', 0.3, 1.5 + lit * 0.06); for (let i = 0; i < 6; i++) match.particles.push({ x: cx, y: -16, vx: (Math.random() - 0.5) * 1.5, vy: -1 - Math.random() * 1.5, life: 30, color: [P.mari, P.mari2, 0xffffff][i % 3], size: 2, drag: 0.97 }); } }
+    if (t >= INTRO.grave && t < INTRO.hand) { if (t % 8 === 0) { match.shake(2 + (t - INTRO.grave) / 12, 6); sfx('rumble', 0.4, 1.3); } if (t % 4 === 0) match.particles.push({ x: GX + (Math.random() - 0.5) * 60, y: -4, vx: (Math.random() - 0.5) * 2, vy: -2 - Math.random() * 2, life: 24, color: [0x6a4028, 0x9a6a42][t % 2], size: 3, drag: 0.96, grav: 0.2 }); }
+    if (at(INTRO.hand)) { K.hidden = false; K.y = 122; this.aim('raise', 1); sfx('bighit', 0.8, 0.5); sfx('clack', 1, 0.7); match.shake(9, 14); this.dirt(match, GX); this.dirt(match, GX - 20); this.word('¡CRACK!', '#f4ecd8'); }
+    if (t > INTRO.hand && t < INTRO.out) { this.aim('raise', 0.3); K.y = 122 - (t - INTRO.hand) * 0.15; const c = Math.sin(t * 0.5); K.p.f1 = 3.2 + c * 0.25; K.p.f2 = 3.2 - c * 0.25; if (t % 9 === 0) sfx('clack', 0.4, 0.9 + Math.random() * 0.4); }
+    if (t >= INTRO.out && t < INTRO.up) {                                                        // hauling himself out, an arm at a time
+      const q = (t - INTRO.out) / (INTRO.up - INTRO.out); K.y = lerp(116, 0, 1 - Math.pow(1 - q, 2));
+      this.aim(Math.floor(t / 14) % 2 ? 'raise' : 'grab', 0.2); if (t % 14 === 0) { sfx('clack', 0.6, 0.8); this.dirt(match, GX + (Math.random() - 0.5) * 30); }
+    }
+    if (at(INTRO.up)) { K.y = 0; Pr.out = true; this.aim('idle', 1); }
+    if (t > INTRO.up && t < INTRO.pick - 15) {                                                   // ...headless: patting where his head should be
+      this.aim('idle', 0.2); K.p.u1 = 2.5 + Math.sin(t * 0.3) * 0.2; K.p.f1 = 3.6; K.p.u2 = 0.8 + Math.sin(t * 0.25) * 0.4;
+      if (at(INTRO.up + 8)) this.word('¿...?', '#f4ecd8');
+    }
+    if (at(INTRO.skull)) { Pr.skull = { x: GX - 54, y: 6, vx: 0, vy: -8, rot: 0, st: 'pop' }; sfx('pop', 0.8, 0.7); this.dirt(match, GX - 54); K.dir = -1; }
+    if (t >= INTRO.pick - 15 && t < INTRO.pick) this.aim('crouch', 0.15);
+    if (at(INTRO.pick) && Pr.skull) { Pr.skull.st = 'held'; sfx('clack', 0.7, 1); }
+    if (t >= INTRO.pick && t < INTRO.screw) this.aim('raise', 0.12);
+    if (t >= INTRO.screw && t < INTRO.click) { this.aim('raise', 0.2); K.p.f1 = 3.5; K.p.f2 = 3.4; if (Pr.skull) { Pr.skull.st = 'screw'; if (t % 4 === 0) sfx('clack', 0.5, 1.1 + (t % 8 ? 0.2 : 0)); } }
+    if (at(INTRO.click)) { K.noHead = false; Pr.skull = null; sfx('clack', 1, 0.6); this.word('CLICK!', '#f4ecd8'); K.jaw = 1; }
+    if (t > INTRO.click && t < INTRO.hat - 10) {                                                 // the stretch: CRACK! CRACK!
+      this.aim('roar', 0.06); K.jaw = 0;
+      if (at(INTRO.stretch) || at(INTRO.stretch + 18) || at(INTRO.stretch + 30)) { sfx('clack', 1, 0.6 + Math.random() * 0.3); this.word(t === INTRO.stretch + 30 ? '¡AAAH!' : '¡CRACK!', '#f4ecd8'); }
+      if (at(INTRO.l1)) this.say('¡AY, MIS HUESOS! A WHOLE YEAR IN THE GROUND...', 'DON ELMUENO', 80);
+    }
+    if (t >= INTRO.hat - 10 && t < INTRO.hoe) { K.dir = 1; this.aim('grab', 0.15); }
+    if (at(INTRO.hat)) { Pr.hat = false; Pr.fly.push({ kind: 'hat', x: GX + 38, y: -78, tx: 0, t: 0, life: 12 }); sfx('whoosh', 0.6, 1.2); }
+    if (at(INTRO.hat + 12)) { K.noHat = false; sfx('clack', 0.4, 1.4); }
+    if (t >= INTRO.hoe && t < INTRO.turn) { K.dir = -1; this.aim(t < INTRO.hoe + 8 ? 'crouch' : 'idle', 0.18); }
+    if (at(INTRO.hoe + 8)) { Pr.hoe = false; K.wp = 'hoe'; sfx('shing', 0.5, 0.6); this.dirt(match, GX - 34); }
+    if (t >= INTRO.turn && t < INTRO.draw) { K.dir = -1; this.aim('idle', 0.1); K.p.sw = lerp(K.p.sw, 0.3, 0.1); K.p.head = t < INTRO.l3 ? 0.22 : 0.05; }
+    if (at(INTRO.l2)) { this.say('¿EH? A VISITOR... ON THE NIGHT THE DEAD COME HOME?', 'DON ELMUENO', 72); sfx('ding', 0.4, 1.3); }
+    if (at(INTRO.l3)) this.say('THIS LITTLE FIELD IS ALL I HAVE LEFT, AMIGO.', 'DON ELMUENO', 64);
+    if (at(INTRO.draw)) {                                                                        // the hoe flung away, the machete drawn, the candles flare, the gust
+      Pr.fly.push({ kind: 'hoe', x: K.x, y: -60, vx: 5, vy: -9, rot: 0, t: 0, life: 60 }); K.wp = 'machete'; Pr.flare = 1;
+      sfx('shing', 1, 0.8); sfx('wind', 0.8, 0.9); const j = this.joints(); this.arc(j.chest.x, j.chest.y, 56, -1.3, 1.1, P.mari2);
+      for (let i = 0; i < 60; i++) match.particles.push({ x: -340 + Math.random() * 40, y: -200 + Math.random() * 200, vx: 6 + Math.random() * 5, vy: (Math.random() - 0.5) * 2, life: 90, color: [P.mari, P.mari2, 0xff7a2a][i % 3], size: 3, drag: 0.995 });
+    }
+    if (t >= INTRO.draw) this.aim('stance', 0.1);
+    if (at(INTRO.l4)) this.say('IF YOU WANT IT... YOU\'LL HAVE TO HARVEST ME FIRST.', 'DON ELMUENO', 70);
+    if (at(INTRO.ignite)) { this.flashW = 8; sfx('bighit', 0.9, 0.6); sfx('roar', 0.5, 1.5); match.shake(8, 12); this.petalBurst(match, K.x, -90); this.eyeFlare = 30; }
   }
-  /** The freeze frame: on his skull and machete. */
-  introAt() { const j = this.joints(); return { x: j.chest.x, y: j.head.y + 30, zoom: 1.45 }; }
-  /** The entrance's camera: the field at dusk, then on him working, then close as he turns. */
-  introShot(k) { const j = this.joints(); return k < INTRO.hoe ? { x: 60, y: -90, zoom: 1.15 } : k < INTRO.draw ? { x: j.chest.x, y: j.chest.y - 20, zoom: 1.6 } : { x: j.chest.x, y: j.chest.y - 10, zoom: 1.45 }; }
-  /** After the intro he stands ready. */
-  endIntro() { BossArena.prototype.endIntro.call(this); this.k.wp = 'machete'; this.sub = null; }
+  /** The opening's props each frame: the skull popping out of the dirt and rolling to his feet (then in his hand, then screwed on), things thrown through the air, the candles' flare dying down. */
+  stepProps(match) {
+    const Pr = this.props, K = this.k; if (!Pr) return;
+    const S = Pr.skull;
+    if (S && S.st === 'pop') { S.vy += 0.4; S.y += S.vy; S.vx = (K.x - 22 - S.x) * 0.05; S.x += S.vx; S.rot += S.vx * 0.1; if (S.y > -12) { S.y = -12; S.vy = Math.abs(S.vy) > 2 ? -Math.abs(S.vy) * 0.45 : 0; if (S.vy) sfx('clack', 0.4, 1.2); } }
+    else if (S && S.st === 'held') { const j = this.joints(); S.x = j.h1.x; S.y = j.h1.y - 10; S.rot *= 0.9; }
+    else if (S && S.st === 'screw') { const j = this.joints(); S.x = lerp(S.x, j.head.x, 0.3); S.y = lerp(S.y, j.head.y, 0.3); S.rot = Math.sin(this.t * 0.7) * 0.5; }
+    for (const F of Pr.fly) { F.t++; if (F.kind === 'hat') { const j = this.joints(), q = F.t / F.life; F.cx = lerp(F.x, j.head.x, q); F.cy = lerp(F.y, j.head.y - 14, q) - Math.sin(q * Math.PI) * 30; } else { F.vy += 0.4; F.x += F.vx; F.y += F.vy; F.rot += 0.35; } }
+    Pr.fly = Pr.fly.filter((F) => F.t < F.life);
+    if (Pr.flare > 0) Pr.flare = Math.max(0, Pr.flare - 0.008);
+    if (this.eyeFlare > 0) this.eyeFlare--;
+  }
+  /** The opening's end state (it ended, or was skipped): him whole, hat on, machete in hand, standing ready; the props stay until the card fades. */
+  introEnd() {
+    Object.assign(this.k, { x: GX, y: 0, dir: -1, hidden: false, noHead: false, noHat: false, wp: 'machete', jaw: 0 });
+    this.aim('stance', 1);
+    if (this.props) Object.assign(this.props, { lit: CANDLES.n, hat: false, hoe: false, out: true, skull: null, fly: [] });
+  }
+  /** The freeze frame: close on his skull, the machete up. */
+  introAt() { const j = this.joints(); return { x: j.chest.x - 10, y: j.head.y + 26, zoom: 1.55 }; }
+  /** The opening's camera, shot by shot (bossBase eases between them). */
+  introShot(k) {
+    const t = k * INTRO.n, j = this.joints();
+    if (t < INTRO.candles) return { x: 10, y: -150, zoom: 1.0 };
+    if (t < INTRO.grave) return { x: lerp(-215, GX - 40, (t - INTRO.candles) / (INTRO.grave - INTRO.candles)), y: -36, zoom: 1.9 };
+    if (t < INTRO.out) return { x: GX, y: -34, zoom: 2.0 };
+    if (t < INTRO.up) return { x: GX, y: -60, zoom: 1.7 };
+    if (t < INTRO.click) return { x: GX - 16, y: -70, zoom: 1.75 };
+    if (t < INTRO.hat - 10) return { x: GX, y: -95, zoom: 1.45 };
+    if (t < INTRO.turn) return { x: GX + 16, y: -85, zoom: 1.6 };
+    if (t < INTRO.draw) return { x: GX - 80, y: -80, zoom: 1.3 };
+    if (t < INTRO.ignite) return { x: j.chest.x - 30, y: -95, zoom: 1.5 };
+    return { x: j.chest.x - 10, y: j.head.y + 30, zoom: 1.7 };
+  }
+  /** After the intro he stands ready; the opening's props and caption go. */
+  endIntro() { BossArena.prototype.endIntro.call(this); this.introEnd(); this.props = null; this.caption = null; this.sub = null; }
+  /**
+   * The opening's props in the world: the path of marigold petals and its candles (lit one by one, flaring at the end)
+   * behind him; his grave - a mound of earth (in front of him while he's still coming out of it, then a torn-open pit),
+   * a wooden cross with his straw hat on it, his hoe stuck in the dirt; things in the air (his skull, his hat, the hoe).
+   */
+  drawProps(b, x, gl, t) {
+    const Pr = this.props; if (!Pr) return;
+    for (let px = -270; px < GX - 30; px += 12) { const w = Math.sin(px * 0.7) * 2; this.marigold(b, px + w, -1 + Math.cos(px) * 1.5, 3.2, 0.95); }
+    for (let i = 0; i < CANDLES.n; i++) {
+      const cx = CANDLES.x0 + i * CANDLES.step; this.box(b, cx - 3, -14, 6, 14, 0xfff0d0);
+      if (i < Pr.lit) { const h = 8 + Pr.flare * 40 + Math.sin(t * 0.3 + i) * 2; this.flame(b, cx, -14, 3 + Pr.flare * 4, h, t + i * 7, P.mari); gl.fillStyle(P.mari, 0.18 + Pr.flare * 0.3); gl.fillCircle(cx, -18, 14 + Pr.flare * 22); }
+    }
+    const cxx = GX + 38;                                                                          // the cross, and his hat hung on it
+    this.box(b, cxx - 3, -74, 6, 74, 0x6a4a2a); this.box(b, cxx - 18, -60, 36, 6, 0x6a4a2a);
+    for (let i = 0; i < 3; i++) this.marigold(b, cxx - 10 + i * 10, -3, 4);
+    if (Pr.hat) this.hatAt(b, cxx, -76, 0);
+    if (Pr.hoe) { const hx = GX - 34; this.limb(b, { x: hx, y: 2 }, { x: hx - 22, y: -64 }, 4, 0x9a6a34); this.poly(b, [{ x: hx - 2, y: 0 }, { x: hx + 14, y: -4 }, { x: hx + 12, y: 4 }, { x: hx, y: 6 }], 0x8a8a98); }
+    if (!Pr.out) { this.poly(x, [{ x: GX - 56, y: 2 }, { x: GX - 40, y: -12 }, { x: GX - 10, y: -18 }, { x: GX + 20, y: -16 }, { x: GX + 50, y: -8 }, { x: GX + 60, y: 2 }], 0x5a3420); for (let i = 0; i < 8; i++) { x.fillStyle(i % 2 ? 0x7a4a2a : 0x3e2414, 1); x.fillCircle(GX - 46 + i * 13, -8 - (i % 3) * 3, 3); } }
+    else { this.poly(b, [{ x: GX - 60, y: 2 }, { x: GX - 48, y: -9 }, { x: GX - 26, y: -4 }, { x: GX + 26, y: -4 }, { x: GX + 50, y: -10 }, { x: GX + 64, y: 2 }], 0x5a3420); b.fillStyle(0x1a0c06, 1); b.fillEllipse(GX, -1, 54, 6); }
+    const S = Pr.skull; if (S) this.skull(x, gl, S, S.rot, this.k.dir, this.k.size, 'farmer', t, S.st === 'screw' ? Math.abs(Math.sin(this.t * 0.6)) : 0.2);
+    for (const F of Pr.fly) { if (F.kind === 'hat') this.hatAt(x, F.cx ?? F.x, F.cy ?? F.y, Math.sin(F.t * 0.6) * 0.3); else { const c = Math.cos(F.rot), s = Math.sin(F.rot); this.limb(x, { x: F.x - c * 30, y: F.y - s * 30 }, { x: F.x + c * 30, y: F.y + s * 30 }, 4, 0x9a6a34); } }
+  }
+  /** His straw sombrero on its own (on the cross, flying to his head): brim, crown, red band. */
+  hatAt(g, x, y, rot) {
+    const c = Math.cos(rot), s = Math.sin(rot), R = (dx, dy) => ({ x: x + dx * c - dy * s, y: y + dx * s + dy * c });
+    this.poly(g, [R(-32, 2), R(32, 2), R(28, 6), R(-28, 6)], P.straw2);
+    this.poly(g, [R(-32, 0), R(-28, -3), R(28, -3), R(32, 0), R(26, 4), R(-26, 4)], P.straw);
+    this.poly(g, [R(-11, -1), R(-9, -15), R(-3, -20), R(3, -20), R(9, -15), R(11, -1)], P.straw);
+    const b0 = R(-10, -5), b1 = R(10, -5); g.lineStyle(4, P.red, 1); g.lineBetween(b0.x, b0.y, b1.x, b1.y); g.lineStyle(0);
+  }
   /** The camera for cutscenes and his death (when someone's watching), or the intro's. */
   introCam() {
     const B = this.boss;
@@ -211,12 +321,18 @@ export class ElmuenoCinema {
   /** The letterbox, the dusk-to-night / into-the-dark washes, flashes, the world label and indicator, sound words, the subtitle. */
   drawScreen(t) {
     const g = this.uiG; if (!g) return;
-    g.clear(); this.whoT.setVisible(false); this.subT.setVisible(false); this.sfxT.setVisible(false); this.worldT.setVisible(false);
+    g.clear(); this.whoT.setVisible(false); this.subT.setVisible(false); this.sfxT.setVisible(false); this.worldT.setVisible(false); this.capT.setVisible(false); this.cap2T.setVisible(false);
     const W = VIEW_W, H = 360;
     if (this.nightK > 0) { g.fillStyle(0x0a0624, 0.6 * this.nightK); g.fillRect(0, 0, W, H); }
     if (this.blackK > 0) { g.fillStyle(0x000000, this.blackK); g.fillRect(0, 0, W, H); }
     if (this.goldK > 0 && this.boss && this.boss.dying) { g.fillStyle(P.mari, 0.15 * this.goldK); g.fillRect(0, 0, W, H); for (let i = 0; i < 6; i++) { g.fillStyle(P.mari2, 0.06 * this.goldK); g.fillTriangle(W / 2 + (i - 2.5) * 90, 0, W / 2 + (i - 2.5) * 90 + 40, 0, W / 2 + (i - 2.5) * 40, H); } }
     if (this.barK > 0.01) { const bh = BARS * this.barK; g.fillStyle(0x000000, 1); g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); for (let x = 0; x < W; x += 24) { g.fillStyle([P.pink, P.mari, P.teal, P.yellow, P.purple][(x / 24) % 5], this.barK); g.fillTriangle(x, bh, x + 24, bh, x + 12, bh + 8 * this.barK); } }   // (papel picado points on the letterbox)
+    if (this.caption) {                                                                         // the opening's caption: fading in, a marigold rule under it, fading out
+      const C = this.caption, a = Math.min(1, C.t / 25, (C.life - C.t) / 25), y = 150;
+      g.fillStyle(0x0a0624, 0.35 * a); g.fillRect(0, 0, W, H);
+      this.capT.setText(C.a).setPosition(W / 2, y).setAlpha(a).setVisible(true); this.cap2T.setText(C.b).setPosition(W / 2, y + 26).setAlpha(a * Math.min(1, Math.max(0, (C.t - 20) / 20))).setVisible(true);
+      const w = 200 * Math.min(1, C.t / 40); g.fillStyle(P.mari, a); g.fillRect(W / 2 - w / 2, y + 14, w, 2); for (let i = -2; i <= 2; i++) this.marigold(g, W / 2 + i * 22, y + 15, 3, a * Math.min(1, C.t / 40));
+    }
     if (this.flashW > 0) { g.fillStyle(this.world === 'dead' ? 0xc8fff4 : 0xfff0c8, this.flashW / 12 * 0.7); g.fillRect(0, 0, W, H); }
     if (this.worldLabel) {
       const L = this.worldLabel, a = Math.min(1, L.t / 6, (80 - L.t) / 12), col = this.world === 'dead' ? P.teal : P.mari;

@@ -160,6 +160,9 @@ export function initSfx(scene) {
   { const r = rand(5152); let lp = 0; build('backfire', 0.5, (t) => { lp += (r() - lp) * 0.35; return lp * 1.4 * Math.exp(-t * 14) + r() * 0.25 * Math.exp(-t * 6) * (Math.floor(t * 40) % 3 ? 1 : 0); }); }
   // DON ELMUENO's (src/stage/elmuenoMoves.js): a pop, a little dog's bark, a grab, a gust, a clap, a whip crack, a howl, an eagle's screech
   { let ph = 0; build('pop', 0.12, (t) => { ph += (900 - t * 5000) / SR; return sq(ph, 0.3) * Math.exp(-t * 30); }); }
+  // 'clack' = bone on bone (DON ELMUENO's skeleton); 'xylo' = a bone-marimba note (TAMBOR DE COSTILLAS - pitch it with the rate)
+  { const r = rand(7781); let ph = 0; build('clack', 0.09, (t) => { ph += 1900 / SR; return (Math.sin(ph * 6.283) * 0.6 + r() * 0.5) * Math.exp(-t * 70); }); }
+  { let ph = 0, ph2 = 0; build('xylo', 0.5, (t) => { ph += 523 / SR; ph2 += 523 * 3.93 / SR; return (Math.sin(ph * 6.283) * Math.exp(-t * 7) + 0.35 * Math.sin(ph2 * 6.283) * Math.exp(-t * 22)) * 0.55; }); }
   { let ph = 0; const r = rand(3301); build('bark', 0.22, (t) => { ph += (520 + 260 * Math.sin(t * 40) - t * 900) / SR; return (sq(ph, 0.35) * 0.6 + r() * 0.3) * Math.min(1, t * 60) * Math.exp(-t * 14); }); }
   { let ph = 0; const r = rand(3302); build('grab', 0.18, (t) => { ph += (180 - t * 300) / SR; return (sq(ph) * 0.5 + r() * 0.5 * Math.exp(-t * 40)) * Math.exp(-t * 16); }); }
   { const r = rand(3303); let lp = 0; build('wind', 1.2, (t) => { lp += (r() - lp) * (0.05 + 0.04 * Math.sin(t * 6)); return lp * 2.2 * Math.sin(Math.PI * t / 1.2); }); }

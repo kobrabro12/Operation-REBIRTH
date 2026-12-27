@@ -6,6 +6,7 @@
 //   ACT II  luchador: uppercut (+ elbow drop), headbutt, suplex (grab), splash, storm (marigold petal lanes); cambio
 //   ACT III charro:   lasso (whip), lspin (spinning loop), catch (lasso catch & slam), guide (giant xolo), jaguar, eagle, crumble
 //   ACT IV  lord:     raise (skeleton minions), fists (fire lines + slam), rocket (spirit fist), daggers, ddash, stampede
+// (and each act's skeleton tricks - skulltoss / scatter, armfly / ribdrum, ribcage / serpent, obsidian / danza - in elmuenoBones.js)
 import { sfx } from '../audio/sfx.js';
 import { BossArena } from './bossBase.js';
 import { INK, P, FLOOR, ACTS } from './elmuenoBossStage.js';
@@ -48,10 +49,10 @@ export class ElmuenoMoves {
   /** His act's list of attacks (pattern() adds the world flips). */
   actMoves() {
     const id = ACTS[this.act].id;
-    if (id === 'milpa') return ['machete', 'hoe', 'kernels', 'sickle', ...(this.fx.beasts.some((b) => b.kind === 'xolo') ? [] : ['xolo']), 'machete'];
-    if (id === 'fiesta') return ['uppercut', 'headbutt', 'suplex', 'splash', 'storm', 'hoe', 'uppercut'];
-    if (id === 'bridge') return ['lasso', 'lspin', 'catch', 'guide', 'jaguar', 'eagle', ...(this.fx.holes.length ? [] : ['crumble']), 'catch'];
-    return [...(this.fx.minions.length < 3 ? ['raise'] : []), 'fists', 'rocket', 'daggers', 'ddash', 'stampede', 'daggers'];
+    if (id === 'milpa') return ['machete', 'skulltoss', 'hoe', 'scatter', 'kernels', 'sickle', ...(this.fx.beasts.some((b) => b.kind === 'xolo') ? [] : ['xolo']), 'skulltoss', 'scatter'];
+    if (id === 'fiesta') return ['uppercut', 'armfly', 'ribdrum', 'headbutt', 'suplex', 'splash', 'storm', 'armfly', 'ribdrum'];
+    if (id === 'bridge') return ['lasso', 'ribcage', 'serpent', 'catch', 'guide', 'jaguar', 'eagle', ...(this.fx.holes.length ? [] : ['crumble']), 'ribcage', 'serpent'];
+    return [...(this.fx.minions.length < 3 ? ['raise'] : []), 'fists', 'obsidian', 'danza', 'daggers', 'ddash', 'stampede', 'obsidian', 'danza'];
   }
 
   // ================================================================ ACT I - THE LAST HARVEST
@@ -636,6 +637,7 @@ export class ElmuenoMoves {
         if (hb.x1 < b.x + 18 && hb.x2 > b.x - 18 && hb.y1 < b.y && hb.y2 > b.y - 32) { (b.seen = b.seen || new Set()).add(hb.id); b.hp--; sfx('hit', 0.5, 1.6); match.puff(b.x, b.y - 16, P.teal, 5); if (b.hp <= 0) { b.dead = true; this.petalBurst(match, b.x, b.y - 14); match.popText({ x: b.x, y: b.y - 50 }, 'POOF!', '#16d0c0'); } }
       }
     }
+    this.strikeBones(match, hbs);
     BossArena.prototype.strikeTargets.call(this, match, hbs);
   }
   /** Clears his effects in flight (a cutscene, a change of act); whoever he holds is let go. */
@@ -643,6 +645,7 @@ export class ElmuenoMoves {
     this.release();
     const F = this.fx; F.shots = []; F.waves = []; F.stalks = []; F.beasts = []; F.bands = []; F.pillars = []; F.marks = []; F.lasso = null; F.fists = null;
     Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); this.dizzy = 0;
+    this.clearBones();
   }
 
   // ================================================================ drawing his effects
