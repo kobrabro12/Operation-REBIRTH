@@ -320,26 +320,31 @@ export class ElmuenoModel {
       M.decal(Q, CC, CR, e, ring(w, h), INK, { zb: -2.1, lift: 1.025 });
     }
     // cheekbones tucked under the sockets, then the upper face: an upside-down-heart nose hole and a row of teeth
-    const MC = [4.2, -4.6, 0], MR = [4.8, 3.8, 7.6];
-    M.ball(Q(...MC), MR[0] * sc, MR[1] * sc, MR[2] * sc, BC, { seg: Math.max(10, Math.round(14 * lod)), rings: Math.max(6, Math.round(8 * lod)), spec: gloss, paint: (u) => (lux && dot3(loc(u), [0, 1, 0]) > 0.15 ? m1 : BC) });
     M.decal(Q, CC, CR, [0.95, -0.22, 0], [[0, 1.9], [1.5, -0.7], [1.1, -1.5], [0.35, -1.7], [0, -1.2], [-0.35, -1.7], [-1.1, -1.5], [-1.5, -0.7]].map(([a, b]) => [a * 1.35, b * 1.35]), INK, { zb: -2.2, lift: 1.03 });
-    if (lod >= 1) {
-      M.decal(Q, MC, MR, [0.94, -0.34, 0], ring(6.2, 2.2, 16, 0), INK, { zb: -1.8 });            // (the dark between the teeth)
-      for (let i = 0; i < 6; i++) {
-        const a = (i - 2.5) * 2;
-        M.decal(Q, MC, MR, [0.94, -0.34, 0], [[a - 0.8, 2], [a + 0.8, 2], [a + 0.8, -1.2], [a + 0.4, -1.8], [a - 0.4, -1.8], [a - 0.8, -1.2]], lord ? P.neonC : 0xfff8e8, { zb: -2.2, emit: lord });
-      }
+    // the mouth: a dark inside, then the upper teeth set in an arch of bone under the nose, molars wider at the back
+    const TC = lord ? P.neonC : 0xfff8e8, nT = lod >= 1 ? 8 : 5;
+    const arch = (cf, rf, rl, q, up) => [cf + rf * Math.cos(q), up, rl * Math.sin(q)];
+    M.ball(Q(3.6, -8.4, 0), 4 * sc, 2.8 * sc, 4.6 * sc, 0x1a0e1c, { seg: 10, rings: 6, noInk: true, spec: 0 });
+    M.chain(Array.from({ length: 7 }, (_, i) => Q(...arch(3.4, 5.6, 5.6, -1.75 + i * (3.5 / 6), -5.3))), 1.6 * sc, BC, { n: 5, spec: gloss });
+    for (let i = 0; i < nT; i++) {
+      const q = -1.6 + (i + 0.5) * (3.2 / nT), back = Math.abs(q) / 1.6, r = (0.72 + back * 0.32) * sc;
+      M.tube(Q(...arch(3.4, 5.4, 5.4, q, -5.8)), Q(...arch(3.4, 5.3, 5.3, q, -8.4 + back * 0.6)), r, TC, { n: 6, spec: lord ? 0.9 : 0.35, emit: lord });
     }
-    // the jaw on its hinge: a slim U of bone with its own row of teeth
-    const ja = clamp(jaw, 0, 1) * 0.6, ca = Math.cos(ja), sa = Math.sin(ja), hx = -2, hy = -4;
+    // the jaw on its hinge: a U-shaped jawbone with a square chin, its two arms rising back to the hinge, and its teeth
+    const ja = clamp(jaw, 0, 1) * 0.6, ca = Math.cos(ja), sa = Math.sin(ja), hx = -2.5, hy = -3.6;
     const J = (fw, up, lat) => { const x = fw - hx, y = up - hy; return Q(hx + x * ca + y * sa, hy - x * sa + y * ca, lat); };
-    M.chain([J(-3, -3, -7.5), J(1.5, -10, -6), J(6.5, -11.4, -2.6), J(7.6, -11.6, 0), J(6.5, -11.4, 2.6), J(1.5, -10, 6), J(-3, -3, 7.5)], 1.9 * sc, BC, { n: 5, spec: gloss });
-    if (lod >= 1) {
-      const JC = [3.4, -8.6, 0], JR = [4.6, 2.6, 5.4];
-      for (let i = 0; i < 5; i++) {
-        const a = (i - 2) * 1.8;
-        M.decal(J, JC, JR, [0.85, 0.5, 0], [[a - 0.7, 1.3], [a + 0.7, 1.3], [a + 0.7, -0.8], [a - 0.7, -0.8]], lord ? P.neonC : 0xfff8e8, { zb: -2.2, emit: lord });
-      }
+    const U = (rf, up, n = 9) => Array.from({ length: n }, (_, i) => J(...arch(3.2, rf, rf, -1.75 + i * (3.5 / (n - 1)), up)));
+    M.chain(U(5.2, -11.2), 1.5 * sc, BC, { n: 5, spec: gloss });
+    M.chain(U(5.3, -12.7), 1.7 * sc, BC, { n: 5, spec: gloss });
+    M.ball(J(8.2, -12.6, 0), 1.9 * sc, 2 * sc, 2.6 * sc, BC, { seg: 8, rings: 5, spec: gloss });     // (the chin)
+    for (const s of [-1, 1]) {
+      const end = arch(3.2, 5.3, 5.3, s * 1.75, -12.2);
+      M.chain([J(...end), J(end[0] - 1.6, -9, s * 5.9), J(hx, hy, s * 6.4)], 1.6 * sc, BC, { n: 5, spec: gloss });   // (the jaw's arm up to the hinge)
+      M.ball(J(hx, hy, s * 6.4), 1.8 * sc, 1.6 * sc, 1.6 * sc, BC, { seg: 7, rings: 4, spec: gloss });
+    }
+    for (let i = 0; i < nT - 1; i++) {
+      const q = -1.45 + (i + 0.5) * (2.9 / (nT - 1)), back = Math.abs(q) / 1.45, r = (0.66 + back * 0.3) * sc;
+      M.tube(J(...arch(3.2, 4.9, 4.9, q, -11)), J(...arch(3.2, 5, 5, q, -9.1 - back * 0.5)), r, TC, { n: 6, spec: lord ? 0.9 : 0.35, emit: lord });
     }
     M.cur = was;
     // the eye-lights
