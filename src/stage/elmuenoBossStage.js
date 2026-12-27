@@ -33,6 +33,7 @@ import { ElmuenoMoves } from './elmuenoMoves.js';
 import { ElmuenoCinema } from './elmuenoCinema.js';
 import { ElmuenoBones } from './elmuenoBones.js';
 import { Model3D, ElmuenoModel } from './elmueno3d.js';
+import { ElmuenoRest } from './elmuenoRest.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -78,6 +79,13 @@ export const POSES = {
   cross: { lean: 0.42, head: 0.05, u1: 1.95, f1: 1.4, u2: 1.85, f2: 1.5, sw: 1.35, sw2: 1.7, t1: 0.75, s1: 0, t2: -0.6, s2: -0.9 },
   xopen: { lean: 0.2, head: -0.05, u1: 0.9, f1: 0.55, u2: 0.9, f2: 0.6, sw: 2.2, sw2: 2.3 },
   spin: { lean: -0.05, head: -0.1, u1: 2.75, f1: 2.9, u2: 0.5, f2: 0.9, sw: 0, sw2: 2.6 },
+  // his three RESTS (elmuenoRest.js): flat on his back, hands behind his skull, one knee up (LA SIESTA); bent double,
+  // hands on his knees (¡AY, MI ESPALDA!) and arched back to crack it; sitting knees-up with a cup (UN CAFECITO), and sipping it
+  siesta: { lean: -1.42, head: -0.15, u1: -2.2, f1: -0.6, u2: -2.4, f2: -0.9, sw: 2.8, sw2: 2.8, t1: 2.25, s1: 0.55, t2: 1.55, s2: 1.6 },
+  espalda: { lean: 0.95, head: 0.3, u1: -0.5, f1: -0.6, u2: -0.35, f2: -0.45, sw: 2.8, sw2: 2.8, t1: 0.7, s1: -0.2, t2: 0.25, s2: -0.55 },
+  crack: { lean: -0.42, head: -0.45, u1: -0.7, f1: 0.9, u2: -0.8, f2: 1.0, sw: 2.8, sw2: 2.8 },
+  sitcup: { lean: -0.12, head: 0.05, u1: 0.7, f1: 2.2, u2: 0.6, f2: 1.3, sw: 0, sw2: 2.8, t1: 2.0, s1: 0.3, t2: 1.8, s2: 0.45 },
+  sip: { lean: -0.22, head: -0.3, u1: 1.3, f1: 3.62, u2: 0.6, f2: 1.3, sw: -0.7, sw2: 2.8, t1: 2.0, s1: 0.3, t2: 1.8, s2: 0.45 },
   pray: { lean: 0.15, head: 0.35, u1: 0.95, f1: 2.1, u2: 0.95, f2: 2.1, sw: 2.8, sw2: 2.8 },
 };
 // the layouts: the floor, and each act's ledges in each world (living / dead) - [x1, x2, y]
@@ -430,7 +438,7 @@ export class ElmuenoBossStage extends BossArena {
     return { hip, chest, head, s1, e1, h1, s2, e2, h2, kn1, ft1, kn2, ft2, sv, sv2, tip: { x: h1.x + sv.x * L1, y: h1.y + sv.y * L1 }, tip2: { x: h2.x + sv2.x * L2, y: h2.y + sv2.y * L2 } };
   }
   /** How long a held thing is (px): the machete, the hoe, the sickle, a corn cob, a dagger, a bare hand. */
-  toolLen(wp) { return { machete: 46, hoe: 78, sickle: 30, cob: 18, dagger: 40 }[wp] || 4; }
+  toolLen(wp) { return { machete: 46, hoe: 78, sickle: 30, cob: 18, dagger: 40, cup: 10 }[wp] || 4; }
   /** Moves his pose part of the way (k) toward a named pose (plus his standing legs where it gives none). */
   aim(name, k) { const Q = { ...LEGS, ...POSES[name] }, p = this.k.p; for (const key of Object.keys(Q)) p[key] = lerp(p[key] ?? Q[key], Q[key], k); }
   /** His walk toward x at sp: legs swinging, his sarape / jacket / cape flapping. Returns true once he's there. */
@@ -516,7 +524,7 @@ export class ElmuenoBossStage extends BossArena {
     return this.actMoves();
   }
   /** Every attack but the flip counts toward the next flip. */
-  countUp(name) { if (name !== 'cambio') this.since++; this.count++; }
+  countUp(name) { if (name !== 'cambio') this.since++; this.count++; this.tireUp(name); }
   /** The drawing layers that make up the boss itself, for its death card's portrait (MatchScene.paintBossCard). */
   cardObjs() { return [this.bodyG]; }
   /** Which act he's in, for the death card's quote. */
@@ -524,13 +532,14 @@ export class ElmuenoBossStage extends BossArena {
 
   /** At rest: he faces you, breathes, and stalks in close if you keep away. */
   idle(match) {
+    if (this.restIdle(match)) return;                                                          // (worn out: one of his rests - elmuenoRest.js)
     const K = this.k, tg = this.victim(match);
     if (K.y < 0) { K.y = Math.min(0, K.y + 8); return; }
     if (tg && Math.abs(tg.x - K.x) > AGGRO.near + 30) this.walkTo(tg.x - Math.sign(tg.x - K.x) * AGGRO.near, this.speed() * AGGRO.chase);
     else { this.faceTo(tg); this.aim(K.form === 'farmer' ? 'idle' : 'stance', 0.1); K.p.lean += Math.sin(this.t * 0.07) * 0.004; }
   }
   /** After every bossStep: pauses never longer than `AGGRO.wait` (shorter as he's energized). */
-  aggro() { const B = this.boss; if (!B || B.atk || B.dying) return; const cap = Math.round(lerp(AGGRO.wait, AGGRO.waitLow, this.energy())); if (B.wait > cap) B.wait = cap; }
+  aggro() { const B = this.boss; if (!B || B.atk || B.dying || this.rest) return; const cap = Math.round(lerp(AGGRO.wait, AGGRO.waitLow, this.energy())); if (B.wait > cap) B.wait = cap; }
 
   // ---------------------------------------------------------------- the hazards (VS too)
   /** CALAVERA RAIN: sugar skulls tumble out of the sky onto marks round a player. */
@@ -620,6 +629,7 @@ export class ElmuenoBossStage extends BossArena {
     else if (!B) this.drawHim(g, gl, false, t);
     this.drawFx(x, gl, t);
     this.drawBones(x, gl, t);
+    if (!sim) { this.drawRest(x); this.drawSteam(gl, t); }
     this.m3.flush(K.hidden ? 1 : K.alpha);
     if (this.skullDrops) for (const d of this.skullDrops) { if (d.done) continue; if (d.t < SKULLS.warn) { const k = Math.max(0, d.t) / SKULLS.warn; b.fillStyle(P.pink, 0.2 + 0.4 * k); b.fillEllipse(d.x, 0, 30 * k, 6); } else this.drawSugarSkull(x, d.x, d.y, 1.1, t * 0.2); }
     if (this.candle) { const C2 = this.candle; this.box(x, C2.x - 4, -16, 8, 16, 0xfff0d0); this.flame(x, C2.x, -16, 6 + C2.k * 10, 10 + C2.k * 30, t, P.mari); if (C2.on) { this.flame(x, C2.x, 0, CANDLE.w * 1.3, 210, t, P.mari); gl.fillStyle(P.mari, 0.25); gl.fillRect(C2.x - CANDLE.w * 1.5, -220, CANDLE.w * 3, 220); } }
@@ -736,7 +746,7 @@ export function drawMictlanPreview(g, x, y, w, h) {
   g.fillStyle(P.red, 1); g.fillRect(cx - h * 0.08, cy - h * 0.13, h * 0.16, 2);
 }
 
-for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel]]) {
+for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest]]) {
   for (const key of Object.getOwnPropertyNames(Mix.prototype)) {
     if (key === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(ElmuenoBossStage.prototype, key)) throw new Error('elmuenoBossStage: ' + file + ' redefines ' + key);

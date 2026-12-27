@@ -463,6 +463,12 @@ export class ElmuenoModel {
       M.flat([W(at(g0, 0, -3)), W(tip), W(at(g0, 0, 3))], col, { emit: true, e: 2 });
       const a = M.pr(W(g0)), b = M.pr(W(tip)); gl.lineStyle(10, col, 0.3); gl.lineBetween(a.x, a.y, b.x, b.y); gl.lineStyle(0);
       for (let i = 0; i < 3; i++) { const q = mid(a, b, 0.3 + i * 0.3); this.flame(gl, q.x, q.y, 3 * sc, 10 * sc, t + i * 5, col); }
+    } else if (wp === 'cup') {                                                                  // (UN CAFECITO: a clay jarrito of hot chocolate, a white band, a loop handle)
+      const top = at(h, 9 * sc), mid2 = at(h, 4 * sc);
+      M.tube(W(at(h, -2 * sc)), W(top), 3.6 * sc, 0xa8542a, { n: 8, spec: 0.3 });
+      M.tube(W(at(mid2, -0.8 * sc)), W(at(mid2, 0.8 * sc)), 3.75 * sc, 0xf4ecd8, { n: 8 });
+      M.ball(W(top), 3.1 * sc, 1.1 * sc, 3.1 * sc, 0x4a2410, { seg: 8, rings: 3, noInk: true, spec: 0.6 });
+      M.chain([W(at(h, 1 * sc, 3.6 * sc)), W(at(h, 2 * sc, 6.2 * sc)), W(at(h, 6 * sc, 6.2 * sc)), W(at(h, 7 * sc, 3.6 * sc))], 1 * sc, 0xa8542a, { n: 4 });
     }
   }
   /** One loose bone in 3D (SE DESARMA's pile, a burst): his skull, ribs, pelvis, a long or a short bone - at x,y turned by rot. */

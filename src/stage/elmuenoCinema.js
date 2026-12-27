@@ -38,7 +38,7 @@ export class ElmuenoCinema {
   say(text, who = 'DON ELMUENO', life = 110, col = '#ff9a1a') { this.sub = { text, who, t: 0, life, col }; }
   /** Starts a cutscene of a kind: everything in flight clears, the letterbox closes in, the camera takes over from where it is. */
   startCut(match, kind, n) {
-    const B = this.boss; B.atk = null; this.next = null;
+    const B = this.boss; B.atk = null; this.next = null; this.endRest(match, true); this.tired = 0;
     this.clearFx();
     const cam = match.worldCam || match.cameras.main;
     this.cut = { kind, t: 0, n, once: new Set() };
@@ -61,6 +61,7 @@ export class ElmuenoCinema {
   }
   /** He's in act i now: its world, its ledges, his look; everyone back on their feet at the spawns; his music. */
   goAct(match, i) {
+    this.endRest(match, true); this.tired = 0;
     this.clearFx(); this.fx.minions = []; this.fx.holes = [];
     if (i >= 1) this.world = 'living';
     this.setAct(match, i);
@@ -134,10 +135,13 @@ export class ElmuenoCinema {
     if (nx < ACTS.length) B.hp = Math.max(B.hp, B.max * ACTS[nx].at - 1);
     if (r.head && this.dizzy > 0) match.popText({ x: this.core().x, y: this.core().y - 70 }, '¡AY!', '#ffe060');
   }
-  /** While dizzy (a missed headbutt / suplex) his head and body take more. */
+  /**
+   * His hurt boxes: ARMOUR (mult 0 - a clack, onArmor) unless he's resting or dizzy (elmuenoRest.js); resting he
+   * takes a little extra, dizzy more still (a missed headbutt / suplex, his skull knocked home, the dance broken).
+   */
   hurt() {
-    const R = this.baseHurt();
-    if (this.dizzy > 0) for (const r of R) r.mult *= 1.5;
+    const R = this.baseHurt(), k = this.hurtMult();
+    for (const r of R) r.mult *= k;
     return R;
   }
 

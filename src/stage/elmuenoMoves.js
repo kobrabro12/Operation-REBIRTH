@@ -567,7 +567,7 @@ export class ElmuenoMoves {
     for (const m of F.minions) this.stepMinion(match, m, out);
     F.minions = F.minions.filter((m) => !m.dead);
     if (this.held && (!this.held.alive || this.held.state !== 'seized')) this.release();
-    if (this.boss && !this.boss.atk) { if (!['farmer'].includes(K.form)) F.lasso = null; if (K.form === 'farmer' && K.wp !== 'machete') K.wp = 'machete'; }
+    if (this.boss && !this.boss.atk) { if (!['farmer'].includes(K.form)) F.lasso = null; if (K.form === 'farmer' && K.wp !== 'machete' && !this.rest) K.wp = 'machete'; }
   }
   /** One alebrije for one frame: the XOLO (runs and leaps, hittable), the giant GUIDE xolo, the JAGUAR (pounces), the EAGLE (circles, dives, sweeps). */
   stepBeast(match, b, out) {
