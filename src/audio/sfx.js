@@ -158,6 +158,15 @@ export function initSfx(scene) {
   { let p = 0, q = 0; const r = rand(5150); build('saw', 0.42, (t) => { const f = 70 + 150 * Math.min(1, t * 4); p += f / SR; q += f * 0.5 / SR; const fire = 0.55 + 0.45 * sq(q, 0.35); return ((p % 1) * 2 - 1) * 0.55 * fire + r() * 0.28 * fire * (0.5 + t); }); }
   { let p = 0; const r = rand(5151); build('putt', 0.5, (t) => { p += 48 / SR; const u = (t * 12) % 1; return (((p % 1) * 2 - 1) * 0.5 + r() * 0.35) * Math.exp(-u * 9); }); }
   { const r = rand(5152); let lp = 0; build('backfire', 0.5, (t) => { lp += (r() - lp) * 0.35; return lp * 1.4 * Math.exp(-t * 14) + r() * 0.25 * Math.exp(-t * 6) * (Math.floor(t * 40) % 3 ? 1 : 0); }); }
+  // DON ELMUENO's (src/stage/elmuenoMoves.js): a pop, a little dog's bark, a grab, a gust, a clap, a whip crack, a howl, an eagle's screech
+  { let ph = 0; build('pop', 0.12, (t) => { ph += (900 - t * 5000) / SR; return sq(ph, 0.3) * Math.exp(-t * 30); }); }
+  { let ph = 0; const r = rand(3301); build('bark', 0.22, (t) => { ph += (520 + 260 * Math.sin(t * 40) - t * 900) / SR; return (sq(ph, 0.35) * 0.6 + r() * 0.3) * Math.min(1, t * 60) * Math.exp(-t * 14); }); }
+  { let ph = 0; const r = rand(3302); build('grab', 0.18, (t) => { ph += (180 - t * 300) / SR; return (sq(ph) * 0.5 + r() * 0.5 * Math.exp(-t * 40)) * Math.exp(-t * 16); }); }
+  { const r = rand(3303); let lp = 0; build('wind', 1.2, (t) => { lp += (r() - lp) * (0.05 + 0.04 * Math.sin(t * 6)); return lp * 2.2 * Math.sin(Math.PI * t / 1.2); }); }
+  { const r = rand(3304); build('clap', 0.2, (t) => r() * (Math.exp(-t * 60) + 0.6 * Math.exp(-Math.abs(t - 0.012) * 300) + 0.3 * Math.exp(-t * 18))); }
+  { const r = rand(3305); let ph = 0; build('whip', 0.28, (t) => { ph += (2400 - t * 6000) / SR; const crack = t > 0.16 ? r() * Math.exp(-(t - 0.16) * 70) : 0; return r() * 0.25 * Math.sin(Math.PI * Math.min(1, t / 0.16)) + crack + sq(ph, 0.1) * 0.05; }); }
+  { let ph = 0; build('howl', 1.3, (t) => { ph += (320 + 220 * Math.sin(Math.min(1, t / 1.0) * Math.PI) + 6 * Math.sin(t * 38)) / SR; return sq(ph, 0.4) * 0.5 * Math.min(1, t * 6) * (t > 1.0 ? (1.3 - t) / 0.3 : 1); }); }
+  { let ph = 0; const r = rand(3306); build('screech', 0.6, (t) => { ph += (2200 - 900 * t + 180 * Math.sin(t * 70)) / SR; return (sq(ph, 0.25) * 0.5 + r() * 0.2) * Math.min(1, t * 30) * Math.exp(-t * 4); }); }
 }
 
 // the title screen's demo match plays silently

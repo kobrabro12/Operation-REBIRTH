@@ -3,7 +3,7 @@
 // on three difficulties. The higher the difficulty, the bigger the rewards (src/scenes/BossRewardScene.js shows
 // them). The bosses themselves live in their arenas: src/stage/bossBase.js + steamBossStage.js / polyBossStage.js /
 // demonBossStage.js / knightBossStage.js / machineBossStage.js / smudgeBossStage.js /
-// maestroBossStage.js / starBossStage.js / hoppleBossStage.js / kagariBossStage.js / wiperwareBossStage.js (the final boss).
+// maestroBossStage.js / starBossStage.js / hoppleBossStage.js / kagariBossStage.js / elmuenoBossStage.js / wiperwareBossStage.js (the final boss).
 import { addCoins } from '../progress.js';
 import { recordBoss } from '../achievements.js';
 
@@ -100,6 +100,17 @@ export const BOSSES = [
       kaiju: 'I PUT ON THE FOURTH MASK FOR YOU. FEW PEOPLE EVER SEE IT. NOBODY SEES IT TWICE.' } },
     tip: 'WATCH HIS MASK: FOX = HIT THE WISPS, SHARK = KEEP MOVING OFF THE FIN, DEMON / SPIDER = GET OUT FROM UNDER HIM, CROW = DON\'T GET DRAGGED INTO THE WIND, CURSED = MOVE OFF THE PURPLE MARKS AND JUMP OR DUCK THE GAZE. THUNDER = GET OFF THE YELLOW MARKS. POISON = STAY OUT OF THE GREEN. VOID = RUN FROM THE HOLE. HLB IS SLOW - WAIT OUT THE WIND-UP, THEN PUNISH HIM WHILE HIS BLADE IS STUCK IN THE ROOF. HIT HIS FACE WHILE HE SWAPS. AS THE KAIJU, HIT THE CORE - HARDEST WHILE IT CHARGES.',
     hazards: 'NEON SIGNS / STEAM VENTS' },
+  { id: 'elmueno', name: 'DON ELMUENO', short: 'DON ELMUENO', title: 'THE LAST HARVEST', stage: 'road-to-mictlan', arena: 'THE ROAD TO MICTLAN', hp: 900, coins: 1100, color: 0xff9a1a,
+    blurb: 'A POOR SKELETON FARMER HOME FOR THE DAY\nOF THE DEAD. EVERY QUARTER OF HIS LIFE HE\nGROWS STRONGER - ALL THE WAY TO MICTLAN.',
+    taunts: ['¡AJUA! THE OLD MAN STILL HAS IT!', 'COME BACK NEXT YEAR, AMIGO. I\'LL SAVE YOU A PLATE.', 'THE HARVEST IS IN. AND YOU WERE IT.'],
+    // the death card when you lose (src/ui/deathCard.js): its quote by the act it beat you in, and the act marks on the progress line
+    card: { marks: [[0.25, 'EL LUCHADOR'], [0.5, 'THE MARIGOLD BRIDGE'], [0.75, 'LORD OF MICTLAN']], quotes: {
+      milpa: 'FORTY YEARS I WORKED THIS FIELD. YOU THOUGHT ONE AFTERNOON WOULD BE ENOUGH?',
+      fiesta: 'THE FIESTA ISN\'T OVER UNTIL THE OLD MAN SAYS IT\'S OVER. ¡ARRIBA!',
+      bridge: 'THE MARIGOLDS LIGHT THE WAY HOME. NOT FOR YOU. NOT TONIGHT.',
+      mictlan: 'DOWN HERE, I AM KING. UP THERE, I WAS JUST A FARMER. ...I LIKE IT DOWN HERE.' } },
+    tip: 'FOUR ACTS - HE CHANGES EVERY QUARTER OF HIS HEALTH. FROM ACT II HE FLIPS BETWEEN THE LIVING AND THE DEAD (THE TAB UNDER HIS BAR SAYS WHICH): ONLY THE WORLD SHOWING CAN HURT YOU - FAINT THINGS ARE HARMLESS UNTIL HE FLIPS. PUNISH HIM WHEN HE\'S DIZZY AFTER A MISSED HEADBUTT OR GRAB. ON THE BRIDGE, WATCH FOR RED CRACKS. IN MICTLAN, SMASH THE SKELETONS FAST.',
+    hazards: 'CALAVERA RAIN / CANDLE FLARES' },
   { id: 'wiperware', name: 'WIPERWARE, THE LAST PROCESS', short: 'WIPERWARE', title: 'THE LAST PROCESS', stage: 'sector-zero', arena: 'SECTOR ZERO', hp: 1500, coins: 1200, color: 0xff2a2a, final: true,
     blurb: 'THE FINAL BOSS. A DYING COMPUTER WITH A\nHUMAN HEART. HE DELETES WHATEVER HE\nTOUCHES - AND AT THE END, EVERYTHING.',
     taunts: ['YOUR FILES HAVE BEEN DELETED. ALL OF THEM. :)', 'SPACE FREED UP: ONE USER.', 'HOPE IT WASN\'T ANYTHING IMPORTANT.'],
