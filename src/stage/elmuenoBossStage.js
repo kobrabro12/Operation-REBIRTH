@@ -35,6 +35,7 @@ import { ElmuenoBones } from './elmuenoBones.js';
 import { Model3D, ElmuenoModel } from './elmueno3d.js';
 import { ElmuenoRest } from './elmuenoRest.js';
 import { ElmuenoFloat } from './elmuenoFloat.js';
+import { ElmuenoErupt, VOLC } from './elmuenoErupt.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -348,6 +349,14 @@ export class ElmuenoBossStage extends BossArena {
       }
     } else {
       const dead = w === 'dead', stone = dead ? 0x24123a : 0x2a0e10, line = dead ? P.neonC : 0xff7a2a;
+      { // THE VOLCANO behind the temples (LA ERUPCIÓN's meteors leave its crater - elmuenoErupt.js `VOLC`): black rock, lava runnels down it
+        const { x: vx, top, crater: cw, foot: fw } = VOLC, rock = dead ? 0x1a0c2a : 0x1c080a, lit = dead ? 0x2a1640 : 0x34121a, lava = dead ? 0x9a5aff : 0xff5a1a;
+        this.poly(g, [{ x: vx - fw, y: 0 }, { x: vx - fw * 0.55, y: -62 }, { x: vx - cw - 10, y: top + 8 }, { x: vx - cw, y: top }, { x: vx + cw, y: top }, { x: vx + cw + 10, y: top + 8 }, { x: vx + fw * 0.5, y: -72 }, { x: vx + fw, y: 0 }], rock);
+        this.poly(g, [{ x: vx - fw * 0.9, y: -2 }, { x: vx - fw * 0.5, y: -62 }, { x: vx - cw - 8, y: top + 10 }, { x: vx - cw * 0.3, y: top + 4 }, { x: vx - fw * 0.15, y: -2 }], lit, 1, 0);
+        g.lineStyle(3, lava, 0.85);
+        for (const [x0, x1, y1] of [[-14, -46, -40], [6, 22, -70], [20, 64, -30], [-4, -10, -110]]) { g.beginPath(); g.moveTo(vx + x0, top + 4); g.lineTo(vx + (x0 + x1) * 0.6, (top + y1) / 2 + 10); g.lineTo(vx + x1, y1); g.strokePath(); }
+        g.lineStyle(0); g.fillStyle(INK, 1); g.fillEllipse(vx, top + 2, cw * 2, 10); g.fillStyle(lava, 0.9); g.fillEllipse(vx, top + 3, cw * 1.6, 6);
+      }
       for (let i = 0; i < 6; i++) {                                                           // broken obsidian pillars, neon glyphs, skull racks
         const x = -300 + i * 120, h = 60 + (i % 3) * 30;
         this.box(g, x - 12, -h, 24, h, stone); g.lineStyle(1, line, 0.9); g.strokeRect(x - 8, -h + 8, 16, 16); g.lineBetween(x - 8, -h + 30, x + 8, -h + 40); g.lineStyle(0);
@@ -588,7 +597,7 @@ export class ElmuenoBossStage extends BossArena {
     if (this.boss) {
       this.actCheck(match); if (this.cut) return out;
       this.bossStep(match, out); this.aggro();
-      if (!this.boss.dying) { this.stepFx(match, out); this.stepBones(match, out); }
+      if (!this.boss.dying) { this.stepFx(match, out); this.stepBones(match, out); this.stepErupt(match, out); }
       this.stepFloat(match);
       if (!this.boss.atk && !this.boss.dying) { this.k.hidden = false; this.k.alpha = 1; }
     }
@@ -623,6 +632,7 @@ export class ElmuenoBossStage extends BossArena {
     const t = this.t, B = this.boss, K = this.k, g = this.bodyG, x = this.fxG, b = this.backFx, gl = this.glowG;
     g.clear(); x.clear(); b.clear(); gl.clear(); this.animG.clear(); this.animBg.clear(); this.bridgeG.clear();
     this.drawAnim(t);
+    if (ACTS[this.act].id === 'mictlan') this.drawVolcano(this.animG, this.glowG, t);       // (LA ERUPCIÓN's volcano: elmuenoErupt.js)
     const lord = K.form === 'lord';
     this.m3.begin({ rim: this.aura(), rimK: lord ? 0.85 : 0.35 + this.act * 0.12, spec: 0 });
     const sim = !!(this.scene.bossFight && this.scene.bossFight.cpu);                        // (the headless sim: nobody sees him, so no 3D model)
@@ -635,6 +645,7 @@ export class ElmuenoBossStage extends BossArena {
     if (sim) { /* (skipped) */ } else if (!K.hidden && K.alpha > 0.02) this.drawHim(g, gl, B && B.flash > 0, t);
     else if (!B) this.drawHim(g, gl, false, t);
     this.drawFx(x, gl, t);
+    this.drawErupt(x, gl, b, t);
     this.drawBones(x, gl, t);
     if (!sim) { this.drawRest(x); this.drawSteam(gl, t); }
     this.m3.flush(K.hidden ? 1 : K.alpha);
@@ -753,7 +764,7 @@ export function drawMictlanPreview(g, x, y, w, h) {
   g.fillStyle(P.red, 1); g.fillRect(cx - h * 0.08, cy - h * 0.13, h * 0.16, 2);
 }
 
-for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat]]) {
+for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat], ['elmuenoErupt.js', ElmuenoErupt]]) {
   for (const key of Object.getOwnPropertyNames(Mix.prototype)) {
     if (key === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(ElmuenoBossStage.prototype, key)) throw new Error('elmuenoBossStage: ' + file + ' redefines ' + key);
