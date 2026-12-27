@@ -32,6 +32,7 @@ import { FONT } from '../config.js';
 import { ElmuenoMoves } from './elmuenoMoves.js';
 import { ElmuenoCinema } from './elmuenoCinema.js';
 import { ElmuenoBones } from './elmuenoBones.js';
+import { Model3D, ElmuenoModel } from './elmueno3d.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -140,6 +141,7 @@ export class ElmuenoBossStage extends BossArena {
     this.animG = s.add.graphics(); world.push(this.animG);                                    // (moving near things behind him: candles, papel picado, ghosts)
     this.backFx = s.add.graphics(); world.push(this.backFx);                                  // (marks on the ground, shadows)
     this.bodyG = s.add.graphics(); world.push(this.bodyG);
+    this.m3 = new Model3D(s.add.graphics()); world.push(this.m3.g);                     // (his 3D body: elmueno3d.js)
     for (const A of ACTS) for (const w of ['living', 'dead']) {
       const set = this.sets[A.id + ':' + w]; if (!set) continue;
       set.front = s.add.graphics().setVisible(false); world.push(set.front); this.paintFront(set.front, A.id, w);
@@ -606,15 +608,19 @@ export class ElmuenoBossStage extends BossArena {
     const t = this.t, B = this.boss, K = this.k, g = this.bodyG, x = this.fxG, b = this.backFx, gl = this.glowG;
     g.clear(); x.clear(); b.clear(); gl.clear(); this.animG.clear(); this.animBg.clear(); this.bridgeG.clear();
     this.drawAnim(t);
+    const lord = K.form === 'lord';
+    this.m3.begin({ rim: this.aura(), rimK: lord ? 0.85 : 0.35 + this.act * 0.12, spec: 0 });
+    const sim = !!(this.scene.bossFight && this.scene.bossFight.cpu);                        // (the headless sim: nobody sees him, so no 3D model)
     if (ACTS[this.act].id === 'bridge') this.drawBridge(this.bridgeG, t);
     this.drawMarks(b, t);
     if (this.props) this.drawProps(b, x, gl, t);
-    this.drawDancers(g, gl, t);
+    if (!sim) this.drawDancers(g, gl, t);
     for (const gh of this.fx.ghosts) this.drawGhost(g, gh);
-    if (!K.hidden && K.alpha > 0.02) this.drawHim(g, gl, B && B.flash > 0, t);
+    if (sim) { /* (skipped) */ } else if (!K.hidden && K.alpha > 0.02) this.drawHim(g, gl, B && B.flash > 0, t);
     else if (!B) this.drawHim(g, gl, false, t);
     this.drawFx(x, gl, t);
     this.drawBones(x, gl, t);
+    this.m3.flush(K.hidden ? 1 : K.alpha);
     if (this.skullDrops) for (const d of this.skullDrops) { if (d.done) continue; if (d.t < SKULLS.warn) { const k = Math.max(0, d.t) / SKULLS.warn; b.fillStyle(P.pink, 0.2 + 0.4 * k); b.fillEllipse(d.x, 0, 30 * k, 6); } else this.drawSugarSkull(x, d.x, d.y, 1.1, t * 0.2); }
     if (this.candle) { const C2 = this.candle; this.box(x, C2.x - 4, -16, 8, 16, 0xfff0d0); this.flame(x, C2.x, -16, 6 + C2.k * 10, 10 + C2.k * 30, t, P.mari); if (C2.on) { this.flame(x, C2.x, 0, CANDLE.w * 1.3, 210, t, P.mari); gl.fillStyle(P.mari, 0.25); gl.fillRect(C2.x - CANDLE.w * 1.5, -220, CANDLE.w * 3, 220); } }
     this.drawScreen(t);
@@ -678,23 +684,6 @@ export class ElmuenoBossStage extends BossArena {
     g.lineStyle(w + 3, INK, alpha); g.lineBetween(a.x, a.y, b.x, b.y); g.fillStyle(INK, alpha); g.fillCircle(a.x, a.y, (w + 3) / 2); g.fillCircle(b.x, b.y, (w + 3) / 2);
     g.lineStyle(w, col, alpha); g.lineBetween(a.x, a.y, b.x, b.y); g.fillStyle(col, alpha); g.fillCircle(a.x, a.y, w / 2); g.fillCircle(b.x, b.y, w / 2); g.lineStyle(0);
   }
-  /**
-   * A bone: an ink-outlined shaft with a knobbed, two-lobed joint at each end; `pair` = two thin bones side by side
-   * (his forearms and shins); black with a neon line along it for the LORD.
-   */
-  bone(g, a, b, w, gl, neon, pair = false) {
-    const col = neon ? P.obs : P.bone, dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
-    const offs = pair ? [-0.48, 0.48] : [0], sw = pair ? w * 0.44 : w * 0.62, kr = w * 0.5;
-    const shaft = (o, sh = 0) => [a.x + nx * (o * w + sh), a.y + ny * (o * w + sh), b.x + nx * (o * w + sh), b.y + ny * (o * w + sh)];
-    const knobs = [];
-    for (const [q, s] of [[a, 1], [b, -1]]) for (const o of [-0.4, 0.4]) knobs.push([q.x + nx * o * w + ux * s * w * 0.2, q.y + ny * o * w + uy * s * w * 0.2]);
-    g.lineStyle(sw + 3, INK, 1); for (const o of offs) g.lineBetween(...shaft(o)); g.lineStyle(0);
-    g.fillStyle(INK, 1); for (const [x, y] of knobs) g.fillCircle(x, y, kr + 1.5);
-    g.lineStyle(sw, col, 1); for (const o of offs) g.lineBetween(...shaft(o)); g.lineStyle(0);
-    g.fillStyle(col, 1); for (const [x, y] of knobs) g.fillCircle(x, y, kr);
-    if (neon) { g.lineStyle(1.5, neon, 1); for (const o of offs) g.lineBetween(...shaft(o)); g.lineStyle(0); gl.lineStyle(5, neon, 0.35); gl.lineBetween(a.x, a.y, b.x, b.y); gl.lineStyle(0); }
-    else { g.lineStyle(1, P.bone2, 1); for (const o of offs) g.lineBetween(...shaft(o, sw * 0.28)); g.lineStyle(0); }
-  }
   /** A flame (a teardrop of `col` with a yellow and white core), its base at (x, y). */
   flame(g, x, y, w, h, t, col) {
     const s = Math.sin(t * 0.4 + x) * w * 0.25;
@@ -712,301 +701,8 @@ export class ElmuenoBossStage extends BossArena {
     g.lineStyle(1, INK, a); g.lineBetween(x - r * 0.5, y + r * 0.72, x + r * 0.5, y + r * 0.72); for (let i = -2; i <= 2; i++) g.lineBetween(x + i * r * 0.2, y + r * 0.62, x + i * r * 0.2, y + r * 0.82); g.lineStyle(0);
     g.fillStyle(P.mari, a); g.fillCircle(x, y - r * 0.62, r * 0.16);
   }
-  /**
-   * Draws DON ELMUENO in his form (and his glow on the additive layer): a real skeleton - paired forearm and shin
-   * bones, knobbed joints, a ribcage, spine, pelvis and collarbones, finger bones and toes - with only a little of his
-   * clothes over it. `k.noHead` (his skull is off: CABEZA LOCA, the intro), `k.noHat`, `k.noArms` (his forearms are
-   * flying: BRAZOS VOLADORES) leave those parts out.
-   */
-  drawHim(g, gl, flash, t) {
-    const K = this.k, j = this.joints(), f = K.form, en = this.energy(), d = K.dir, sc = K.size;
-    g.setAlpha(K.alpha); gl.setAlpha(K.alpha);
-    const nk = this.neonK ?? 1, neon = f === 'lord' ? [P.neonP, P.neonC, P.neonL] : null, ni = (i) => neon && (nk >= 1 || Math.random() < nk) && neon[i % 3];   // (neonK < 1: the neon flickering on, bone by bone)
-    // his aura: warm and soft as a farmer, then brighter and wilder each act
-    const auraR = 30 + en * 40 + this.act * 10;
-    for (let i = 3; i > 0; i--) { gl.fillStyle(this.aura(), (0.03 + en * 0.05) * i * K.alpha); gl.fillCircle(j.chest.x, j.chest.y + 6, auraR + i * 10 + Math.sin(t * 0.15) * 4); }
-    if (f === 'lord' && (this.capeK ?? 1) > 0) this.drawCape(g, gl, j, t);
-    // the back leg and arm
-    this.bone(g, j.hip, j.kn2, 5.4 * sc, gl, ni(1)); this.bone(g, j.kn2, j.ft2, 5.2 * sc, gl, ni(2), true);
-    this.legCloth(g, j.hip, j.kn2, j.ft2, f, d, sc, false);
-    this.foot(g, j.ft2, d, f);
-    this.bone(g, j.s2, j.e2, 4.8 * sc, gl, ni(0));
-    if (!K.noArms) { this.bone(g, j.e2, j.h2, 4.6 * sc, gl, ni(1), true); this.hand(g, j.h2, f, t, gl, false, j.e2, !!K.wp2); this.drawTool(g, gl, K.wp2, j.h2, j.tip2, j.sv2, t, true); }
-    else this.stump(g, j.e2, f);
-    this.armCloth(g, j.s2, j.e2, f, sc);
-    this.drawTorso(g, gl, j, t, flash);
-    // the front leg
-    this.bone(g, j.hip, j.kn1, 5.4 * sc, gl, ni(2)); this.bone(g, j.kn1, j.ft1, 5.2 * sc, gl, ni(0), true);
-    this.legCloth(g, j.hip, j.kn1, j.ft1, f, d, sc, true);
-    this.foot(g, j.ft1, d, f);
-    if (!K.noHead) this.drawHead(g, gl, j, t, flash);
-    else this.neckStump(g, j, f, t);
-    // the front arm
-    this.bone(g, j.s1, j.e1, 4.8 * sc, gl, ni(1));
-    this.armCloth(g, j.s1, j.e1, f, sc);
-    if (f === 'lord') { this.poly(g, [{ x: j.s1.x - 12 * d, y: j.s1.y - 6 }, { x: j.s1.x + 14 * d, y: j.s1.y - 10 }, { x: j.s1.x + 12 * d, y: j.s1.y + 8 }, { x: j.s1.x - 8 * d, y: j.s1.y + 10 }], P.gold); this.poly(g, [{ x: j.s1.x, y: j.s1.y - 9 }, { x: j.s1.x + 4 * d, y: j.s1.y - 22 }, { x: j.s1.x + 8 * d, y: j.s1.y - 9 }], P.obs); }
-    if (!K.noArms) { this.bone(g, j.e1, j.h1, 4.6 * sc, gl, ni(2), true); this.hand(g, j.h1, f, t, gl, true, j.e1, !!K.wp); this.drawTool(g, gl, K.wp, j.h1, j.tip, j.sv, t, false); }
-    else this.stump(g, j.e1, f);
-    if (this.fx.fists) this.drawFists(g, gl, j, t);
-    if (flash) { g.fillStyle(0xffffff, 0.45); g.fillCircle(j.chest.x, j.chest.y, 30 * sc); g.fillCircle(j.head.x, j.head.y, 16 * sc); }
-  }
-  /** Where a forearm came off (BRAZOS VOLADORES): a jagged knob of bone with a wisp of marigold light. */
-  stump(g, e, f) { const sc = this.k.size; this.dot(g, e.x, e.y, 3.4 * sc, f === 'lord' ? P.obs : P.bone); g.fillStyle(f === 'lord' ? P.neonP : P.mari, 0.8); g.fillCircle(e.x, e.y + 3, 2.2 * sc); }
-  /** His neck with no skull on it: the top vertebra and a wisp of soul-light where his head should be. */
-  neckStump(g, j, f, t) {
-    const sc = this.k.size, ch = j.chest, h = j.head;
-    for (let i = 1; i <= 2; i++) { const q = { x: lerp(ch.x, h.x, 0.2 + i * 0.18), y: lerp(ch.y, h.y, 0.2 + i * 0.18) }; this.dot(g, q.x, q.y, 2.6 * sc, f === 'lord' ? P.obs : P.bone); }
-    const q = { x: lerp(ch.x, h.x, 0.6), y: lerp(ch.y, h.y, 0.6) }; this.flame(g, q.x, q.y - 2, 3 * sc, 10 * sc + Math.sin(t * 0.5) * 2, t, f === 'lord' ? P.neonP : P.mari);
-  }
-  /** The clothes on a leg by form: the farmer's rolled-up trousers (his shins bare), the luchador's tights and boots, the charro's trousers, the LORD's greave. */
-  legCloth(g, hip, kn, ft, f, d, sc, front) {
-    const at = (p, q, k) => ({ x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k) });
-    if (f === 'farmer') { this.limb(g, at(hip, kn, 0.05), at(hip, kn, 0.72), 10 * sc, P.manta); this.limb(g, at(hip, kn, 0.7), at(hip, kn, 0.8), 10.5 * sc, 0xe0d6c0); if (front) { g.fillStyle(0xd8cdb4, 1); g.fillCircle(at(hip, kn, 0.45).x + d * 2, at(hip, kn, 0.45).y, 3 * sc); } }
-    if (f === 'luchador') { this.limb(g, hip, at(hip, kn, 0.9), 10 * sc, 0x1a1020); this.limb(g, at(kn, ft, 0.5), ft, 8.5 * sc, 0xd8202a); if (front) { g.lineStyle(2, P.gold, 1); g.lineBetween(hip.x, hip.y + 3, kn.x, kn.y); g.lineStyle(0); } }
-    if (f === 'charro') { this.limb(g, hip, kn, 10 * sc, 0x1a1418); this.limb(g, kn, at(kn, ft, 0.55), 8.5 * sc, 0x1a1418); if (front) for (let q = 0.15; q < 1; q += 0.25) { g.fillStyle(0xd8d8e0, 1); g.fillCircle(lerp(hip.x, kn.x, q) + d * 4, lerp(hip.y, kn.y, q), 1.6); } }
-    if (f === 'lord') { this.limb(g, at(kn, ft, 0.35), at(kn, ft, 0.8), 7 * sc, 0x2a1a10); if (front) { g.fillStyle(P.gold, 1); g.fillCircle(kn.x, kn.y, 4.5 * sc); } }
-  }
-  /** The clothes on an upper arm: the farmer's short torn sleeve, the charro's jacket sleeve to the elbow. */
-  armCloth(g, s, e, f, sc) {
-    const at = (k) => ({ x: lerp(s.x, e.x, k), y: lerp(s.y, e.y, k) });
-    if (f === 'farmer') { this.limb(g, s, at(0.5), 10.5 * sc, P.manta); for (let i = 0; i < 3; i++) { const q = at(0.5); g.fillStyle(P.manta, 1); g.fillTriangle(q.x - 5 + i * 4, q.y, q.x - 2 + i * 4, q.y, q.x - 3.5 + i * 4, q.y + 4); } }
-    if (f === 'charro') { this.limb(g, s, at(0.85), 10 * sc, 0x1a1418); g.lineStyle(1.5, 0xd8d8e0, 1); g.lineBetween(s.x, s.y + 2, at(0.85).x, at(0.85).y + 2); g.lineStyle(0); }
-  }
-  /**
-   * His torso: the clothes behind his bones, then the bones - the far ribs, a spine of vertebrae, a pelvis with its
-   * holes, the near ribs curving round to the sternum, collarbones to his shoulders, his heart-flame inside - then the
-   * clothes in front (the farmer's open shirt and sarape, the luchador's belt, the charro's open jacket, the LORD's gorget).
-   */
-  drawTorso(g, gl, j, t, flash) {
-    const K = this.k, f = K.form, d = K.dir, sc = K.size, hip = j.hip, ch = j.chest;
-    const ax = (ch.x - hip.x), ay = (ch.y - hip.y), L = Math.hypot(ax, ay) || 1, ux = ax / L, uy = ay / L, nx = -uy * d, ny = ux * d;
-    const at = (k, s) => ({ x: hip.x + ax * k + nx * s * sc, y: hip.y + ay * k + ny * s * sc });
-    const bc = f === 'lord' ? P.obs : P.bone, lord = f === 'lord', ncol = (i) => [P.neonP, P.neonC, P.neonL][i % 3];
-    const stroke = (pts, w, col) => { g.lineStyle(w + 3, INK, 1); g.strokePoints(pts, false); g.lineStyle(w, col, 1); g.strokePoints(pts, false); g.lineStyle(0); };
-    const rib = (k0, len, sh, col) => [at(k0, -7 + sh), at(k0 + 0.02, -1 + sh), at(k0 - 0.04 * len, 6 * len + sh), at(k0 - 0.1 * len, 9.5 * len + sh)];
-    // behind the bones
-    if (f === 'farmer') this.poly(g, [at(0.05, -15), at(0.05, -6), at(1.0, -7), at(1.0, -14)], P.manta);
-    if (f === 'charro') this.poly(g, [at(0.5, -16), at(0.5, -7), at(1.03, -8), at(1.04, -15)], 0x1a1418);
-    // the far ribs, darker
-    for (let i = 0; i < 5; i++) stroke(rib(0.9 - i * 0.09 + 0.02, 1 - i * 0.08, -2), 2.2 * sc, lord ? 0x1a1020 : P.bone2);
-    // the pelvis: a wing with its hole, the sacrum
-    this.poly(g, [at(0.16, -13), at(0.17, 5), at(0.04, 12), at(-0.1, 7), at(-0.09, -10)], bc);
-    g.fillStyle(INK, 1); g.fillEllipse(at(0.02, 2).x, at(0.02, 2).y, 6 * sc, 5 * sc); g.fillCircle(at(0.1, -6).x, at(0.1, -6).y, 1.6 * sc);
-    // the spine: vertebrae with their spurs out the back
-    for (let i = 0; i < 9; i++) { const q = at(0.08 + i * 0.11, -7), sp = at(0.06 + i * 0.11, -11.5); g.fillStyle(INK, 1); g.fillTriangle(q.x, q.y - 2, q.x, q.y + 2, sp.x, sp.y); g.fillCircle(q.x, q.y, 3.3 * sc + 1.5); g.fillStyle(bc, 1); g.fillCircle(q.x, q.y, 3.3 * sc); if (lord) { gl.fillStyle(ncol(i), 0.35); gl.fillCircle(q.x, q.y, 4 * sc); } }
-    // his heart: a marigold flame inside the ribs (bigger as he's energized; neon for the LORD)
-    const en = this.energy(), hk = lord ? 1.3 : 0.4 + en * 0.8, hc = at(0.68, 2);
-    if (!K.noHeart) {
-      this.flame(g, hc.x, hc.y + 5, 4.5 * sc * hk, 11 * sc * hk, t, lord ? P.neonP : P.mari); gl.fillStyle(lord ? P.neonP : P.mari, 0.25 + en * 0.3); gl.fillCircle(hc.x, hc.y, 11 * sc * hk);
-      if (this.bx.dance) { this.flame(g, hc.x, hc.y + 6, 7 * sc, 22 * sc, t, P.mari); gl.fillStyle(P.mari, 0.55); gl.fillCircle(hc.x, hc.y, 22 * sc); }   // (DANZA MACABRA: the real one's heart blazes)
-    } else { g.fillStyle(INK, 1); g.fillCircle(hc.x, hc.y, 4 * sc); }                                  // (a false dancer: a cold, empty heart)
-    // the near ribs, curving round from the spine to the sternum
-    for (let i = 0; i < 5; i++) { const pts = rib(0.9 - i * 0.09, 1 - i * 0.08, 0); stroke(pts, 2.6 * sc, bc); if (lord) { gl.lineStyle(3, ncol(i), 0.45); gl.strokePoints(pts, false); gl.lineStyle(0); g.lineStyle(1, ncol(i), 1); g.strokePoints(pts, false); g.lineStyle(0); } }
-    this.limb(g, at(0.95, 9), at(0.6, 9.5), 3.4 * sc, bc); g.fillStyle(bc, 1); g.fillTriangle(at(0.62, 7.5).x, at(0.62, 7.5).y, at(0.62, 11).x, at(0.62, 11).y, at(0.52, 9.5).x, at(0.52, 9.5).y);   // the sternum
-    // collarbones out to the shoulders, and the shoulder balls
-    const cb = at(0.98, 7); this.limb(g, cb, j.s2, 2.6 * sc, bc); this.limb(g, cb, j.s1, 2.6 * sc, bc);
-    this.dot(g, j.s2.x, j.s2.y, 3.4 * sc, bc); this.dot(g, j.s1.x, j.s1.y, 3.6 * sc, bc);
-    // in front of the bones
-    if (lord) {
-      this.poly(g, [at(0.9, -14), at(0.9, 14), at(1.04, 12), at(1.04, -12)], P.obs);                    // the obsidian gorget and its gold sun-skull
-      this.dot(g, at(0.97, 3).x, at(0.97, 3).y, 4.5 * sc, P.gold); g.fillStyle(INK, 1); g.fillCircle(at(0.98, 1).x, at(0.98, 1).y, 1.2); g.fillCircle(at(0.98, 5).x, at(0.98, 5).y, 1.2);
-      this.poly(g, [at(0.02, -14), at(0.02, 14), at(-0.25, 10), at(-0.3, -6)], 0x5a1a8a);                  // a purple waist sash
-      g.lineStyle(2, P.gold, 1); g.lineBetween(at(0.02, -14).x, at(0.02, -14).y, at(0.02, 14).x, at(0.02, 14).y); g.lineStyle(0);
-      return;
-    }
-    if (f === 'farmer') {
-      const wv = Math.sin(t * 0.12) * 1.5;                                                                     // his old manta shirt hangs open over his ribs
-      this.poly(g, [at(1.0, 9), at(0.99, 14), at(0.4, 16 + wv), at(0.44, 12 + wv)], P.manta, 0.97);
-      this.poly(g, [at(1.03, -9), at(1.03, 11), at(0.93, 6), at(0.92, -5)], 0xd8302a);                       // the red bandana
-      const sar = [P.red, P.mari, P.teal, P.yellow, P.pink, P.green];                                          // the sarape over his far shoulder, stripes and fringe
-      for (let i = 0; i < 6; i++) { const k0 = 1.0 - i * 0.08; this.poly(g, [at(k0, -15 + i * 0.6), at(k0, -9 + i * 0.6), at(k0 - 0.09, -5 + i), at(k0 - 0.09, -11 + i)], sar[i], 1, 1); }
-      for (let i = 0; i < 6; i++) { const p0 = at(0.5, -9 + i * 1.2); g.lineStyle(1, sar[i], 1); g.lineBetween(p0.x, p0.y, p0.x - ux * 6, p0.y - uy * 6 + 4); g.lineStyle(0); }
-      this.poly(g, [at(0.07, -15), at(0.07, 15), at(-0.12, 14), at(-0.12, -14)], P.manta);                    // the waist of his trousers and a rope belt
-      g.fillStyle(0x8a5a2a, 1); g.fillPoints([at(0.06, -15), at(0.06, 15), at(0.0, 15), at(0.0, -15)], true);
-      return;
-    }
-    if (f === 'luchador') {
-      this.poly(g, [at(0.04, -15), at(0.04, 15), at(-0.12, 13), at(-0.12, -13)], P.gold);                     // the champion's belt (just his, no titles), a marigold buckle
-      this.marigold(g, at(-0.04, 0).x, at(-0.04, 0).y, 6 * sc);
-      g.fillStyle(this.world === 'dead' ? P.teal : P.pink, 1); for (const s of [-10, 10]) { const q = at(-0.04, s); g.fillCircle(q.x, q.y, 2.5); }
-      return;
-    }
-    // the CHARRO: the front of his open black jacket with silver embroidery and buttons; a sash; the bow tie
-    this.poly(g, [at(0.55, 10), at(0.58, 15), at(1.04, 14), at(1.02, 9)], 0x1a1418);
-    g.lineStyle(1.5, 0xd8d8e8, 1); { const a0 = at(0.6, 11), a1 = at(1.0, 12), a2 = at(0.7, 14.5); g.lineBetween(a0.x, a0.y, a1.x, a1.y); g.lineBetween(a0.x, a0.y, a2.x, a2.y); } g.lineStyle(0);
-    for (let i = 0; i < 3; i++) { const q = at(0.66 + i * 0.12, 12.5); g.fillStyle(0xe8e8f0, 1); g.fillCircle(q.x, q.y, 1.8); }
-    this.poly(g, [at(0.04, -15), at(0.04, 15), at(-0.1, 13), at(-0.1, -13)], P.red);
-    this.poly(g, [at(1.05, 4), at(1.05, 14), at(0.95, 9)], P.red);
-  }
   /** His jaw while one of his lines is being typed out (it clacks open and shut as he talks), else 0. */
   talkJaw() { const S = this.sub; return S && S.who === 'DON ELMUENO' && S.t < S.text.length / 1.6 + 4 ? Math.abs(Math.sin(this.t * 0.55)) : 0; }
-  /** His neck (three vertebrae up from his chest) and his skull, from the rig. */
-  drawHead(g, gl, j, t, flash) {
-    const K = this.k, f = K.form, sc = K.size, ch = j.chest, h = j.head;
-    for (let i = 1; i <= 3; i++) { const q = { x: lerp(ch.x, h.x, 0.18 + i * 0.16), y: lerp(ch.y, h.y, 0.18 + i * 0.16) }; this.dot(g, q.x, q.y, 2.5 * sc, f === 'lord' ? P.obs : P.bone); }
-    if ((f === 'farmer' || f === 'charro') && !K.noHat) this.drawSombrero(g, j, f, true);
-    if (f === 'lord' && (this.crownK ?? 1) > 0) this.drawCrown(g, gl, j, t, true);
-    this.skull(g, gl, h, K.p.lean + K.p.head, K.dir, sc, f, t, K.jaw || this.talkJaw());
-    if ((f === 'farmer' || f === 'charro') && !K.noHat) this.drawSombrero(g, j, f, false);
-    if (f === 'lord' && (this.crownK ?? 1) > 0) this.drawCrown(g, gl, j, t, false);
-  }
-  /**
-   * A skull at h, turned by `tilt` (0 = upright), facing `d`: a cranium with a seam, a cheekbone, a deep eye socket
-   * with its burning eye-light, an upside-down-heart nose, a row of upper teeth and a lower jaw on its hinge that opens
-   * by `jaw` (0..1) with its own teeth; painted by form - sugar-skull flowers (farmer, charro), the luchador mask over
-   * the top (his jaw bare under it), neon war paint on black bone (the LORD). Also his thrown skull (CABEZA LOCA).
-   */
-  skull(g, gl, h, tilt, d, sc, f, t, jaw) {
-    const ux = Math.sin(tilt) * d, uy = -Math.cos(tilt), rx = Math.cos(tilt) * d, ry = Math.sin(tilt);
-    const P2 = (fw, up) => ({ x: h.x + rx * fw * sc + ux * up * sc, y: h.y + ry * fw * sc + uy * up * sc });
-    const bc = f === 'lord' ? P.obs : P.bone, en = this.energy(), lord = f === 'lord';
-    // the lower jaw first (behind), on its hinge, with its teeth
-    const ja = clamp(jaw, 0, 1) * 0.55, ca = Math.cos(ja), sa = Math.sin(ja), hx = -2, hy = -4;
-    const J = (fw, up) => { const x = fw - hx, y = up - hy; return P2(hx + x * ca + y * sa, hy - x * sa + y * ca); };
-    this.poly(g, [J(-4, -2), J(-2, -11), J(7, -13), J(12, -10), J(12, -7), J(3, -7)], bc);
-    g.fillStyle(lord ? P.neonC : 0xfff8e8, 1); for (let i = 0; i < 4; i++) { const q = J(4.5 + i * 2.1, -7.6); g.fillRect(q.x - 0.9, q.y - 1.2, 1.8, 2.2); }
-    if (jaw > 0.2) { const m = J(8, -9); g.fillStyle(INK, 1); g.fillCircle(m.x, m.y, 1.5 * sc); }
-    // the cranium and the face plate
-    const c0 = P2(-1, 3), r = 13 * sc;
-    g.fillStyle(INK, 1); g.fillCircle(c0.x, c0.y, r + 2);
-    this.poly(g, [P2(3, 9), P2(13, 5), P2(14, -2), P2(12, -6.5), P2(1, -6.5)], bc);
-    g.fillStyle(bc, 1); g.fillCircle(c0.x, c0.y, r);
-    g.lineStyle(1, lord ? 0x2a1a3a : P.bone2, 1); g.beginPath(); { const a0 = P2(-12, 6), a1 = P2(-6, 12), a2 = P2(-2, 10), a3 = P2(3, 15); g.moveTo(a0.x, a0.y); g.lineTo(a1.x, a1.y); g.lineTo(a2.x, a2.y); g.lineTo(a3.x, a3.y); } g.strokePath(); g.lineStyle(0);   // the seam
-    // paint by form
-    if (f === 'luchador') {
-      const m1 = this.world === 'dead' ? P.teal : P.pink, m2 = this.world === 'dead' ? P.purple : P.teal;
-      g.fillStyle(m1, 1); g.fillCircle(c0.x, c0.y, r); this.poly(g, [P2(3, 9), P2(13, 5), P2(14, -1), P2(2, -1)], m1, 1, 1);
-      this.poly(g, [P2(1, 7), P2(10, 9), P2(13, 3), P2(10, -1), P2(2, 0)], m2, 1, 1);
-      g.lineStyle(2, P.gold, 1); g.beginPath(); g.arc(P2(6, 3).x, P2(6, 3).y, 7 * sc, 0, Math.PI * 2); g.strokePath(); g.lineStyle(0);
-      for (let i = 0; i < 3; i++) { const b = P2(-11, 7 - i * 5); g.lineStyle(1, INK, 1); g.lineBetween(b.x - 3, b.y, b.x + 3, b.y + 2); g.lineStyle(0); }
-      this.poly(g, [P2(-4, 15), P2(3, 15), P2(0, 21)], P.gold, 1, 1);
-    } else if (lord) {
-      for (let i = 0; i < 6; i++) { const q0 = P2(-7 + i * 3, 12), q1 = P2(-7 + i * 3, 6); g.lineStyle(1.5, [P.neonP, P.neonC, P.neonL][i % 3], 1); g.lineBetween(q0.x, q0.y, q1.x, q1.y); g.lineStyle(0); }
-    } else for (let i = 0; i < 5; i++) { const q = P2(-3 + i * 2.2, 13); g.fillStyle([P.pink, P.teal, P.mari, P.yellow, P.purple][i], 1); g.fillCircle(q.x, q.y, 1.6 * sc); }
-    // the cheekbone
-    { const a0 = P2(1, -2.5), a1 = P2(6, -3.5), a2 = P2(10, -2); g.lineStyle(1.2, INK, 0.8); g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(a1.x, a1.y); g.lineTo(a2.x, a2.y); g.strokePath(); g.lineStyle(0); }
-    // the eye sockets (the far one half turned away), flowered on a sugar skull, and the eye-light
-    const e = P2(6, 3), eyeCol = lord ? (this.world === 'dead' ? P.neonC : P.neonP) : P.mari2;
-    if (f !== 'luchador') for (let i = 0; i < 7; i++) { const q = i / 7 * Math.PI * 2; g.fillStyle(lord ? [P.neonP, P.neonC][i % 2] : [P.pink, P.teal, P.yellow][i % 3], 1); g.fillCircle(e.x + Math.cos(q) * 6.4 * sc, e.y + Math.sin(q) * 6.4 * sc, 1.7 * sc); }
-    g.fillStyle(INK, 1); g.fillEllipse(e.x, e.y, 10 * sc, 11 * sc);
-    const eb = P2(-2, 3); g.fillStyle(INK, 1); g.fillEllipse(eb.x, eb.y, 5 * sc, 9 * sc);
-    const glowR = (1.8 + en * 2 + this.act * 0.5 + (this.eyeFlare || 0) * 0.15) * sc;
-    gl.fillStyle(eyeCol, 0.45 + en * 0.3); gl.fillCircle(e.x, e.y, glowR * 2.8);
-    g.fillStyle(eyeCol, 1); g.fillCircle(e.x, e.y, glowR); g.fillStyle(0xffffff, 1); g.fillCircle(e.x + d, e.y - 1, glowR * 0.45);
-    if (lord || this.act >= 2) { const fl = P2(6, 9); this.flame(g, fl.x, fl.y + 4, 2.5 * sc, 9 * sc + Math.sin(t * 0.4) * 2, t, eyeCol); }
-    // the nose: an upside-down heart of dark
-    const n = P2(11.5, -1); g.fillStyle(INK, 1); g.fillCircle(n.x - 1.1 * sc, n.y - 0.5, 1.4 * sc); g.fillCircle(n.x + 1.1 * sc, n.y - 0.5, 1.4 * sc); g.fillTriangle(n.x - 2.4 * sc, n.y - 0.2, n.x + 2.4 * sc, n.y - 0.2, n.x, n.y + 2.6 * sc);
-    // the upper teeth along the bottom of the face
-    for (let i = 0; i < 5; i++) { const q = P2(3 + i * 2.2, -6.6); g.fillStyle(INK, 1); g.fillRect(q.x - 1.3, q.y - 1.6, 2.6, 3.4); g.fillStyle(lord ? P.neonC : 0xfff8e8, 1); g.fillRect(q.x - 0.8, q.y - 1.1, 1.6, 2.4); }
-  }
-  /** His sombrero (`back` = the brim behind his head first): the farmer's wide straw hat with a red band, or the charro's black felt with silver. */
-  drawSombrero(g, j, f, back) {
-    const K = this.k, sc = K.size, h = j.head, tilt = (K.p.lean + K.p.head) * 0.7, ux = Math.sin(tilt) * K.dir, uy = -Math.cos(tilt), rx = -uy, ry = ux;
-    const at = (w, up) => ({ x: h.x + rx * w * sc + ux * up * sc, y: h.y + ry * w * sc + uy * up * sc });
-    const char = f === 'charro', brim = char ? 0x1a1418 : P.straw, brim2 = char ? 0x2a2228 : P.straw2, W = char ? 40 : 34;
-    if (back) { this.poly(g, [at(-W, 9), at(W, 9), at(W - 6, 13), at(0, 15), at(-W + 6, 13)], brim2); return; }
-    this.poly(g, [at(-W, 9), at(-W + 4, 5), at(0, 7), at(W - 4, 5), at(W, 9), at(W - 6, 12), at(-W + 6, 12)], brim);   // the brim's front
-    this.poly(g, [at(-12, 9), at(-10, 24), at(-4, 30), at(4, 30), at(10, 24), at(12, 9)], brim);                // the crown of the hat
-    if (char) { g.lineStyle(1.5, 0xd8d8e8, 1); for (let k = -1; k <= 1; k += 2) { const a = at(k * 24, 8), b = at(k * 34, 9); g.lineBetween(a.x, a.y, b.x, b.y); } g.lineStyle(0); const bd = at(0, 12); g.fillStyle(0xd8d8e8, 1); g.fillRect(bd.x - 11, bd.y - 1.5, 22, 3); }
-    else { const bd = at(0, 12); g.fillStyle(INK, 1); g.fillRect(bd.x - 12, bd.y - 3, 24, 6); g.fillStyle(P.red, 1); g.fillRect(bd.x - 11, bd.y - 2, 22, 4); g.fillStyle(brim2, 1); for (let k = -8; k <= 8; k += 4) { const q = at(k, 20); g.fillRect(q.x - 1, q.y - 3, 2, 6); } }
-  }
-  /** The LORD's crown (`back`: the spikes behind first): a wild ring of obsidian spikes, gold, neon gems, marigold-fire tips; flames trailing. */
-  drawCrown(g, gl, j, t, back) {
-    const K = this.k, sc = K.size, h = j.head, tilt = K.p.lean + K.p.head, ux = Math.sin(tilt) * K.dir, uy = -Math.cos(tilt), rx = -uy, ry = ux;
-    const at = (w, up) => ({ x: h.x + rx * w * sc + ux * up * sc, y: h.y + ry * w * sc + uy * up * sc });
-    const spikes = [[-15, 30, 0.9], [-9, 40, 1], [-3, 30, 0.8], [3, 46, 1.2], [9, 32, 0.9], [15, 42, 1.1]];
-    if (back) { for (const [w, hgt] of [[-18, 24], [0, 34], [18, 26]]) this.poly(g, [at(w - 4, 10), at(w + 1, hgt + 6 + Math.sin(t * 0.1 + w) * 2), at(w + 5, 10)], 0x2a1a3a); return; }
-    this.poly(g, [at(-16, 9), at(16, 9), at(15, 15), at(-15, 15)], P.gold);
-    spikes.forEach(([w, hgt, s], i) => {
-      const tip = at(w * s, hgt + Math.sin(t * 0.12 + i) * 2);
-      this.poly(g, [at(w - 3, 14), tip, at(w + 3, 14)], P.obs, 1, 1.5);
-      const col = [P.neonP, P.neonC, P.neonL][i % 3];
-      g.lineStyle(1, col, 1); g.lineBetween(at(w, 15).x, at(w, 15).y, tip.x, tip.y); g.lineStyle(0);
-      this.flame(g, tip.x, tip.y + 3, 2.5 * sc, 9 * sc, t + i * 7, P.mari); gl.fillStyle(P.mari, 0.3); gl.fillCircle(tip.x, tip.y, 6 * sc);
-    });
-    const gem = at(0, 12); this.dot(g, gem.x, gem.y, 3.5 * sc, this.world === 'dead' ? P.neonC : P.neonP); gl.fillStyle(this.world === 'dead' ? P.neonC : P.neonP, 0.5); gl.fillCircle(gem.x, gem.y, 9 * sc);
-  }
-  /** The LORD's cape: a long tattered black-violet cape from his shoulders, streaming back with his speed, its edge traced in neon. */
-  drawCape(g, gl, j, t) {
-    const K = this.k, d = K.dir, sc = K.size, s1 = j.s1, s2 = j.s2, flow = Math.sin(t * 0.08) * 6, back = -d;
-    const bottom = Math.max(j.ft1.y, j.ft2.y) - 6, mid = (s1.x + s2.x) / 2;
-    const pts = [{ x: s2.x - d * 4, y: s2.y - 4 }, { x: s1.x + d * 2, y: s1.y - 6 }];
-    for (let i = 0; i <= 6; i++) { const k = i / 6; pts.push({ x: mid + back * (20 + k * 34) * sc + Math.sin(t * 0.15 + i) * 5 + flow, y: lerp(s1.y + 10, bottom, 0.6 + k * 0.4) + (i % 2 ? -10 : 4) }); }
-    pts.push({ x: mid + back * 4, y: bottom });
-    this.poly(g, pts, 0x24102e);
-    g.lineStyle(2, this.world === 'dead' ? P.neonC : P.neonP, 1); g.strokePoints(pts.slice(2), false); g.lineStyle(0);
-    gl.lineStyle(6, this.world === 'dead' ? P.neonC : P.neonP, 0.25); gl.strokePoints(pts.slice(2), false); gl.lineStyle(0);
-  }
-  /**
-   * A foot: bone - a heel knob, the long bones of the foot and three toes - in huaraches for the farmer (a woven sole
-   * and a strap), red boots for the luchador, black boots with a silver spur for the charro, gold-banded black bone for the LORD.
-   */
-  foot(g, ft, d, f) {
-    const sc = this.k.size;
-    if (f === 'luchador' || f === 'charro') {
-      const col = f === 'luchador' ? 0xd8202a : 0x1a1418;
-      this.poly(g, [{ x: ft.x - 5 * d * sc, y: ft.y - 6 * sc }, { x: ft.x + 11 * d * sc, y: ft.y - 3 * sc }, { x: ft.x + 12 * d * sc, y: ft.y }, { x: ft.x - 6 * d * sc, y: ft.y }], col);
-      if (f === 'charro') { g.fillStyle(0xd8d8e8, 1); g.fillCircle(ft.x - 7 * d * sc, ft.y - 3 * sc, 2.5 * sc); }
-      return;
-    }
-    const col = f === 'lord' ? P.obs : P.bone;
-    if (f === 'farmer') { g.fillStyle(INK, 1); g.fillRect(Math.min(ft.x - 7 * d * sc, ft.x + 13 * d * sc), ft.y - 2.5, 20 * sc, 3); g.fillStyle(0x8a5a2a, 1); g.fillRect(Math.min(ft.x - 6 * d * sc, ft.x + 12 * d * sc), ft.y - 2, 18 * sc, 2); }
-    this.limb(g, { x: ft.x - 3 * d * sc, y: ft.y - 4 * sc }, { x: ft.x + 7 * d * sc, y: ft.y - 2.5 * sc }, 3.4 * sc, col);
-    this.dot(g, ft.x - 4 * d * sc, ft.y - 3.4 * sc, 2.6 * sc, col);
-    for (let i = 0; i < 3; i++) this.dot(g, ft.x + (8.5 + i * 1.6) * d * sc, ft.y - (3.4 - i * 0.9) * sc, 1.3 * sc, col);
-    if (f === 'farmer') { g.lineStyle(1.5, 0x8a5a2a, 1); g.lineBetween(ft.x - 3 * d * sc, ft.y - 5 * sc, ft.x + 5 * d * sc, ft.y - 1); g.lineStyle(0); }
-    if (f === 'lord') { g.fillStyle(P.gold, 1); g.fillRect(ft.x - 1 * sc, ft.y - 5 * sc, 4 * sc, 2); }
-  }
-  /**
-   * A hand of bones at the end of the forearm (from the elbow e): a little palm and four two-jointed fingers, curled
-   * round whatever he holds (`holding`), and a thumb; the luchador's wrist tape; the LORD's glow.
-   */
-  hand(g, h, f, t, gl, front, e, holding) {
-    const sc = this.k.size, col = f === 'lord' ? P.obs : P.bone, a0 = Math.atan2(h.y - e.y, h.x - e.x), d = this.k.dir;
-    if (f === 'luchador') { const q = { x: h.x - Math.cos(a0) * 4 * sc, y: h.y - Math.sin(a0) * 4 * sc }; this.limb(g, q, { x: q.x - Math.cos(a0) * 4, y: q.y - Math.sin(a0) * 4 }, 6.5 * sc, 0xffffff); }
-    const segs = [];
-    for (let i = 0; i < 4; i++) {
-      const sp = (i - 1.5) * 0.22, c = holding ? 1.35 : 0.3 + i * 0.1, b0 = { x: h.x + Math.cos(a0 + sp) * 3 * sc, y: h.y + Math.sin(a0 + sp) * 3 * sc };
-      const b1 = { x: b0.x + Math.cos(a0 + sp) * 4 * sc, y: b0.y + Math.sin(a0 + sp) * 4 * sc }, b2 = { x: b1.x + Math.cos(a0 + sp + c * d) * 3.4 * sc, y: b1.y + Math.sin(a0 + sp + c * d) * 3.4 * sc };
-      segs.push([b0, b1], [b1, b2]);
-    }
-    const th = { x: h.x + Math.cos(a0 - 0.9 * d) * 5 * sc, y: h.y + Math.sin(a0 - 0.9 * d) * 5 * sc }; segs.push([h, th]);
-    g.lineStyle(3.6 * sc, INK, 1); for (const [p, q] of segs) g.lineBetween(p.x, p.y, q.x, q.y);
-    g.lineStyle(0); this.dot(g, h.x, h.y, 3 * sc, col);
-    g.lineStyle(1.8 * sc, col, 1); for (const [p, q] of segs) g.lineBetween(p.x, p.y, q.x, q.y); g.lineStyle(0);
-    if (f === 'lord' && !this.fx.fists) { gl.fillStyle(front ? P.neonP : P.neonC, 0.3); gl.fillCircle(h.x, h.y, 8 * sc); }
-  }
-  /** What a hand holds: the machete, the hoe, the sickle, a corn cob, a flaming spirit dagger. */
-  drawTool(g, gl, wp, h, tip, sv, t, back) {
-    if (!wp) return;
-    const sc = this.k.size, nx = -sv.y, ny = sv.x;
-    if (wp === 'machete') {
-      this.limb(g, h, { x: h.x + sv.x * 10 * sc, y: h.y + sv.y * 10 * sc }, 5 * sc, 0x5a2a1a);
-      const b0 = { x: h.x + sv.x * 10 * sc, y: h.y + sv.y * 10 * sc };
-      this.poly(g, [{ x: b0.x + nx * 3, y: b0.y + ny * 3 }, { x: tip.x + nx * 5, y: tip.y + ny * 5 }, { x: tip.x - nx * 1, y: tip.y - ny * 1 }, { x: b0.x - nx * 3, y: b0.y - ny * 3 }], 0xd8dce8);
-      g.lineStyle(1, 0xffffff, 1); g.lineBetween(b0.x + nx * 2, b0.y + ny * 2, tip.x + nx * 3, tip.y + ny * 3); g.lineStyle(0);
-    } else if (wp === 'hoe') {
-      this.limb(g, { x: h.x - sv.x * 18 * sc, y: h.y - sv.y * 18 * sc }, tip, 4 * sc, 0x9a6a34);
-      this.poly(g, [{ x: tip.x - nx * 2, y: tip.y - ny * 2 }, { x: tip.x + nx * 18 * sc, y: tip.y + ny * 18 * sc }, { x: tip.x + nx * 16 * sc + sv.x * 8, y: tip.y + ny * 16 * sc + sv.y * 8 }, { x: tip.x + sv.x * 6, y: tip.y + sv.y * 6 }], 0x8a8a98);
-    } else if (wp === 'sickle') {
-      this.limb(g, h, { x: h.x + sv.x * 10, y: h.y + sv.y * 10 }, 4 * sc, 0x5a2a1a);
-      g.lineStyle(6, INK, 1); g.beginPath(); g.arc(tip.x + nx * 8, tip.y + ny * 8, 12 * sc, Math.atan2(sv.y, sv.x) - 2.6, Math.atan2(sv.y, sv.x) + 0.4); g.strokePath();
-      g.lineStyle(3, 0xd8dce8, 1); g.beginPath(); g.arc(tip.x + nx * 8, tip.y + ny * 8, 12 * sc, Math.atan2(sv.y, sv.x) - 2.6, Math.atan2(sv.y, sv.x) + 0.4); g.strokePath(); g.lineStyle(0);
-    } else if (wp === 'cob') {
-      g.fillStyle(INK, 1); g.fillEllipse(tip.x, tip.y, 12 * sc, 22 * sc); g.fillStyle(P.yellow, 1); g.fillEllipse(tip.x, tip.y, 9 * sc, 19 * sc);
-      g.fillStyle(0xe8a820, 1); for (let i = -2; i <= 2; i++) g.fillRect(tip.x - 3, tip.y + i * 4, 6, 1);
-      this.poly(g, [{ x: h.x, y: h.y }, { x: h.x - 8, y: h.y + 6 }, { x: tip.x - 5, y: tip.y + 6 }], 0x6aba4a, 1, 1);
-    } else if (wp === 'dagger') {
-      const col = back ? P.neonC : P.neonP;                                                    // a bone hilt and a blade of spirit flame
-      this.limb(g, { x: h.x - sv.x * 6, y: h.y - sv.y * 6 }, { x: h.x + sv.x * 6, y: h.y + sv.y * 6 }, 4 * sc, P.bone);
-      this.limb(g, { x: h.x + sv.x * 6 - nx * 7, y: h.y + sv.y * 6 - ny * 7 }, { x: h.x + sv.x * 6 + nx * 7, y: h.y + sv.y * 6 + ny * 7 }, 3 * sc, P.gold);
-      const b0 = { x: h.x + sv.x * 8, y: h.y + sv.y * 8 };
-      g.fillStyle(col, 0.95); g.fillTriangle(b0.x + nx * 5, b0.y + ny * 5, b0.x - nx * 5, b0.y - ny * 5, tip.x, tip.y);
-      g.fillStyle(0xffffff, 0.95); g.fillTriangle(b0.x + nx * 2, b0.y + ny * 2, b0.x - nx * 2, b0.y - ny * 2, tip.x - sv.x * 8, tip.y - sv.y * 8);
-      for (let i = 0; i < 3; i++) { const q = 0.3 + i * 0.25, fx = lerp(b0.x, tip.x, q) + nx * Math.sin(t * 0.5 + i) * 4, fy = lerp(b0.y, tip.y, q) + ny * Math.sin(t * 0.5 + i) * 4; g.fillStyle(col, 0.7); g.fillCircle(fx, fy, 2.5); }
-      gl.lineStyle(10, col, 0.3); gl.lineBetween(b0.x, b0.y, tip.x, tip.y); gl.lineStyle(0);
-    }
-  }
   /** SUPERCHARGED FISTS: his hands burn as huge spirit fists (pink and cyan neon flame) while `fx.fists` is set. */
   drawFists(g, gl, j, t) {
     const F = this.fx.fists, s = (F.k || 1) * this.k.size;
@@ -1040,7 +736,7 @@ export function drawMictlanPreview(g, x, y, w, h) {
   g.fillStyle(P.red, 1); g.fillRect(cx - h * 0.08, cy - h * 0.13, h * 0.16, 2);
 }
 
-for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones]]) {
+for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel]]) {
   for (const key of Object.getOwnPropertyNames(Mix.prototype)) {
     if (key === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(ElmuenoBossStage.prototype, key)) throw new Error('elmuenoBossStage: ' + file + ' redefines ' + key);
