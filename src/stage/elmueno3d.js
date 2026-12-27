@@ -23,6 +23,8 @@ const YAW = 0.42, SY = Math.sin(YAW), CY = Math.cos(YAW), TY = Math.tan(YAW), FO
 const LIT = nrm([-0.5, -0.8, -0.55]), HV = nrm([LIT[0], LIT[1], LIT[2] - 1]);
 // the ink outline's thickness (px) and his limbs' depth: legs, arms (near side -, far side +)
 const INKW = 3.2, LAT = { leg: 7, arm: 11 };
+// how far his skull turns its face toward the camera (radians)
+const SKULL_TURN = 0.6;
 // clothes, metal and other colours that aren't in P
 // the LORD's obsidian bones (a little lighter than P.obs so the 3D shading shows)
 const OBS3 = 0x2e2644;
@@ -55,6 +57,20 @@ export class Model3D {
     let n = nrm([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]); if (n[2] > 0) n = n.map((q) => -q);
     this.add([{ p: pts, n: null, fn: n, c: col }], [{ poly: pts, e: o.e ?? 2 }], o);
   }
+  /**
+   * A DECAL: a flat shape laid on an ellipsoid's surface (centre `C`, radii `R`, both in the caller's own frame) round
+   * the direction `dir`, curved to the surface; `shape` = [[across, up], ...] in that frame's units; `to(fw, up, lat)`
+   * maps the frame into the world. Drawn over the surface (`zb` nudges it nearer) and hidden when it faces away - his
+   * eye sockets, nose and teeth, which painted on the facets came out as square blocks.
+   */
+  decal(to, C, R, dir, shape, col, o = {}) {
+    const n = nrm(dir), up = [0, 1, 0], k = dot3(up, n), t1 = nrm([-n[0] * k, 1 - n[1] * k, -n[2] * k]);
+    const t2 = [n[1] * t1[2] - n[2] * t1[1], n[2] * t1[0] - n[0] * t1[2], n[0] * t1[1] - n[1] * t1[0]], rm = (R[0] + R[1] + R[2]) / 3, lift = o.lift ?? 1.02;
+    const on = (v) => { const q = nrm(v); return to(C[0] + R[0] * q[0] * lift, C[1] + R[1] * q[1] * lift, C[2] + R[2] * q[2] * lift); };
+    const pts = shape.map(([a, b]) => on([n[0] + (t2[0] * a + t1[0] * b) / rm, n[1] + (t2[1] * a + t1[1] * b) / rm, n[2] + (t2[2] * a + t1[2] * b) / rm]));
+    const c = on(n), c0 = to(C[0], C[1], C[2]), out = nrm([c[0] - c0[0], c[1] - c0[1], c[2] - c0[2]]);
+    this.add([{ p: pts, n: out, c: col, zb: o.zb ?? -2 }], [], o);
+  }
   /** Raw faces as one part (the cape, the crown's spikes), with an optional ink polyline (open). */
   mesh(faces, inkPts, o = {}) { this.add(faces, inkPts ? [{ pl: inkPts, e: o.e ?? 2.4 }] : [], o); }
   /**
@@ -86,11 +102,29 @@ export class Model3D {
   stamp(ops, dx, dy) { (this.stamps = this.stamps || []).push({ ops, dx, dy }); }
   /** Turns parts into a list of draw operations: parts back to front, each its outline in ink then its lit faces. */
   compile(parts) {
+    parts = this.grouped(parts);
     for (const pt of parts) { let zs = 0, n = 0; for (const F of pt.faces) for (const v of F.p) { zs += v[2]; n++; } pt.z = (n ? zs / n : 0) + (pt.o.bias || 0); }
     parts.sort((a, b) => b.z - a.z);
     const ops = [];
     for (const pt of parts) this.compilePart(pt, ops);
     return ops;
+  }
+  /**
+   * Merges the parts that share an `o.group` (his skull) into one: all their ink is drawn first, then all their faces
+   * by depth, so the pieces read as one shape with one outline instead of an ink line where each piece meets the next.
+   * Each face keeps its own part's options (gloss, glow) as `po`.
+   */
+  grouped(parts) {
+    const gs = new Map(), out = [];
+    for (const pt of parts) {
+      const id = pt.o.group;
+      if (!id) { out.push(pt); continue; }
+      let G = gs.get(id);
+      if (!G) { G = { faces: [], ink: [], o: pt.o, org: pt.org }; gs.set(id, G); out.push(G); }
+      for (const F of pt.faces) { F.po = pt.o; G.faces.push(F); }
+      G.ink.push(...pt.ink);
+    }
+    return out;
   }
   /** One part's operations: its outline in ink (lines with round ends, ellipses, polygons), then its faces (back faces dropped, back to front, a colour per corner). */
   compilePart(pt, ops) {
@@ -105,10 +139,10 @@ export class Model3D {
     for (const F of pt.faces) {
       let cx = 0, cy = 0, cz = 0; for (const v of F.p) { cx += v[0]; cy += v[1]; cz += v[2]; } const m = F.p.length; cx /= m; cy /= m; cz /= m;
       if (F.n && F.n[0] * (cx - org[0]) + F.n[1] * (cy - org[1]) + F.n[2] * (cz + FOC) > 0) continue;   // facing away
-      fl.push([F, cz]);
+      fl.push([F, cz + (F.zb || 0)]);
     }
     fl.sort((a, b) => b[1] - a[1]);
-    for (const [F] of fl) ops.push({ t: 4, ps: F.p.map((v) => this.pr(v, org)), cs: F.p.map((v, i) => this.tone(F.c, F.vn ? F.vn[i] : (F.n || F.fn || [0, 0, -1]), o)), a: al });
+    for (const [F] of fl) ops.push({ t: 4, ps: F.p.map((v) => this.pr(v, org)), cs: F.p.map((v, i) => this.tone(F.c, F.vn ? F.vn[i] : (F.n || F.fn || [0, 0, -1]), F.po || o)), a: al });
   }
   /** Draws a list of operations, shifted by (dx, dy). */
   drawOps(ops, dx, dy) {
@@ -249,38 +283,71 @@ export class ElmuenoModel {
    * eye-lights on gl. Also his thrown and loose skulls.
    */
   skull3d(gl, h, tilt, d, sc, f, jaw, ox, lod = 1, t = this.t) {
-    const M = this.m3, Q = (fw, up, lat) => this.hq(h, tilt, d, sc, ox, fw, up, lat), lord = f === 'lord', BC = lord ? OBS3 : P.bone;
-    const Fn = this.D({ x: Math.cos(tilt) * d, y: Math.sin(tilt) }, d), Un = this.D({ x: Math.sin(tilt) * d, y: -Math.cos(tilt) }, d), Ln = [d * SY, 0, CY];
+    // the skull turns its face part way to the camera (TURN), so both eye sockets show - seen side on it read as a ball with one eye
+    const tc = Math.cos(SKULL_TURN), ts = Math.sin(SKULL_TURN);
+    const M = this.m3, Q = (fw, up, lat) => this.hq(h, tilt, d, sc, ox, tc * fw + ts * lat, up, -ts * fw + tc * lat), lord = f === 'lord', BC = lord ? OBS3 : P.bone;
+    const F0 = this.D({ x: Math.cos(tilt) * d, y: Math.sin(tilt) }, d), Un = this.D({ x: Math.sin(tilt) * d, y: -Math.cos(tilt) }, d), L0 = [d * SY, 0, CY];
+    const Fn = nrm(F0.map((v, i) => tc * v - ts * L0[i])), Ln = nrm(L0.map((v, i) => ts * F0[i] + tc * v));
     const m1 = this.world === 'dead' ? P.teal : P.pink, m2 = this.world === 'dead' ? P.purple : P.teal;
-    const eyeD = (s) => nrm([0.72, 0.2, s * 0.62]), loc = (u) => [dot3(u, Fn), dot3(u, Un), dot3(u, Ln)];
-    const flowers = [P.pink, P.teal, P.yellow, P.purple, P.mari];
+    const loc = (u) => [dot3(u, Fn), dot3(u, Un), dot3(u, Ln)];
+    const flowers = [P.pink, P.teal, P.yellow, P.purple, P.mari, P.teal];
+    const gloss = lord ? 0.9 : 0.2, lux = f === 'luchador';
+    const CC = [-2, 3.5, 0], CR = [13, 11.5, 10.5], eyeDir = (s) => [0.84, 0.12, s * 0.5];
+    const ring = (w, h, n = 14, flat = 0.25) => Array.from({ length: n }, (_, i) => { const q = (i / n) * Math.PI * 2, y = Math.sin(q); return [Math.cos(q) * w, (y > 0 ? y * (1 - flat) : y) * h]; });   // (a flattened-top oval: the brow)
+    // the cranium: a smooth dome, a touch longer front to back, with its markings (the farmer's marigold and seam, the mask, the neon)
     const paint = (u) => {
-      const l = loc(u), e = Math.max(dot3(l, eyeD(1)), dot3(l, eyeD(-1)));
-      if (e > 0.955) return INK;
-      if (f === 'luchador') { if (e > 0.885) return e > 0.905 ? m2 : P.gold; if (l[1] > -0.28) return Math.abs(l[2]) < 0.07 && l[1] > 0.3 ? P.gold : m1; return BC; }
-      if (lord) { if (e > 0.9) return [P.neonP, P.neonC][Math.floor((Math.atan2(l[1], l[2]) + 4) * 3) % 2]; if (l[1] > 0.35 && l[0] > -0.2 && ((l[2] + 1) * 7) % 1 < 0.22) return [P.neonP, P.neonC, P.neonL][Math.floor((l[2] + 1) * 7) % 3]; return BC; }
-      if (e > 0.895) return flowers[Math.floor((Math.atan2(l[1], l[2]) + 4) * 2.2) % flowers.length];   // petals round the sockets
-      const fh = dot3(l, nrm([0.5, 0.86, 0]));
-      if (fh > 0.97) return P.mari; if (fh > 0.94 && Math.floor(Math.atan2(l[2], l[0]) * 5) % 2) return P.pink;
-      if (l[1] > 0.35 && Math.abs(l[2] - 0.08 * Math.sin(l[0] * 18)) < 0.035) return P.bone2;        // the seam
+      const l = loc(u);
+      if (lux) { if (l[1] > -0.25) return Math.abs(l[2]) < 0.07 && l[1] > 0.3 ? P.gold : m1; return BC; }
+      if (lord) { if (l[1] > 0.4 && l[0] > -0.2 && ((l[2] + 1) * 7) % 1 < 0.2) return [P.neonP, P.neonC, P.neonL][Math.floor((l[2] + 1) * 7) % 3]; return BC; }
+      const fh = dot3(l, nrm([0.45, 0.89, 0]));
+      if (fh > 0.975) return P.mari; if (fh > 0.95 && Math.floor(Math.atan2(l[2], l[0]) * 5) % 2) return P.pink;
+      if (l[1] > 0.4 && l[0] < 0.3 && Math.abs(l[2] - 0.06 * Math.sin(l[0] * 18)) < 0.03) return P.bone2;   // the seam over the top
       return BC;
     };
-    const seg = Math.max(9, Math.round(14 * lod)), rings = Math.max(6, Math.round(8 * lod));
-    M.ball(Q(-1, 3, 0), 12.5 * sc, 12.5 * sc, 11.5 * sc, BC, { seg, rings, paint, spec: lord ? 0.9 : 0.2 });
-    M.ball(Q(6.5, -2.5, 0), 7.5 * sc, 5.5 * sc, 8 * sc, BC, { seg: 10, rings: 6, spec: lord ? 0.9 : 0.15, paint: (u) => { const l = loc(u); if (dot3(l, nrm([0.75, 0.62, 0])) > 0.972) return INK; if (f === 'luchador' && l[1] > 0.25) return m1; return BC; } });
-    // the upper teeth (flat, catching the light), then the jaw on its hinge and its teeth
-    const tooth = (p, w, hgt) => M.flat([[p[0] - w, p[1] - hgt, p[2]], [p[0] + w, p[1] - hgt, p[2]], [p[0] + w, p[1] + hgt, p[2]], [p[0] - w, p[1] + hgt, p[2]]], lord ? P.neonC : 0xfff8e8, { e: 1.4, emit: lord });
-    if (lod >= 1) for (let i = 0; i < 6; i++) { const q = -1 + i * 0.4; tooth(Q(7 + 5.5 * Math.cos(q), -7.5, 7 * Math.sin(q)), 1.1 * sc, 1.7 * sc); }
+    const seg = Math.max(12, Math.round(22 * lod)), rings = Math.max(8, Math.round(12 * lod)), was = M.cur;
+    M.cur = { ...was, group: 'skull' + (this.gid = (this.gid || 0) + 1) };
+    M.ball(Q(...CC), CR[0] * sc, CR[1] * sc, CR[2] * sc, BC, { seg, rings, paint, spec: gloss });
+    // the eye sockets: big dark ovals with a flat brow, ringed per form (the farmer's petals, the mask's gold, the neon)
+    for (const s of [-1, 1]) {
+      const e = eyeDir(s), w = 3.5, h = 4;
+      if (lux) { M.decal(Q, CC, CR, e, ring(w + 2.2, h + 2.2), P.gold, { zb: -1.4 }); M.decal(Q, CC, CR, e, ring(w + 1.2, h + 1.2), m2, { zb: -1.7 }); }
+      else if (lord) M.decal(Q, CC, CR, e, ring(w + 1.1, h + 1.1), this.world === 'dead' ? P.neonC : P.neonP, { zb: -1.7, emit: true });
+      else if (lod >= 1) for (let i = 0; i < 6; i++) {
+        const q = -Math.PI / 2 + (i + 0.5) / 6 * Math.PI * 2, r = 1.15, cx = Math.cos(q) * (w + 1.5), cy = Math.sin(q) * (h + 1.4);
+        M.decal(Q, CC, CR, e, ring(r, r, 8, 0).map(([a, b]) => [a + cx, b + cy]), flowers[i], { zb: -1.6 });
+      }
+      M.decal(Q, CC, CR, e, ring(w * 0.94 + 0.7, h * 0.94 + 0.7), lord ? OBS3 : P.bone2, { zb: -1.85 });   // (the socket's sunken rim)
+      M.decal(Q, CC, CR, e, ring(w, h), INK, { zb: -2.1, lift: 1.025 });
+    }
+    // cheekbones tucked under the sockets, then the upper face: an upside-down-heart nose hole and a row of teeth
+    const MC = [4.2, -4.6, 0], MR = [4.8, 3.8, 7.6];
+    M.ball(Q(...MC), MR[0] * sc, MR[1] * sc, MR[2] * sc, BC, { seg: Math.max(10, Math.round(14 * lod)), rings: Math.max(6, Math.round(8 * lod)), spec: gloss, paint: (u) => (lux && dot3(loc(u), [0, 1, 0]) > 0.15 ? m1 : BC) });
+    M.decal(Q, CC, CR, [0.95, -0.22, 0], [[0, 1.9], [1.5, -0.7], [1.1, -1.5], [0.35, -1.7], [0, -1.2], [-0.35, -1.7], [-1.1, -1.5], [-1.5, -0.7]].map(([a, b]) => [a * 1.35, b * 1.35]), INK, { zb: -2.2, lift: 1.03 });
+    if (lod >= 1) {
+      M.decal(Q, MC, MR, [0.94, -0.34, 0], ring(6.2, 2.2, 16, 0), INK, { zb: -1.8 });            // (the dark between the teeth)
+      for (let i = 0; i < 6; i++) {
+        const a = (i - 2.5) * 2;
+        M.decal(Q, MC, MR, [0.94, -0.34, 0], [[a - 0.8, 2], [a + 0.8, 2], [a + 0.8, -1.2], [a + 0.4, -1.8], [a - 0.4, -1.8], [a - 0.8, -1.2]], lord ? P.neonC : 0xfff8e8, { zb: -2.2, emit: lord });
+      }
+    }
+    // the jaw on its hinge: a slim U of bone with its own row of teeth
     const ja = clamp(jaw, 0, 1) * 0.6, ca = Math.cos(ja), sa = Math.sin(ja), hx = -2, hy = -4;
     const J = (fw, up, lat) => { const x = fw - hx, y = up - hy; return Q(hx + x * ca + y * sa, hy - x * sa + y * ca, lat); };
-    M.chain([J(-2, -4, -8.5), J(4, -11, -7.5), J(10.5, -12, -2.5), J(10.5, -12, 2.5), J(4, -11, 7.5), J(-2, -4, 8.5)], 2.5 * sc, BC, { n: 5, spec: lord ? 0.9 : 0.15 });
-    if (lod >= 1) for (let i = 0; i < 4; i++) { const q = -0.7 + i * 0.47; tooth(J(7 + 4.5 * Math.cos(q), -9.2, 6.5 * Math.sin(q)), 1 * sc, 1.4 * sc); }
+    M.chain([J(-3, -3, -7.5), J(1.5, -10, -6), J(6.5, -11.4, -2.6), J(7.6, -11.6, 0), J(6.5, -11.4, 2.6), J(1.5, -10, 6), J(-3, -3, 7.5)], 1.9 * sc, BC, { n: 5, spec: gloss });
+    if (lod >= 1) {
+      const JC = [3.4, -8.6, 0], JR = [4.6, 2.6, 5.4];
+      for (let i = 0; i < 5; i++) {
+        const a = (i - 2) * 1.8;
+        M.decal(J, JC, JR, [0.85, 0.5, 0], [[a - 0.7, 1.3], [a + 0.7, 1.3], [a + 0.7, -0.8], [a - 0.7, -0.8]], lord ? P.neonC : 0xfff8e8, { zb: -2.2, emit: lord });
+      }
+    }
+    M.cur = was;
     // the eye-lights
     const eyeCol = lord ? (this.world === 'dead' ? P.neonC : P.neonP) : P.mari2, en = this.energy(), gr = (1.8 + en * 2 + this.act * 0.5 + (this.eyeFlare || 0) * 0.15) * sc;
     for (const s of [-1, 1]) {
-      const p = M.pr(Q(7.5, 5.3, s * 6.6)), near = s < 0 ? 1 : 0.55;
-      const gk = lord ? 0.55 : 1; gl.fillStyle(eyeCol, (0.4 + en * 0.25) * near * gk); gl.fillCircle(p.x, p.y, gr * 2.4 * near * gk);
-      gl.fillStyle(eyeCol, near); gl.fillCircle(p.x, p.y, gr * near); gl.fillStyle(0xffffff, near); gl.fillCircle(p.x + d * 0.6, p.y - 0.6, gr * 0.45 * near);
+      const ed = nrm([0.84, 0.12, s * 0.5]), p = M.pr(Q(-2 + 13 * ed[0] * 0.98, 3.5 + 11.5 * ed[1] * 0.98, 10.5 * ed[2] * 0.98)), near = s < 0 ? 1 : 0.55;
+      const gk = lord ? 0.55 : 1; gl.fillStyle(eyeCol, (0.22 + en * 0.15) * near * gk); gl.fillCircle(p.x, p.y, gr * 1.3 * near * gk);
+      gl.fillStyle(eyeCol, near); gl.fillCircle(p.x, p.y, gr * 0.62 * near); gl.fillStyle(0xffffff, near); gl.fillCircle(p.x + d * 0.4, p.y - 0.4, gr * 0.28 * near);
       if ((lord || this.act >= 2) && s < 0) this.flame(gl, p.x, p.y - 1, 2.5 * sc, 9 * sc + Math.sin(t * 0.4) * 2, t, eyeCol);
     }
   }
