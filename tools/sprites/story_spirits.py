@@ -1410,6 +1410,331 @@ def sh_sleeper(p):
 
 ART += [sh_door, sh_cloud, sh_sleeper]
 
+
+# ------------------------------------------------------------------ THE BIG 3's lands: ROOFTOP ROW (the parade's second road,
+# KAGARI's masks and city), THE ROAD OF MARIGOLDS (DON ELMUENO, the Day of the Dead) and SECTOR ZERO (WIPERWARE's dead machine)
+FONT3.update({'N': ['101', '111', '111', '111', '101'], 'D': ['110', '101', '101', '101', '110'], 'F': ['111', '100', '110', '100', '100'],
+              'L': ['100', '100', '100', '100', '111'], 'S': ['111', '100', '111', '001', '111'], 'C': ['111', '100', '100', '100', '111'],
+              'P': ['111', '101', '111', '100', '100'], '0': ['111', '101', '101', '101', '111'], '4': ['101', '101', '111', '001', '001'],
+              '!': ['010', '010', '010', '000', '010'], ':': ['000', '010', '000', '010', '000'], '(': ['001', '010', '010', '010', '001'], 'K': ['101', '110', '100', '110', '101'], 'W': ['101', '101', '111', '111', '101']})
+PICADO = ['#ff4a8a', '#ffd040', '#3ad8c8', '#ff7a1a', '#b05aff']
+
+
+def night_city(p, glow='#ff3a6a'):
+    """A night skyline along the bottom of a picture, windows lit in neon."""
+    for i, (x, h) in enumerate(((2, 30), (16, 44), (30, 26), (62, 38), (76, 50), (88, 30))):
+        p.rect((x, 94 - h, x + 12, 95), '#0e0a1a', shade=False)
+        for wy in range(94 - h + 4, 92, 6): p.px(x + 3, wy, glow if (wy + i) % 3 else '#3ae0ff'); p.px(x + 8, wy + 2, glow)
+
+
+def mask_face(p, x, y, r, base, eye='#07060e', horns=None):
+    """A little demon mask: a face oval, two slit eyes, optional horns."""
+    if horns: p.poly([(x - r * 0.7, y - r * 0.5), (x - r * 0.9, y - r * 1.4), (x - r * 0.3, y - r * 0.8)], horns); p.poly([(x + r * 0.7, y - r * 0.5), (x + r * 0.9, y - r * 1.4), (x + r * 0.3, y - r * 0.8)], horns)
+    p.ellipse((x - r, y - r, x + r, y + r * 1.1), base)
+    p.poly([(x - r * 0.6, y - r * 0.15), (x - r * 0.15, y - r * 0.05), (x - r * 0.55, y + r * 0.15)], eye, shade=False)
+    p.poly([(x + r * 0.6, y - r * 0.15), (x + r * 0.15, y - r * 0.05), (x + r * 0.55, y + r * 0.15)], eye, shade=False)
+
+
+def np_carver(p):
+    """THE MASK CARVER: an old man's hands over a half-carved demon mask, a knife, wood shavings, masks on the wall behind."""
+    p.glow(48, 44, 44, '#ffb060', 70)
+    for i, (x, c) in enumerate(((18, '#f0f0e8'), (48, '#c8202a'), (78, '#3aa8c8'))): mask_face(p, x, 16, 8, c, horns='#2a1a14' if i == 1 else None)
+    p.rect((8, 70, 88, 92), '#5a3a20'); p.rect((8, 70, 88, 74), '#7a5a3a')
+    mask_face(p, 48, 54, 16, '#d8b888'); p.line([(36, 46), (60, 62)], 1, '#a8885a', shade=False)
+    p.ellipse((14, 58, 34, 74), '#d8a878'); p.ellipse((62, 58, 82, 74), '#d8a878')
+    p.line([(70, 62), (82, 48)], 2, '#c8c8d0'); p.rect((66, 62, 72, 70), '#3a2a20')
+    for (x, y) in ((24, 80), (40, 84), (58, 79), (72, 85)): p.arc((x, y, x + 8, y + 6), 180, 360, 1, '#e8c898', shade=False)
+
+
+def np_billboard(p):
+    """THE FLICKERING BILLBOARD: a rooftop billboard on a frame, the girl on it turning her head to look at you, neon round it."""
+    night_city(p); p.glow(48, 36, 44, '#ff3a6a', 90)
+    for x in (24, 72): p.rect((x - 2, 56, x + 2, 90), '#2a2a34')
+    p.line([(20, 90), (76, 56)], 1, '#2a2a34', shade=False); p.line([(76, 90), (20, 56)], 1, '#2a2a34', shade=False)
+    p.rect((8, 10, 88, 58), '#1a1030'); p.rect((12, 14, 84, 54), '#ff7ab0', shade=False)
+    p.circle(40, 34, 13, '#f8d8c0'); p.ellipse((26, 18, 54, 34), '#2a1a3a'); p.rect((26, 26, 30, 48), '#2a1a3a', shade=False)
+    p.circle(44, 34, 2, '#ffffff', shade=False); p.px(45, 34, '#000000'); p.px(44, 34, '#000000')
+    p.line([(36, 41), (44, 42)], 1, '#c8204a', shade=False)
+    p.rrect((58, 22, 78, 48), 4, '#3ae0ff'); p.rect((62, 18, 74, 24), '#e8e8f0')
+    for x in range(10, 88, 6): p.px(x, 11, '#ffd060'); p.px(x + 3, 56, '#ffd060')
+
+
+def np_brick(p):
+    """THE BRICK THAT HITS BACK: a cracked red brick with an angry face, fists of rubble, dust and a little burning cleaver mark."""
+    p.glow(48, 48, 44, '#ff5a2a', 80)
+    p.rect((18, 30, 78, 70), '#a83a24'); p.rect((18, 30, 78, 34), '#c85a3a', shade=False)
+    for (x0, y0) in ((30, 44), (50, 40), (40, 56)): p.circle(x0, y0, 2, '#7a2a1a', shade=False)
+    p.line([(48, 30), (44, 44), (52, 52), (46, 70)], 1, '#3a0a06', shade=False)
+    p.poly([(28, 46), (40, 42), (40, 48)], '#07060e', shade=False); p.poly([(68, 46), (56, 42), (56, 48)], '#07060e', shade=False)
+    p.px(36, 45, '#ff3a1a'); p.px(60, 45, '#ff3a1a')
+    p.rect((36, 58, 60, 62), '#07060e', shade=False)
+    p.circle(10, 54, 8, '#8a3a24'); p.circle(86, 50, 8, '#8a3a24')
+    for (x, y) in ((6, 76), (20, 82), (76, 80), (88, 72)): p.rect((x, y, x + 5, y + 4), '#7a2a1a')
+    p.line([(26, 20), (70, 20)], 2, '#ffd060')
+
+
+def np_searchlight(p):
+    """THE SEARCHLIGHT: a big rooftop searchlight swinging its beam through the dark, catching something with eyes in it."""
+    night_city(p, '#3ae0ff')
+    p.poly([(52, 58), (96, 4), (96, 36)], '#e8f0ff', shade=False)
+    p.circle(84, 22, 4, '#07060e', shade=False); p.px(82, 21, '#ff2a2a'); p.px(86, 21, '#ff2a2a')
+    p.rect((30, 66, 62, 74), '#3a3a44'); p.rect((40, 74, 52, 92), '#2a2a34')
+    p.ellipse((34, 40, 66, 70), '#5a5a68'); p.ellipse((42, 46, 62, 66), '#fff8d0'); p.spark(54, 52, '#ffffff', 2)
+
+
+def np_swords(p):
+    """THE THIRTY SWORDS: a fan of black demon blades with red-hot edges and eye guards, all pointing at you."""
+    p.glow(48, 50, 46, '#ff2a2a', 90)
+    import math as _m
+    for i in range(9):
+        a = _m.pi * (0.1 + i * 0.1); x0, y0 = 48 + _m.cos(a) * 14, 70 - _m.sin(a) * 14; x1, y1 = 48 + _m.cos(a) * 44, 70 - _m.sin(a) * 44
+        p.line([(x0, y0), (x1, y1)], 3, '#1a1420'); p.line([(x0, y0), (x1, y1)], 1, '#ff3a3a', shade=False)
+        p.circle(x0, y0, 3, '#d4a43a'); p.px(x0, y0, '#ff2a2a')
+    p.circle(48, 72, 6, '#ff3a3a'); p.circle(48, 72, 3, '#fff0a0', shade=False)
+
+
+def np_fourth(p):
+    """THE FOURTH MASK: the bone-white cracked mask with red light in its cracks, its three eyes, a whisper of smoke."""
+    p.glow(48, 46, 46, '#ff2a2a', 110)
+    p.ellipse((20, 14, 76, 86), '#e8e0d0')
+    for (pts) in ([(48, 14), (42, 34), (52, 48), (46, 70)], [(70, 30), (58, 42), (64, 56)], [(26, 44), (36, 52), (30, 64)]): p.line(pts, 2, '#ff2a2a', shade=False)
+    p.poly([(28, 42), (42, 40), (40, 48)], '#07060e', shade=False); p.poly([(68, 42), (54, 40), (56, 48)], '#07060e', shade=False)
+    p.px(36, 44, '#ff3a1a'); p.px(60, 44, '#5ab8ff')
+    p.ellipse((44, 22, 52, 34), '#07060e', shade=False); p.px(48, 28, '#b06aff')
+    p.rect((34, 62, 62, 68), '#07060e', shade=False)
+    for x in range(36, 62, 4): p.poly([(x, 62), (x + 2, 66), (x + 4, 62)], '#f0f0f0', shade=False)
+    for (x, y) in ((60, 8), (66, 4), (72, 10)): p.circle(x, y, 2, '#3a0a0a')
+
+
+def dm_candle(p):
+    """THE OFRENDA CANDLE: a tall candle on an ofrenda step with marigolds and a sugar skull, its flame lighting the dark road."""
+    p.glow(48, 30, 44, '#ffd060', 110)
+    p.rect((6, 72, 90, 92), '#6a2a5a'); p.rect((6, 72, 90, 76), '#ff4a8a', shade=False)
+    p.rect((40, 34, 56, 74), '#f4ecdc'); p.ellipse((40, 30, 56, 38), '#fff8e8')
+    p.poly([(48, 6), (42, 24), (48, 32), (54, 24)], '#ffb030'); p.poly([(48, 14), (45, 25), (48, 30), (51, 25)], '#fff0a0', shade=False)
+    for (x, y) in ((16, 66), (26, 70), (70, 68), (80, 66)):
+        for k in range(5): p.circle(x + _cos(k) * 4, y + _sin(k) * 4, 3, '#ff9a1a')
+        p.circle(x, y, 2, '#ffd040', shade=False)
+    p.circle(70, 54, 8, '#f8f0e0'); p.px(67, 52, '#07060e'); p.px(73, 52, '#07060e'); p.px(70, 49, '#ff4a8a'); p.rect((67, 57, 73, 58), '#3ad8c8', shade=False)
+
+
+def _cos(k): return math.cos(k * 1.256)
+def _sin(k): return math.sin(k * 1.256)
+
+
+def dm_xolo(p):
+    """THE XOLO WHO WAITS: a lean hairless spirit dog, dark grey with turquoise painted markings, glowing eyes, mid-leap."""
+    p.glow(48, 50, 42, '#3ad8c8', 90)
+    p.ellipse((22, 40, 70, 62), '#3a3a44')
+    for x in (28, 38, 58, 66): p.line([(x, 58), (x - 4, 80)], 3, '#3a3a44')
+    p.line([(68, 44), (88, 30)], 3, '#3a3a44')
+    p.ellipse((12, 28, 36, 46), '#3a3a44'); p.poly([(14, 30), (12, 12), (22, 28)], '#3a3a44'); p.poly([(30, 30), (34, 12), (24, 28)], '#3a3a44')
+    p.px(20, 36, '#ffd040'); p.px(28, 36, '#ffd040'); p.poly([(8, 40), (14, 38), (14, 42)], '#2a2a34')
+    for (x, y) in ((34, 46), (46, 44), (58, 48)): p.circle(x, y, 2, '#3ad8c8', shade=False)
+    p.line([(30, 52), (60, 54)], 1, '#ff9a1a', shade=False)
+
+
+def dm_picado(p):
+    """THE PAPEL PICADO: three strings of cut-paper flags in bright colours, the skulls cut out of them, fluttering."""
+    p.glow(48, 48, 44, '#ffd040', 60)
+    for r in range(3):
+        y = 14 + r * 26; p.line([(2, y), (48, y + 6), (94, y)], 1, '#3a2a20', shade=False)
+        for i in range(4):
+            x = 6 + i * 22; c = PICADO[(i + r) % 5]
+            p.poly([(x, y + 1), (x + 18, y + 1), (x + 18, y + 18), (x + 9, y + 22), (x, y + 18)], c)
+            p.rect((x + 4, y + 6, x + 7, y + 9), '#07060e', shade=False); p.rect((x + 11, y + 6, x + 14, y + 9), '#07060e', shade=False); p.rect((x + 6, y + 13, x + 12, y + 14), '#07060e', shade=False)
+
+
+def dm_mariachi(p):
+    """THE LAST MARIACHI: a skeleton in a black charro jacket with silver studs and a wide sombrero, playing a guitar."""
+    p.glow(48, 40, 44, '#c8c8d8', 70)
+    p.ellipse((6, 10, 90, 30), '#1a1a22'); p.ellipse((30, 2, 66, 22), '#1a1a22'); p.line([(8, 22), (88, 22)], 1, '#c8c8d8', shade=False)
+    p.circle(48, 34, 11, '#f0ece0'); p.circle(44, 33, 3, '#07060e', shade=False); p.circle(52, 33, 3, '#07060e', shade=False); p.rect((44, 40, 52, 42), '#07060e', shade=False)
+    p.rect((32, 46, 64, 84), '#1a1a22')
+    for y in range(50, 82, 6): p.px(34, y, '#e8e8f0'); p.px(62, y, '#e8e8f0')
+    p.ellipse((34, 58, 66, 88), '#c8882a'); p.circle(50, 72, 4, '#3a1a0a', shade=False); p.line([(56, 66), (86, 40)], 3, '#5a3a1a')
+    p.line([(30, 60), (40, 72)], 2, '#f0ece0'); p.line([(66, 60), (74, 52)], 2, '#f0ece0')
+
+
+def dm_luchador(p):
+    """THE MASKED LUCHADOR: a huge skeleton wrestler in a bright mask with flame shapes, a title belt, flexing."""
+    p.glow(48, 50, 46, '#ff4a8a', 80)
+    p.ellipse((30, 8, 66, 44), '#3ad8c8'); p.poly([(36, 14), (48, 4), (60, 14), (48, 22)], '#ffd040')
+    p.ellipse((34, 22, 46, 30), '#ffffff'); p.ellipse((50, 22, 62, 30), '#ffffff'); p.px(40, 26, '#07060e'); p.px(56, 26, '#07060e')
+    p.rect((42, 34, 54, 38), '#07060e', shade=False)
+    p.ellipse((22, 42, 74, 76), '#f0ece0')
+    for y in (50, 56, 62): p.line([(34, y), (62, y)], 1, '#b8b0a0', shade=False)
+    p.circle(14, 44, 9, '#f0ece0'); p.circle(82, 44, 9, '#f0ece0'); p.line([(14, 52), (24, 60)], 4, '#f0ece0'); p.line([(82, 52), (72, 60)], 4, '#f0ece0')
+    p.rect((26, 70, 70, 80), '#d4a43a'); p.ellipse((40, 68, 56, 82), '#ffe07a'); p.px(48, 75, '#c81e2a')
+
+
+def dm_loteria(p):
+    """THE LOTERÍA CALLER: three big bordered cards fanned out - a rooster, a moon, a heart - with a skeleton hand holding them."""
+    p.glow(48, 44, 46, '#ffd040', 70)
+    for i, (x, rot, c) in enumerate(((22, -6, '#ff4a4a'), (48, 0, '#3a6ad8'), (74, 6, '#ff4a8a'))):
+        p.poly([(x - 14 + rot, 14), (x + 14 + rot, 14 - rot), (x + 14 - rot, 70), (x - 14 - rot, 70 + rot)], '#f8f0dc')
+        p.rect((x - 10, 20, x + 10, 60), c, shade=False)
+    p.circle(22, 40, 6, '#ffd040'); p.poly([(22, 30), (18, 26), (26, 26)], '#ff2a2a')
+    p.circle(48, 40, 8, '#fff0a0'); p.circle(52, 37, 7, '#3a6ad8', shade=False)
+    p.poly([(68, 36), (74, 32), (80, 36), (74, 48)], '#ff2a4a')
+    for x in range(30, 66, 8): p.line([(x, 92), (x + 2, 74)], 3, '#f0ece0')
+
+
+def dm_alebrije(p):
+    """THE JAGUAR ALEBRIJE: a winged spirit jaguar painted in every colour - orange spots, turquoise wings, a flame tail."""
+    p.glow(48, 48, 46, '#ff7a1a', 90)
+    p.poly([(40, 40), (6, 10), (22, 44)], '#3ad8c8'); p.poly([(56, 40), (90, 10), (74, 44)], '#3ad8c8')
+    for (x, y) in ((14, 18), (20, 28), (82, 18), (76, 28)): p.circle(x, y, 2, '#ff4a8a', shade=False)
+    p.ellipse((24, 40, 74, 70), '#ffb030')
+    for (x, y) in ((32, 50), (44, 46), (56, 52), (66, 48), (40, 60), (60, 62)): p.circle(x, y, 3, '#b05aff', shade=False)
+    for x in (30, 40, 58, 68): p.line([(x, 66), (x, 84)], 4, '#ffb030')
+    p.ellipse((12, 34, 38, 58), '#ffb030'); p.poly([(16, 38), (14, 26), (24, 36)], '#ff4a8a'); p.poly([(32, 38), (36, 26), (28, 36)], '#ff4a8a')
+    p.px(20, 44, '#3ad8c8'); p.px(30, 44, '#3ad8c8'); p.poly([(18, 50), (24, 54), (30, 50)], '#07060e', shade=False)
+    p.poly([(72, 54), (90, 48), (84, 60), (94, 66), (80, 66)], '#ff4a1a')
+
+
+def dm_harvest(p):
+    """THE SCARECROW OF THE LAST HARVEST: a scarecrow in a straw hat and plaid shirt on a pole in tall corn, crows round it."""
+    p.glow(48, 40, 44, '#ffa020', 70)
+    for x in range(4, 96, 10): p.line([(x, 96), (x + 2, 58)], 2, '#6a8a2a'); p.ellipse((x - 2, 52, x + 6, 66), '#d8b040')
+    p.rect((46, 30, 50, 96), '#5a3a20'); p.line([(18, 40), (78, 40)], 3, '#5a3a20')
+    p.rect((32, 36, 64, 62), '#c83a2a'); p.line([(32, 46), (64, 46)], 1, '#7a1a10', shade=False); p.line([(48, 36), (48, 62)], 1, '#7a1a10', shade=False)
+    p.circle(48, 24, 10, '#d8c090'); p.px(44, 22, '#07060e'); p.px(52, 22, '#07060e'); p.line([(43, 28), (53, 28)], 1, '#07060e', shade=False)
+    p.ellipse((28, 12, 68, 20), '#e8c860'); p.ellipse((38, 4, 58, 16), '#e8c860')
+    for (x, y) in ((14, 30), (82, 26), (76, 10)): p.poly([(x - 5, y), (x, y - 3), (x + 5, y), (x, y + 2)], '#1a1a22')
+
+
+def dm_trajinera(p):
+    """THE BOATMAN OF THE MARIGOLDS: a flower-covered boat with MARIA on its arch on a river of petals, a skeleton poling it."""
+    p.glow(48, 44, 46, '#ffa020', 70)
+    p.rect((0, 72, 96, 96), '#2a1a3a', shade=False)
+    for i in range(30): p.circle((i * 13) % 96, 76 + (i * 7) % 18, 2, '#ff9a1a' if i % 2 else '#ffc040', shade=False)
+    p.poly([(8, 62), (88, 62), (78, 76), (18, 76)], '#3ad8c8'); p.rect((14, 62, 82, 66), '#ff4a8a', shade=False)
+    p.arc((24, 22, 72, 70), 180, 360, 4, '#ffd040')
+    for k in range(9): p.circle(24 + k * 6, 46 - abs(4 - k) * 4 + 2, 3, PICADO[k % 5])
+    word(p, 36, 30, 'MARIA', '#ffffff')
+    p.circle(80, 40, 6, '#f0ece0'); p.line([(80, 46), (80, 62)], 3, '#1a1a22'); p.line([(70, 16), (92, 90)], 2, '#7a5a3a')
+
+
+def dm_catrina(p):
+    """THE LADY OF MARIGOLDS: an elegant skeleton lady in a huge marigold-laden hat, painted calavera face, lace collar."""
+    p.glow(48, 44, 46, '#ff4a8a', 100)
+    p.ellipse((2, 18, 94, 40), '#2a1a3a'); p.ellipse((20, 4, 76, 30), '#2a1a3a')
+    for k in range(9): p.circle(14 + k * 9, 20 + (k % 2) * 4, 4, '#ff9a1a' if k % 3 else '#ff4a8a'); p.circle(14 + k * 9, 20 + (k % 2) * 4, 1, '#ffd040', shade=False)
+    p.ellipse((32, 30, 64, 64), '#f8f4ec')
+    p.circle(41, 44, 5, '#07060e', shade=False); p.circle(55, 44, 5, '#07060e', shade=False)
+    for a in range(6): p.px(41 + _cos(a) * 7, 44 + _sin(a) * 7, '#ff4a8a'); p.px(55 + _cos(a) * 7, 44 + _sin(a) * 7, '#3ad8c8')
+    p.poly([(46, 50), (50, 50), (48, 54)], '#07060e', shade=False); p.rect((40, 57, 56, 59), '#07060e', shade=False)
+    for x in range(41, 56, 3): p.px(x, 56, '#07060e'); p.px(x, 60, '#07060e')
+    p.poly([(20, 70), (76, 70), (88, 96), (8, 96)], '#b81e3a')
+    for x in range(22, 76, 6): p.circle(x, 70, 3, '#f8f4ec')
+
+
+def sz_popup(p):
+    """THE POP-UP THAT WON'T CLOSE: a stack of pop-up windows, a flashing YOU WIN! banner and a cursor clicking an X that doesn't work."""
+    p.glow(48, 48, 44, '#3aff6a', 60)
+    for i, (x, y) in enumerate(((8, 10), (20, 22), (32, 34))):
+        p.rect((x, y, x + 56, y + 40), '#d8d8d8'); p.rect((x, y, x + 56, y + 8), '#1a3a8a' if i < 2 else '#c81e1e', shade=False); p.rect((x + 48, y + 1, x + 54, y + 7), '#e8e8e8', shade=False)
+    word(p, 40, 52, 'WIN!', '#c81e1e', 2)
+    p.poly([(78, 40), (78, 58), (82, 54), (86, 62), (89, 60), (85, 52), (91, 52)], '#ffffff')
+
+
+def sz_ransom(p):
+    """THE RANSOM NOTE: a red window with a padlock, a countdown and a skull, files chained shut behind it."""
+    p.glow(48, 48, 46, '#ff2a2a', 90)
+    for (x, y) in ((10, 64), (24, 70), (70, 66)): p.rect((x, y, x + 14, y + 18), '#e8d8a0'); p.line([(x - 2, y + 8), (x + 16, y + 10)], 2, '#8a8a94')
+    p.rect((14, 8, 82, 60), '#c81e1e'); p.rect((14, 8, 82, 16), '#7a0a0a', shade=False)
+    p.rrect((38, 26, 58, 44), 3, '#ffd040'); p.arc((40, 16, 56, 34), 180, 360, 3, '#c8c8d0'); p.rect((47, 32, 49, 38), '#07060e', shade=False)
+    word(p, 30, 48, '00:13', '#ffffff')
+
+
+def sz_trojan(p):
+    """THE FREE GIFT: a wrapped present with a big bow, the lid lifting and red eyes and a glowing axe edge inside."""
+    p.glow(48, 50, 44, '#ff2a2a', 80)
+    p.rect((18, 46, 78, 88), '#3ab84a'); p.rect((44, 46, 52, 88), '#ffd040', shade=False)
+    p.poly([(14, 30), (82, 22), (84, 34), (16, 42)], '#4ad85a'); p.poly([(44, 26), (52, 25), (54, 37), (46, 38)], '#ffd040', shade=False)
+    p.ellipse((30, 12, 48, 28), '#ffd040'); p.ellipse((50, 10, 68, 26), '#ffd040')
+    p.rect((20, 40, 76, 48), '#07060e', shade=False); p.px(36, 44, '#ff2a2a'); p.px(42, 44, '#ff2a2a')
+    p.line([(58, 44), (74, 38)], 2, '#3ae0ff', shade=False)
+    word(p, 24, 64, 'FREE', '#07060e')
+
+
+def sz_pixel(p):
+    """THE DEAD PIXEL: a big glowing screen with one black square on it - and the square has two tiny eyes."""
+    p.glow(48, 48, 44, '#5ab8ff', 70)
+    p.rect((8, 10, 88, 72), '#2a2e2a'); p.rect((14, 16, 82, 66), '#3a8ad8', shade=False)
+    for y in range(16, 66, 3): p.line([(14, y), (82, y)], 1, '#2a6ab8', shade=False)
+    p.rect((52, 28, 62, 38), '#000000', shade=False); p.px(55, 32, '#ffffff'); p.px(59, 32, '#ffffff')
+    p.rect((40, 72, 56, 82), '#2a2e2a'); p.rect((28, 82, 68, 88), '#2a2e2a')
+
+
+def sz_bluescreen(p):
+    """THE BLUE SCREEN: a monitor full of blue with a sad face and lines of white text, cracks spreading from its middle."""
+    p.glow(48, 48, 46, '#3a6ad8', 100)
+    p.rect((6, 8, 90, 74), '#1a1e1a'); p.rect((12, 14, 84, 68), '#1a3ad8', shade=False)
+    word(p, 18, 20, ':(', '#ffffff', 3)
+    for y in (40, 46, 52, 58): p.line([(18, y), (18 + (y * 7) % 50 + 20, y)], 1, '#e8e8ff', shade=False)
+    p.line([(60, 30), (70, 40), (64, 50), (76, 58)], 1, '#ffffff', shade=False)
+    p.rect((40, 74, 56, 84), '#1a1e1a'); p.rect((26, 84, 70, 90), '#1a1e1a')
+
+
+def sz_spam(p):
+    """THE SPAM BOT: three grinning envelopes with little legs marching out of a mail slot, HOT! stamped on them."""
+    p.glow(48, 48, 44, '#3aff6a', 70)
+    for i, (x, y) in enumerate(((10, 30), (36, 44), (62, 26))):
+        p.rect((x, y, x + 26, y + 18), '#e8e8e8'); p.poly([(x, y), (x + 13, y + 10), (x + 26, y)], '#c8c8c8')
+        p.px(x + 8, y + 12, '#07060e'); p.px(x + 18, y + 12, '#07060e'); p.line([(x + 8, y + 15), (x + 18, y + 15)], 1, '#c81e1e', shade=False)
+        p.line([(x + 6, y + 18), (x + 4, y + 26)], 1, '#07060e', shade=False); p.line([(x + 20, y + 18), (x + 22, y + 26)], 1, '#07060e', shade=False)
+        p.circle(x + 22, y + 4, 3, '#c81e1e')
+    p.rect((20, 80, 76, 90), '#2a2e2a'); p.rect((26, 83, 70, 86), '#07060e', shade=False)
+
+
+def sz_recycle(p):
+    """THE FULL RECYCLE BIN: an overflowing wire bin of crumpled files and broken icons, an arrow of light pulling them back out."""
+    p.glow(48, 50, 44, '#3aff6a', 70)
+    p.poly([(22, 40), (74, 40), (68, 90), (28, 90)], '#8a9a94')
+    for x in range(28, 72, 8): p.line([(x, 42), (x + 2, 88)], 1, '#5a6a64', shade=False)
+    for (x, y, c) in ((32, 30, '#f0e8d0'), (46, 24, '#e8d8a0'), (60, 30, '#f0e8d0'), (40, 36, '#3a8ad8'), (56, 36, '#ffd040')): p.circle(x, y, 7, c)
+    p.arc((60, 2, 92, 34), 180, 360, 3, '#3aff6a'); p.poly([(90, 18), (94, 10), (86, 12)], '#3aff6a')
+
+
+def sz_firewall(p):
+    """THE BURNING FIREWALL: a brick wall of glowing circuit-blocks on fire, green flames turning red at the top."""
+    p.glow(48, 44, 46, '#ff4a1a', 100)
+    for r in range(4):
+        for c in range(5):
+            x = 4 + c * 18 + (9 if r % 2 else 0); y = 56 + r * 10
+            if x < 90: p.rect((x, y, x + 16, y + 8), '#2a3a2a'); p.line([(x + 2, y + 4), (x + 12, y + 4)], 1, '#3aff6a', shade=False)
+    for i in range(8):
+        x = 8 + i * 11; h = 26 + (i * 13) % 22
+        p.poly([(x - 6, 58), (x, 58 - h), (x + 6, 58)], '#ff4a1a'); p.poly([(x - 3, 58), (x, 58 - h * 0.6), (x + 3, 58)], '#ffd040', shade=False)
+
+
+def sz_missing(p):
+    """THE MISSING FILE: a folder lying open and empty, a dashed outline of YOU where the file should be, a ? over it."""
+    p.glow(48, 48, 44, '#b48aff', 70)
+    p.poly([(10, 50), (36, 50), (42, 56), (86, 56), (86, 88), (10, 88)], '#e8c060'); p.poly([(14, 60), (90, 60), (82, 90), (8, 90)], '#f8d870')
+    for k in range(0, 24, 3): p.px(40 + k % 6, 14 + k, '#ffffff'); p.px(56 - k % 6, 14 + k, '#ffffff')
+    for y in range(12, 50, 4): p.px(36, y, '#ffffff'); p.px(60, y, '#ffffff')
+    p.circle(48, 18, 6, '#1a1430'); p.px(46, 17, '#ffd23f'); p.px(50, 17, '#ffd23f')
+    word(p, 66, 10, '404', '#ff2a2a')
+
+
+def sz_choir(p):
+    """THE HOLLOW CHOIR: a row of dead monitors with mouths open singing one broken note, a red waveform tearing across them."""
+    p.glow(48, 48, 46, '#ff2a2a', 100)
+    for i, x in enumerate((6, 34, 62)):
+        y = 24 + (i % 2) * 8; p.rect((x, y, x + 26, y + 22), '#1a1e1a'); p.rect((x + 3, y + 3, x + 23, y + 19), '#200404', shade=False)
+        p.px(x + 8, y + 8, '#ff2a2a'); p.px(x + 17, y + 8, '#ff2a2a'); p.ellipse((x + 9, y + 11, x + 17, y + 17), '#ff2a2a', shade=False)
+        p.rect((x + 10, y + 22, x + 16, y + 30), '#1a1e1a')
+    p.line([(2, 72), (14, 64), (22, 80), (34, 60), (46, 84), (58, 58), (70, 78), (82, 62), (94, 72)], 2, '#ff2a2a', shade=False)
+
+
+ART += [np_carver, np_billboard, np_brick, np_searchlight, np_swords, np_fourth,
+        dm_candle, dm_xolo, dm_picado, dm_mariachi, dm_luchador, dm_loteria, dm_alebrije, dm_harvest, dm_trajinera, dm_catrina,
+        sz_popup, sz_ransom, sz_trojan, sz_pixel, sz_bluescreen, sz_spam, sz_recycle, sz_firewall, sz_missing, sz_choir]
+
+
 def main():
     """Draws every picture onto the sheet (and a 3x preview with a dark backdrop to look at)."""
     rows = (len(ART) + COLS - 1) // COLS

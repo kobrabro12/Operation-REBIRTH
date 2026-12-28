@@ -1,4 +1,4 @@
-// STORY MODE's world map, drawn in code (StoryMap's methods are copied onto StoryScene at the bottom of
+// STORY MODE's world map (THE BIG 3's lands - ROOFTOP ROW, THE ROAD OF MARIGOLDS, SECTOR ZERO - get their skies from `landSkyBig3`), drawn in code (StoryMap's methods are copied onto StoryScene at the bottom of
 // StoryScene.js; a name clash throws): the night sky and the regions' land (`drawWorld`, `decorate`), clouds
 // over regions not in sight yet (`drawFog`), the paths and nodes every frame (`drawMap`, `drawNode`: spirits not
 // freed yet as flaming balls of shadow (`drawShadowFlame`), freed ones as discs with the spirit's picture, rescue diamonds with the hollow fighter, warden crests, STAR CACHE chests, VESPERION's
@@ -24,6 +24,7 @@ const LIFE = {
   nomans: { c: [0xfff4b0, 0xffffff, 0x000000], n: 20, vy: 0, size: 2, blink: true },
   softhours: { c: [0xffffff, 0xffc8e6, 0x9af0e8], n: 16, vy: -0.2, size: 2, page: true },
   gameland: { c: [0xffd23f, 0xff6a8a, 0x5ae06a, 0x5ab8ff], n: 18, vy: -0.3, size: 2, star: true },
+  mictlan: { c: [0xffa020, 0xffd040, 0xff6a1a, 0xff4a8a], n: 20, vy: 0.3, size: 2, page: true }, sector: { c: [0x3aff6a, 0xff2a2a, 0xffffff], n: 18, vy: 0.6, size: 1, blink: true, code: true },
 };
 
 /** The map's drawing (see the top of the file). */
@@ -63,6 +64,43 @@ export class StoryMap {
       for (const [gx, gy, r] of [[1990, 520, 80], [1620, 330, 50]]) { g.fillStyle(0x1a120a, 0.9); g.fillCircle(gx, gy, r); for (let t = 0; t < 14; t++) { const a = t * Math.PI / 7; g.fillCircle(gx + Math.cos(a) * r, gy + Math.sin(a) * r, r * 0.16); } g.fillStyle(0x07060e, 1); g.fillCircle(gx, gy, r * 0.35); }
       g.fillStyle(0x2a2018, 1); g.fillRect(1975, 180, 14, 90); g.fillStyle(0xffb03a, 0.7); g.fillRect(1975, 176, 14, 4);
     }
+    this.landSkyBig3(g);
+  }
+
+  /** THE BIG 3's skies: under the Night Parade's ROOFTOP ROW a burning city under a black eclipse (ROKUJIN's hell); over
+   *  THE ROAD OF MARIGOLDS a setting marigold sun, strings of papel picado, a temple and a smoking volcano; behind SECTOR
+   *  ZERO a giant dead monitor with WIPERWARE's red face, cables, falling code and error windows. */
+  landSkyBig3(g) {
+    {                                                  // ROOFTOP ROW: the burning city below the rooftops, a black eclipse
+      g.fillStyle(0xff3a1a, 0.07); g.fillCircle(540, 1440, 220);
+      g.fillStyle(0xff7a2a, 0.5); g.fillCircle(860, 1395, 30); g.fillStyle(0x000000, 1); g.fillCircle(860, 1395, 25); g.fillStyle(0xffd080, 0.9); g.fillCircle(878, 1378, 2);
+      for (let i = 0; i < 22; i++) {
+        const x = 230 + i * 30 + rnd(i + 300) * 10, h = 30 + rnd(i + 310) * 60; g.fillStyle(0x0a0306, 1); g.fillRect(x, 1480 - h, 24, h);
+        for (let w = 0; w < 5; w++) if (rnd(i * 7 + w) > 0.45) { g.fillStyle(rnd(w + i) > 0.5 ? 0xff7a2a : 0xffb04a, 0.8); g.fillRect(x + 4 + (w % 3) * 6, 1480 - h + 6 + Math.floor(w / 3) * 8, 3, 4); }
+        if (i % 3 === 0) { g.fillStyle(0xff4a1a, 0.9); g.fillTriangle(x + 4, 1480 - h, x + 12, 1480 - h - 14, x + 20, 1480 - h); g.fillStyle(0xffd060, 0.9); g.fillTriangle(x + 9, 1480 - h, x + 12, 1480 - h - 7, x + 15, 1480 - h); }
+      }
+    }
+    {                                                  // THE ROAD OF MARIGOLDS: a setting marigold sun, a temple, a volcano, papel picado
+      g.fillStyle(0xffa020, 0.08); g.fillCircle(2310, 220, 260);
+      g.fillStyle(0xff8a1a, 0.35); g.fillCircle(2560, 30, 46); g.fillStyle(0xffc040, 0.5); g.fillCircle(2560, 30, 32);
+      g.fillStyle(0x1a0c08, 1); for (let st = 0; st < 5; st++) g.fillRect(2540 + st * 8, 480 - (st + 1) * 14, 84 - st * 16, 14); g.fillStyle(0xffa020, 0.6); g.fillRect(2576, 405, 12, 5);   // a stepped temple with a fire on top
+      g.fillStyle(0x1a0c08, 1); g.fillTriangle(1990, 260, 2040, 150, 2090, 260); g.fillStyle(0xff5a1a, 0.7); g.fillRect(2032, 150, 16, 4); g.fillStyle(0x3a1a10, 0.4); g.fillCircle(2040, 130, 14); g.fillCircle(2050, 112, 18);
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 24; i++) {         // three strings of papel picado over the land
+        const x = 2070 + i * 20, y = 40 + r * 150 + Math.sin(i / 23 * Math.PI) * 26; g.fillStyle(0x3a2a20, 1); g.fillRect(x, y, 20, 1);
+        g.fillStyle([0xff4a8a, 0xffd040, 0x3ad8c8, 0xff7a1a, 0xb05aff][(i + r) % 5], 0.85); g.fillRect(x + 3, y + 1, 13, 10); g.fillStyle(0x07060e, 0.6); g.fillRect(x + 7, y + 4, 2, 2); g.fillRect(x + 11, y + 4, 2, 2);
+      }
+    }
+    {                                                  // SECTOR ZERO: a giant dead monitor with his face, cables, falling code
+      const mx = 2140, my = 980; g.fillStyle(0x0c0e0c, 1); g.fillRect(mx - 120, my - 90, 240, 180); g.fillStyle(0x1a1e1a, 1); g.fillRect(mx - 110, my - 80, 220, 150);
+      g.fillStyle(0x200404, 1); g.fillRect(mx - 100, my - 70, 200, 130); g.fillStyle(0xff2a2a, 0.8); g.fillRect(mx - 50, my - 30, 22, 8); g.fillRect(mx + 28, my - 30, 22, 8);
+      for (let q = 0; q < 9; q++) g.fillRect(mx - 45 + q * 10, my + 18 + (q % 2) * 6, 7, 6);                      // his grin
+      for (let y = my - 70; y < my + 60; y += 3) { g.fillStyle(0x000000, 0.3); g.fillRect(mx - 100, y, 200, 1); }
+      g.fillStyle(0x0c0e0c, 1); g.fillRect(mx - 20, my + 90, 40, 30);
+      for (let c = 0; c < 6; c++) { g.lineStyle(3, 0x0a0c0a, 1); g.beginPath(); g.moveTo(mx + 120, my - 40 + c * 18); for (let k = 1; k <= 6; k++) g.lineTo(mx + 120 + k * 60, my - 40 + c * 18 + Math.sin(k + c) * 30 - k * 20 + c * 10); g.strokePath(); }
+      g.lineStyle(0);
+      for (let i = 0; i < 40; i++) { const x = 2100 + rnd(i + 500) * 500, y = 480 + rnd(i + 520) * 700; g.fillStyle(0x3aff6a, 0.12 + rnd(i) * 0.15); for (let k = 0; k < 6; k++) g.fillRect(x, y + k * 6, 2, 4); }   // columns of falling code
+      for (const [x, y] of [[2580, 470], [2160, 560], [2590, 1010]]) { g.fillStyle(0xd8d8d8, 0.8); g.fillRect(x - 30, y - 16, 60, 32); g.fillStyle(0xc81e1e, 0.9); g.fillRect(x - 30, y - 16, 60, 7); g.fillStyle(0x07060e, 0.8); g.fillRect(x - 20, y - 2, 40, 2); g.fillRect(x - 20, y + 4, 28, 2); }
+    }
   }
 
   /** The things on a region: scattered round its nodes but never on top of one. */
@@ -95,7 +133,7 @@ export class StoryMap {
       } else if (k === 'machines') {
         if (v < 0.5) { g.fillStyle(0x6a6a5a, 1); g.fillCircle(x, y, 6); for (let t = 0; t < 8; t++) g.fillRect(x + Math.cos(t * 0.785) * 7 - 1, y + Math.sin(t * 0.785) * 7 - 1, 3, 3); g.fillStyle(G.ground, 1); g.fillCircle(x, y, 2); }   // gears
         else { g.fillStyle(0x3a3a2e, 1); g.fillRect(x - 5, y - 5, 10, 10); g.fillStyle(0x7aff9a, 0.7); g.fillRect(x - 3, y - 3, 6, 1); }                  // blocks
-      } else if (k === 'parade') {
+      } else if (k === 'parade' && y <= 1320) {
         if (v < 0.3) { g.fillStyle(0xc81e2a, 1); g.fillRect(x - 7, y - 14, 2, 14); g.fillRect(x + 5, y - 14, 2, 14); g.fillRect(x - 10, y - 16, 20, 3); g.fillRect(x - 8, y - 11, 16, 2); g.fillStyle(0x1a0a0a, 1); g.fillRect(x - 10, y - 17, 20, 1); }   // torii gates
         else if (v < 0.6) { g.fillStyle(0x2a1a14, 1); g.fillRect(x, y - 16, 1, 6); g.fillStyle(0xff6a3a, 1); g.fillRoundedRect(x - 3, y - 11, 7, 9, 3); g.fillStyle(0xffd060, 0.8); g.fillRect(x - 1, y - 9, 3, 5); }   // paper lanterns
         else { g.fillStyle(0x2a1418, 1); g.fillRect(x - 1, y - 10, 2, 10); g.fillStyle(0xff8aa8, 0.9); g.fillCircle(x - 4, y - 12, 5); g.fillCircle(x + 4, y - 13, 5); g.fillStyle(0xffb0c8, 0.9); g.fillCircle(x, y - 16, 4); }   // cherry trees
@@ -121,6 +159,21 @@ export class StoryMap {
         else if (v < 0.55) { g.fillStyle(0x07060e, 1); g.fillRect(x - 7, y - 16, 14, 16); g.fillStyle(0x3ac84a, 1); g.fillRect(x - 5, y - 12, 10, 12); g.fillRect(x - 7, y - 16, 14, 5); g.fillStyle(0x9af09a, 1); g.fillRect(x - 4, y - 15, 2, 15); }   // green pipes
         else if (v < 0.8) { g.fillStyle(0xffd23f, 1); g.fillEllipse(x, y - 4, 5, 8); g.fillStyle(0xfff0a0, 1); g.fillRect(x - 1, y - 7, 1, 5); }                                // coins
         else { g.fillStyle(0x2a8a2a, 1); g.fillCircle(x, y - 6, 7); g.fillCircle(x + 6, y - 4, 5); g.fillStyle(0x07060e, 1); g.fillRect(x - 2, y - 7, 1, 2); g.fillRect(x + 2, y - 7, 1, 2); }   // smiling bushes
+      } else if (k === 'parade' && y > 1320) {                            // ROOFTOP ROW: rooftops, water towers, neon signs, hanging masks
+        if (v < 0.3) { g.fillStyle(0x3a2a20, 1); g.fillRect(x - 6, y - 10, 12, 8); g.fillRect(x - 5, y - 2, 1, 6); g.fillRect(x + 4, y - 2, 1, 6); g.fillStyle(0x4a3a2a, 1); g.fillTriangle(x - 7, y - 10, x, y - 15, x + 7, y - 10); }   // a water tower
+        else if (v < 0.55) { g.fillStyle(0x07060e, 1); g.fillRect(x - 2, y - 18, 5, 18); g.fillStyle(rnd(i) > 0.5 ? 0xff3a6a : 0x3ae0ff, 0.9); for (let q = 0; q < 4; q++) g.fillRect(x - 1, y - 16 + q * 4, 3, 2); }     // a neon sign
+        else if (v < 0.8) { g.fillStyle(0x2a1a14, 1); g.fillRect(x - 9, y - 12, 18, 1); for (let q = 0; q < 3; q++) { g.fillStyle([0xf0f0e8, 0xc8202a, 0x3aa8c8][q], 1); g.fillRoundedRect(x - 8 + q * 6, y - 11, 5, 6, 2); g.fillStyle(0x07060e, 1); g.fillRect(x - 7 + q * 6, y - 9, 1, 1); g.fillRect(x - 5 + q * 6, y - 9, 1, 1); } }   // masks hung on a line
+        else { g.fillStyle(0x5a5a62, 1); g.fillRect(x - 6, y - 6, 12, 6); g.fillStyle(0x3a3a42, 1); g.fillCircle(x, y - 3, 2); }   // an AC unit
+      } else if (k === 'mictlan') {
+        if (v < 0.3) { g.fillStyle(0x7a5a3a, 1); g.fillRect(x - 1, y - 14, 2, 14); g.fillRect(x - 5, y - 10, 10, 2); g.fillStyle(0xff9a1a, 1); g.fillCircle(x - 3, y, 2); g.fillCircle(x + 3, y, 2); g.fillCircle(x, y - 1, 2); }   // a wooden cross with marigolds
+        else if (v < 0.55) { g.fillStyle(0xf0e8d8, 1); g.fillRect(x - 2, y - 6, 4, 6); g.fillStyle(0xffd060, 1); g.fillTriangle(x - 2, y - 6, x, y - 11 - Math.floor(v * 4), x + 2, y - 6); g.fillStyle(0xffd060, 0.15); g.fillCircle(x, y - 7, 7); }   // a candle
+        else if (v < 0.8) { g.fillStyle(0xf8f0e0, 1); g.fillCircle(x, y - 5, 5); g.fillRect(x - 3, y - 2, 6, 3); g.fillStyle(0x07060e, 1); g.fillRect(x - 3, y - 6, 2, 2); g.fillRect(x + 1, y - 6, 2, 2); g.fillStyle([0xff4a8a, 0x3ad8c8, 0xffa020][i % 3], 1); g.fillRect(x - 1, y - 10, 2, 2); }   // a sugar skull
+        else { g.fillStyle(0xff8a1a, 1); for (let q = 0; q < 5; q++) g.fillCircle(x + Math.cos(q * 1.26) * 3, y + Math.sin(q * 1.26) * 3, 2); g.fillStyle(0xffd040, 1); g.fillCircle(x, y, 2); }   // a marigold
+      } else if (k === 'sector') {
+        if (v < 0.3) { g.fillStyle(0x1a1e1a, 1); g.fillRect(x - 7, y - 14, 14, 14); for (let q = 0; q < 4; q++) { g.fillStyle(rnd(i + q) > 0.5 ? 0x3aff6a : 0xff2a2a, 0.9); g.fillRect(x - 5, y - 12 + q * 3, 2, 1); } }   // a server rack
+        else if (v < 0.55) { g.fillStyle(0x2a2e2a, 1); g.fillRect(x - 6, y - 10, 12, 9); g.fillStyle(rnd(i) > 0.4 ? 0x1a3a8a : 0x200404, 1); g.fillRect(x - 5, y - 9, 10, 6); g.fillStyle(0x2a2e2a, 1); g.fillRect(x - 2, y - 1, 4, 2); }   // a dead CRT
+        else if (v < 0.8) { g.fillStyle(0x07060e, 1); g.fillRect(x - 10, y - 1, 20, 2); g.fillStyle(0x3aff6a, 0.6); g.fillRect(x - 10 + (i * 3) % 18, y - 1, 2, 2); }   // a cable with data in it
+        else { g.fillStyle(0xd8d8d8, 1); g.fillRect(x - 7, y - 8, 14, 9); g.fillStyle(0xc81e1e, 1); g.fillRect(x - 7, y - 8, 14, 3); g.fillStyle(0x07060e, 1); g.fillRect(x - 4, y - 3, 8, 1); }   // an error window lying on the ground
       } else if (k === 'edge') {
         g.fillStyle(0xffffff, 0.3 + v * 0.6); g.fillRect(x - 1, y - 4, 2, 8); g.fillRect(x - 4, y - 1, 8, 2);                                             // fallen stars
       }
@@ -134,6 +187,14 @@ export class StoryMap {
     if (k === 'canvas') for (let i = 0; i < 60; i++) {                    // one great wet brush stroke across the land
       const x = 1200 + i * 10, y = 1160 + Math.sin(i * 0.11) * 24;
       if (NODES.every((m) => Math.hypot(m.x - x, m.y - y) > 18)) { g.fillStyle([0xff6a8a, 0xffd060, 0x5ab8ff][Math.floor(i / 20)], 0.3); g.fillCircle(x, y, 7 - Math.abs(i - 30) / 10); }
+    }
+    if (k === 'mictlan') for (let i = 0; i < 46; i++) {                    // a road of marigold petals winding through the land
+      const n = i / 45, x = 2090 + n * 440, y = 220 + Math.sin(n * Math.PI * 3) * 60;
+      if (NODES.every((m) => Math.hypot(m.x - x, m.y - y) > 18)) { g.fillStyle(i % 2 ? 0xff9a1a : 0xffc040, 0.75); g.fillCircle(x, y, 2.5); g.fillCircle(x + 4, y + 2, 2); }
+    }
+    if (k === 'sector') for (let i = 0; i < 30; i++) {                     // circuit traces glowing across the ground
+      const n = rnd(i + 900), x0 = 2200 + n * 340, y0 = 560 + rnd(i + 910) * 500, len = 20 + rnd(i + 920) * 40;
+      if (NODES.every((m) => Math.hypot(m.x - x0, m.y - y0) > 18)) { g.fillStyle(0x3aff6a, 0.35); g.fillRect(x0, y0, len, 1); g.fillRect(x0 + len, y0, 1, 10); g.fillStyle(0x3aff6a, 0.7); g.fillRect(x0 + len - 1, y0 + 9, 3, 3); }
     }
     if (k === 'edge') { const f = nodeById('final'); g.fillStyle(0x1a1040, 1); g.fillCircle(f.x, f.y + 4, 34); g.fillStyle(0x07060e, 1); g.fillRect(f.x - 34, f.y + 4, 68, 34); }   // the observatory's dome
     g.lineStyle(0);
@@ -349,6 +410,7 @@ export class StoryMap {
       if (L.blink) a *= (Math.sin(t * 0.15 + p.ph) + 1) / 2;
       g.fillStyle(p.c, a);
       if (L.page) { g.fillRect(p.x - 2, p.y - 1, 4 + Math.sin(t * 0.1 + p.ph) * 1.5, 3); }
+      else if (L.code) { g.fillRect(p.x, p.y, 1, 3); g.fillStyle(p.c, a * 0.4); g.fillRect(p.x, p.y - 5, 1, 3); }
       else if (L.star) { const s = (Math.sin(t * 0.12 + p.ph) + 1) * 1.5; g.fillRect(p.x - s, p.y, s * 2 + 1, 1); g.fillRect(p.x, p.y - s, 1, s * 2 + 1); }
       else g.fillRect(p.x, p.y, L.size, L.size);
     }

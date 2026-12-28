@@ -3,7 +3,7 @@
 //           (the purple star over the Sanctum), 'eater' (VESPERION filling the sky, `open` = how wide his mouth is),
 //           'void' (the dark he swallowed everything into), 'dawn' (the sky coming back), 'land:<kind>' (a region's or a
 //           warden's land, LANDS in StoryCutScene.js: bridge, grove, city, rooftop, shrine, yellow, pixel, dream, hills, shelves, opera, canvas,
-//           wilds, keep, blocks, peak, desktop, foundry, dome), 'stage:<id>' (a stage's select-screen picture)
+//           wilds, keep, blocks, peak, desktop, foundry, dome, mictlan, sector), 'stage:<id>' (a stage's select-screen picture)
 //   actors  fighters standing in it: { f: fighter id, skin, x, y (feet), s (scale, x the fighter's menu size),
 //           flip, to: [x, y] (walks there over the shot), hollow (the Star-Eater's dark on them), unhollow (frame
 //           they're freed), rise (frame the PULL takes them up into the sky), fade ('in' / 'out'), glow (an aura) }
@@ -16,7 +16,7 @@
 import { bossById } from './bosses.js';
 
 // who talks in which colour
-export const SPEAKERS = { 'THE ARCHIVIST': '#ffe08a', LUMEN: '#d8b4ff', VESPERION: '#ff4a6a', 'MR WAKE': '#7ad8e0', VITRAIL: '#ff9ad8', NU: '#ffd060',
+export const SPEAKERS = { 'DON ELMUENO': '#ffa020', WIPERWARE: '#ff2a2a', 'THE ARCHIVIST': '#ffe08a', LUMEN: '#d8b4ff', VESPERION: '#ff4a6a', 'MR WAKE': '#7ad8e0', VITRAIL: '#ff9ad8', NU: '#ffd060',
   GNASH: '#ff5ad8', VANTA: '#3ae0ff', KAMI: '#f0e6c8', NULL: '#c9c4dc', MELODIE: '#b8d0ff', AERO: '#7aff9a', LACY: '#ffb03a', 'SOUL SUMMONER': '#9ad8ff' };
 
 // everyone, for the crowd shots: [fighter id, x]
@@ -68,6 +68,12 @@ export const CUTS = {
   ] },
   r_parade: { music: 'bgm_story_demon', shots: [
     { bg: 'land:shrine', actors: [{ f: 'lumen', x: 250, y: 280, s: 0.5, glow: true }, { f: 'vanta', x: 320, y: 280, s: 0.5 }, { f: 'gnash', x: 390, y: 280, s: 0.5 }], lines: [[A, 'THE NIGHT PARADE. EVERY DEMON THE CITY EVER HUNTED, MARCHING UNDER A RED MOON THAT NEVER SETS.'], ['VANTA', 'LANTERNS WITH TONGUES. UMBRELLAS WITH LEGS. I LIKE THIS PLACE LESS EVERY STEP.'], ['GNASH', 'I LIKE IT MORE.'], [A, 'AT THE END OF THE ROAD STANDS THE HUNTER WHO WEARS THEM ALL ON HER BELT. KAGARI. SHE IS WAITING FOR THE PARADE TO REACH HER.']] },
+  ] },
+  r_mictlan: { music: 'bgm_boss_elmueno', shots: [
+    { bg: 'land:mictlan', actors: [{ f: 'lumen', x: 240, y: 280, s: 0.5, glow: true }, { f: 'hero-knight', x: 320, y: 280, s: 0.5 }, { f: 'mr-wake', x: 395, y: 280, s: 0.5 }], fx: ['embers'], lines: [[A, 'THE ROAD OF MARIGOLDS. EVERY NOVEMBER THE DEAD WALK IT HOME, FOLLOWING THE PETALS AND THE CANDLES THEIR FAMILIES LEAVE OUT.'], [A, 'WHEN THE SKY WENT OUT, THE ROAD WENT DARK. THE DEAD HAVE BEEN STANDING ON IT EVER SINCE, WAITING FOR A LIGHT.'], ['LACY', 'THEN WE LIGHT IT.'], [A, 'AT THE END OF IT, AN OLD FARMER GUARDS HIS LITTLE FIELD. DON ELMUENO. HE IS NOT CRUEL. BUT HE HAS WAITED A LONG TIME TO GO HOME, AND HE WILL NOT LET ANYONE STAND IN HIS WAY.'], ['MR WAKE', 'A GENTLEMAN RESPECTS HIS ELDERS. AND THEN, REGRETTABLY, HE FIGHTS THEM.']] },
+  ] },
+  r_sector: { music: 'bgm_boss_wiperware', shots: [
+    { bg: 'land:sector', actors: [{ f: 'lumen', x: 250, y: 280, s: 0.5, glow: true }, { f: 'vanta', x: 330, y: 280, s: 0.5 }, { f: 'aero', x: 405, y: 280, s: 0.5 }], fx: ['shake@40'], lines: [[A, '...SECTOR ZERO. THE MACHINE UNDER EVERY MACHINE. MY PAGES DON\'T WORK DOWN HERE. THE INK KEEPS TURNING INTO NUMBERS.'], ['AERO', 'IT\'S SO... INFECTED. EVERYTHING IN HERE HAS A VIRUS. I CAN FEEL IT TRYING TO GET INTO ME.'], ['VANTA', 'SAVE STATE WON\'T LOAD. WHATEVER RUNS THIS PLACE DOESN\'T WANT US COMING BACK.'], [A, 'IT IS WIPERWARE. THE LAST PROCESS. WHEN EVERYTHING ELSE IS SWITCHED OFF, IT WILL STILL BE RUNNING. IT HAS ALREADY DELETED MORE WORLDS THAN I HAVE WRITTEN DOWN.'], ['LUMEN', 'THEN THIS IS THE LAST DOOR BEFORE THE STAR-EATER. LET\'S KICK IT DOWN.']] },
   ] },
   r_nomans: { music: 'bgm_backrooms', shots: [
     { bg: 'land:yellow', actors: [{ f: 'lumen', x: 270, y: 280, s: 0.5, glow: true }], fx: ['shake@30'], lines: [[A, '...THAT ISN\'T ON MY MAP. THAT ISN\'T ON ANY MAP.'], [A, 'NO MAN\'S LAND. WHERE THE PULL DROPS WHAT IT CAN\'T CARRY. YELLOW ROOMS, FOREVER, AND THINGS THAT GREW UP IN THEM.'], ['LUMEN', 'IT HUMS. EVERYTHING IN HERE HUMS.'], [A, 'DON\'T TRUST THE EXIT SIGNS. AND IF THE WORLD STARTS TO CRACK... THAT ISN\'T THE WORLD. THAT\'S YOU.']] },
@@ -124,10 +130,12 @@ const WARDEN = {
   colossus: ['THE BRASS COLOSSUS STILL KEEPS TIME FOR A FOUNDRY THAT WENT COLD CENTURIES AGO.', 'WORK. SHIFT. NEVER. ENDS.'],
   polygon: ['KING POLYGON RULES A KINGDOM OF TRIANGLES, AND HE HAS DECIDED YOU ARE THE WRONG SHAPE.', 'BOW BEFORE THE FIRST KING OF THE THIRD DIMENSION!'],
   machine: ['BEIGE.EXE HAS BEEN RUNNING SINCE THE DAY IT WAS PLUGGED IN. NOBODY HAS EVER TURNED IT OFF.', 'ACCESS DENIED. ACCESS DENIED. ACCESS DENIED.'],
+  elmueno: ['DON ELMUENO. A POOR FARMER, A FATHER, A HUSBAND - AND EVERY QUARTER OF HIS STRENGTH YOU TAKE, THE MORE OF MICTLAN HE REMEMBERS.', '¡AY, AMIGO! YOU CAME ALL THIS WAY TO STAND IN AN OLD MAN\'S FIELD? THEN STAY FOR THE LAST HARVEST.'],
+  wiperware: ['WIPERWARE. NO FACE OF ITS OWN - ONLY SCREENS. IT DOES NOT HATE YOU. IT HAS SIMPLY DECIDED YOU ARE A FILE THAT SHOULD NOT EXIST.', 'ERROR: USER FOUND. RUNNING FORMAT C: ... THIS WILL ONLY HURT FOREVER.'],
 };
 
 // where each warden's cutscene is set (LANDS in StoryCutScene.js)
-const WARDEN_LAND = { knight: 'grove', kagari: 'shrine', hopple: 'hills', maestro: 'opera', smudge: 'canvas', demon: 'keep', colossus: 'foundry', polygon: 'peak', machine: 'desktop' };
+const WARDEN_LAND = { elmueno: 'mictlan', wiperware: 'sector', knight: 'grove', kagari: 'shrine', hopple: 'hills', maestro: 'opera', smudge: 'canvas', demon: 'keep', colossus: 'foundry', polygon: 'peak', machine: 'desktop' };
 
 /** A cutscene by id: one of CUTS, a fighter's rescue (`join:<id>`) or a warden's entrance (`warden:<boss id>`). */
 export function cutById(id) {
