@@ -680,7 +680,59 @@ def melted_drips(px, src, FW, FH, is_plate):
                     if y + d < FH and src[x, y + d][3] == 0 and px[x, y + d][3] == 0: px[x, y + d] = ((210, 158, 50) if d < 2 else (150, 100, 24)) + (255,)
                 break
 
+
+def muertos_plate(dx, dy, v, inside):
+    """DE LOS MUERTOS: black-violet lacquer armour painted like a sugar skull - marigold, magenta and teal flower dots"""
+    lac = [(14, 10, 20), (30, 22, 40), (52, 40, 66), (84, 66, 104), (132, 112, 152)]
+    if inside and (dx * 5 + dy * 3) % 29 == 0: return (255, 154, 26)
+    if inside and (dx * 3 - dy * 5) % 31 == 0: return (255, 58, 184)
+    if inside and (dx + dy * 7) % 37 == 0: return (22, 208, 192)
+    return lac[min(4, int(max(0, v - 0.2) / 0.55 * 5))]
+
+def muertos_scarf(dx, dy, v):
+    """a papel picado scarf: bands of magenta, marigold and teal with little cut-outs"""
+    band = [(255, 58, 184), (255, 154, 26), (22, 208, 192)][(dy // 3) % 3]
+    if (dx + dy * 2) % 6 == 0: return tuple(int(c * 0.45) for c in band)
+    return band if v > 0.55 else tuple(int(c * 0.72) for c in band)
+
+def muertos_blade(p, v):
+    """an obsidian blade with a marigold edge burning along it"""
+    x, y = p
+    return (255, 214, 120) if v > 0.86 else (255, 154, 26) if v > 0.72 else (255, 58, 184) if (x + y) % 5 == 0 else (26, 16, 36)
+
+def muertos_crown(px, src, pts, FW, FH):
+    """a CATRINA crown: marigolds and roses along the top of her (bone-white, sugar-skull) helmet, black eye sockets at its front"""
+    top = min(y for x, y in pts); xs = sorted(x for x, y in pts if y <= top + 1)
+    cols = [(255, 154, 26), (255, 58, 184), (255, 210, 60), (200, 24, 60)]
+    for i, x in enumerate(range(xs[0] - 1, xs[-1] + 2, 2)):
+        c = cols[i % 4]
+        for (ox, oy) in ((0, -1), (1, -1), (0, -2), (1, -2)) if i % 2 == 0 else ((0, -1), (1, -1), (0, -2)):
+            X, Y = x + ox, top + oy
+            if 0 <= X < FW and 0 <= Y < FH and src[X, Y][3] < 255: px[X, Y] = c + (255,)
+        if 0 <= x < FW and 0 <= top - 3 < FH and src[x, top - 3][3] < 255 and i % 3 == 1: px[x, top - 3] = (90, 200, 70, 255)   # a leaf
+    P = set(pts); fx = max(x for x, y in pts); bot = max(y for x, y in pts); ey = top + max(2, round((bot - top) * 0.42))
+    def put(X, Y, c):
+        if (X, Y) in P: px[X, Y] = c + (255,)
+    for ox, ring in ((-3, (255, 58, 184)), (-7, (22, 208, 192))):                 # two black eye sockets, each ringed in colour
+        for X, Y in ((fx + ox - 1, ey - 1), (fx + ox, ey - 1), (fx + ox + 1, ey), (fx + ox - 2, ey), (fx + ox - 1, ey + 2), (fx + ox, ey + 2)): put(X, Y, ring)
+        for X, Y in ((fx + ox - 1, ey), (fx + ox, ey), (fx + ox - 1, ey + 1), (fx + ox, ey + 1)): put(X, Y, (20, 10, 24))
+    put(fx - 5, ey + 3, (20, 10, 24))                                             # the nose
+    for i, X in enumerate(range(fx - 8, fx)): put(X, ey + 5, (20, 10, 24) if i % 2 else (255, 250, 240))   # stitched teeth
+
+def muertos_bones(px, src, FW, FH, is_plate):
+    """whatever steel is left (her back arm) turns to bone too"""
+    for y in range(FH):
+        for x in range(FW):
+            p = src[x, y]
+            if p[3] < 255 or px[x, y] != p: continue
+            mx, mn = max(p[:3]), min(p[:3]); v = mx / 255
+            if mx - mn < 26 and 0.28 < v < 0.8:
+                k = min(3, int((v - 0.28) / 0.52 * 4)); px[x, y] = [(150, 140, 130), (200, 192, 180), (236, 230, 218), (255, 250, 240)][k] + (255,)
+
 HK_LOOKS = {
+    'muertos': dict(plate=muertos_plate, cloth=[(40, 10, 30), (70, 20, 54)], scarf=[(150, 30, 110), (255, 58, 184), (255, 170, 230)], scarf_fn=muertos_scarf,
+                    helm=[(150, 140, 130), (205, 196, 184), (240, 234, 222), (255, 252, 244)], glove=[(150, 140, 130), (200, 192, 180), (236, 230, 218), (255, 250, 240)],
+                    blade=muertos_blade, swipe=(255, 170, 60), crown=muertos_crown, hair=lambda v: (int(70 * v), int(34 * v), int(90 * v)), glow=(255, 154, 26, 110), post=muertos_bones),
     'melted': dict(plate=melted_plate, cloth=[(30, 18, 10), (56, 34, 18)], scarf=[(198, 186, 150), (240, 232, 206), (255, 250, 236)], scarf_fn=melted_scarf,
                    helm=[(90, 56, 14), (150, 100, 24), (210, 158, 50), (246, 206, 100)], glove=[(60, 40, 14), (110, 76, 24), (160, 116, 40), (200, 156, 70)],
                    blade=melted_blade, swipe=(255, 214, 120), crown=melted_dial, hair=lambda v: (int(236 * v), int(222 * v), int(196 * v)), glow=(255, 200, 90, 100), post=melted_drips),
@@ -1163,7 +1215,7 @@ def build_parts(name):
     return res
 
 # ====================================================================== run
-LOOKS = {'roombowl': build_parts, 'melted': build_hk, 'sleep': build_ss, 'artist': build_mw, 'tricolore': build_ss, 'teatime': build_mw, 'liberty': build_hk, 'luckyred': build_parts, 'amber': build_parts, 'olive': build_ss, 'eclipse': build_ss, 'aurora': build_ss, 'celestial': build_ss, 'vampire': build_mw, 'sakura': build_mw, 'plague': build_mw,
+LOOKS = {'roombowl': build_parts, 'melted': build_hk, 'muertos': build_hk, 'sleep': build_ss, 'artist': build_mw, 'tricolore': build_ss, 'teatime': build_mw, 'liberty': build_hk, 'luckyred': build_parts, 'amber': build_parts, 'olive': build_ss, 'eclipse': build_ss, 'aurora': build_ss, 'celestial': build_ss, 'vampire': build_mw, 'sakura': build_mw, 'plague': build_mw,
          'obsidian': build_hk, 'cyber': build_hk, 'verdant': build_hk, 'vapor': build_parts, 'glam': build_parts, 'sunset': build_parts, 'midnight': build_parts, 'surf': build_parts, 'tide': build_parts, 'frost': build_parts, 'holo': build_parts, 'storm': build_ss, 'pharaoh': build_mw, 'starfarer': build_parts}
 
 if __name__ == '__main__':

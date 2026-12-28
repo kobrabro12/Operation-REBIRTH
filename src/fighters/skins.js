@@ -1426,3 +1426,13 @@ SKINS['melodie'] = [
   ms('DISSONANCE', 3, 0x3af0a0, 'Two notes that should never be played together, played together. Her eyes do not blink in this one. Nothing around her quite lines up.', MLG, { lilac: { to: 150, sat: 1.0 }, dark: { val: 0.7 } }, 'poly', [0x3af0a0, 0xd8fff0, 0xffffff], { vfx: { aura: { motes: { colors: [0x3af0a0, 0xffffff], rate: 6 } } } }),
   ms('THE LAST NOTE', 4, 0xfff4c8, 'The one the whole song was walking toward. Held until there is no breath left - white and gold, and then silence, and then, somewhere, applause.', MLG, { dark: { ramp: [0x8a7a5a, 0xc4b494, 0xf0e8d6, 0xfffdf6, 0xffffff], lo: 0.1, hi: 0.45 }, lilac: { to: 45, sat: 0.7, val: 1.3 } }, 'star', [0xfff4c8, 0xfcd870, 0xffffff], { outline: 0x4a3c22 }),
 ];
+
+// DE LOS MUERTOS (shop_costumes.py 'muertos'): Lacy dressed for the Day of the Dead - a bone-white sugar-skull helmet
+// with painted sockets and a crown of marigolds and roses, black-violet lacquer armour dotted with flowers, a papel
+// picado scarf, bone gauntlets and an obsidian blade with a marigold edge. Her arrival (muertosIntro.js), her outro
+// (muertosOutro.js) and her GRAND SLAM's hit (vfx.slam - src/fx/muertosFx.js) are her own.
+SKINS['hero-knight'].push({ name: 'DE LOS MUERTOS', sheetSet: 'muertos', swatch: 0xff9a1a, fx: 0xff3ab8, groups: HK, rules: {},
+  lore: 'Once a year the knight of a fallen kingdom paints her face and walks the marigold road home - for everyone she could not save, and for the ones who still set a plate for her.',
+  pal: { outline: 0x140a18, deep: 0x5a1a4a, mid: 0xff3ab8, light: 0xff9a1a, core: 0xfff0c8, shade: 0x2a1236, void: 0x08040c },
+  vfx: { hit: { shape: 'muertos', colors: [0xff9a1a, 0xffc23a, 0xff3ab8, 0x16d0c0], n: 7, ring: 0xff9a1a }, slam: 'muertos', trail: 0xff9a1a,
+    aura: { motes: { colors: [0xff9a1a, 0xff3ab8, 0xffc23a], rate: 6 } } } });
