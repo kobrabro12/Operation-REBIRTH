@@ -102,14 +102,14 @@ export class KagariSwords {
         for (let i = 0; i < s.trail.length; i++) { const p = s.trail[i], k = (i + 1) / s.trail.length; this.drawOneSword(g, p.x, p.y, s.a, 0.25 * k, k, true); }
         const tx = s.x - Math.cos(s.a) * 90, ty = s.y - Math.sin(s.a) * 90;
         g.lineStyle(7, 0xff3a3a, 0.25); g.lineBetween(tx, ty, s.x, s.y); g.lineStyle(2, 0xffffff, 0.8); g.lineBetween(lerp(tx, s.x, 0.4), lerp(ty, s.y, 0.4), s.x, s.y); g.lineStyle(0);
-        this.drawOneSword(g, s.x, s.y, s.a, 1, 1.1, false);
+        this.drawOneSword(g, s.x, s.y, s.a, 1, 1.1, false, false, s.i);
       } else if (s.st === 'stuck') {
         const q = Math.sin(s.t * 1.3) * Math.max(0, 1 - s.t / 18) * 0.12;
-        this.drawOneSword(g, s.x, s.y, s.a + q, 1, 1, false, true);
+        this.drawOneSword(g, s.x, s.y, s.a + q, 1, 1, false, true, s.i);
       } else {
         const k = Math.min(1, s.t / SW.form);
         if (k < 1) { g.fillStyle(0xff3a3a, 0.6 * (1 - k)); g.fillEllipse(s.x, s.y, 50 * (1 - k) + 6, 6); g.fillStyle(0xffffff, 0.8 * (1 - k)); g.fillRect(s.x - 20 * (1 - k), s.y - 1, 40 * (1 - k), 2); }
-        this.drawOneSword(g, s.x, s.y, s.a, k, 0.4 + 0.6 * k, false);
+        this.drawOneSword(g, s.x, s.y, s.a, k, 0.4 + 0.6 * k, false, false, s.i);
         if (a && a.ret && s.st === 'hold') { g.fillStyle(0xff3a3a, 0.15 + 0.15 * Math.sin(t * 0.3 + s.i)); g.fillCircle(s.x + Math.cos(s.a) * SW.len * 0.5, s.y + Math.sin(s.a) * SW.len * 0.5, 4); }
       }
     }
@@ -121,18 +121,21 @@ export class KagariSwords {
       g.lineStyle(0); g.fillStyle(col, 0.8); g.fillCircle(R.x, R.y, 2);
     }
   }
-  /** One katana at (x,y) pointing along `ang` (its middle at x,y): black blade, red-hot edge, gold guard, wrapped grip. `ghost` = a faint afterimage; `buried` = only the part above the roof. */
-  drawOneSword(g, x, y, ang, alpha, k, ghost, buried) {
-    const L = SW.len * k, c = Math.cos(ang), s = Math.sin(ang), nx = -s, ny = c;
+  /** One katana at (x,y) pointing along `ang` (its middle at x,y): black blade, red-hot edge, gold guard, wrapped grip. `ghost` = a faint afterimage; `buried` = only the part above the roof; `vi` = which of his six demon blades it copies. */
+  drawOneSword(g, x, y, ang, alpha, k, ghost, buried, vi = 0) {
+    const L = SW.len * k, c = Math.cos(ang), s = Math.sin(ang);
     const hilt = { x: x - c * L * 0.5, y: y - s * L * 0.5 }; let tip = { x: x + c * L * 0.5, y: y + s * L * 0.5 };
     if (buried && tip.y > 0 && Math.abs(s) > 0.05) { const u = (0 - hilt.y) / (tip.y - hilt.y); tip = { x: lerp(hilt.x, tip.x, clamp(u, 0, 1)), y: Math.min(0, tip.y) }; }
     if (ghost) { g.lineStyle(4 * k, 0xff3a3a, alpha); g.lineBetween(hilt.x, hilt.y, tip.x, tip.y); g.lineStyle(0); return; }
-    const gr = { x: hilt.x - c * 11 * k, y: hilt.y - s * 11 * k }, w = 3.6 * k;
-    g.lineStyle(11 * k, 0xff3a3a, 0.25 * alpha); g.lineBetween(hilt.x, hilt.y, tip.x, tip.y);
-    g.lineStyle(4 * k, 0x8a1a2a, alpha); g.lineBetween(gr.x, gr.y, hilt.x, hilt.y);
-    g.lineStyle(0); g.fillStyle(0x3a3444, alpha);
-    g.fillTriangle(hilt.x + nx * w, hilt.y + ny * w, hilt.x - nx * w * 0.5, hilt.y - ny * w * 0.5, tip.x, tip.y);
-    g.lineStyle(2.2, 0xff3a3a, alpha); g.lineBetween(hilt.x + nx * w, hilt.y + ny * w, tip.x, tip.y); g.lineStyle(1, 0xffffff, 0.6 * alpha); g.lineBetween(hilt.x, hilt.y, lerp(hilt.x, tip.x, 0.7), lerp(hilt.y, tip.y, 0.7)); g.lineStyle(0);
-    g.fillStyle(0xd4a43a, alpha); g.fillEllipse(hilt.x, hilt.y, 7 * k, 7 * k);
+    if (buried) { this.drawOneSwordBuried(g, hilt, tip, c, s, k, alpha); return; }
+    this.drawDemonBlade(g, hilt, { x: c, y: s }, L * 0.9, k, alpha, this.t, vi, false, true);
+  }
+  /** A thrown sword stuck in the roof: only the part above it, a black blade with its red edge, the eye guard still glowing. */
+  drawOneSwordBuried(g, hilt, tip, c, s, k, alpha) {
+    const nx = -s, ny = c, w = 3.6 * k;
+    g.lineStyle(10 * k, 0xff3a3a, 0.2 * alpha); g.lineBetween(hilt.x, hilt.y, tip.x, tip.y); g.lineStyle(0);
+    g.fillStyle(0x161018, alpha); g.fillTriangle(hilt.x + nx * w, hilt.y + ny * w, hilt.x - nx * w * 0.5, hilt.y - ny * w * 0.5, tip.x, tip.y);
+    g.lineStyle(2.2, 0xff3a3a, alpha); g.lineBetween(hilt.x + nx * w, hilt.y + ny * w, tip.x, tip.y); g.lineStyle(0);
+    g.fillStyle(0x07060c, alpha); g.fillCircle(hilt.x, hilt.y, 5 * k); g.fillStyle(0xd4a43a, alpha); g.fillCircle(hilt.x, hilt.y, 3.5 * k); g.fillStyle(0xff2a2a, alpha); g.fillCircle(hilt.x, hilt.y, 1.8 * k);
   }
 }
