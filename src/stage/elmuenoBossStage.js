@@ -39,6 +39,7 @@ import { ElmuenoErupt, VOLC } from './elmuenoErupt.js';
 import { ElmuenoLegion } from './elmuenoLegion.js';
 import { ElmuenoEndings } from './elmuenoEndings.js';
 import { ElmuenoSol } from './elmuenoSol.js';
+import { ElmuenoLive } from './elmuenoLive.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -513,6 +514,7 @@ export class ElmuenoBossStage extends BossArena {
       if (FLOOR.x2 > x + 8) list.push(this.seg(x, FLOOR.x2));
     } else list.push(this.floor);
     list.push(...this.ledgeCache(id, this.world));
+    if (this.liveState) list.push(...this.livePlats());                                       // THE LIVING ROAD's moving platforms (elmuenoLive.js)
     setPlatforms(this, match, list);
   }
   /** A stretch of the bridge as a platform (kept, so standing on it survives re-layouts). */
@@ -606,6 +608,7 @@ export class ElmuenoBossStage extends BossArena {
       if (!this.boss.atk && !this.boss.dying) { this.k.hidden = false; this.k.alpha = 1; }
     }
     this.stepHoles(match);
+    this.stepLive(match);                                                                     // THE LIVING ROAD (elmuenoLive.js)
     this.tickFx();
     return out;
   }
@@ -636,6 +639,7 @@ export class ElmuenoBossStage extends BossArena {
     const t = this.t, B = this.boss, K = this.k, g = this.bodyG, x = this.fxG, b = this.backFx, gl = this.glowG;
     g.clear(); x.clear(); b.clear(); gl.clear(); this.animG.clear(); this.animBg.clear(); this.bridgeG.clear();
     this.drawAnim(t);
+    this.drawLive(b, this.animG, gl, t);                                                      // THE LIVING ROAD (elmuenoLive.js)
     if (ACTS[this.act].id === 'mictlan') this.drawVolcano(this.animG, this.glowG, t);       // (LA ERUPCIÓN's volcano: elmuenoErupt.js)
     const lord = K.form === 'lord';
     this.m3.begin({ rim: this.aura(), rimK: lord ? 0.85 : 0.35 + this.act * 0.12, spec: 0 });
@@ -770,7 +774,7 @@ export function drawMictlanPreview(g, x, y, w, h) {
   g.fillStyle(P.red, 1); g.fillRect(cx - h * 0.08, cy - h * 0.13, h * 0.16, 2);
 }
 
-for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat], ['elmuenoErupt.js', ElmuenoErupt], ['elmuenoLegion.js', ElmuenoLegion], ['elmuenoEndings.js', ElmuenoEndings], ['elmuenoSol.js', ElmuenoSol]]) {
+for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat], ['elmuenoErupt.js', ElmuenoErupt], ['elmuenoLegion.js', ElmuenoLegion], ['elmuenoEndings.js', ElmuenoEndings], ['elmuenoSol.js', ElmuenoSol], ['elmuenoLive.js', ElmuenoLive]]) {
   for (const key of Object.getOwnPropertyNames(Mix.prototype)) {
     if (key === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(ElmuenoBossStage.prototype, key)) throw new Error('elmuenoBossStage: ' + file + ' redefines ' + key);
