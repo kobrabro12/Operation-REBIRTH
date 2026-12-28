@@ -31,7 +31,7 @@ const SC = { skin: 0x100c16, skin2: 0x241c2e, crack: 0xff2a3a, crack2: 0xffa060,
   tsuba: 0xd4a43a, wrap: 0x8a1a2a, halo: 0xff3a2a, halo2: 0xffa030, oni: 0xc8202a, fox: 0xf6f2ea, seam: 0xb06aff, gold: 0xf2c84a,
   core: [0xffffff, 0xfff0a0, 0xffa030, 0xff5a1a] };
 // his body (x size): how high he floats, torso, neck, arms, blades (lower pairs shorter), shoulder offsets per pair
-const BODY = { float: 42, hip: 52, torso: 42, neck: 30, upper: 24, fore: 22, blade: [66, 60, 54], pairY: [-2, 12, 26], side: 9 };
+const BODY = { float: 42, hip: 52, torso: 42, neck: 30, upper: 24, fore: 22, blade: [76, 68, 60], pairY: [-2, 12, 26], side: 9 };
 // THE STANCES: [upper arm, forearm, blade] per arm (0 = straight down, + = the way he faces; arms 0/2/4 in front, 1/3/5 behind)
 const STANCE = {
   wheel: [[2.5, 2.8, 3.0], [-2.5, -2.8, -3.0], [1.6, 1.9, 2.1], [-1.6, -1.9, -2.1], [0.8, 1.1, 1.3], [-0.8, -1.1, -1.3]],
@@ -57,6 +57,8 @@ const EXEC = { n: 270, blink: 18, seal: 30, l1: 46, l2: 86, l3: 128, raise: 140,
 const SDIE = { n: 440, arms: [56, 76, 96, 116, 136, 156], split: 184, melt: [198, 292], man: 246,
   lines: [[30, '...SIX BLADES...', 70], [120, '...AND YOU BROKE EVERY ONE.', 80], [300, '...NOT BAD, HUNTER.', 70], [372, 'THE ROOF\'S YOURS. FOR TONIGHT.', 60]] };
 // the ten masks in his halo
+// his six demon blades, one per arm: their shape (wave / saw / fork / bone / zig / hook) and the tint down the edge
+const BLADES = [{ wave: true, tint: 0xff5a2a }, { saw: true, tint: 0xb06aff }, { fork: true, tint: 0xff2a5a }, { bone: true, tint: 0xffa040 }, { zig: true, tint: 0x5ab8ff }, { hook: true, tint: 0xff3a3a }];
 const HALO_MASKS = ['fox', 'shark', 'oni', 'tengu', 'kumo', 'hollow', 'raijin', 'doku', 'yami', 'hlb'];
 
 /** ROKUJIN, THE SIX-BLADED: his look, moves, finisher and death. */
@@ -282,18 +284,65 @@ export class KagariShura {
     g.lineStyle(1.5, SC.crack, (back ? 0.5 : 0.9) * a); g.lineBetween(A.s.x, A.s.y + 2, A.e.x, A.e.y); g.lineBetween(A.e.x, A.e.y + 1, A.h.x, A.h.y); g.lineStyle(0);
     g.fillStyle(SC.crack, 0.9 * a); g.fillCircle(A.e.x, A.e.y, 2 * sc);
     if (A.L < 2) return;
-    const sv = A.sv, nx = -sv.y, ny = sv.x, h = A.h, tip = A.tip, bw = 4.6 * sc;
-    g.lineStyle(9 * sc, SC.edge, (back ? 0.12 : 0.22) * a); g.lineBetween(h.x, h.y, tip.x, tip.y); g.lineStyle(0);   // the blade's red heat
-    g.lineStyle(4 * sc, SC.wrap, a); g.lineBetween(h.x - sv.x * 10 * sc, h.y - sv.y * 10 * sc, h.x, h.y); g.lineStyle(0);              // the grip
-    const base1 = { x: h.x + sv.x * 4 * sc + nx * bw, y: h.y + sv.y * 4 * sc + ny * bw }, base2 = { x: h.x + sv.x * 4 * sc - nx * bw * 0.4, y: h.y + sv.y * 4 * sc - ny * bw * 0.4 };
-    const mid = { x: lerp(h.x, tip.x, 0.6) + nx * bw * 0.9, y: lerp(h.y, tip.y, 0.6) + ny * bw * 0.9 };
-    this.poly(g, [base1, mid, tip, base2], back ? 0x1a121e : SC.steel2, a);
-    g.lineStyle(1.2, 0x8a8494, (back ? 0.4 : 0.8) * a); g.lineBetween(base2.x, base2.y, tip.x, tip.y);
-    g.lineStyle(2.2 * sc, SC.edge, (back ? 0.7 : 1) * a); g.lineBetween(base1.x, base1.y, mid.x, mid.y); g.lineBetween(mid.x, mid.y, tip.x, tip.y); g.lineStyle(0);
-    g.fillStyle(SC.edge, 0.18 * a); g.fillTriangle(base1.x + nx * 4, base1.y + ny * 4, mid.x + nx * 5, mid.y + ny * 5, tip.x, tip.y);
-    const gl = ((t * 0.04 + i * 0.37) % 1); if (gl < 0.3 && !back) { const p = gl / 0.3, gx = lerp(h.x, tip.x, p), gy = lerp(h.y, tip.y, p); g.fillStyle(0xffffff, 0.9 * a); g.fillCircle(gx + nx * bw * 0.6, gy + ny * bw * 0.6, 1.6 * sc); }
-    g.fillStyle(INK, a); g.fillEllipse(h.x + sv.x * 3 * sc, h.y + sv.y * 3 * sc, 9 * sc, 9 * sc); g.fillStyle(SC.tsuba, a); g.fillEllipse(h.x + sv.x * 3 * sc, h.y + sv.y * 3 * sc, 7 * sc, 7 * sc);
-    for (let k = -1; k <= 1; k++) { const q = Math.atan2(sv.y, sv.x) + Math.PI + k * 0.5; g.fillStyle(SC.skin2, a); g.fillTriangle(h.x - 2, h.y - 2, h.x + 2, h.y + 2, h.x + Math.cos(q) * 6 * sc, h.y + Math.sin(q) * 6 * sc); }
+    this.drawDemonBlade(g, A.h, A.sv, A.L, sc, a, t, i, back, false);
+  }
+  /**
+   * One of his six DEMON BLADES - each arm's is its own (`BLADES[i % 6]`): a black blade whose shape comes from its
+   * edge / spine profile (wave = a flamberge, saw = a serrated spine, fork = a split tip, bone = a spine of knuckles,
+   * zig = a lightning-bolt edge, hook = a curved cleaver), a red-hot edge, glowing runes that pulse down the flat in
+   * turn, black fire licking off it, red lightning crackling now and then, a DEMON EYE for a guard (it looks around and
+   * blinks), a wrapped grip and a chain with a little bell swinging off the pommel. `h` = the hand, `sv` = which way the
+   * blade points, `L` = its length; `lite` (the thirty thrown swords) skips the fire, lightning and chain.
+   */
+  drawDemonBlade(g, h, sv, L, sc, a, t, i, back, lite) {
+    const B = BLADES[i % BLADES.length], nx = -sv.y, ny = sv.x, bw = 6.8 * sc, N = 12, da = back ? 0.65 : 1;
+    const C = (u) => { const bend = B.hook ? u * u * bw * 2.6 : 0; return { x: h.x + sv.x * (5 * sc + u * L) - nx * bend, y: h.y + sv.y * (5 * sc + u * L) - ny * bend }; };
+    const edgeW = (u) => { const taper = bw * (1 - u * 0.85); if (B.wave) return taper + Math.sin(u * Math.PI * 6) * bw * 0.35; if (B.zig) return taper + (Math.floor(u * N) % 2 ? bw * 0.55 : -bw * 0.15); if (B.hook) return taper * 1.6; return taper; };
+    const spineW = (u) => { const base = bw * 0.45 * (1 - u * 0.7); if (B.saw) return base + (Math.floor(u * N * 1.5) % 2 ? bw * 0.6 : 0); if (B.fork && u > 0.72) return base + bw * 1.1 * (u - 0.72) / 0.28; return base; };
+    const edge = [], spine = [];
+    for (let k = 0; k <= N; k++) { const u = k / N, c = C(u); edge.push({ x: c.x + nx * edgeW(u), y: c.y + ny * edgeW(u) }); spine.push({ x: c.x - nx * spineW(u), y: c.y - ny * spineW(u) }); }
+    const tip = C(1.06), tipF = B.fork ? C(0.98) : null;
+    const pts = [...edge, tip, ...(tipF ? [{ x: tipF.x - nx * bw * 1.4, y: tipF.y - ny * bw * 1.4 }, C(0.86)] : []), ...spine.reverse()];
+    // the aura: red heat round the whole blade, pulsing
+    const pul = 0.6 + 0.4 * Math.sin(t * 0.15 + i);
+    g.fillStyle(SC.edge, 0.16 * pul * a * da); g.fillPoints(pts.map((p) => { const c = C(0.5); return { x: c.x + (p.x - c.x) * 1.35, y: c.y + (p.y - c.y) * 1.35 }; }), true);
+    this.poly(g, pts, back ? 0x120a14 : 0x161018, a);
+    g.fillStyle(0x4a4252, 0.9 * a * da); g.fillPoints([...spine.slice().reverse().slice(1, N - 1).map((p, k) => { const c = C((k + 1) / N); return { x: lerp(p.x, c.x, 0.45), y: lerp(p.y, c.y, 0.45) }; }), C(0.9), C(0.1)], true);   // the blade's steel flat
+    g.fillStyle(B.tint, 0.75 * a * da); g.fillPoints([...edge.slice(0, N), ...edge.slice(0, N).reverse().map((p, k) => { const c = C(1 - k / N); return { x: lerp(p.x, c.x, 0.5), y: lerp(p.y, c.y, 0.5) }; })], true);
+    g.lineStyle(2.4 * sc, SC.edge, a * da); for (let k = 1; k < edge.length; k++) g.lineBetween(edge[k - 1].x, edge[k - 1].y, edge[k].x, edge[k].y); g.lineBetween(edge[N].x, edge[N].y, tip.x, tip.y);
+    g.lineStyle(1, 0xffd0a0, 0.8 * pul * a * da); for (let k = 2; k < edge.length; k += 2) g.lineBetween(edge[k - 1].x, edge[k - 1].y, edge[k].x, edge[k].y); g.lineStyle(0);
+    if (B.bone) for (let k = 1; k < N; k += 2) { const c = C(k / N); g.fillStyle(0xd8ccb0, a * da); g.fillCircle(c.x - nx * bw * 0.5, c.y - ny * bw * 0.5, 1.8 * sc); }
+    for (let k = 0; k < 5; k++) {                                                             // the runes, lit one after another down the flat
+      const u = 0.16 + k * 0.15, c = C(u), on = (Math.floor(t / 6) + i) % 5 === k ? 1 : 0.35, rs = 1.6 * sc;
+      g.lineStyle(1.2, k % 2 ? 0xff4a2a : 0xffa040, on * a * da);
+      g.lineBetween(c.x - sv.x * rs, c.y - sv.y * rs, c.x + sv.x * rs, c.y + sv.y * rs); g.lineBetween(c.x + nx * rs * (k % 2 ? 1 : -1), c.y + ny * rs * (k % 2 ? 1 : -1), c.x, c.y);
+    }
+    g.lineStyle(0);
+    const gl = (t * 0.03 + i * 0.37) % 1; if (gl < 0.25 && !back) { const c = C(gl / 0.25); g.fillStyle(0xffffff, 0.95 * a); g.fillCircle(c.x + nx * bw * 0.7, c.y + ny * bw * 0.7, 2 * sc); g.fillStyle(0xffffff, 0.4 * a); g.fillCircle(c.x + nx * bw * 0.7, c.y + ny * bw * 0.7, 4 * sc); }
+    if (!lite) {
+      for (let k = 0; k < 3; k++) { const u = 0.3 + k * 0.25, c = C(u); this.flame(g, c.x - nx * spineW(u), c.y - ny * spineW(u), 3.5 * sc, (10 + Math.sin(t * 0.3 + k + i) * 3) * sc, t + i * 9 + k * 5, k % 2 ? INK : 0x3a0610); }   // black fire off the spine
+      const z = (t + i * 17) % 50;
+      if (z < 4) {                                                                          // red lightning crackling off it
+        let p = C(0.3 + ((i * 7 + Math.floor(t / 50)) % 5) * 0.12); g.lineStyle(1.5, z < 2 ? 0xffffff : 0xff3a3a, a);
+        for (let k = 0; k < 4; k++) { const q = { x: p.x + nx * (6 + k * 3) * sc * (k % 2 ? 1 : 0.4) + sv.x * (k - 1.5) * 4, y: p.y + ny * (6 + k * 3) * sc * (k % 2 ? 1 : 0.4) + sv.y * (k - 1.5) * 4 }; g.lineBetween(p.x, p.y, q.x, q.y); p = q; }
+        g.lineStyle(0);
+      }
+    }
+    // the grip and the chain
+    const end = { x: h.x - sv.x * 11 * sc, y: h.y - sv.y * 11 * sc };
+    g.lineStyle(4.5 * sc, SC.wrap, a * da); g.lineBetween(end.x, end.y, h.x, h.y); g.lineStyle(1, 0x2a0a10, a * da);
+    for (let k = 1; k < 4; k++) { const c = { x: lerp(end.x, h.x, k / 4), y: lerp(end.y, h.y, k / 4) }; g.lineBetween(c.x + nx * 2 * sc, c.y + ny * 2 * sc, c.x - nx * 2 * sc, c.y - ny * 2 * sc); }
+    g.lineStyle(0);
+    if (!lite) {
+      let p = end; const sw = Math.sin(t * 0.09 + i * 1.3) * 0.6;
+      for (let k = 0; k < 4; k++) { const q = { x: p.x + Math.sin(sw * (k + 1) * 0.4) * 4 * sc, y: p.y + 4 * sc }; g.lineStyle(1.5, 0x8a8494, a * da); g.strokeCircle(q.x, q.y, 1.4 * sc); p = q; }
+      g.lineStyle(0); g.fillStyle(SC.tsuba, a * da); g.fillCircle(p.x, p.y + 2.5 * sc, 2.2 * sc); g.fillStyle(0x000000, a * da); g.fillRect(p.x - 0.5, p.y + 3 * sc, 1, 1.5 * sc);
+    }
+    // the guard: a demon's eye, looking about and blinking now and then
+    const gx = h.x + sv.x * 3 * sc, gy = h.y + sv.y * 3 * sc, r = 5.2 * sc, blink = ((t + i * 41) % 150) < 6 ? 0.15 : 1;
+    g.fillStyle(INK, a); g.fillEllipse(gx, gy, r * 2.6, r * 2.6); for (let k = 0; k < 6; k++) { const q = k / 6 * Math.PI * 2 + i; g.fillTriangle(gx + Math.cos(q - 0.25) * r, gy + Math.sin(q - 0.25) * r, gx + Math.cos(q + 0.25) * r, gy + Math.sin(q + 0.25) * r, gx + Math.cos(q) * r * 1.65, gy + Math.sin(q) * r * 1.65); }
+    g.fillStyle(SC.tsuba, a); g.fillEllipse(gx, gy, r * 2, r * 2 * blink * 0.8);
+    if (blink > 0.5) { const lk = Math.sin(t * 0.04 + i * 2), lx = gx + lk * r * 0.3 * this.k.dir, ly = gy + Math.cos(t * 0.05 + i) * r * 0.15; g.fillStyle(0xff2a2a, a); g.fillCircle(lx, ly, r * 0.55); g.fillStyle(0x000000, a); g.fillEllipse(lx, ly, r * 0.22, r * 0.9); g.fillStyle(0xffffff, 0.9 * a); g.fillCircle(lx + r * 0.2, ly - r * 0.25, 0.9 * sc); }
   }
   /** His lower body: a tattered robe of ink from the hips, dragging into smoke on the roof, red lining showing as it sways. */
   drawShuraRobe(g, j, sc, a, t) {
