@@ -49,10 +49,10 @@ export class ElmuenoMoves {
   /** His act's list of attacks (pattern() adds the world flips). */
   actMoves() {
     const id = ACTS[this.act].id;
-    if (id === 'milpa') return ['machete', 'skulltoss', 'hoe', 'scatter', 'kernels', 'sickle', ...(this.fx.beasts.some((b) => b.kind === 'xolo') ? [] : ['xolo']), 'skulltoss', 'scatter', ...(this.fo && this.fo.scare ? [] : ['scarecrow', 'scarecrow'])];
-    if (id === 'fiesta') return ['uppercut', 'armfly', 'ribdrum', 'headbutt', 'suplex', 'splash', 'storm', 'armfly', 'ribdrum', 'loteria', 'loteria', 'fist', 'fist', 'salsa', 'salsa'];
-    if (id === 'bridge') return ['lasso', 'ribcage', 'serpent', 'catch', 'guide', 'jaguar', 'eagle', ...(this.fx.holes.length ? [] : ['crumble']), 'ribcage', 'serpent', ...(this.fo && this.fo.traj ? [] : ['trajinera', 'trajinera'])];
-    return [...(this.fx.minions.length < 3 ? ['raise'] : []), 'fists', 'obsidian', 'danza', 'daggers', 'ddash', 'stampede', 'obsidian', 'danza', 'erupt', 'erupt', 'sol', 'sol', 'gate', 'gate', ...(this.fx.minions.length < 4 ? ['legion', 'legion'] : [])];
+    if (id === 'milpa') return ['machete', 'skulltoss', 'hoe', 'scatter', 'kernels', 'sickle', ...(this.fx.beasts.some((b) => b.kind === 'xolo') ? [] : ['xolo']), 'skulltoss', 'scatter', 'juggle', ...(this.fo && this.fo.scare ? [] : ['scarecrow', 'scarecrow'])];
+    if (id === 'fiesta') return ['uppercut', 'armfly', 'ribdrum', 'headbutt', 'suplex', 'splash', 'storm', 'armfly', 'ribdrum', 'loteria', 'loteria', 'fist', 'fist', 'salsa', 'salsa', 'juggle'];
+    if (id === 'bridge') return ['lasso', 'ribcage', 'serpent', 'catch', 'guide', 'jaguar', 'eagle', ...(this.fx.holes.length ? [] : ['crumble']), 'ribcage', 'serpent', 'juggle', ...(this.fo && this.fo.traj ? [] : ['trajinera', 'trajinera'])];
+    return [...(this.fx.minions.length < 3 ? ['raise'] : []), 'fists', 'obsidian', 'danza', 'daggers', 'ddash', 'stampede', 'obsidian', 'danza', 'erupt', 'erupt', 'sol', 'sol', 'gate', 'gate', 'juggle', ...(this.fx.minions.length < 4 ? ['legion', 'legion'] : [])];
   }
 
   // ================================================================ ACT I - THE LAST HARVEST
@@ -644,7 +644,7 @@ export class ElmuenoMoves {
   }
   /** Clears his effects in flight (a cutscene, a change of act); whoever he holds is let go. */
   clearFx() {
-    this.release(); this.clearErupt(); this.clearSol(); this.clearFolk(); this.clearFist(); this.clearGate(); this.clearSalsa();
+    this.release(); this.clearErupt(); this.clearSol(); this.clearFolk(); this.clearFist(); this.clearGate(); this.clearSalsa(); this.clearJuggle();
     const F = this.fx; F.shots = []; F.waves = []; F.stalks = []; F.beasts = []; F.bands = []; F.pillars = []; F.marks = []; F.lasso = null; F.fists = null;
     Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); this.dizzy = 0;
     this.clearBones();
