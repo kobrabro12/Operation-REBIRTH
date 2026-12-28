@@ -70,7 +70,7 @@ export class KagariShura {
     return this.shu;
   }
   /** His moves as ROKUJIN (more of them once THE CORE IS EXPOSED). */
-  shuraPattern() { return this.low ? ['xcut', 'whirl', 'senjin', 'impale', 'halo', 'beam', 'xcut'] : ['whirl', 'senjin', 'impale', 'xcut', 'halo', 'beam']; }
+  shuraPattern() { return this.low ? ['xcut', 'whirl', 'swords', 'senjin', 'impale', 'halo', 'beam', 'xcut'] : ['whirl', 'senjin', 'swords', 'impale', 'xcut', 'halo', 'beam']; }
   /** Eases his six arms toward a stance (k = how fast). */
   shuraStance(name, k = 0.15) { const S = this.shuFx(), T = STANCE[name]; S.tgt = name; S.arms.forEach((A, i) => { A.u = lerp(A.u, T[i][0], k); A.f = lerp(A.f, T[i][1], k); A.s = lerp(A.s, T[i][2], k); }); }
 
@@ -103,7 +103,7 @@ export class KagariShura {
   /** The transformation's growth (0..1): the arms tear out one after another, the halo kindles. */
   shuraGrow(g) { const S = this.shuFx(); S.grow = g; S.halo = g; S.melt = 0; S.fade = 1; S.gone.fill(false); S.haloOff = false; S.crack = 0; }
   /** Clears his flying cuts, rising blades and beams (a cutscene, a clear). */
-  shuraClear() { const S = this.shu; if (!S) return; S.cuts = []; S.spikes = []; S.beams = []; S.spin = 0; S.ring = null; }
+  shuraClear() { const S = this.shu; if (!S) return; S.cuts = []; S.spikes = []; S.beams = []; S.swords = []; S.spin = 0; S.ring = null; }
 
   // ---------------------------------------------------------------- his moves
   start_whirl(match, a) { this.countUp('whirl'); a.pass = 0; this.faceTo(this.nearest(match, this.k.x)); sfx('shing', 0.8, 0.6); this.word('ROKUDOU SENPU!', '#ff3a3a'); }
@@ -214,6 +214,7 @@ export class KagariShura {
   /** Moves his flying cuts, the rising blades, the halo's beams and the ink splashes; pushes their hits. */
   stepShura(match, out) {
     const S = this.shu; if (!S) return;
+    this.stepSwords(match, out);
     for (const c of S.cuts) {
       c.t++; c.x += c.vx; c.y += c.vy;
       out.push(this.bhit(c.id, c.x - SENJIN.r, c.y - SENJIN.r, c.x + SENJIN.r, c.y + SENJIN.r, ...SENJIN.hit, { dirX: Math.sign(c.vx) || 1 }));
@@ -353,6 +354,7 @@ export class KagariShura {
   /** His moves' effects: flying cuts, rising ink blades with their warning cracks, the halo's lock lines and beams, the whirl's ring, the ink splashes, the X-cut's seal. */
   drawShuraFx(g, t) {
     const S = this.shu; if (!S) return;
+    this.drawSwords(g, t);
     if (S.ring) { g.lineStyle(2, SC.edge, 0.3 + 0.5 * S.ring.k); g.strokeCircle(S.ring.x, S.ring.y, S.ring.r); g.lineStyle(0); }
     for (const c of S.cuts) {                                                                     // a crescent cut, turned along its flight
       const ca = Math.cos(c.a), sa = Math.sin(c.a), P = (u, v) => ({ x: c.x + u * ca - v * sa, y: c.y + u * sa + v * ca }), pts = [];
