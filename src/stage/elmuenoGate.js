@@ -16,6 +16,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
 // frames: wings out, the lunge (its speed and how far it reaches), the climb (how high), the turn at the top, the dive's
 // speed; the slam's hit (the floor bounce sends you up), the blast and shockwaves around it, the miss's dizzy, the gate's size
+// THE DEMON WINGS (lengths at full spread, px): upper arm, forearm, the four fingers; how far each beat swings them
+const WING = { arm: 62, fore: 78, fingers: [128, 142, 118, 88], fan: [-0.2, 0.3, 0.8, 1.25], beat: 0.45, membrane: 0x3a0a16, rim: 0x6a1428 };
 const GATE = { spread: 40, lunge: 24, v: 9.5, reach: 34, rise: 44, top: -215, turn: 18, dive: 15,
   slam: [24, [82, 8, 1.05]], blast: { r: 62, hit: [9, [70, 5.5, 0.6]] }, wave: { v: 6.5, life: 52, h: 28, hit: [8, [55, 4.8, 0.55]] },
   dizzy: 70, ring: 74 };
@@ -23,7 +25,7 @@ const GATE = { spread: 40, lunge: 24, v: 9.5, reach: 34, rise: 44, top: -215, tu
 /** LA PUERTA DEL MICTLAN: the wings, the lunge, the climb, the dive through the gate. */
 export class ElmuenoGate {
   /** The gate's effects (made on first use): the wings, the gate on the floor, the spiral, the pillar. */
-  gateFx() { return this.pg || (this.pg = { wing: 0, flap: 0, gate: 0, gx: 0, spiral: [], pillar: 0, px: 0, trail: [] }); }
+  gateFx() { return this.pg || (this.pg = { wing: 0, flap: 0, fold: 0, gate: 0, gx: 0, spiral: [], pillar: 0, px: 0, trail: [] }); }
 
   /** The wings tear out of his cape. */
   start_gate(match, a) {
@@ -37,6 +39,8 @@ export class ElmuenoGate {
   atk_gate(match, a, out) {
     const K = this.k, G = this.gateFx(), j = this.joints();
     G.flap += a.st === 'rise' ? 0.45 : a.st === 'lunge' ? 0.1 : 0.22;
+    G.fold = lerp(G.fold || 0, a.st === 'lunge' || a.st === 'dive' ? 1 : a.st === 'turn' ? 0.5 : 0, 0.2);   // swept back for the lunge and the dive
+    if (G.wing > 0.5 && Math.sin(G.flap) > 0.9 && Math.sin(G.flap - 0.45) <= 0.9) { sfx('wind', 0.5, 0.7); for (let i = 0; i < 10; i++) match.particles.push({ x: j.chest.x - K.dir * (30 + Math.random() * 120), y: j.chest.y + 20 + Math.random() * 30, vx: (Math.random() - 0.5) * 3, vy: 1 + Math.random() * 3, life: 26, color: [P.neonP, 0xff5a2a, P.neonC][i % 3], size: 2, grav: 0.04 }); }   // each downstroke sheds embers
     if (a.st === 'spread') {
       G.wing = Math.min(1, a.t / (this.sp(GATE.spread) * 0.6));
       this.aim(a.t < this.sp(GATE.spread) * 0.6 ? 'raise' : 'crouch', 0.15); this.faceTo(this.victim(match) || { x: 0 });
@@ -106,6 +110,41 @@ export class ElmuenoGate {
   /** Clears the grab's effects and lets go of anyone held (a cutscene, an act change). */
   clearGate() { this.pg = null; }
 
+  /** Draws one giant demon wing from his back: a bone arm, a forearm, four long finger bones with hooked claws, a torn
+   *  scalloped membrane of dark leather between them veined with neon. `sc` = size, `off` = how much higher it's raised
+   *  (the far wing is smaller and higher, so both show). Beats with `G.flap`, sweeps back flat with `G.fold`. */
+  drawDemonWing(b, gl, G, sc, off, t) {
+    const j = this.joints(), d = this.k.dir, w = G.wing * sc, beat = Math.sin(G.flap) * WING.beat * (1 - G.fold * 0.7), fold = G.fold;
+    const at = (o, ang, len) => ({ x: o.x - d * Math.sin(ang) * len, y: o.y - Math.cos(ang) * len });   // angle from straight up, + = backwards
+    const root = { x: j.chest.x - d * 8, y: j.chest.y + 2 };
+    const a1 = 0.85 - off + beat + fold * 0.6, el = at(root, a1, WING.arm * w);
+    const a2 = a1 - 0.55 + beat * 0.6 + fold * 0.6, wr = at(el, a2, WING.fore * w);
+    const tips = WING.fingers.map((L, i) => at(wr, a2 + 0.45 + WING.fan[i] * (1 - fold * 0.55) + beat * 0.4, L * w * (1 - fold * 0.15)));
+    const back = at(root, 2.4, 80 * w);                                                                  // where the membrane meets his back
+    const sag = (p, q, k) => ({ x: lerp(p.x, q.x, 0.5) + (wr.x - lerp(p.x, q.x, 0.5)) * k, y: lerp(p.y, q.y, 0.5) + (wr.y - lerp(p.y, q.y, 0.5)) * k });
+    const edge = [el, ...tips.flatMap((p, i) => i ? [sag(tips[i - 1], p, 0.24 + (i % 2) * 0.06), p] : [p]), sag(tips[3], back, 0.12), back];
+    const dim = sc < 1 ? 0.75 : 1;
+    gl.fillStyle(P.neonP, 0.07 * G.wing); gl.fillPoints([root, ...edge].map((p) => ({ x: p.x + (p.x - root.x) * 0.08, y: p.y + (p.y - root.y) * 0.08 })), true);   // an aura round it
+    b.fillStyle(INK, 0.95 * G.wing); b.fillPoints([root, ...edge].map((p) => ({ x: p.x + Math.sign(p.x - root.x), y: p.y + Math.sign(p.y - root.y) })), true);
+    b.fillStyle(dim < 1 ? 0x1c050c : WING.membrane, G.wing); b.fillPoints([root, ...edge], true);
+    b.fillStyle(WING.rim, 0.7 * G.wing);                                                                // a lighter band near each finger, like leather stretched over bone
+    for (let i = 0; i < 4; i++) b.fillTriangle(wr.x, wr.y, tips[i].x, tips[i].y, lerp(wr.x, sag(tips[Math.max(0, i - 1)], tips[i], 0.3).x, 0.85), lerp(wr.y, sag(tips[Math.max(0, i - 1)], tips[i], 0.3).y, 0.85));
+    for (let i = 0; i < 3; i++) { const q = (t * 0.013 + i * 0.37) % 1, p = tips[i + 1], m = sag(tips[i], p, 0.3); b.fillStyle(0x000000, 0.5 * G.wing); b.fillCircle(lerp(wr.x, m.x, 0.6 + q * 0.2), lerp(wr.y, m.y, 0.6 + q * 0.2), 2 + i); }   // tears in the leather
+    gl.lineStyle(2, 0xff4a2a, 0.55 * G.wing * dim); for (let i = 1; i < edge.length - 1; i++) gl.lineBetween(edge[i - 1].x, edge[i - 1].y, edge[i].x, edge[i].y); gl.lineStyle(0);   // a burning rim along the torn edge
+    gl.lineStyle(1, 0xff3a5a, 0.4 * G.wing * dim);                                                       // neon veins branching through the membrane
+    for (let i = 0; i < 3; i++) { const m = sag(tips[i], tips[i + 1], 0.3), v = { x: lerp(wr.x, m.x, 0.55), y: lerp(wr.y, m.y, 0.55) }; gl.lineBetween(wr.x, wr.y, v.x, v.y); gl.lineBetween(v.x, v.y, lerp(v.x, tips[i].x, 0.5), lerp(v.y, tips[i].y, 0.5)); gl.lineBetween(v.x, v.y, lerp(v.x, tips[i + 1].x, 0.5), lerp(v.y, tips[i + 1].y, 0.5)); }
+    gl.lineStyle(0);
+    const bone = dim < 1 ? 0x241a22 : 0x3a2a34;
+    this.limb(b, root, el, 10 * sc, bone, G.wing); this.limb(b, el, wr, 8 * sc, bone, G.wing);
+    for (const p of tips) this.limb(b, wr, p, 5 * sc, bone, G.wing);
+    gl.lineStyle(2, P.neonC, 0.35 * G.wing * dim); gl.lineBetween(root.x, root.y, el.x, el.y); gl.lineBetween(el.x, el.y, wr.x, wr.y); gl.lineStyle(1, P.neonP, 0.35 * G.wing * dim); for (const p of tips) gl.lineBetween(wr.x, wr.y, p.x, p.y); gl.lineStyle(0);
+    for (const p of [el, wr]) { b.fillStyle(INK, G.wing); b.fillCircle(p.x, p.y, 6 * sc); b.fillStyle(bone, G.wing); b.fillCircle(p.x, p.y, 4.5 * sc); gl.fillStyle(P.neonC, 0.7 * G.wing); gl.fillCircle(p.x, p.y, 2.5 * sc); }
+    const claw = (p, dir, L) => { const ang = Math.atan2(p.y - wr.y, p.x - wr.x) + dir; b.fillStyle(0xf0e6d0, G.wing); b.fillTriangle(p.x + Math.cos(ang + 1.6) * 3, p.y + Math.sin(ang + 1.6) * 3, p.x + Math.cos(ang - 1.6) * 3, p.y + Math.sin(ang - 1.6) * 3, p.x + Math.cos(ang) * L, p.y + Math.sin(ang) * L); gl.fillStyle(0xff5a2a, 0.6 * G.wing); gl.fillCircle(p.x + Math.cos(ang) * L * 0.6, p.y + Math.sin(ang) * L * 0.6, 2); };
+    for (const p of tips) claw(p, d * 0.5, 9 * sc);
+    claw(wr, -d * 1.2 + Math.PI, 13 * sc);                                                               // the thumb's big hook at the wrist
+    if (sc === 1 && G.wing > 0.6) for (let i = 0; i < 2; i++) if (Math.random() < 0.4) { const p = tips[(Math.random() * 4) | 0]; gl.fillStyle(0xff5a2a, 0.7); gl.fillCircle(p.x + (Math.random() - 0.5) * 6, p.y + (Math.random() - 0.5) * 6, 1.5); }   // embers off the claws
+  }
+
   /** Draws the wings (behind him, on `b`), the gate on the floor, the spiral and the pillar of light (`g`, glows on `gl`). */
   drawGate(g, b, gl, t) {
     const G = this.pg; if (!G) return;
@@ -119,14 +158,7 @@ export class ElmuenoGate {
       for (let i = 0; i < 6; i++) { const q = (t * 0.05 + i / 6) % 1; gl.fillStyle(P.neonC, 0.5 * (1 - q) * G.gate); gl.fillRect(x + (i - 2.5) * r * 0.3, -q * 60, 2, 8); }
       for (let i = 0; i < 12; i++) { const q = sp + i / 12 * Math.PI * 2, sx = x + Math.cos(q) * r, sy = Math.sin(q) * r * 0.2; if (Math.sin(q) >= 0) this.drawSugarSkull(g, sx, sy - 3, 0.55 * G.gate, 0); }
     }
-    if (G.wing > 0 && this.boss && !this.boss.dying) {                                                   // THE WINGS: neon bone spars with a membrane of light
-      const j = this.joints(), d = K.dir, w = G.wing, beat = Math.sin(G.flap) * 0.35, ox = j.chest.x - d * 6, oy = j.chest.y + 4;
-      for (const side of [0.75, 1]) {
-        const S = [0, 1, 2, 3].map((i) => { const th = 0.3 + i * 0.42 - beat * (1 - i * 0.2) + (side < 1 ? 0.15 : 0), len = (74 - i * 10) * w * side; return { x: ox - d * Math.sin(th) * len, y: oy - Math.cos(th) * len }; });
-        for (let i = 0; i < 3; i++) { const m1 = S[i], m2 = S[i + 1]; b.fillStyle(0x1a0a2a, 0.8 * w * side); b.fillTriangle(ox, oy, m1.x, m1.y, lerp(m1.x, m2.x, 0.5), lerp(m1.y, m2.y, 0.5) + 10); b.fillTriangle(ox, oy, lerp(m1.x, m2.x, 0.5), lerp(m1.y, m2.y, 0.5) + 10, m2.x, m2.y); gl.fillStyle(i % 2 ? P.neonC : P.neonP, 0.3 * w * side); gl.fillTriangle(ox, oy, m1.x, m1.y, m2.x, m2.y); }
-        for (const p of S) { this.limb(b, { x: ox, y: oy }, p, 3, P.bone, w); gl.lineStyle(1.5, P.neonP, 0.8 * w); gl.lineBetween(ox, oy, p.x, p.y); gl.lineStyle(0); b.fillStyle(INK, w); b.fillCircle(p.x, p.y, 3); b.fillStyle(P.bone, w); b.fillCircle(p.x, p.y, 2); gl.fillStyle(P.neonC, 0.8 * w); gl.fillCircle(p.x, p.y, 3); }
-      }
-    }
+    if (G.wing > 0 && this.boss && !this.boss.dying) { this.drawDemonWing(b, gl, G, 0.82, 0.32, t); this.drawDemonWing(b, gl, G, 1, 0, t); }   // THE WINGS: far one first
     for (const s of G.spiral) {                                                                          // the climb's spiral of neon
       s.life--; s.a += 0.3; s.y -= 4;
       const j = this.joints(), x = j.chest.x + Math.cos(s.a) * s.r, y = s.y;
