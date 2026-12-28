@@ -1,4 +1,5 @@
 import { sfStep, sfClear } from '../fx/sfRunner.js';
+import { muertosHit, muertosSlam, drawMuertosParticle } from '../fx/muertosFx.js';
 import { n64Gem, n64Star, shadeCol } from '../fighters/n64Draw.js';
 import { StoryRules } from './storyRules.js';
 import {particleBudget} from '../performance.js';
@@ -553,6 +554,7 @@ export class MatchScene extends Phaser.Scene {
     this.puff(c.x, c.y, 0xffffff, 6 + Math.floor(kb));
     this.puff(c.x, c.y, 0xf3c358, 4);
     if (owner) this.skinHitFx(owner, c.x, c.y, kb, dir, dmg);
+    if (owner && owner.moveName === 'neutralB' && owner.vfx && owner.vfx.slam === 'muertos' && !hb.projectile) muertosSlam(this, owner, c.x, c.y, dir, kb, !!h.full);   // Lacy DE LOS MUERTOS: ¡FLOR DE MUERTO! (src/fx/muertosFx.js)
     this.extras.onHit(t, dmg, kb, owner);
     this.crit.check(t, kb, owner);                    // a KO or a huge hit: the CRITICAL ZOOM
     if (owner && owner.def.hitSfx && !hb.projectile && !hb.pillar) sfx(owner.def.hitSfx, 0.32, 0.9 + Math.random() * 0.2);   // steel ringing on steel
@@ -823,6 +825,7 @@ export class MatchScene extends Phaser.Scene {
     const n = v.n + Math.floor(kb / 2);
     const add = (o) => P.push({ size: 2, grav: 0.08, ...o });
     switch (v.shape) {
+      case 'muertos': muertosHit(this, v, x, y, dir, kb, dmg); break;   // Lacy DE LOS MUERTOS (src/fx/muertosFx.js)
       case 'leaf': case 'alchemy':
         for(let i=0;i<n;i++){const a=R()*Math.PI*2,sp=1+R()*2.5;add({shape:v.shape,x,y,vx:Math.cos(a)*sp+dir*.5,vy:Math.sin(a)*sp-1.2,life:28+R()*18,color:col(i),grav:v.shape==='leaf'?.035:.09,drag:.94,sway:R()*6});}
         break;
@@ -893,6 +896,7 @@ export class MatchScene extends Phaser.Scene {
   // the extra particle shapes used by milestone costumes (plain particles are squares)
   drawParticle(g, p) {
     const a = Math.min(1, p.life / 10), X = Math.round(p.x), Y = Math.round(p.y);
+    if (drawMuertosParticle(g, p, X, Y, a)) return;   // marigold / calavera / picado (src/fx/muertosFx.js)
     switch (p.shape) {
       case 'leaf': g.fillStyle(p.color,a);g.fillRect(X-2,Y,4,1);g.fillRect(X-1,Y-1,3,1);g.fillRect(X-1,Y+1,2,1);g.fillStyle(0xeaf5bb,a*.7);g.fillRect(X,Y,1,1);break;
       case 'alchemy': g.fillStyle(p.color,a*.4);g.fillRect(X-2,Y-1,5,3);g.fillStyle(p.color,a);g.fillRect(X-1,Y-2,3,5);g.fillStyle(0xf1ffd3,a*.7);g.fillRect(X-1,Y-1,1,1);break;

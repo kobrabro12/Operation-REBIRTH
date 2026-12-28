@@ -28,6 +28,7 @@ import { COSTUME_CUTS } from './costumeOutros.js';
 import { GNASH_CUTS } from './gnashOutros.js';
 import { NULL_CUTS } from './nullOutros.js';
 import { LOST_CUTS } from './lostOutros.js';
+import { MUERTOS_CUTS } from './muertosOutro.js';
 import { ENCORE_CUTS } from './encoreOutros.js';
 import { SANCTUM_CUTS } from './sanctumOutros.js';
 import { VIEW_W, VIEW_H } from '../config.js';
@@ -47,6 +48,7 @@ export const SKIN_CUTS = {
   ...GNASH_CUTS,
   ...NULL_CUTS,
   ...LOST_CUTS,
+  ...MUERTOS_CUTS,
   ...ENCORE_CUTS,
   ...SANCTUM_CUTS,
   "soul-summoner:JACK-O'-LANTERN": { fn: 'ss_pumpkin', len: 420, card: 262, name: 'SOUL SUMMONER', sub: "JACK-O'-LANTERN", line: 'TRICK OR TREAT? YOU GOT TRICKED.',

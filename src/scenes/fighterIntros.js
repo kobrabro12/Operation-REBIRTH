@@ -21,6 +21,7 @@ import { n64Gem, n64Star, shadeCol } from '../fighters/n64Draw.js';
 import { drawPremiumEntrance } from './premiumEntrances.js';
 import { drawCostumeEntrance } from './costumeEntrances.js';
 import { drawLostEntrance } from './lostEntrances.js';
+import { drawMuertosEntrance } from './muertosIntro.js';
 import { drawEncoreEntrance } from './encoreEntrances.js';
 import { drawMythicEntrance } from './mythicEntrances.js';
 import { syncAzureCape } from '../fighters/azureCape.js';
@@ -92,6 +93,7 @@ export const SKIN_INTROS = {
   // LOST's costumes, out of HANZ's dream (lostEntrances.js)
   'soul-summoner:SLEEPWALKER': { kind: 'sleepwalk', dur: 120, pre: ['clocktick', 0.35, 0.6], sfx: ['ding', 0.3, 0.5] },
   'hero-knight:MELTED HOUR': { kind: 'clockmelt', dur: 120, pre: ['clocktick', 0.4, 1.0], sfx: ['shing', 0.5, 0.8] },
+  'hero-knight:DE LOS MUERTOS': { kind: 'catrina', dur: 140, pre: ['ding', 0.3, 1.1], sfx: ['petal', 0.5, 1.0] },   // (muertosIntro.js)
   'gnash:TWO-FACED': { kind: 'twoface', dur: 110, pre: ['whoosh', 0.5, 0.5], sfx: ['bighit', 0.6, 0.7] },
   'gnash:INFECTED.EXE': { kind: 'virus-popup', dur: 110, pre: ['popup', 0.5, 1.0], sfx: ['glitch', 0.6, 0.9] },
   // the nesting-doll costumes (code PAPERSPLEASE)
@@ -237,7 +239,7 @@ export class FighterIntros {
       const p = this.prog(e), { f, I } = e, A = TIME.arrive, x = e.x, y = e.y, c = e.col, c2 = e.col2;
       const pre = Math.max(0, Math.min(1, p / A)), post = Math.max(0, (p - A) / (1 - A));   // before / after the arrival, 0..1
       let vis = p < A ? 0 : 1, dy = 0, sc = 1;
-      const premium=drawPremiumEntrance(g,e,p,this.t)||drawCostumeEntrance(g,e,p,this.t)||drawLostEntrance(g,e,p,this.t)||drawEncoreEntrance(g,e,p,this.t)||drawMythicEntrance(g,e,p,this.t);
+      const premium=drawPremiumEntrance(g,e,p,this.t)||drawCostumeEntrance(g,e,p,this.t)||drawLostEntrance(g,e,p,this.t)||drawMuertosEntrance(g,e,p,this.t)||drawEncoreEntrance(g,e,p,this.t)||drawMythicEntrance(g,e,p,this.t);
       if(premium){vis=premium.vis;dy=premium.dy;sc=premium.sc;}
       else if (p > 0 && p <= 1.05) switch (I.kind) {
         case 'rise': {                                                     // a pillar of colour, they come up out of it

@@ -28,6 +28,7 @@ import { CostumeShots } from './costumeOutros.js';
 import { GnashShots } from './gnashOutros.js';
 import { NullShots } from './nullOutros.js';
 import { LostShots } from './lostOutros.js';
+import { MuertosShots } from './muertosOutro.js';
 import { EncoreShots } from './encoreOutros.js';
 import { SanctumShots } from './sanctumOutros.js';
 import { GenericShots, pickGeneric } from './winGeneric.js';
@@ -938,6 +939,8 @@ for (const n of Object.getOwnPropertyNames(GenericShots.prototype)) if (n !== 'c
 for (const n of Object.getOwnPropertyNames(GnashShots.prototype)) if (n !== 'constructor') WinScene.prototype[n] = GnashShots.prototype[n];
 // LOST's costumes' outros (lostOutros.js)
 for (const n of Object.getOwnPropertyNames(LostShots.prototype)) if (n !== 'constructor') { if (WinScene.prototype[n]) throw new Error('LostShots clash: ' + n); WinScene.prototype[n] = LostShots.prototype[n]; }
+// Lacy DE LOS MUERTOS' outro (muertosOutro.js)
+for (const n of Object.getOwnPropertyNames(MuertosShots.prototype)) if (n !== 'constructor') { if (WinScene.prototype[n]) throw new Error('MuertosShots clash: ' + n); WinScene.prototype[n] = MuertosShots.prototype[n]; }
 for (const n of Object.getOwnPropertyNames(EncoreShots.prototype)) if (n !== 'constructor') { if (WinScene.prototype[n]) throw new Error('EncoreShots clash: ' + n); WinScene.prototype[n] = EncoreShots.prototype[n]; }
 for (const n of Object.getOwnPropertyNames(SanctumShots.prototype)) if (n !== 'constructor') { if (WinScene.prototype[n]) throw new Error('SanctumShots clash: ' + n); WinScene.prototype[n] = SanctumShots.prototype[n]; }
 // NULL's SLUGGER outro (nullOutros.js)
