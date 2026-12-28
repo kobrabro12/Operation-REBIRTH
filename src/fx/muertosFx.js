@@ -85,3 +85,26 @@ export function drawMuertosParticle(g, p, X, Y, a) {
   }
   return false;
 }
+
+// HER LIFE IN A MATCH (skins.js vfx.aura.muertos, from Fighter.drawSkinAura): how often she kicks up petals running,
+// sheds marigold sparks while attacking, and how many petals burst off her when she lands or leaves the ground
+const LIFE = { run: 4, swing: 3, land: 7, jump: 5 };
+
+/** DE LOS MUERTOS in motion: marigold petals kicked up as she runs, sparks of marigold fire off her blade while she
+ * attacks, a puff of petals when she jumps and when she lands. `f` = the fighter (her own idle / flourish / taunt
+ * are drawn into her sheets - tools/sprites/muertos_flourishes.py). */
+export function muertosAura(f) {
+  const P = f.match.particles, R = Math.random, t = f.anim, d = f.facing, st = f.state;
+  const petal = (x, y, vx, vy, life, col) => P.push({ x, y, vx, vy, life, color: col, size: 2, grav: 0.06 });
+  const cols = [C.mari, C.gold, C.pink, C.mari];
+  if (st === 'run' && f.grounded && t % LIFE.run === 0) petal(f.x - d * 6, f.y - 2, -d * (0.6 + R()), -1 - R() * 1.2, 26, cols[(t >> 2) % 4]);
+  if ((st === 'attack' || st === 'counterstrike' || st === 'ledgeattack') && t % LIFE.swing === 0) {
+    const x = f.x + d * (14 + R() * 26), y = f.y - 12 - R() * 30;
+    P.push({ x, y, vx: d * 0.4, vy: -0.6 - R() * 0.5, life: 20, color: R() < 0.5 ? C.mari : C.gold, shape: 'marigold', r: 1.6 + R(), spin: 0.2, grav: 0 });
+  }
+  if (f.muWasGround !== undefined && f.muWasGround !== f.grounded && f.state !== 'respawn') {   // left the ground / landed
+    const n = f.grounded ? LIFE.land : LIFE.jump;
+    for (let i = 0; i < n; i++) petal(f.x + (R() - 0.5) * 16, f.y - 1, (R() - 0.5) * 2.4, -0.6 - R() * (f.grounded ? 1.6 : 0.8), 30, cols[i % 4]);
+  }
+  f.muWasGround = f.grounded;
+}

@@ -7,7 +7,8 @@ import { stat } from '../achievements.js';
 export class FighterTaunt {
   // TAUNT (the 1 key): a little dance or a show of power. It can't be cancelled - taunting is a risk.
   st_taunt(c) {
-    const T = this.def.taunt;
+    const own = this.vfx && this.vfx.taunt;   // a costume with its own taunt animation brings its own lines / sounds / sparkles (skins.js vfx.taunt)
+    const T = own ? (this.tauntOwn || (this.tauntOwn = { ...this.def.taunt, ...own })) : this.def.taunt;
     if (!this.grounded) { this.setState('air'); return; }
     const lines = (this.vfx && this.vfx.wow && this.vfx.wow.taunt) || T.lines;   // a costume can have its own taunt lines
     // T.lineAt: the frame the line pops up (default 1; THE DEVOTED's waits until she has caught her knife, so it doesn't cover it)
