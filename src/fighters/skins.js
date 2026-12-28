@@ -1430,9 +1430,14 @@ SKINS['melodie'] = [
 // DE LOS MUERTOS (shop_costumes.py 'muertos'): Lacy dressed for the Day of the Dead - a bone-white sugar-skull helmet
 // with painted sockets and a crown of marigolds and roses, black-violet lacquer armour dotted with flowers, a papel
 // picado scarf, bone gauntlets and an obsidian blade with a marigold edge. Her arrival (muertosIntro.js), her outro
-// (muertosOutro.js) and her GRAND SLAM's hit (vfx.slam - src/fx/muertosFx.js) are her own.
+// (muertosOutro.js), her GRAND SLAM's hit (vfx.slam) and her petals / sparks in motion (vfx.aura.muertos - both
+// src/fx/muertosFx.js) are her own, and so are her idle VELORIO, flourish and taunt (premiumAnimsData.js, from
+// tools/sprites/muertos_flourishes.py).
 SKINS['hero-knight'].push({ name: 'DE LOS MUERTOS', sheetSet: 'muertos', swatch: 0xff9a1a, fx: 0xff3ab8, groups: HK, rules: {},
   lore: 'Once a year the knight of a fallen kingdom paints her face and walks the marigold road home - for everyone she could not save, and for the ones who still set a plate for her.',
   pal: { outline: 0x140a18, deep: 0x5a1a4a, mid: 0xff3ab8, light: 0xff9a1a, core: 0xfff0c8, shade: 0x2a1236, void: 0x08040c },
   vfx: { hit: { shape: 'muertos', colors: [0xff9a1a, 0xffc23a, 0xff3ab8, 0x16d0c0], n: 7, ring: 0xff9a1a }, slam: 'muertos', trail: 0xff9a1a,
-    aura: { motes: { colors: [0xff9a1a, 0xff3ab8, 0xffc23a], rate: 6 } } } });
+    // her taunt ¡VIVA LA VIDA! (its frames are in premiumAnimsData.js): a spin, the leap through the petals, the landing and its glint
+    taunt: { lines: ['¡VIVA LA VIDA!', '¡AJÚA!', 'FOR THE ONES WHO WAIT.'], fx: [],
+      sounds: [[2, 'whoosh', 0.4, 1.3], [9, 'whoosh', 0.4, 1.5], [18, 'jump', 0.4, 1.1], [24, 'petal', 0.6, 1.0], [47, 'land', 0.5, 0.9], [48, 'ding', 0.35, 1.4]] },
+    aura: { motes: { colors: [0xff9a1a, 0xff3ab8, 0xffc23a], rate: 6 }, muertos: true } } });

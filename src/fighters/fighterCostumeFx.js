@@ -3,6 +3,7 @@ import {drawNavi} from './navi.js';
 // Mixed into the Fighter class (Fighter.js) - `this` is the fighter.
 
 import { drawSkinTheme } from './skinThemeFx.js';
+import { muertosAura } from '../fx/muertosFx.js';
 import { FAIRY_LINES,playFairyVoice } from '../audio/fairyVoice.js';
 import { FONT } from '../config.js';
 
@@ -217,6 +218,7 @@ export class FighterCostumeFx {
       }
     }
     if (a.phoenix || a.kitsune || a.wyrm) this.drawMythicAura(g, back, a);   // the mythical MIRACLE costumes (fighterMythic.js)
+    if (a.muertos) muertosAura(this);   // Lacy's DE LOS MUERTOS: petals and marigold sparks as she moves (src/fx/muertosFx.js)
     if (a.storm) this.stormAura(g, back, cx, top);
     if (a.pharaoh) this.pharaohAura(g, back, cx, top, mid);
     if (a.starfarer) this.starfarerAura(g, back, cx, top, mid);
