@@ -44,6 +44,7 @@ import { ElmuenoFolk } from './elmuenoFolk.js';
 import { ElmuenoPhoto } from './elmuenoPhoto.js';
 import { ElmuenoFist } from './elmuenoFist.js';
 import { ElmuenoGate } from './elmuenoGate.js';
+import { ElmuenoSalsa } from './elmuenoSalsa.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -614,7 +615,7 @@ export class ElmuenoBossStage extends BossArena {
     if (this.boss) {
       this.actCheck(match); if (this.cut) return out;
       this.bossStep(match, out); this.aggro();
-      if (!this.boss.dying) { this.stepFx(match, out); this.stepBones(match, out); this.stepErupt(match, out); this.stepSol(match, out); this.stepFolk(match, out); }
+      if (!this.boss.dying) { this.stepFx(match, out); this.stepBones(match, out); this.stepErupt(match, out); this.stepSol(match, out); this.stepFolk(match, out); this.stepSalsa(match, out); }
       this.stepFloat(match);
       if (!this.boss.atk && !this.boss.dying) { this.k.hidden = false; this.k.alpha = 1; }
     }
@@ -669,7 +670,7 @@ export class ElmuenoBossStage extends BossArena {
     this.drawSol(x, gl, t);                                                                    // (EL SOL NEGRO: elmuenoSol.js)
     this.drawFolk(x, b, gl, t);
     this.drawFist(x, b, gl, t);
-    this.drawGate(x, b, gl, t);                                                                // (LA PUERTA DEL MICTLAN: elmuenoGate.js)                                                                // (EL PUÑO VOLADOR: elmuenoFist.js)                                                                // (the scarecrow, ¡LOTERÍA!, the trajinera: elmuenoFolk.js)
+    this.drawGate(x, b, gl, t); this.drawSalsa(x, gl, t);                                     // (¡SALSA DEL DIABLO!: elmuenoSalsa.js)                                                                // (LA PUERTA DEL MICTLAN: elmuenoGate.js)                                                                // (EL PUÑO VOLADOR: elmuenoFist.js)                                                                // (the scarecrow, ¡LOTERÍA!, the trajinera: elmuenoFolk.js)
     this.drawGloat(x, gl, t); this.drawHome(x, gl, t);                                         // (his win / his death: elmuenoEndings.js)
     this.drawBones(x, gl, t);
     if (!sim) { this.drawRest(x); this.drawSteam(gl, t); }
@@ -789,7 +790,7 @@ export function drawMictlanPreview(g, x, y, w, h) {
   g.fillStyle(P.red, 1); g.fillRect(cx - h * 0.08, cy - h * 0.13, h * 0.16, 2);
 }
 
-for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat], ['elmuenoErupt.js', ElmuenoErupt], ['elmuenoLegion.js', ElmuenoLegion], ['elmuenoEndings.js', ElmuenoEndings], ['elmuenoSol.js', ElmuenoSol], ['elmuenoLive.js', ElmuenoLive], ['elmuenoFolk.js', ElmuenoFolk], ['elmuenoPhoto.js', ElmuenoPhoto], ['elmuenoFist.js', ElmuenoFist], ['elmuenoGate.js', ElmuenoGate]]) {
+for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat], ['elmuenoErupt.js', ElmuenoErupt], ['elmuenoLegion.js', ElmuenoLegion], ['elmuenoEndings.js', ElmuenoEndings], ['elmuenoSol.js', ElmuenoSol], ['elmuenoLive.js', ElmuenoLive], ['elmuenoFolk.js', ElmuenoFolk], ['elmuenoPhoto.js', ElmuenoPhoto], ['elmuenoFist.js', ElmuenoFist], ['elmuenoGate.js', ElmuenoGate], ['elmuenoSalsa.js', ElmuenoSalsa]]) {
   for (const key of Object.getOwnPropertyNames(Mix.prototype)) {
     if (key === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(ElmuenoBossStage.prototype, key)) throw new Error('elmuenoBossStage: ' + file + ' redefines ' + key);
