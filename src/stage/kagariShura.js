@@ -490,6 +490,7 @@ export class KagariShura {
       const m = clamp((t - SDIE.melt[0]) / (SDIE.melt[1] - SDIE.melt[0]), 0, 1);
       S.melt = ease(m); S.fade = 1 - ease(clamp((m - 0.3) / 0.6, 0, 1)); S.px = K.x; S.puddle = Math.min(1, m * 1.5) * (t > SDIE.n - 60 ? Math.max(0, (SDIE.n - t) / 60) : 1);
       if (m > 0 && m < 1 && t % 2 === 0) for (let i = 0; i < 3; i++) match.particles.push({ x: K.x + (Math.random() - 0.5) * 90, y: j.chest.y + (Math.random() - 0.5) * 80, vx: 0, vy: 2 + Math.random() * 2, life: 30, color: INK, size: 3, grav: 0.2 });
+      if (t === SDIE.split + 30) this.leaveHell();
       if (t === SDIE.man) { K.form = 'man'; K.size = 1; K.mask = null; K.y = 0; if (this.barName) this.barName.setText('KAGARI, THE MASK HUNTER'); sfx('whoosh', 0.6, 0.5); }
       if (K.form === 'man') { this.aim('kneel', 0.08); K.p.sw = lerp(K.p.sw, 3.14, 0.1); }
     }
