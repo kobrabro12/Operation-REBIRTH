@@ -20,6 +20,8 @@ const ease = (q) => 1 - Math.pow(1 - clamp(q, 0, 1), 3);
 const INTRO = { n: 900, title: 150, candles: 110, grave: 250, hand: 292, out: 336, up: 404, skull: 428, pick: 478, screw: 494, click: 514, stretch: 526, l1: 540, hat: 616, hoe: 640, turn: 664, l2: 668, l3: 744, draw: 800, l4: 818, ignite: 872 };
 // his grave's x (his starting spot); the path's candles: how many, the first one's x, the gap, frames between lightings
 const GX = 120;
+// which opening this fight gets: LA FOTO (elmuenoPhoto.js) twice, then the grave, round and round
+let OPENINGS = 0;
 const CANDLES = { n: 9, x0: -236, step: 36, every: 15 };
 // the act changes: their lengths and beats (frames)
 const CUTS = {
@@ -146,9 +148,15 @@ export class ElmuenoCinema {
 
   // ---------------------------------------------------------------- the intro
   /** A real player's intro: from now on cutscenes play (`watched`); the entrance runs long (`INTRO.n`); his grave is dressed. */
-  startIntro(match) { this.introEnter = INTRO.n; BossArena.prototype.startIntro.call(this, match); this.watched = true; this.introStart(); }
-  /** The opening's starting state: he's under his field (no head, no hat, nothing in his hands); the candles are out, his hat on the cross, his hoe in the dirt. */
-  introStart() {
+  startIntro(match) { this.opening = OPENINGS++ % 3 === 2 ? 'grave' : 'photo'; this.introEnter = INTRO.n; BossArena.prototype.startIntro.call(this, match); this.watched = true; this.introStart(); }
+  /** The opening's starting state - LA FOTO's (elmuenoPhoto.js) or the grave's. */
+  introStart() { if (this.opening === 'photo') this.photoStart(); else this.graveStart(); }
+  /** One frame of the opening - LA FOTO or the grave. */
+  introPose(match, k, t, n) { if (this.opening === 'photo') this.photoPose(match, k, t, n); else this.gravePose(match, k, t, n); }
+  /** The opening's camera, shot by shot. */
+  introShot(k) { return this.opening === 'photo' ? this.photoShot(k) : this.graveShot(k); }
+  /** The grave opening's starting state: he's under his field (no head, no hat, nothing in his hands); the candles are out, his hat on the cross, his hoe in the dirt. */
+  graveStart() {
     Object.assign(this.k, { x: GX, y: 150, dir: -1, hidden: true, noHead: true, noHat: true, wp: null, wp2: null, jaw: 0 });
     this.props = { lit: 0, hat: true, hoe: true, out: false, skull: null, fly: [], flare: 0 };
   }
@@ -161,7 +169,7 @@ export class ElmuenoCinema {
    * takes his hat off the cross and his hoe out of the dirt, and notices you. Three lines, then he flings the hoe away,
    * draws his machete, the candles flare, a gust of marigolds - and his eyes ignite.
    */
-  introPose(match, k, t, n) {
+  gravePose(match, k, t, n) {
     this.t++; this.tickFx();
     if (k <= 0) { this.introStart(); return; }
     if (k >= 1) { this.introEnd(); return; }
@@ -229,8 +237,8 @@ export class ElmuenoCinema {
   }
   /** The freeze frame: close on his skull, the machete up. */
   introAt() { const j = this.joints(); return { x: j.chest.x - 10, y: j.head.y + 26, zoom: 1.55 }; }
-  /** The opening's camera, shot by shot (bossBase eases between them). */
-  introShot(k) {
+  /** The grave opening's camera, shot by shot (bossBase eases between them). */
+  graveShot(k) {
     const t = k * INTRO.n, j = this.joints();
     if (t < INTRO.candles) return { x: 10, y: -150, zoom: 1.0 };
     if (t < INTRO.grave) return { x: lerp(-215, GX - 40, (t - INTRO.candles) / (INTRO.grave - INTRO.candles)), y: -36, zoom: 1.9 };
@@ -244,7 +252,7 @@ export class ElmuenoCinema {
     return { x: j.chest.x - 10, y: j.head.y + 30, zoom: 1.7 };
   }
   /** After the intro he stands ready; the opening's props and caption go. */
-  endIntro() { BossArena.prototype.endIntro.call(this); this.introEnd(); this.props = null; this.caption = null; this.sub = null; }
+  endIntro() { BossArena.prototype.endIntro.call(this); this.introEnd(); this.props = null; this.caption = null; this.sub = null; this.photoEnd(); }
   /**
    * The opening's props in the world: the path of marigold petals and its candles (lit one by one, flaring at the end)
    * behind him; his grave - a mound of earth (in front of him while he's still coming out of it, then a torn-open pit),
