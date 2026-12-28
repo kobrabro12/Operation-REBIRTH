@@ -12,9 +12,10 @@
 //   Every few attacks he SWAPS masks: a manga cut-in, and for a moment his face is bare - his head takes x1.8.
 //   Any mask: DRAW CUT (a red line across the roof, then he's through you) and CROSS SLASH.
 // THE FOURTH MASK (half health, a cutscene when watched): the masks crack, fly round him and slam into him - he
-// becomes a KAIJU (plated hide, red muscle, a skull face, his katana fused to his arm as a bone blade, a burning CORE
-// in his chest - the weak point, x1.6, x2.2 while it charges): GROUND POUND, RAMPAGE (charge), ROAR (pushes you away,
-// debris rains down), CORE BEAM, CLAW COMBO, and KAIJU FOXFIRE. Below `LOW.at` THE CORE IS EXPOSED: faster, core x2.
+// becomes ROKUJIN, THE SIX-BLADED (kagariShura.js: a floating six-armed demon, a katana in every hand, all ten masks
+// fused into one face, a burning halo; the CORE in his chest is the weak point, x1.6, x2.2 while it charges) - with
+// his own moves, a finisher on the fight-ending KO (ROKUDOU) and his own death. Below `LOW.at` THE CORE IS EXPOSED.
+// (The form's key is still 'kaiju' inside; the old kaiju's pound / rush / roar / claw / kfox and drawKaiju are retired.)
 // He's a skeleton (`joints()`: hips, chest, head, arms, legs, the sword) posed by keyframes (`POSES`, `aim()`), like
 // KARNAX, painted by `drawHunter` / `drawKaiju` with heavy ink outlines (`limb`, `poly`), anime effects on top: slash
 // arcs (`arcs`), speed lines, afterimages (`ghosts`), IMPACT FRAMES (`impact()`, a couple of frames of inverted ink)
@@ -27,6 +28,7 @@ import { FONT, VIEW_W } from '../config.js';
 import { magic } from '../fx/sfMagic.js';
 import { KagariNeon } from './kagariNeon.js';
 import { KagariBrick, STUN } from './kagariBrick.js';
+import { KagariShura, SDIE } from './kagariShura.js';
 
 /** A point along the way from a to b (k = 0..1). */
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -140,7 +142,7 @@ const CANNON = { charge: 33, hold: 60, w: 12, hit: [10, [30, 5.8, 0.85]] };
 // AGGRESSION: the longest pause between his attacks (`waitLow` once enraged), how close he stalks you and how fast,
 // and the chance a melee attack chains straight into its follow-up (`FOLLOW`: what comes next)
 const AGGRO = { wait: 26, waitLow: 14, near: 120, chase: 1.3, follow: 0.45 };
-const FOLLOW = { cross: 'iai', iai: 'cross', blink: 'cross', cleave: 'crimson', drop: 'cross', gale: 'iai', claw: 'rush', rush: 'claw', pound: 'claw' };
+const FOLLOW = { cross: 'iai', iai: 'cross', blink: 'cross', cleave: 'crimson', drop: 'cross', gale: 'iai', xcut: 'whirl', whirl: 'senjin', impale: 'xcut' };
 // HLB - CONDEMNED: he trudges in, raises the blade for a long, shaking wind-up (a red mark shows where), then one slam
 // that ends stocks; slow shockwaves roll off both ways and he's stuck in the roof for `rest` frames after (punish him)
 const HAMMER = { near: 110, walk: 90, wind: 84, reach: 50, r: 80, hit: [30, [85, 4, 0.3]], wave: { speed: 3.4, life: 80, h: 40, hit: [16, [80, 3.6, 0.3]] }, rest: 60 };   // (low knockback: the chop leaves you STUNNED - kagariBrick.js)
@@ -340,6 +342,7 @@ export class KagariBossStage extends BossArena {
    * chest, head, shoulders / elbows / hands, knees / feet, and the sword (hilt to tip). Returns the points.
    */
   joints() {
+    if (this.k.form === 'kaiju') return this.shuraJoints();                                   // (ROKUJIN: kagariShura.js)
     const K = this.k, p = K.p, d = K.dir, sc = K.size, down = (a, l) => ({ x: Math.sin(a) * d * l * sc, y: Math.cos(a) * l * sc });
     const k1 = down(p.t1, DM.thigh), f1 = down(p.s1, DM.shin), k2 = down(p.t2, DM.thigh), f2 = down(p.s2, DM.shin);
     const drop = Math.max(k1.y + f1.y, k2.y + f2.y);
@@ -360,6 +363,7 @@ export class KagariBossStage extends BossArena {
     const K = this.k, dx = clamp(x, -DM.range, DM.range) - K.x;
     if (Math.abs(dx) < 6) return true;
     K.dir = Math.sign(dx); K.x += Math.sign(dx) * Math.min(Math.abs(dx), sp); K.walk += sp * 0.08;
+    if (K.form === 'kaiju') { this.shuraIdle(); return false; }                              // (ROKUJIN glides)
     const w = Math.sin(K.walk);
     this.aim(K.form === 'kaiju' ? 'roar' : 'idle', 0.15); K.p.lean = K.form === 'kaiju' ? 0.3 : 0.18;
     K.p.t1 = 0.1 + w * 0.6; K.p.s1 = K.p.t1 - 0.3 - Math.max(0, -w) * 0.6; K.p.t2 = 0.1 - w * 0.6; K.p.s2 = K.p.t2 - 0.3 - Math.max(0, w) * 0.6;
@@ -399,7 +403,7 @@ export class KagariBossStage extends BossArena {
   pattern() {
     if (this.next) { const n = this.next; this.next = null; return [n]; }
     const neon = this.neonPattern(); if (neon) return neon;                                 // (the NEON mask: kagariNeon.js)
-    if (this.k.form === 'kaiju') return this.low ? ['pound', 'rush', 'beam', 'claw', 'roar', 'kfox', 'beam'] : ['pound', 'rush', 'roar', 'beam', 'claw', 'kfox'];
+    if (this.k.form === 'kaiju') return this.shuraPattern();
     if (!this.k.mask || this.since >= SWAP.every) return ['swap'];
     return MASKS[this.k.mask].moves;
   }
@@ -434,7 +438,7 @@ export class KagariBossStage extends BossArena {
     if (tg && Math.abs(tg.x - K.x) > AGGRO.near + 30) this.walkTo(tg.x - Math.sign(tg.x - K.x) * AGGRO.near, this.speed() * AGGRO.chase);
     else {
       this.faceTo(tg);
-      if (K.form === 'kaiju') { this.aim('roar', 0.06); K.p.lean = 0.3 + Math.sin(this.t * 0.05) * 0.05; K.p.head = 0.1 + Math.sin(this.t * 0.04) * 0.1; }
+      if (K.form === 'kaiju') this.shuraIdle();
       else { this.aim('stance', 0.1); K.p.lean = 0.2 + Math.sin(this.t * 0.06) * 0.03; }
     }
   }
@@ -1021,10 +1025,10 @@ export class KagariBossStage extends BossArena {
   /** One frame of whichever cutscene is playing (MatchScene, while `cut` is set). */
   cutStep(match) {
     const k = this.cut.kind;
-    if (k === 'brick') this.brickStep(match); else if (k === 'clash') this.clashStep(match); else if (k === 'neon') this.neonStep(match); else this.kaijuStep(match);
+    if (k === 'brick') this.brickStep(match); else if (k === 'clash') this.clashStep(match); else if (k === 'neon') this.neonStep(match); else if (k === 'exec') this.execStep(match); else this.kaijuStep(match);
   }
   /** A fresh press skips the rest of the cutscene playing - straight to how it ends. */
-  skipCut(match) { const k = this.cut.kind; if (k === 'neon') this.endNeonCut(match); else if (k === 'brick') this.endBrick(match); else if (k === 'clash') this.endClash(match); else this.endKaiju(match); }
+  skipCut(match) { const k = this.cut.kind; if (k === 'exec') this.endExec(match); else if (k === 'neon') this.endNeonCut(match); else if (k === 'brick') this.endBrick(match); else if (k === 'clash') this.endClash(match); else this.endKaiju(match); }
   /** Between attacks: the HLB cutscene at `CINE.brickAt`, the CLASH at `CINE.clashAt` (in the sim, just their results). */
   cineCheck(match) {
     const B = this.boss; if (!B || B.dying || B.atk || this.cut || match.over) return;
@@ -1114,7 +1118,7 @@ export class KagariBossStage extends BossArena {
     if (B.atk) { this.lastAtk = B.atk.name; return; }
     if (this.lastAtk) {
       const f = FOLLOW[this.lastAtk]; this.lastAtk = null;
-      const ok = f && (this.k.form === 'kaiju') === ['claw', 'rush', 'pound'].includes(f) && this.k.mask !== 'hlb';
+      const ok = f && (this.k.form === 'kaiju') === ['whirl', 'senjin', 'xcut'].includes(f) && this.k.mask !== 'hlb';
       if (ok && Math.random() < AGGRO.follow * (B.phase === 2 ? 1.3 : 1)) { this.next = f; B.wait = Math.min(B.wait, 4); return; }
     }
     B.wait = Math.min(B.wait, this.sp(B.phase === 2 || this.low ? AGGRO.waitLow : AGGRO.wait));
@@ -1135,11 +1139,11 @@ export class KagariBossStage extends BossArena {
     this.kaijuNow(match);
   }
   /** Clears his effects in flight (before a cutscene or the change). */
-  clearFx() { this.strikes = []; this.zones = []; this.hole = null; this.ray = null; this.arcs2 = null; this.walls = []; this.charge = 0; this.sign = null; this.vent = null; this.feathers = []; this.webs = []; this.patches = []; this.hands = []; this.cyclone = null; this.gaze = null; this.gazeK = 0; this.silk = null; this.fires = []; this.slashes = []; this.waves = []; this.fin = null; this.beam = null; this.lines = []; this.mark = null; this.blinkMark = null; this.rocks = []; this.neonClear(); this.barsOn = !!this.cut; Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); }
+  clearFx() { this.strikes = []; this.zones = []; this.hole = null; this.ray = null; this.arcs2 = null; this.walls = []; this.charge = 0; this.sign = null; this.vent = null; this.feathers = []; this.webs = []; this.patches = []; this.hands = []; this.cyclone = null; this.gaze = null; this.gazeK = 0; this.silk = null; this.fires = []; this.slashes = []; this.waves = []; this.fin = null; this.beam = null; this.lines = []; this.mark = null; this.blinkMark = null; this.rocks = []; this.neonClear(); this.shuraClear(); this.barsOn = !!this.cut; Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); }
   /** He's the KAIJU: his look, his size, the bar's name, his new list. */
   kaijuNow(match) {
     Object.assign(this.k, { form: 'kaiju', size: KAIJU.size, mask: null }); this.belt = 0;
-    if (this.barName) this.barName.setText('KAGARI - KAIJU FORM'); this.rageText.setText('THE FOURTH MASK!'); this.boss.rage = 90; this.boss.wait = 50;
+    this.shuraGrow(1); if (this.barName) this.barName.setText('KAGARI - ROKUJIN'); this.rageText.setText('THE FOURTH MASK!'); this.boss.rage = 90; this.boss.wait = 50;
     sfx('roar', 1, 0.5); match.shake(10, 30);
   }
   /**
@@ -1151,10 +1155,11 @@ export class KagariBossStage extends BossArena {
     const C2 = this.cut, t = ++C2.t, K = this.k, j = this.joints();
     const once = (key, at) => t >= at && !C2.once.has(key) && !!C2.once.add(key);
     this.t++; this.tickFx();
+    if (K.form === 'kaiju') this.shuraStance(t < FORM.roar ? 'wheel' : 'raise', 0.12);
     if (t < FORM.fly) { this.aim('kneel', 0.08); C2.shot = { x: j.chest.x, y: j.chest.y, zoom: 1.6 }; }
     else if (t < FORM.slam) { this.aim('kneel', 0.05); C2.shot = { x: j.chest.x, y: j.chest.y - 20, zoom: 1.3 }; }
     else if (t < FORM.roar) { this.aim('roar', 0.06); C2.shot = { x: K.x, y: -110, zoom: 1.05 }; }
-    else { this.aim('roar', 0.12); C2.shot = { x: K.x * 0.5, y: -130, zoom: 0.9 }; K.p.head = -0.55 + Math.sin(t * 0.9) * 0.05; }
+    else { this.aim('roar', 0.12); C2.shot = { x: K.x * 0.5, y: -150, zoom: 0.85 }; K.p.head = -0.55 + Math.sin(t * 0.9) * 0.05; }
     if (once('fall', 2)) { sfx('bighit', 0.6, 0.6); match.shake(4, 8); this.say('...FINE.', 'KAGARI', 40); }
     if (once('l2', FORM.kneel + 12)) this.say('YOU WANTED TO SEE ALL MY FACES?', 'KAGARI', 50);
     if (once('l3', FORM.slam - 30)) this.say('THEN LOOK.', 'KAGARI', 30);
@@ -1163,14 +1168,14 @@ export class KagariBossStage extends BossArena {
     if (t >= FORM.fly && t < FORM.slam) { this.orbit = (t - FORM.fly) / (FORM.slam - FORM.fly); if (t % 20 === 0) { sfx('bighit', 0.4, 0.5); match.shake(3, 6); } }
     if (once('slam', FORM.slam)) { this.orbit = null; sfx('bighit', 1, 0.4); sfx('glass', 1, 0.5); match.shake(16, 20); this.impact(j.head.x, j.head.y); this.flashW = 10; }
     const g = clamp((t - FORM.grow[0]) / (FORM.grow[1] - FORM.grow[0]), 0, 1);
-    if (t >= FORM.grow[0]) { K.form = 'kaiju'; K.size = lerp(1, KAIJU.size, ease(g)); K.mask = null; if (t % 3 === 0) match.particles.push({ x: j.chest.x + (Math.random() - 0.5) * 60, y: j.chest.y + (Math.random() - 0.5) * 80, vx: (Math.random() - 0.5) * 2, vy: -1.5 - Math.random() * 2, life: 40, color: 0xd8d8e8, size: 5, drag: 0.96 }); if (t % 14 === 0) { sfx('rumble', 0.6, 0.6); match.shake(4, 6); } }
-    if (once('roar', FORM.roar)) { sfx('roar', 1, 0.4); sfx('thunder', 0.8, 0.6); match.shake(18, 40); this.word('GRAAAAAH!!', '#ff3a2a'); for (let i = 0; i < 40; i++) { const q = i / 40 * Math.PI * 2; match.particles.push({ x: j.chest.x, y: j.chest.y, vx: Math.cos(q) * 8, vy: Math.sin(q) * 6, life: 34, color: i % 2 ? 0xff3a2a : 0xffa030, size: 4, drag: 0.94 }); } }
+    if (t >= FORM.grow[0]) { K.form = 'kaiju'; K.size = lerp(1, KAIJU.size, ease(g)); K.mask = null; this.shuraGrow(ease(g)); if (t % 6 === 0 && g < 1) { sfx('shing', 0.5, 0.8 + g * 0.6); } if (t % 3 === 0) match.particles.push({ x: j.chest.x + (Math.random() - 0.5) * 60, y: j.chest.y + (Math.random() - 0.5) * 80, vx: (Math.random() - 0.5) * 2, vy: -1.5 - Math.random() * 2, life: 40, color: 0xd8d8e8, size: 5, drag: 0.96 }); if (t % 14 === 0) { sfx('rumble', 0.6, 0.6); match.shake(4, 6); } }
+    if (once('roar', FORM.roar)) { sfx('roar', 1, 0.4); sfx('thunder', 0.8, 0.6); match.shake(18, 40); this.word('ROKUJIN!!', '#ff3a2a'); this.say('...SIX BLADES. ONE FOR EACH OF YOUR SINS.', 'KAGARI', 70); for (let i = 0; i < 40; i++) { const q = i / 40 * Math.PI * 2; match.particles.push({ x: j.chest.x, y: j.chest.y, vx: Math.cos(q) * 8, vy: Math.sin(q) * 6, life: 34, color: i % 2 ? 0xff3a2a : 0xffa030, size: 4, drag: 0.94 }); } }
     if (t >= C2.n) this.endKaiju(match);
   }
   /** The change is done: the KAIJU, and his second name card. */
   endKaiju(match) {
     this.endCut(); this.orbit = null; this.kaijuNow(match); this.boss.rage = 0; this.rageText.setText('');
-    this.startCard(match, { name: 'KAGARI - KAIJU', title: 'THE FOURTH MASK', tag: '-  FINAL FORM  -' });
+    this.startCard(match, { name: 'KAGARI - ROKUJIN', title: 'THE SIX-BLADED', tag: '-  FINAL FORM  -' });
   }
 
   // ---------------------------------------------------------------- THE KAIJU
@@ -1302,14 +1307,15 @@ export class KagariBossStage extends BossArena {
   /** You lost: he rests the blade on his shoulder (or the kaiju roars at the sky). */
   onGloat(match, t) {
     const K = this.k; Object.assign(K, { hidden: false, alpha: 1 }); K.y = Math.min(0, K.y + 10);
-    if (K.form === 'kaiju') { this.aim('roar', 0.1); K.p.head = -0.6 + Math.sin(t * 1.1) * 0.05; if (t === 10) sfx('roar', 0.8, 0.5); }
+    if (K.form === 'kaiju') this.shuraGloat(match, t);
     else { this.aim('idle', 0.1); K.p.sw = lerp(K.p.sw, -0.6, 0.1); K.p.u1 = lerp(K.p.u1, 2.2, 0.1); K.p.f1 = lerp(K.p.f1, 3.4, 0.1); }
   }
 
   // ---------------------------------------------------------------- his death: DEMASKED
-  deathLen() { return DIE.len; }
+  deathLen() { return this.shuDeath ? SDIE.n : DIE.len; }
   /** The death begins: whatever he had going stops; with someone watching, the letterbox closes and the camera moves in. */
   onDeath(match) {
+    this.shuDeath = this.k.form === 'kaiju'; if (this.cut && this.cut.kind === 'exec') this.endExec(match);
     this.clearFx(); this.cut = null; this.orbit = null; this.stag = 0; this.next = null; if (this.rageText) this.rageText.setText('').setVisible(false);
     if (this.watched && match) { const cam = match.worldCam || match.cameras.main; this.ccam = { x: cam.midPoint.x, y: cam.midPoint.y, zoom: cam.zoom }; this.barsOn = true; }
   }
@@ -1318,6 +1324,7 @@ export class KagariBossStage extends BossArena {
    * onto the roof, broken; he shrinks back into the man, kneeling on his planted sword in the rain: ...NOT BAD.
    */
   stepDeath(match) {
+    if (this.shuDeath) { this.shuraDeath(match); return; }                                  // (ROKUJIN's own death: kagariShura.js)
     const B = this.boss, t = B.dying, K = this.k, j = this.joints();
     K.y = 0; K.hidden = false; K.alpha = 1;
     if (t < DIE.burst) { this.aim('roar', 0.06); K.x += Math.sin(t * 0.9) * 0.8; if (t % 10 === 0) { sfx('bighit', 0.5, 0.6 + t / 200); match.shake(4, 6); match.particles.push({ x: j.chest.x, y: j.chest.y + 6, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 4, life: 20, color: C.core[2], size: 3 }); } }
@@ -1389,8 +1396,8 @@ export class KagariBossStage extends BossArena {
     if (this.boss) {
       this.cineCheck(match); if (this.cut) return out;
       this.bossStep(match, out); this.aggro(); this.stepRes(match); this.watchStun(match);
-      if (!this.boss.dying) { this.stepFires(match, out); this.stepSlashes(match, out); this.stepWaves(match, out); this.stepRocks(match, out); this.stepFeathers(match, out); this.stepCyclone(match, out); this.stepWebs(match, out); this.stepWalls(match, out); this.stepStorm(match, out); this.stepNeon(match, out); }
-      if (this.boss.atk && !['blink', 'dive', 'pound', 'drop'].includes(this.boss.atk.name)) this.k.hidden = false;
+      if (!this.boss.dying) { this.stepFires(match, out); this.stepSlashes(match, out); this.stepWaves(match, out); this.stepRocks(match, out); this.stepFeathers(match, out); this.stepCyclone(match, out); this.stepWebs(match, out); this.stepWalls(match, out); this.stepStorm(match, out); this.stepNeon(match, out); this.stepShura(match, out); }
+      if (this.boss.atk && !['blink', 'dive', 'pound', 'drop', 'xcut'].includes(this.boss.atk.name)) this.k.hidden = false;
       if (!this.boss.atk || this.boss.atk.name !== 'drop') this.silk = null;
       if (!this.boss.atk && !this.boss.dying) { this.k.hidden = false; this.k.alpha = 1; this.blinkMark = null; if (!this.cut) this.mark = null; }
     }
@@ -1426,11 +1433,12 @@ export class KagariBossStage extends BossArena {
     if (this.silk) { b.lineStyle(1, 0xe8e0ff, 0.8); b.lineBetween(this.silk.ax ?? this.silk.x, this.silk.ay ?? -460, this.silk.x, this.silk.y - 60); b.lineStyle(0); }
     for (const gh of this.ghosts) this.drawGhost(g, gh);
     if (B) {
-      if (!K.hidden && K.alpha > 0.02) { if (K.form === 'kaiju') this.drawKaiju(g, B.flash > 0, t); else this.drawHunter(g, B.flash > 0, t); }
+      if (!K.hidden && K.alpha > 0.02) { if (K.form === 'kaiju') this.drawShura(g, B.flash > 0, t); else this.drawHunter(g, B.flash > 0, t); }
       if (this.orbit != null) this.drawOrbit(x, t);
       for (const m of this.fallen || []) this.drawMask(x, m.m, m.x, m.y, 1.2, K.dir, m.a, true);
     } else this.drawPlanted(g, t);
     if (this.lines.length) for (const L of this.lines) { x.lineStyle(1 + L.k * 2, L.col, 0.3 + 0.6 * L.k * (t % 4 < 2 ? 1 : 0.5)); x.lineBetween(L.x1, L.y, L.x2, L.y); x.lineStyle(0); }
+    this.drawShuraFx(x, t);
     for (const a of this.arcs) this.drawArc(x, a);
     for (const f of this.fires) this.drawWisp(x, f, t);
     for (const s of this.slashes) this.drawCrescent(x, s, t);
@@ -1804,6 +1812,7 @@ export class KagariBossStage extends BossArena {
     g.clear(); this.cutT.setVisible(false); this.cutS.setVisible(false); this.sfxT.setVisible(false); this.whoT.setVisible(false); this.subT.setVisible(false);
     const W = VIEW_W, H = 360;
     if (this.split) this.drawSplit(g, this.split, t);
+    this.drawExecScreen(g, t);
     if (this.barK > 0.01) { const bh = CINE.bars * this.barK; g.fillStyle(0x000000, 1); g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh); }
     if (this.cutin) {
       const C2 = this.cutin, M = MASKS[C2.m], k = C2.t, slide = k < 8 ? 1 - k / 8 : k > 48 ? (k - 48) / 8 : 0, ox = slide * W * (k < 8 ? 1 : -1);
@@ -1884,4 +1893,10 @@ for (const k of Object.getOwnPropertyNames(KagariBrick.prototype)) {   // HLB's 
   if (k === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(KagariBossStage.prototype, k)) throw new Error('KagariBrick: ' + k + ' already exists on KagariBossStage');
   KagariBossStage.prototype[k] = KagariBrick.prototype[k];
+}
+
+for (const k of Object.getOwnPropertyNames(KagariShura.prototype)) {   // ROKUJIN, THE SIX-BLADED - his look, moves, finisher and death (kagariShura.js)
+  if (k === 'constructor') continue;
+  if (Object.prototype.hasOwnProperty.call(KagariBossStage.prototype, k)) throw new Error('KagariShura: ' + k + ' already exists on KagariBossStage');
+  KagariBossStage.prototype[k] = KagariShura.prototype[k];
 }
