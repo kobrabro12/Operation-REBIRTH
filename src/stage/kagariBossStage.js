@@ -153,14 +153,15 @@ const WALL = { wind: 60, speed: 2.4, life: 240, h: 62, w: 20, hit: [22, [60, 4, 
 // HLB - CAVE-IN: he stomps the roof; huge bricks fall slowly on long-warned shadows (one on every player first)
 const CAVE = { wind: 56, n: 5, warn: 70, every: 14, s: 20, fall: 0.35, hit: [24, [80, 3.8, 0.3]] };
 // THE CUTSCENES: at `brickAt` health he takes out HLB (BRICK), at `clashAt` the blade lock (CLASH); `bars` = letterbox height
-const CINE = { brickAt: 0.75, clashAt: 0.25, bars: 30 };
+const CINE = { brickAt: 0.75, clashAt: 0.15, bars: 30 };
 // TAKE A HIT (the HLB cutscene): its beats in frames
 const BRICKCUT = { n: 300, line1: 12, line2: 70, reach: 120, cutin: 150, on: 196, line3: 226 };
 // CLASH (the blade-lock cutscene): the lunge, the lock (split panels), the core cracking; after it he's STAGGERED
 // for `stag` frames - no attacks, the core x`mult`
 const CLASH = { n: 230, run: 34, lock: 34, crack: 128, line1: 60, line2: 150, stag: 150, mult: 2.6 };
 // THE KAIJU: his size, walk; GROUND POUND, RAMPAGE, ROAR, CORE BEAM, CLAW COMBO, KAIJU FOXFIRE
-const KAIJU = { size: 1.5, walk: 2.2, hp: 0.5 };
+// ROKUJIN: how big, how fast he glides; `hp` = the share of his health left when THE FOURTH MASK goes on (bossBase's `rageAt`)
+const KAIJU = { size: 1.5, walk: 2.2, hp: 0.3 };
 const POUND = { rise: 26, mark: 46, fall: 10, r: 84, hit: [18, [78, 7.2, 1.05]], wave: { speed: 8, life: 46, h: 34, hit: [10, [60, 5.6, 0.7]] } };
 const RUSH = { wind: 30, speed: 9, hit: [16, [35, 7.0, 1.0]] };
 const ROAR = { wind: 24, len: 60, push: 0.9, rocks: 5, warn: 40, hit: [9, [80, 5, 0.6]] };
@@ -169,7 +170,7 @@ const CLAW = { reach: 120, hits: [[10, [40, 5.6, 0.8]], [10, [60, 5.8, 0.8]], [1
 // the core (the kaiju's weak point): x `mult`, x `charge` while it charges, x `low` once THE CORE IS EXPOSED
 const CORE = { mult: 1.6, charge: 2.2, low: 2.0 };
 // THE CORE IS EXPOSED: below this much health he's faster (`fast`) and the core is worth more
-const LOW = { at: 0.2, fast: 1.25 };
+const LOW = { at: 0.1, fast: 1.25 };
 // THE FOURTH MASK (the transformation cutscene): its beats
 // THE FOURTH MASK (frames, 10 s): kneel, the masks tear off the belt, he draws the bone mask from his coat, stares into it while
 // it whispers, raises it to his face as the world goes dark, it goes ON (the city ignites), the nine masks slam into him, he grows, roars
@@ -191,7 +192,7 @@ const LEDGE = { y: -118, l: [-262, -168], r: [168, 262] };
 export class KagariBossStage extends BossArena {
   constructor(scene) {
     super();
-    this.scene = scene; this.t = 0; this.hazardsOn = true; this.music = 'bgm_boss_kagari';
+    this.scene = scene; this.t = 0; this.hazardsOn = true; this.music = 'bgm_boss_kagari'; this.rageAt = KAIJU.hp;
     this.platforms = [
       { x1: -280, x2: 280, y: 0, solid: true, bottom: 70 },
       { x1: LEDGE.l[0], x2: LEDGE.l[1], y: LEDGE.y, solid: false },
