@@ -29,6 +29,7 @@ import { magic } from '../fx/sfMagic.js';
 import { KagariNeon } from './kagariNeon.js';
 import { KagariBrick, STUN } from './kagariBrick.js';
 import { KagariShura, SDIE } from './kagariShura.js';
+import { KagariSwords } from './kagariSwords.js';
 
 /** A point along the way from a to b (k = 0..1). */
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -1899,4 +1900,10 @@ for (const k of Object.getOwnPropertyNames(KagariShura.prototype)) {   // ROKUJI
   if (k === 'constructor') continue;
   if (Object.prototype.hasOwnProperty.call(KagariBossStage.prototype, k)) throw new Error('KagariShura: ' + k + ' already exists on KagariBossStage');
   KagariBossStage.prototype[k] = KagariShura.prototype[k];
+}
+
+for (const k of Object.getOwnPropertyNames(KagariSwords.prototype)) {   // ROKUJIN's THIRTY SWORDS (kagariSwords.js)
+  if (k === 'constructor') continue;
+  if (Object.prototype.hasOwnProperty.call(KagariBossStage.prototype, k)) throw new Error('KagariSwords: ' + k + ' already exists on KagariBossStage');
+  KagariBossStage.prototype[k] = KagariSwords.prototype[k];
 }
