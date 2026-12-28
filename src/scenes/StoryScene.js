@@ -34,7 +34,10 @@ import { REGIONS, MAP, TIERS, NODES, SPIRITS, RESCUES, ART, nodeById, spiritById
 
 const ACC = 0x9a5af0;                                            // the section colour: the purple star
 // where the map's camera keeps you (screen px from the screen's middle), how fast it follows, how far it zooms out
-const CAM = { dx: -120, dy: 16, ease: 0.12, far: 0.3 };
+// the map camera: where you sit on screen (offset from the middle), how fast it follows; zoomed out (`far`) the whole map
+// fits in the `farW` x `farH` px left of the battle card (its middle `farX` px left of the screen's middle)
+const CAM = { dx: -120, dy: 16, ease: 0.12, farW: 430, farH: 300, farX: 100 };
+CAM.far = Math.min(CAM.farW / (MAP.w + 40), CAM.farH / (MAP.h + 40));
 // the battle card on the right (screen px)
 const PANEL = { x: 444, y: 44, w: 188, h: 268 };
 // the bottom-left dock: who you are and what's helping you
@@ -239,7 +242,13 @@ export class StoryScene extends Phaser.Scene {
     this.route = path; if (this.zoomed) this.toggleZoom();
   }
   /** Z: the whole map at a glance, or back. */
-  toggleZoom() { this.zoomed = !this.zoomed; this.cameras.main.zoomTo(this.zoomed ? CAM.far : 1, 350, 'Sine.easeInOut'); sfx('menu', 0.5, this.zoomed ? 0.8 : 1.2); }
+  /** Z / MAP: zooms out to the whole map (fitted left of the battle card - the camera's bounds come off so it can sit
+   *  off-centre) or back in to where you stand. */
+  toggleZoom() {
+    this.zoomed = !this.zoomed; const cam = this.cameras.main;
+    if (this.zoomed) cam.removeBounds(); else cam.setBounds(-70, -64, MAP.w + 140, MAP.h + 140);
+    cam.zoomTo(this.zoomed ? CAM.far : 1, 350, 'Sine.easeInOut'); sfx('menu', 0.5, this.zoomed ? 0.8 : 1.2);
+  }
 
   /** Next / previous freed fighter to fight as. */
   cycleFighter(d) { const fl = freedFighters(); this.fi = (this.fi + d + fl.length) % fl.length; this.skin = 0; this.remember(); sfx('menu', 0.5); this.refresh(); }
@@ -383,7 +392,7 @@ export class StoryScene extends Phaser.Scene {
       if (this.t % 3 === 0) this.trail.push({ x: this.pos.x + (Math.random() - 0.5) * 6, y: this.posGround - 2, life: 30, c: [0xb48aff, 0xffe08a, 0xffffff][this.t % 3] });
       if (k >= 1) { this.walk = null; if (!this.route.length) this.arrive(this.sel, w.warp); }
     } else { const n = nodeById(this.sel); this.pos.x = n.x; this.pos.y = n.y; this.posGround = n.y; }
-    const cam = this.cameras.main, tx = this.zoomed ? MAP.w / 2 : this.pos.x - CAM.dx / cam.zoom, ty = this.zoomed ? MAP.h / 2 : this.pos.y - CAM.dy / cam.zoom;
+    const cam = this.cameras.main, tx = this.zoomed ? MAP.w / 2 + CAM.farX / cam.zoom : this.pos.x - CAM.dx / cam.zoom, ty = this.zoomed ? MAP.h / 2 : this.pos.y - CAM.dy / cam.zoom;
     this.camC = this.camC || { x: tx, y: ty }; this.camC.x += (tx - this.camC.x) * CAM.ease; this.camC.y += (ty - this.camC.y) * CAM.ease; cam.centerOn(this.camC.x, this.camC.y);
     const d = fighterById(freedFighters()[this.fi]).def;
     showFighter(this.me, d, Math.floor(this.t / 6), this.skin);

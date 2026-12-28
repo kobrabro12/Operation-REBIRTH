@@ -30,9 +30,12 @@ export const REGIONS = {
   softhours: { name: 'THE SOFT HOURS', x: 1545, y: 990, ground: 0xe8c0dc, glow: 0x9af0e8, cut: 'r_softhours', bonus: true },
   gameland: { name: 'VIDEO GAME LAND', x: 840, y: 690, ground: 0x4aa84a, glow: 0x7ae0ff, cut: 'r_gameland', bonus: true },
   foundry: { name: 'THE BRASS FOUNDRY', x: 1800, y: 880, ground: 0x3a2a18, glow: 0xffb03a, cut: 'r_foundry' },
+  // THE BIG 3's last two lands, past the Edge of Night: they open once every other warden is beaten, and VESPERION waits for them
+  mictlan: { name: 'THE ROAD OF MARIGOLDS', x: 2300, y: 20, ground: 0x4a2a14, glow: 0xffa020, cut: 'r_mictlan' },
+  sector: { name: 'SECTOR ZERO', x: 2330, y: 1150, ground: 0x141a16, glow: 0x3aff6a, cut: 'r_sector' },
 };
 // how big the map is (px), and the spirits' tiers (as World of Light's: NOVICE .. LEGEND)
-export const MAP = { w: 2000, h: 1310 };
+export const MAP = { w: 2620, h: 1480 };
 export const TIERS = [
   { name: 'NOVICE', color: 0x7ad88a, cpu: 0, stocks: 1, coins: 60 },
   { name: 'ADVANCED', color: 0x5ab8ff, cpu: 1, stocks: 1, coins: 120 },
@@ -282,6 +285,61 @@ export const SPIRITS = [
     lore: 'A soft white cloud drifting over the tiles with one enormous calm eye in it. It is not angry. It is not anything. It simply has not looked away from you since you arrived.' },
   { id: 'sh-sleeper', name: 'THE ONE WHO DREAMS YOU', tier: 5, power: 19200, region: 'softhours', foes: [['$you', ''], ['mr-wake', 'ROSEBUD']], stage: 'endless-castle', rules: { giant: true, gravity: 0.6, limitFull: true, atk: 1.3, foeStocks: 3, pulse: true }, perk: 'limit',
     lore: 'Somewhere at the bottom of the soft hours, someone is asleep, and you are what they are dreaming. They are dreaming you a little bigger than you are. They do not want to wake up.' },
+  // ---------------------------------------------------------------- THE NIGHT PARADE: ROOFTOP ROW, the mask hunter's own road (KAGARI's masks, blades and city)
+  { id: 'np-carver', name: 'THE MASK CARVER', tier: 3, power: 8600, region: 'parade', foes: [['kami', 'INKWASH']], stage: 'neon-rooftop', rules: { def: 1.25 }, perk: 'armor',
+    lore: 'An old man in a shop under the tracks who carves every demon mask the hunters wear. He carved all ten on KAGARI\'s belt. He will not say who asked him for the fourth.' },
+  { id: 'np-billboard', name: 'THE FLICKERING BILLBOARD', tier: 3, power: 9000, region: 'parade', foes: [['vanta', 'NIGHT CITY']], stage: 'neon-rooftop', rules: { pulse: true, speed: 1.15 }, perk: 'speed',
+    lore: 'The sign on the rooftop over the parade. It has advertised the same drink for thirty years. Since the sky went out, the girl on it has started to turn her head and follow you.' },
+  { id: 'np-brick', name: 'THE BRICK THAT HITS BACK', tier: 3, power: 9400, region: 'parade', foes: [['gnash', 'ALLEY KING']], stage: 'neon-rooftop', rules: { metal: true, atk: 1.3, speed: 0.85 }, perk: 'heavy',
+    lore: 'A brick from the wall where a hunter first wore the mask called HIT LIKE A BRICK. It remembers the punch. It would like to give it back.' },
+  { id: 'np-searchlight', name: 'THE SEARCHLIGHT', tier: 3, power: 9800, region: 'parade', foes: [['null', 'ELEVENTH MASK']], stage: 'neon-rooftop', rules: { fog: true, atk: 1.15 }, perk: 'def',
+    lore: 'The city\'s searchlights used to hunt for kaiju in the clouds. One of them never switched off. Now it hunts in the dark for anything that moves, and the dark is very large.' },
+  { id: 'np-swords', name: 'THE THIRTY SWORDS', tier: 4, power: 12200, region: 'parade', foes: [['null', 'UNSHEATHED'], ['vanta', 'ZERO HOUR']], stage: 'neon-rooftop', rules: { atk: 1.25, speed: 1.1, foeStocks: 2 }, perk: 'atk',
+    lore: 'Thirty blades the mask hunter pulled out of the air one night and threw. They missed. They have been looking for whatever they were thrown at ever since, and they are not fussy.' },
+  { id: 'np-fourth', name: 'THE FOURTH MASK', tier: 4, power: 13200, region: 'parade', foes: [['null', 'THE ABSOLUTE']], stage: 'neon-rooftop', rules: { giant: true, rage: true, limitFull: true, foeStocks: 2 }, perk: 'limit',
+    lore: 'Bone-white and cracked, with red light in the cracks. It is the only mask on the belt that talks. It says LET ME OUT. Whoever wears it becomes ROKUJIN, and the city burns.' },
+  // ---------------------------------------------------------------- THE ROAD OF MARIGOLDS: DON ELMUENO's land (the Day of the Dead - remembering, never mocking)
+  { id: 'dm-candle', name: 'THE OFRENDA CANDLE', tier: 3, power: 10400, region: 'mictlan', foes: [['hero-knight', 'DE LOS MUERTOS']], stage: 'road-to-mictlan', rules: { heal: true }, perk: 'regen',
+    lore: 'A candle on a family\'s ofrenda, lit every November so the dead can find their way home. When the sky went out, it was the only light left on the road - so it kept burning.' },
+  { id: 'dm-xolo', name: 'THE XOLO WHO WAITS', tier: 3, power: 10600, region: 'mictlan', foes: [['aero', 'SCORCHED EARTH']], stage: 'road-to-mictlan', rules: { tiny: true, speed: 1.3, jump: 1.2 }, perk: 'speed',
+    lore: 'The hairless spirit dog who guides souls across the river. It is supposed to lead you. It would rather chase you. It is very good at it.' },
+  { id: 'dm-picado', name: 'THE PAPEL PICADO', tier: 3, power: 10800, region: 'mictlan', foes: [['kami', 'SAKURA FOLD'], ['kami', 'GOLD LEAF']], stage: 'road-to-mictlan', rules: { wind: true }, perk: 'float',
+    lore: 'Strings of cut-paper banners that hang over every street in the fiesta. They flutter in a wind nobody else can feel, and they cut.' },
+  { id: 'dm-mariachi', name: 'THE LAST MARIACHI', tier: 3, power: 11200, region: 'mictlan', foes: [['nu', 'BONEZ']], stage: 'endless-castle', rules: { rage: true, atk: 1.15 }, perk: 'atk',
+    lore: 'A skeleton in a silver-studded charro suit who played at every wedding and every wake in the village. He is still playing. The song never ends, and neither does he.' },
+  { id: 'dm-luchador', name: 'THE MASKED LUCHADOR', tier: 3, power: 11600, region: 'mictlan', foes: [['gnash', 'BLOOD MOON']], stage: 'road-to-mictlan', rules: { giant: true, def: 1.2 }, perk: 'heavy',
+    lore: 'Undefeated in life, undefeated in death. He has never taken off the mask, and nobody has ever lasted three falls with him.' },
+  { id: 'dm-loteria', name: 'THE LOTERÍA CALLER', tier: 3, power: 10900, region: 'mictlan', foes: [['vanta', 'REDLINE'], ['lumen', 'NEBULA'], ['melodie', 'MINOR KEY']], stage: 'road-to-mictlan', rules: { foeStocks: 1 }, perk: 'headstart',
+    lore: 'She sings out the cards - the rooster, the moon, the heart, the star - and whatever she calls comes to life. Tonight she is calling three hollows at once.' },
+  { id: 'dm-alebrije', name: 'THE JAGUAR ALEBRIJE', tier: 3, power: 11400, region: 'mictlan', foes: [['vitrail', 'THE BURNING ROSE']], stage: 'road-to-mictlan', rules: { speed: 1.2, jump: 1.3 }, perk: 'jump',
+    lore: 'A spirit guide painted every colour there is - spots of orange, wings of turquoise, a tail of flame. It carries souls down the road. It does not like to be ridden.' },
+  { id: 'dm-harvest', name: 'THE SCARECROW OF THE LAST HARVEST', tier: 3, power: 11800, region: 'mictlan', foes: [['soul-summoner', 'GRAVEKEEPER']], stage: 'road-to-mictlan', rules: { fog: true, poison: true }, perk: 'def',
+    lore: 'It guarded one small milpa for forty years. The farmer is gone now. It still keeps the crows away - and anything else that comes near his corn.' },
+  { id: 'dm-trajinera', name: 'THE BOATMAN OF THE MARIGOLDS', tier: 4, power: 12800, region: 'mictlan', foes: [['mr-wake', 'DEEPWATER']], stage: 'atlantis', rules: { gravity: 0.8, atk: 1.2, foeStocks: 2 }, perk: 'float',
+    lore: 'He poles a flower-covered trajinera along the river of petals, carrying the dead home and back. MARÍA is painted on its arch. He will take you across. He will not bring you back.' },
+  { id: 'dm-catrina', name: 'THE LADY OF MARIGOLDS', tier: 4, power: 13600, region: 'mictlan', foes: [['hero-knight', 'DE LOS MUERTOS'], ['melodie', 'BAD ENDING']], stage: 'road-to-mictlan', rules: { limitFull: true, atk: 1.2, foeStocks: 2 }, perk: 'limit',
+    lore: 'The grandest skeleton at the fiesta, in a wide hat heavy with marigolds and a dress like a sunset. She reminds everyone that death comes for the rich and the poor alike - and then she asks you to dance.' },
+  // ---------------------------------------------------------------- SECTOR ZERO: WIPERWARE's land (a dead machine full of its viruses)
+  { id: 'sz-popup', name: 'THE POP-UP THAT WON\'T CLOSE', tier: 3, power: 11000, region: 'sector', foes: [['webw', 'DIAL-UP 98'], ['webw', 'VAPOR DREAM']], stage: 'infected', rules: { tiny: true, speed: 1.2 }, perk: 'speed',
+    lore: 'CONGRATULATIONS! YOU ARE THE ONE MILLIONTH VISITOR! It has said it a million times. Close it and two more open. It has never once given anybody a prize.' },
+  { id: 'sz-ransom', name: 'THE RANSOM NOTE', tier: 3, power: 11300, region: 'sector', foes: [['vanta', 'GHOST PROTOCOL']], stage: 'sector-zero', rules: { start: 60, atk: 1.15 }, perk: 'armor',
+    lore: 'YOUR FILES HAVE BEEN ENCRYPTED. A red window with a countdown and a price. It has locked your health away too - you start the fight already hurt.' },
+  { id: 'sz-trojan', name: 'THE FREE GIFT', tier: 3, power: 11500, region: 'sector', foes: [['gnash', 'INFECTED.EXE']], stage: 'infected', rules: { invisible: true, atk: 1.2 }, perk: 'atk',
+    lore: 'A present with a bow on it: FREE_GIFT.EXE. Open it! What could be inside? Something with an axe, mostly. You will not see it coming.' },
+  { id: 'sz-pixel', name: 'THE DEAD PIXEL', tier: 3, power: 11700, region: 'sector', foes: [['null', 'DOT MATRIX']], stage: 'the-construct', rules: { tiny: true, invisible: true }, perk: 'def',
+    lore: 'One black square on the screen that never lights up. Everyone stops seeing it after a while. That is exactly when it moves.' },
+  { id: 'sz-bluescreen', name: 'THE BLUE SCREEN', tier: 4, power: 12600, region: 'sector', foes: [['vanta', 'CRYO'], ['aero', 'FORECAST']], stage: 'sector-zero', rules: { speed: 0.85, atk: 1.4, foeStocks: 2 }, perk: 'heavy',
+    lore: 'A FATAL EXCEPTION HAS OCCURRED. Everything stops. Everything goes blue. Then it hits you very, very hard, and asks you to press any key to continue.' },
+  { id: 'sz-spam', name: 'THE SPAM BOT', tier: 3, power: 11200, region: 'sector', foes: [['nu', 'ACID'], ['nu', 'TOXIC'], ['nu', 'PLATINUM']], stage: 'baseplate', rules: { foeStocks: 1 }, perk: 'headstart',
+    lore: 'HOT SINGLES IN YOUR AREA. CLAIM YOUR PRIZE. YOU WON\'T BELIEVE NUMBER SEVEN. It sends itself to everyone, three copies at a time.' },
+  { id: 'sz-recycle', name: 'THE FULL RECYCLE BIN', tier: 3, power: 11600, region: 'sector', foes: [['kami', 'BLUEPRINT']], stage: 'the-construct', rules: { heal: true, def: 1.2 }, perk: 'regen',
+    lore: 'Everything anyone ever deleted, still in here, still waiting to be restored. It is so full it has started restoring itself.' },
+  { id: 'sz-firewall', name: 'THE BURNING FIREWALL', tier: 3, power: 12000, region: 'sector', foes: [['vitrail', 'THE BURNING ROSE']], stage: 'sector-zero', rules: { poison: true, atk: 1.2 }, perk: 'armor',
+    lore: 'It was built to keep the viruses out. When WIPERWARE got in anyway, it caught fire - and it has been burning everything that comes near it, friend or virus, ever since.' },
+  { id: 'sz-missing', name: 'THE MISSING FILE', tier: 4, power: 12900, region: 'sector', foes: [['$you', '']], stage: 'sector-zero', rules: { invisible: true, foeStocks: 2 }, perk: 'jump',
+    lore: 'FILE NOT FOUND. Somewhere in the dead machine is a copy of you that WIPERWARE saved and never deleted. You cannot see it. It can see you.' },
+  { id: 'sz-choir', name: 'THE HOLLOW CHOIR', tier: 4, power: 14000, region: 'sector', foes: [['melodie', 'DISSONANCE'], ['webw', 'WIPERWARE']], stage: 'sector-zero', rules: { pulse: true, atk: 1.25, foeStocks: 2 }, perk: 'limit',
+    lore: 'Every process WIPERWARE ever killed, still running somewhere in the dark of the machine, singing one long broken note together. The last thing between you and THE LAST PROCESS.' },
 ];
 
 // the fighters you free (each one fights you as a HOLLOW first - always in THE TAKE, the story's own stage where the
@@ -379,7 +437,7 @@ export const NODES = [
   // THE EDGE OF NIGHT
   { id: 'orrery', kind: 'spirit', ref: 'orrery', region: 'edge', x: 1515, y: 265, links: ['fallen-crown', 'olympian'], need: ['b-polygon', 'b-beige', 'b-maestro', 'b-karnax'] },
   { id: 'fallen-crown', kind: 'spirit', ref: 'fallen-crown', region: 'edge', x: 1410, y: 205, links: ['twin-moons', 'eclipse-choir'] },
-  { id: 'olympian', kind: 'spirit', ref: 'olympian', region: 'edge', x: 1585, y: 190, links: ['eclipse-choir', 'hollow-self'] },
+  { id: 'olympian', kind: 'spirit', ref: 'olympian', region: 'edge', x: 1585, y: 190, links: ['eclipse-choir', 'hollow-self', 'dm-candle'] },
   { id: 'twin-moons', kind: 'spirit', ref: 'twin-moons', region: 'edge', x: 1320, y: 135, links: ['shooting-star'] },
   { id: 'shooting-star', kind: 'spirit', ref: 'shooting-star', region: 'edge', x: 1235, y: 70, links: [], side: true },
   { id: 'hollow-self', kind: 'spirit', ref: 'hollow-self', region: 'edge', x: 1595, y: 95, links: [], side: true },
@@ -393,9 +451,16 @@ export const NODES = [
   { id: 'np-tengu', kind: 'spirit', ref: 'np-tengu', region: 'parade', x: 150, y: 1225, links: ['np-chain'] },
   { id: 'np-chain', kind: 'spirit', ref: 'np-chain', region: 'parade', x: 270, y: 1235, links: ['np-snow', 'np-eyes'] },
   { id: 'np-snow', kind: 'spirit', ref: 'np-snow', region: 'parade', x: 385, y: 1180, links: ['np-contract'] },
-  { id: 'np-eyes', kind: 'spirit', ref: 'np-eyes', region: 'parade', x: 400, y: 1270, links: ['np-contract'] },
+  { id: 'np-eyes', kind: 'spirit', ref: 'np-eyes', region: 'parade', x: 400, y: 1270, links: ['np-contract', 'np-carver'] },
   { id: 'np-contract', kind: 'spirit', ref: 'np-contract', region: 'parade', x: 525, y: 1225, links: ['b-kagari'], need: ['np-snow', 'np-eyes'] },
-  { id: 'b-kagari', kind: 'boss', ref: 'kagari', region: 'parade', x: 655, y: 1250, links: ['meadow-bees'], need: ['np-contract'] },
+  { id: 'b-kagari', kind: 'boss', ref: 'kagari', region: 'parade', x: 655, y: 1250, links: ['meadow-bees'], need: ['np-contract', 'np-fourth'] },
+  // ROOFTOP ROW: the parade's second road, KAGARI's own - off THE HUNDRED EYES, along the rooftops to THE FOURTH MASK
+  { id: 'np-carver', kind: 'spirit', ref: 'np-carver', region: 'parade', x: 330, y: 1360, links: ['np-billboard'] },
+  { id: 'np-billboard', kind: 'spirit', ref: 'np-billboard', region: 'parade', x: 440, y: 1400, links: ['np-brick'] },
+  { id: 'np-brick', kind: 'spirit', ref: 'np-brick', region: 'parade', x: 550, y: 1430, links: ['np-searchlight'] },
+  { id: 'np-searchlight', kind: 'spirit', ref: 'np-searchlight', region: 'parade', x: 660, y: 1405, links: ['np-swords'] },
+  { id: 'np-swords', kind: 'spirit', ref: 'np-swords', region: 'parade', x: 745, y: 1345, links: ['np-fourth'] },
+  { id: 'np-fourth', kind: 'spirit', ref: 'np-fourth', region: 'parade', x: 725, y: 1260, links: ['b-kagari'] },
   // LIMIT's side road: off the head of the parade, through his three guards, to the yard where he sleeps HOLLOW
   { id: 'np-sawmill', kind: 'spirit', ref: 'np-sawmill', region: 'parade', x: 640, y: 1100, links: ['np-redline'], side: true },
   { id: 'np-redline', kind: 'spirit', ref: 'np-redline', region: 'parade', x: 620, y: 1170, links: ['np-bodyguard'], side: true },
@@ -450,7 +515,31 @@ export const NODES = [
   { id: 'sh-door', kind: 'spirit', ref: 'sh-door', region: 'softhours', x: 1550, y: 820, links: ['sh-cloud'] },
   { id: 'sh-cloud', kind: 'spirit', ref: 'sh-cloud', region: 'softhours', x: 1625, y: 880, links: ['sh-sleeper'] },
   { id: 'sh-sleeper', kind: 'spirit', ref: 'sh-sleeper', region: 'softhours', x: 1545, y: 935, links: [] },
-  { id: 'final', kind: 'final', ref: 'stareater', region: 'edge', x: 1440, y: 50, links: [], need: ['eclipse-choir'], before: 'finale', after: 'ending' },
+  // THE ROAD OF MARIGOLDS: DON ELMUENO's land, past the Edge (open once every other warden is beaten) - two roads to the ofrenda
+  { id: 'dm-candle', kind: 'spirit', ref: 'dm-candle', region: 'mictlan', x: 2090, y: 170, links: ['dm-xolo', 'dm-loteria'], need: ['olympian', 'b-thornward', 'b-maestro', 'b-karnax', 'b-polygon', 'b-beige', 'b-kagari', 'b-smudge', 'b-colossus'] },
+  { id: 'dm-xolo', kind: 'spirit', ref: 'dm-xolo', region: 'mictlan', x: 2185, y: 112, links: ['dm-picado'] },
+  { id: 'dm-picado', kind: 'spirit', ref: 'dm-picado', region: 'mictlan', x: 2290, y: 82, links: ['dm-mariachi'] },
+  { id: 'dm-mariachi', kind: 'spirit', ref: 'dm-mariachi', region: 'mictlan', x: 2395, y: 102, links: ['dm-luchador'] },
+  { id: 'dm-luchador', kind: 'spirit', ref: 'dm-luchador', region: 'mictlan', x: 2495, y: 160, links: ['dm-catrina'] },
+  { id: 'dm-loteria', kind: 'spirit', ref: 'dm-loteria', region: 'mictlan', x: 2135, y: 270, links: ['dm-alebrije'] },
+  { id: 'dm-alebrije', kind: 'spirit', ref: 'dm-alebrije', region: 'mictlan', x: 2230, y: 320, links: ['dm-harvest'] },
+  { id: 'dm-harvest', kind: 'spirit', ref: 'dm-harvest', region: 'mictlan', x: 2335, y: 292, links: ['dm-trajinera'] },
+  { id: 'dm-trajinera', kind: 'spirit', ref: 'dm-trajinera', region: 'mictlan', x: 2420, y: 340, links: ['dm-catrina'] },
+  { id: 'dm-catrina', kind: 'spirit', ref: 'dm-catrina', region: 'mictlan', x: 2530, y: 270, links: ['b-elmueno'], need: ['dm-luchador', 'dm-trajinera'] },
+  { id: 'b-elmueno', kind: 'boss', ref: 'elmueno', region: 'mictlan', x: 2480, y: 420, links: ['sz-popup'], need: ['dm-catrina'] },
+  // SECTOR ZERO: WIPERWARE's land, under the Road of Marigolds - two roads through the dead machine to THE LAST PROCESS
+  { id: 'sz-popup', kind: 'spirit', ref: 'sz-popup', region: 'sector', x: 2430, y: 540, links: ['sz-ransom', 'sz-spam'] },
+  { id: 'sz-ransom', kind: 'spirit', ref: 'sz-ransom', region: 'sector', x: 2525, y: 620, links: ['sz-trojan'] },
+  { id: 'sz-trojan', kind: 'spirit', ref: 'sz-trojan', region: 'sector', x: 2505, y: 725, links: ['sz-pixel'] },
+  { id: 'sz-pixel', kind: 'spirit', ref: 'sz-pixel', region: 'sector', x: 2535, y: 830, links: ['sz-bluescreen'] },
+  { id: 'sz-bluescreen', kind: 'spirit', ref: 'sz-bluescreen', region: 'sector', x: 2450, y: 905, links: ['sz-choir'] },
+  { id: 'sz-spam', kind: 'spirit', ref: 'sz-spam', region: 'sector', x: 2325, y: 610, links: ['sz-recycle'] },
+  { id: 'sz-recycle', kind: 'spirit', ref: 'sz-recycle', region: 'sector', x: 2235, y: 690, links: ['sz-firewall'] },
+  { id: 'sz-firewall', kind: 'spirit', ref: 'sz-firewall', region: 'sector', x: 2275, y: 795, links: ['sz-missing'] },
+  { id: 'sz-missing', kind: 'spirit', ref: 'sz-missing', region: 'sector', x: 2330, y: 900, links: ['sz-choir'] },
+  { id: 'sz-choir', kind: 'spirit', ref: 'sz-choir', region: 'sector', x: 2395, y: 985, links: ['b-wiperware'], need: ['sz-bluescreen', 'sz-missing'] },
+  { id: 'b-wiperware', kind: 'boss', ref: 'wiperware', region: 'sector', x: 2310, y: 1075, links: [], need: ['sz-choir'] },
+  { id: 'final', kind: 'final', ref: 'stareater', region: 'edge', x: 1440, y: 50, links: [], need: ['eclipse-choir', 'b-wiperware'], before: 'finale', after: 'ending' },
 ];
 // STAR CACHES: chests on the map's side paths. Walk onto one and it opens (no fight): coins. [id, the node it hangs
 // off, region, x, y, coins]
@@ -460,6 +549,7 @@ const CHESTS = [
   ['c-arcade', 'bass-drop', 'neon', 615, 985, 150], ['c-archive', 'encore-ghost', 'archive', 1110, 385, 200],
   ['c-wilds', 'sunken-bell', 'wilds', 1150, 690, 200], ['c-root', 'world-root', 'wilds', 1265, 985, 250],
   ['c-machine', 'screensaver', 'machines', 1445, 525, 250], ['c-edge', 'shooting-star', 'edge', 1160, 38, 300],
+  ['c-rooftop', 'np-brick', 'parade', 520, 1350, 300], ['c-marigold', 'dm-harvest', 'mictlan', 2325, 400, 400], ['c-sector', 'sz-firewall', 'sector', 2165, 820, 400],
 ];
 for (const [id, from, region, x, y, coins] of CHESTS) {
   NODES.push({ id, kind: 'chest', region, x, y, coins, links: [] });

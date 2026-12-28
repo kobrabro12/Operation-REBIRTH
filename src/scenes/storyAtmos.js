@@ -2,7 +2,7 @@
 // throws): stepping into one of the wardens' lands changes the whole screen - a colour wash over the map, a vignette,
 // its own weather drifting across the screen, its own music and its name across the middle the first moment you
 // arrive. THE SOFT HOURS (BONUS, behind NO MAN'S LAND): a pastel dream - pink wash, white edges, bubbles, a huge calm eye
-// that opens in the sky now and then and the colours going soft and slow. VIDEO GAME LAND (BONUS): a sunny wash, coins and pixel stars, the 8-bit kingdom's tune. NO MAN'S LAND (the BONUS land): a sickly yellow, and the screen glitches and now and then CRACKS. THE NIGHT PARADE: a blood-red night, cherry petals and embers, taiko. THE BLANK CANVAS: warm paper, paint
+// that opens in the sky now and then and the colours going soft and slow. VIDEO GAME LAND (BONUS): a sunny wash, coins and pixel stars, the 8-bit kingdom's tune. NO MAN'S LAND (the BONUS land): a sickly yellow, and the screen glitches and now and then CRACKS. THE NIGHT PARADE: a blood-red night, cherry petals and embers, taiko. THE ROAD OF MARIGOLDS: a marigold dusk, petals and candle sparks, papel picado swaying across the top, DON ELMUENO's guitar. SECTOR ZERO: a sick red wash, falling code, scanlines and error windows popping up, WIPERWARE's theme. THE BLANK CANVAS: warm paper, paint
 // flecks dripping, a waltz. THE BRASS FOUNDRY: amber smoke, steam rising and sparks, clockwork. Everywhere else the
 // map's own theme plays and the wash fades away. Drawn on the screen camera under the card and the dock (depth 15).
 import { REGIONS, nodeById } from '../data/story.js';
@@ -18,6 +18,8 @@ export const ATMOS = {
   nomans: { wash: 0x7a6a18, a: 0.2, edge: 0x0c0a02, music: 'bgm_backrooms', glitch: true, bits: [{ c: [0xfff4b0, 0xe8d870], n: 16, vy: -0.15, vx: 0.05, kind: 'ember' }] },
   softhours: { wash: 0xffb0e0, a: 0.14, edge: 0xffffff, edgeA: 0.06, music: 'bgm_shop_dream', dream: true, bits: [{ c: [0xffffff, 0xffc8e6, 0x9af0e8], n: 14, vy: -0.3, vx: 0.15, kind: 'bubble' }] },
   gameland: { wash: 0x7ae0ff, a: 0.08, edge: 0x1a3a6a, music: 'bgm_kingdom', pixel: true, bits: [{ c: [0xffd23f], n: 10, vy: -0.4, vx: 0, kind: 'coin' }, { c: [0xff6a8a, 0x5ae06a, 0x5ab8ff, 0xffe85a], n: 12, vy: -0.25, vx: 0.2, kind: 'pixstar' }] },
+  mictlan: { wash: 0x7a3a08, a: 0.16, edge: 0x1a0804, music: 'bgm_boss_elmueno', picado: true, bits: [{ c: [0xffa020, 0xffc040, 0xff7a1a], n: 24, vy: 0.5, vx: 0.35, kind: 'petal' }, { c: [0xffd060, 0xfff0a0], n: 10, vy: -0.4, vx: 0.05, kind: 'ember' }] },
+  sector: { wash: 0x2a0606, a: 0.2, edge: 0x020802, music: 'bgm_boss_wiperware', toxic: true, bits: [{ c: [0x3aff6a, 0x8affa0], n: 22, vy: 1.6, vx: 0, kind: 'code' }, { c: [0xff2a2a], n: 8, vy: -0.3, vx: 0.1, kind: 'ember' }] },
   foundry: { wash: 0x6a3a08, a: 0.2, edge: 0x140a02, music: 'bgm_story_steam', bits: [{ c: [0xd8d8e0, 0xb8b8c4], n: 14, vy: -0.45, vx: 0.15, kind: 'steam' }, { c: [0xffd060, 0xff8a1a], n: 12, vy: -1.1, vx: 0.4, kind: 'ember' }] },
 };
 // how fast the wash fades in and out (share of the way per frame), how long a land's name stays on screen (frames)
@@ -80,6 +82,8 @@ export class StoryAtmos {
       } else if (B.kind === 'pixstar') {                                    // a little pixel sparkle-star drifting up
         p.x += B.vx * Math.sin(t * 0.03 + p.ph); p.y += B.vy * p.s; const s = 2 + Math.round((Math.sin(t * 0.15 + p.ph) + 1));
         g.fillStyle(p.c, a); g.fillRect(p.x - s, p.y - 1, s * 2 + 1, 2); g.fillRect(p.x - 1, p.y - s, 2, s * 2 + 1);
+      } else if (B.kind === 'code') {                                       // SECTOR ZERO: a falling streak of code, its head bright
+        p.y += B.vy * p.s; for (let q = 0; q < 6; q++) { g.fillStyle(p.c, a * (q ? 0.5 - q * 0.07 : 1)); g.fillRect(p.x, p.y - q * 5, 2, 3); }
       } else if (B.kind === 'steam') {                                      // a puff of steam, swelling as it rises
         p.x += B.vx * p.s; p.y += B.vy * p.s; const r = 6 + p.life * 0.06;
         g.fillStyle(p.c, 0.1 * a); g.fillCircle(p.x, p.y, r); g.fillCircle(p.x + r * 0.6, p.y + 2, r * 0.7);
@@ -90,6 +94,8 @@ export class StoryAtmos {
     }
     if (M.glitch) this.drawGlitch(g, t, k);
     if (M.dream) this.drawSoft(g, t, k);
+    if (M.picado) this.drawPicado(g, t, k);
+    if (M.toxic) this.drawToxic(g, t, k);
     if (M.pixel) { for (let y = 0; y < VIEW_H; y += 4) { g.fillStyle(0xffffff, 0.025 * k); g.fillRect(0, y, VIEW_W, 1); } }   // VIDEO GAME LAND: a soft cartridge shine
     this.moodBits = this.moodBits.filter((p) => p.life < p.max && p.y > -20 && p.y < VIEW_H + 20);
     const T = this.moodTitle;                                               // the land's name across the middle
@@ -112,6 +118,30 @@ export class StoryAtmos {
       g.fillStyle(0x000000, outK); g.fillRect(0, 0, VIEW_W, VIEW_H);
       for (let i = 0; i < 260 * outK; i++) { g.fillStyle(Math.random() < 0.5 ? 0xffffff : 0xe8d870, 0.5 * outK); g.fillRect(Math.random() * VIEW_W, Math.random() * VIEW_H, 2, 1); }
     }
+  }
+
+  /** THE ROAD OF MARIGOLDS: two strings of papel picado sway along the top of the screen, cut-paper flags in five colours. */
+  drawPicado(g, t, k) {
+    const C = [0xff4a8a, 0xffd040, 0x3ad8c8, 0xff7a1a, 0xb05aff];
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 18; i++) {
+      const x = i * 38 - 10 + r * 19, y = 40 + r * 16 + Math.sin(i / 17 * Math.PI) * 10, sw = Math.sin(t * 0.05 + i * 0.7 + r) * 2;
+      g.fillStyle(0x2a1a10, 0.7 * k); g.fillRect(x, y, 38, 1);
+      g.fillStyle(C[(i + r * 2) % 5], 0.8 * k); g.fillRect(x + 6 + sw, y + 1, 24, 16); g.fillTriangle(x + 6 + sw, y + 17, x + 18 + sw, y + 22, x + 30 + sw, y + 17);
+      g.fillStyle(0x07060e, 0.35 * k); g.fillRect(x + 11 + sw, y + 5, 4, 4); g.fillRect(x + 21 + sw, y + 5, 4, 4); g.fillRect(x + 14 + sw, y + 11, 8, 2);   // the cut-out skull
+    }
+  }
+
+  /** SECTOR ZERO: the screen is infected - scanlines, a red tear now and then, and every so often an error window
+   *  pops up somewhere on the screen with a buzz, shakes and is gone. */
+  drawToxic(g, t, k) {
+    for (let y = 0; y < VIEW_H; y += 3) { g.fillStyle(0x000000, 0.08 * k); g.fillRect(0, y, VIEW_W, 1); }
+    if (Math.random() < 0.04) { const y = Math.random() * VIEW_H; g.fillStyle(0xff2a2a, 0.25 * k); g.fillRect(0, y, VIEW_W, 3 + Math.random() * 6); g.fillStyle(0x3aff6a, 0.2 * k); g.fillRect(4, y + 2, VIEW_W, 2); }
+    if (!this.toxErr || this.toxErr.t <= 0) { if (Math.random() < 0.006) { this.toxErr = { x: 40 + Math.random() * 300, y: 60 + Math.random() * 180, t: 70 }; sfx('buzz', 0.12, 0.6); } }
+    const E = this.toxErr; if (!E || E.t <= 0) return;
+    E.t--; const a = Math.min(1, E.t / 10, (70 - E.t) / 4) * k, j = E.t > 55 ? (Math.random() - 0.5) * 4 : 0;
+    g.fillStyle(0x07060e, 0.7 * a); g.fillRect(E.x - 1 + j, E.y - 1, 102, 46); g.fillStyle(0xd8d8d8, 0.9 * a); g.fillRect(E.x + j, E.y, 100, 44); g.fillStyle(0xc81e1e, a); g.fillRect(E.x + j, E.y, 100, 10);
+    g.fillStyle(0xffffff, a); g.fillRect(E.x + 90 + j, E.y + 2, 6, 6); g.fillStyle(0xc81e1e, a); g.fillCircle(E.x + 14 + j, E.y + 26, 7); g.fillStyle(0xffffff, a); g.fillRect(E.x + 13 + j, E.y + 21, 2, 6); g.fillRect(E.x + 13 + j, E.y + 29, 2, 2);
+    g.fillStyle(0x07060e, 0.8 * a); g.fillRect(E.x + 28 + j, E.y + 20, 60, 2); g.fillRect(E.x + 28 + j, E.y + 27, 44, 2); g.fillRect(E.x + 28 + j, E.y + 34, 52, 2);
   }
 
   /** NO MAN'S LAND: the whole screen glitches - torn slices jumping sideways in split colours, blocks of dead pixels,

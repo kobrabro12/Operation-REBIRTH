@@ -39,6 +39,8 @@ const LANDS = {
   desktop: { sky: [0x0a2a2a, 0x0e3434, 0x123e3e, 0x164848], dark: 0x081818, accent: 0x7aff9a },
   foundry: { sky: [0x120c06, 0x1e140a, 0x2a1c0e, 0x362412], dark: 0x0a0604, accent: 0xff9a3a },
   dome: { sky: [0x020208, 0x040410, 0x060618, 0x080820], dark: 0x04040a, accent: 0xb48aff },
+  mictlan: { sky: [0x1a0a2a, 0x3a1430, 0x7a2a20, 0xd86a1a], dark: 0x1a0c08, accent: 0xffa020 },
+  sector: { sky: [0x020402, 0x040a04, 0x0a0606, 0x140404], dark: 0x0a0c0a, accent: 0x3aff6a },
 };
 // what a hollow looks like (the Star-Eater's dark)
 const HOLLOW = 0x4a3a7a;
@@ -201,6 +203,25 @@ export class StoryCutScene extends Phaser.Scene {
       const peek = Math.sin(t * 0.02) > 0.3; if (peek) { g.fillStyle(0xffffff, 0.9); g.fillCircle(305, 170, 3); g.fillCircle(325, 170, 3); g.fillStyle(0xffffff, 0.8); g.fillRect(296, 186, 38, 3); for (let q = 0; q < 8; q++) g.fillRect(297 + q * 5, 183, 2, 3); }
       g.fillStyle(0x8a7a30, 1); g.fillRect(0, G, VIEW_W, 70); for (let i = 0; i < 40; i++) { g.fillStyle(0x6a5a20, 0.6); g.fillRect((i * 67) % VIEW_W, G + 6 + (i * 13) % 60, 10, 2); }
       if (t % 97 < 4) { g.fillStyle(0xff2a6a, 0.25); g.fillRect(0, (t * 7) % 300, VIEW_W, 10); g.fillStyle(0x2affe8, 0.25); g.fillRect(6, (t * 7) % 300 + 3, VIEW_W, 10); }   // the picture tears
+    } else if (kind === 'mictlan') {                                     // THE ROAD OF MARIGOLDS: a marigold sunset, a temple, papel picado, candles, a petal road
+      g.fillStyle(0xffc040, 0.9); g.fillCircle(470, 250, 50); g.fillStyle(0xffa020, 0.12); g.fillCircle(470, 250, 110);
+      g.fillStyle(D, 1); for (let st = 0; st < 6; st++) g.fillRect(70 + st * 14, G - (st + 1) * 22, 180 - st * 28, 22); g.fillStyle(A, 0.8); g.fillRect(150, G - 146, 20, 10);
+      g.fillTriangle(500, G, 590, G - 150, 680, G); g.fillStyle(0xff5a1a, 0.8); g.fillRect(580, G - 150, 20, 5);
+      const C = [0xff4a8a, 0xffd040, 0x3ad8c8, 0xff7a1a, 0xb05aff];
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 16; i++) { const x = i * 42 - 6, y = 26 + r * 40 + Math.sin(i / 15 * Math.PI) * 18, sw = Math.sin(t * 0.05 + i) * 2; g.fillStyle(0x2a1a10, 1); g.fillRect(x, y, 42, 1); g.fillStyle(C[(i + r) % 5], 0.9); g.fillRect(x + 8 + sw, y + 1, 26, 18); g.fillStyle(0x07060e, 0.5); g.fillRect(x + 13 + sw, y + 6, 5, 5); g.fillRect(x + 24 + sw, y + 6, 5, 5); }
+      g.fillStyle(D, 1); g.fillRect(0, G, VIEW_W, 70);
+      for (let i = 0; i < 60; i++) { g.fillStyle(i % 2 ? 0xff9a1a : 0xffc040, 0.9); g.fillCircle((i * 23) % VIEW_W + Math.sin(i) * 4, G + 6 + (i * 7) % 40, 3); }
+      for (let i = 0; i < 10; i++) { const x = 30 + i * 64; g.fillStyle(0xf0e8d8, 1); g.fillRect(x, G - 14, 6, 14); const fl = Math.sin(t * 0.3 + i) * 1.5; g.fillStyle(0xffd060, 1); g.fillTriangle(x, G - 14, x + 3 + fl, G - 24, x + 6, G - 14); g.fillStyle(0xffd060, 0.12); g.fillCircle(x + 3, G - 18, 14); }
+      for (let i = 0; i < 26; i++) { const x = (i * 47 + t * (0.4 + rnd(i) * 0.5)) % VIEW_W, y = (i * 31 + t * (0.5 + rnd(i + 3) * 0.4)) % G; g.fillStyle(0xffa020, 0.85); g.fillEllipse(x, y, 4 + Math.sin(t * 0.1 + i) * 2, 3); }
+    } else if (kind === 'sector') {                                      // SECTOR ZERO: a dead machine - racks, cables, falling code, his giant red face on a screen
+      for (let i = 0; i < 40; i++) { const x = (i * 17) % VIEW_W, y = ((i * 53) + t * (1 + rnd(i) * 2)) % 320; for (let q = 0; q < 6; q++) { g.fillStyle(A, (q ? 0.35 - q * 0.05 : 0.9)); g.fillRect(x, y - q * 7, 2, 4); } }
+      g.fillStyle(0x0c0e0c, 1); g.fillRect(200, 40, 240, 170); g.fillStyle(0x200404, 1); g.fillRect(212, 52, 216, 140);
+      const blink = (t % 120) < 6; g.fillStyle(0xff2a2a, 0.9); if (!blink) { g.fillRect(262, 92, 30, 10); g.fillRect(348, 92, 30, 10); } for (let q = 0; q < 11; q++) g.fillRect(262 + q * 11, 150 + (q % 2) * 6, 8, 7);
+      for (let y = 52; y < 192; y += 3) { g.fillStyle(0x000000, 0.3); g.fillRect(212, y, 216, 1); }
+      for (const x of [30, 110, 500, 580]) { g.fillStyle(D, 1); g.fillRect(x, 80, 50, G - 80); for (let y = 90; y < G - 10; y += 12) { g.fillStyle(rnd(x + y) > 0.5 ? A : 0xff2a2a, 0.6 + 0.4 * Math.sin(t * 0.2 + x + y)); g.fillRect(x + 6, y, 4, 2); g.fillStyle(0x1a1e1a, 1); g.fillRect(x + 14, y, 30, 6); } }
+      g.lineStyle(3, 0x050605, 1); for (let c = 0; c < 4; c++) { g.beginPath(); g.moveTo(0, 240 + c * 12); for (let k = 1; k <= 8; k++) g.lineTo(k * 80, 240 + c * 12 + Math.sin(k + c) * 10); g.strokePath(); } g.lineStyle(0);
+      g.fillStyle(D, 1); g.fillRect(0, G, VIEW_W, 70); g.lineStyle(1, A, 0.3); for (let x = 0; x < VIEW_W; x += 40) g.lineBetween(x, G, x + 10, G + 60); g.lineStyle(0);
+      if (t % 83 < 4) { g.fillStyle(0xff2a2a, 0.3); g.fillRect(0, (t * 7) % 300, VIEW_W, 8); }
     } else if (kind === 'shrine') {                                     // THE NIGHT PARADE: a torii gate, a pagoda, lanterns, falling petals
       g.fillStyle(D, 1); for (let i = 0; i < 3; i++) { const x = 70 + i * 34, w = 110 - i * 24; g.fillRect(x - w / 2 + 40, 140 + i * 34 - 26, w, 8); g.fillRect(x + 30, 140 + i * 34 - 18, 20, 34); }
       g.fillRect(96, 228, 28, G - 228); g.fillTriangle(110, 70, 100, 114, 120, 114);
