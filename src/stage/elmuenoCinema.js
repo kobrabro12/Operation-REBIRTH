@@ -287,6 +287,7 @@ export class ElmuenoCinema {
   introCam() {
     const B = this.boss;
     if (!this.cut) { const ec = this.endCam(); if (ec) return ec; }                          // (his win / his death: elmuenoEndings.js)
+    if (!this.cut) { const gs = this.gateShot(); if (gs) return gs; }                       // (LA PUERTA DEL MICTLAN rides the camera up: elmuenoGate.js)
     if (!this.cut) return BossArena.prototype.introCam.call(this);
     const w = this.cut.shot || { x: 0, y: -120, zoom: 1 };
     this.ccam = { x: lerp(this.ccam.x, w.x, 0.08), y: lerp(this.ccam.y, w.y, 0.08), zoom: lerp(this.ccam.zoom, w.zoom, 0.08) };

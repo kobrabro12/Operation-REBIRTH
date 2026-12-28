@@ -18,8 +18,9 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // speed; the slam's hit (the floor bounce sends you up), the blast and shockwaves around it, the miss's dizzy, the gate's size
 // THE DEMON WINGS (lengths at full spread, px): upper arm, forearm, the four fingers; how far each beat swings them
 const WING = { arm: 62, fore: 78, fingers: [128, 142, 118, 88], fan: [-0.2, 0.3, 0.8, 1.25], beat: 0.45, membrane: 0x3a0a16, rim: 0x6a1428 };
-const GATE = { spread: 40, lunge: 24, v: 9.5, reach: 34, rise: 44, top: -215, turn: 18, dive: 15,
-  slam: [24, [82, 8, 1.05]], blast: { r: 62, hit: [9, [70, 5.5, 0.6]] }, wave: { v: 6.5, life: 52, h: 28, hit: [8, [55, 4.8, 0.55]] },
+// (the climb goes far above the top blast zone: that only KOs fighters in hitstun, and you're `seized` until the slam)
+const GATE = { spread: 40, lunge: 24, v: 9.5, reach: 34, rise: 90, top: -600, mutter: 130, dive: 19,
+  nuke: { r: 96, dmg: 50, kb: [80, 7.5, 0.9] }, wave: { v: 6.5, life: 52, h: 28, hit: [8, [55, 4.8, 0.55]] },
   dizzy: 70, ring: 74 };
 
 /** LA PUERTA DEL MICTLAN: the wings, the lunge, the climb, the dive through the gate. */
@@ -39,7 +40,7 @@ export class ElmuenoGate {
   atk_gate(match, a, out) {
     const K = this.k, G = this.gateFx(), j = this.joints();
     G.flap += a.st === 'rise' ? 0.45 : a.st === 'lunge' ? 0.1 : 0.22;
-    G.fold = lerp(G.fold || 0, a.st === 'lunge' || a.st === 'dive' ? 1 : a.st === 'turn' ? 0.5 : 0, 0.2);   // swept back for the lunge and the dive
+    G.fold = lerp(G.fold || 0, a.st === 'lunge' || a.st === 'dive' ? 1 : a.st === 'turn' ? 0.2 : 0, 0.2);   // swept back for the lunge and the dive
     if (G.wing > 0.5 && Math.sin(G.flap) > 0.9 && Math.sin(G.flap - 0.45) <= 0.9) { sfx('wind', 0.5, 0.7); for (let i = 0; i < 10; i++) match.particles.push({ x: j.chest.x - K.dir * (30 + Math.random() * 120), y: j.chest.y + 20 + Math.random() * 30, vx: (Math.random() - 0.5) * 3, vy: 1 + Math.random() * 3, life: 26, color: [P.neonP, 0xff5a2a, P.neonC][i % 3], size: 2, grav: 0.04 }); }   // each downstroke sheds embers
     if (a.st === 'spread') {
       G.wing = Math.min(1, a.t / (this.sp(GATE.spread) * 0.6));
@@ -73,19 +74,25 @@ export class ElmuenoGate {
     if (!v && a.st !== 'slam') { G.wing = 0; return true; }
     if (a.st === 'rise') {                                                                               // climbing with you dangling from his fist
       const k = Math.min(1, f / GATE.rise);
-      K.y = lerp(K.y, GATE.top, 0.09); K.x = lerp(K.x, G.gx, 0.05); this.aim('raise', 0.15);
+      K.y = lerp(K.y, GATE.top, 0.06); K.x = lerp(K.x, G.gx, 0.05); this.aim('raise', 0.15);
       G.gate = k;
       if (f % 8 === 0) { sfx('wind', 0.7, 0.8 + k * 0.4); }
       for (let i = 0; i < 2; i++) G.spiral.push({ a: Math.random() * 6, r: 40, y: j.hip.y + 30, life: 30 });
       if (v) { v.x = j.h1.x; v.y = j.h1.y + 40; v.vx = v.vy = 0; }
       if (f === 6) this.say('¡AL MICTLAN, AMIGO!', 'EL SEÑOR', 50);
-      if (f >= GATE.rise) { a.st = 'turn'; a.t0 = a.t; sfx('limitready', 0.8, 0.6); this.flashW = 5; }
+      if (f >= GATE.rise) { a.st = 'turn'; a.t0 = a.t; sfx('limitready', 0.8, 0.5); this.flashW = 5; }
       return false;
     }
-    if (a.st === 'turn') {                                                                               // at the top: turns over, you above the gate
-      this.aim('drive', 0.3); K.y = lerp(K.y, GATE.top - 10, 0.2);
-      if (v) { v.x = j.h1.x; v.y = j.h1.y + 26; v.vx = v.vy = 0; }
-      if (f >= GATE.turn) { a.st = 'dive'; a.t0 = a.t; sfx('critwhoosh', 1, 0.6); sfx('roar', 0.7, 1.1); }
+    if (a.st === 'turn') {                                                                               // high above Mictlan: he hangs there, holding you out over the drop, and mutters
+      const m = GATE.mutter;
+      K.y = lerp(K.y, GATE.top - 10, 0.1) + Math.sin(f * 0.08) * 0.6;
+      this.aim(f < m - 24 ? 'raise' : 'drive', f < m - 24 ? 0.12 : 0.3);
+      if (v) { v.x = j.h1.x; v.y = j.h1.y + (f < m - 24 ? 40 : 26); v.vx = v.vy = 0; }
+      if (f === 4) { this.say('...MIRA ABAJO, AMIGO. TODO MICTLAN TE ESTÁ ESPERANDO.', 'EL SEÑOR', 64, '#b05aff'); sfx('wind', 0.4, 0.5); }
+      if (f === 70) { this.say('Y YO... SOY LA PUERTA.', 'EL SEÑOR', 56, '#ff3a5a'); this.eyeFlare = 30; sfx('roar', 0.5, 0.6); }
+      if (f > 70) G.charge = Math.min(1, (f - 70) / (m - 70));                                         // the crown and the gate below burn brighter
+      if (f === m - 24) { this.flashW = 6; sfx('critwhoosh', 0.8, 0.5); }
+      if (f >= m) { a.st = 'dive'; a.t0 = a.t; sfx('critwhoosh', 1, 0.6); sfx('roar', 0.8, 1.1); this.word('¡AL MICTLAN!', '#ff3a5a'); }
       return false;
     }
     if (a.st === 'dive') {                                                                               // driving you head-first into the gate
@@ -94,18 +101,36 @@ export class ElmuenoGate {
       for (let i = 0; i < 3; i++) G.trail.push({ x: j.h1.x + (Math.random() - 0.5) * 20, y: j.h1.y - 10, life: 14, c: [P.neonP, P.neonC, 0xffffff][i] });
       if (v) { v.x = j.h1.x; v.y = Math.min(0, j.h1.y + 26); v.vx = v.vy = 0; }
       if ((v && v.y >= 0) || K.y >= 0) {
-        const x = v ? v.x : K.x; this.release();
-        out.push(this.bhit('pgs' + a.id, x - 26, -80, x + 26, 4, ...GATE.slam));
-        out.push(this.bhit('pgb' + a.id, x - GATE.blast.r, -GATE.blast.r, x + GATE.blast.r, 4, ...GATE.blast.hit, { radial: true }));
-        this.slamWaves(match, x, GATE.wave, null); this.dirt(match, x); this.petalBurst(match, x, -30, true);
-        G.pillar = 1; G.px = x; this.flashW = 10; match.shake(20, 24);
-        sfx('bighit', 1, 0.4); sfx('geyser', 0.9, 0.6); sfx('crit', 0.8, 0.8); this.word('¡BIENVENIDO!', '#b05aff');
+        const x = v ? v.x : K.x, N = GATE.nuke; this.release();
+        out.push({ ...this.bhit('pgn' + a.id, x - N.r, -N.r * 1.2, x + N.r, 4, N.dmg, N.kb, { radial: true }), dmg: N.dmg });   // THE NUKE: a flat 50% on every difficulty
+        this.slamWaves(match, x, GATE.wave, null); this.slamWaves(match, x, { ...GATE.wave, v: 9, life: 70 }, null); this.dirt(match, x); this.petalBurst(match, x, -30, true);
+        G.pillar = 1; G.px = x; G.nuke = { x, t: 0 }; G.charge = 0; this.flashW = 22; match.shake(34, 46);
+        for (let i = 0; i < 60; i++) { const q = Math.random() * Math.PI, sp = 3 + Math.random() * 9; match.particles.push({ x, y: -4, vx: Math.cos(q) * sp, vy: -Math.sin(q) * sp, life: 40 + Math.random() * 30, color: [0xffffff, 0xffc23a, 0xff5a2a, P.neonP][i % 4], size: 2 + (i % 3), grav: 0.18 }); }
+        sfx('bighit', 1, 0.3); sfx('bighit', 1, 0.5); sfx('geyser', 1, 0.4); sfx('crit', 1, 0.6); sfx('roar', 0.6, 0.5); this.word('¡BIENVENIDO AL MICTLAN!', '#ff5a2a');
         a.st = 'slam'; a.t0 = a.t;
       }
       return false;
     }
-    if (a.st === 'slam') { this.aim('kneel', 0.15); G.wing = Math.max(0, G.wing - 0.03); G.gate = Math.max(0, G.gate - 0.02); return f > 50; }
+    if (a.st === 'slam') { this.aim('kneel', 0.15); G.wing = Math.max(0, G.wing - 0.02); G.gate = Math.max(0, G.gate - 0.015); if (f % 6 === 0 && f < 60) match.shake(6, 6); return f > 90; }
     return true;
+  }
+  /** The camera for the grab (through the cinema's introCam, so it can go far above the arena): it rides up with you
+   *  both, holds close on him at the top while he mutters, follows the dive down and eases back to the arena after the
+   *  slam. Returns an exact camera, or null when the grab isn't in the air. */
+  gateShot() {
+    const B = this.boss, a = B && B.atk, G = this.pg;
+    if (!G || !a || a.name !== 'gate' || !this.watched) { if (G) G.cam = null; return null; }
+    const K = this.k, j = this.joints(), f = a.t - (a.t0 || 0);
+    let w = null;
+    if (a.st === 'rise') w = { x: K.x, y: lerp(-140, j.chest.y + 10, Math.min(1, f / 24)), zoom: 1.15 };
+    else if (a.st === 'turn') w = { x: K.x, y: j.chest.y + 10, zoom: lerp(1.2, 1.5, Math.min(1, f / 60)) };
+    else if (a.st === 'dive') w = { x: K.x, y: Math.min(j.chest.y + 50, -150), zoom: 0.95 };
+    else if (a.st === 'slam' && f < 70) w = { x: K.x * 0.6, y: -150, zoom: 0.85 };
+    if (!w) { G.cam = null; return null; }
+    const c = G.cam || (G.cam = { ...w });
+    const e = a.st === 'dive' ? 0.6 : 0.12;
+    c.x = lerp(c.x, w.x, e); c.y = lerp(c.y, w.y, e); c.zoom = lerp(c.zoom, w.zoom, 0.08);
+    return { ...c, exact: true };
   }
   /** Clears the grab's effects and lets go of anyone held (a cutscene, an act change). */
   clearGate() { this.pg = null; }
@@ -145,6 +170,27 @@ export class ElmuenoGate {
     if (sc === 1 && G.wing > 0.6) for (let i = 0; i < 2; i++) if (Math.random() < 0.4) { const p = tips[(Math.random() * 4) | 0]; gl.fillStyle(0xff5a2a, 0.7); gl.fillCircle(p.x + (Math.random() - 0.5) * 6, p.y + (Math.random() - 0.5) * 6, 1.5); }   // embers off the claws
   }
 
+  /** THE NUKE where he drives you in: a white-hot fireball, a ring racing along the floor, then a mushroom cloud of
+   *  black smoke with a burning violet / orange underside rising off the gate, fading after a few seconds. */
+  drawNuke(b, gl, N) {
+    const t = ++N.t, x = N.x; if (t > 220) return;
+    const fade = t < 120 ? 1 : 1 - (t - 120) / 100;
+    if (t < 70) { const r = 30 + 110 * (1 - Math.exp(-t / 7)), k = 1 - t / 70;                        // the fireball
+      gl.fillStyle(0xff5a2a, 0.7 * k); gl.fillCircle(x, -r * 0.45, r); gl.fillStyle(0xffc23a, 0.8 * k); gl.fillCircle(x, -r * 0.45, r * 0.7); gl.fillStyle(0xffffff, k); gl.fillCircle(x, -r * 0.45, r * 0.4); }
+    if (t < 60) { const k = 1 - t / 60; gl.lineStyle(5, 0xffffff, k); gl.strokeEllipse(x, 0, t * 16, t * 3); gl.lineStyle(3, P.neonP, k); gl.strokeEllipse(x, 0, t * 11, t * 2.2); gl.lineStyle(0); }   // the ground ring
+    if (t > 8) {                                                                                         // the mushroom cloud
+      const up = Math.min(1, (t - 8) / 70), capY = -50 - up * 230, sw = 26 + up * 18, cw = 80 + up * 80, ch = 40 + up * 30, roll = t * 0.05, SM = [0x6a3a4e, 0x82485a, 0x5a3044];
+      b.fillStyle(INK, 0.9 * fade); b.fillRect(x - sw / 2 - 2, capY, sw + 4, -capY); b.fillStyle(SM[2], 0.95 * fade); b.fillRect(x - sw / 2, capY, sw, -capY);                      // the stem
+      gl.fillStyle(0xff5a2a, 0.45 * fade); gl.fillRect(x - sw * 0.25, capY, sw * 0.5, -capY); gl.fillStyle(0xffc23a, 0.4 * fade); gl.fillRect(x - sw * 0.1, capY, sw * 0.2, -capY);
+      for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2 + roll, px = x + Math.cos(q) * cw * 0.55, py = capY + Math.sin(q) * ch * 0.35;   // the rolling cap
+        b.fillStyle(INK, 0.9 * fade); b.fillCircle(px, py, ch * 0.55 + 2); b.fillStyle(SM[i % 3], fade); b.fillCircle(px, py, ch * 0.55); }
+      b.fillStyle(SM[1], fade); b.fillEllipse(x, capY, cw * 1.4, ch * 1.1); b.fillStyle(0xa86a70, 0.8 * fade); b.fillEllipse(x - cw * 0.15, capY - ch * 0.25, cw * 0.8, ch * 0.4);   // lit top
+      gl.fillStyle(0xff5a2a, 0.5 * fade); gl.fillEllipse(x, capY + ch * 0.3, cw * 1.1, ch * 0.4); gl.fillStyle(P.neonP, 0.4 * fade); gl.fillEllipse(x, capY + ch * 0.45, cw * 0.8, ch * 0.25);
+      gl.lineStyle(3, 0xffc23a, 0.6 * fade * Math.max(0, 1 - t / 90)); gl.strokeEllipse(x, capY - 10, cw * (1.6 + t * 0.02), ch * 0.6); gl.lineStyle(0);   // the shock ring round the cap
+      b.fillStyle(SM[0], 0.85 * fade); b.fillEllipse(x, -6, 160 + up * 120, 26);                     // the dust skirt at its base
+    }
+  }
+
   /** Draws the wings (behind him, on `b`), the gate on the floor, the spiral and the pillar of light (`g`, glows on `gl`). */
   drawGate(g, b, gl, t) {
     const G = this.pg; if (!G) return;
@@ -167,6 +213,8 @@ export class ElmuenoGate {
     G.spiral = G.spiral.filter((s) => s.life > 0);
     for (const p of G.trail) { p.life--; p.y -= 3; gl.fillStyle(p.c, 0.8 * p.life / 14); gl.fillCircle(p.x, p.y, 5 * p.life / 14 + 1); }
     G.trail = G.trail.filter((p) => p.life > 0);
+    if (G.charge > 0 && G.gate > 0) { gl.fillStyle(0xff3a5a, 0.25 * G.charge); gl.fillEllipse(G.gx, 0, GATE.ring * 3 * G.charge, 30 * G.charge); }   // the gate below starts to burn
+    if (G.nuke) this.drawNuke(b, gl, G.nuke);
     if (G.pillar > 0) {                                                                                  // the pillar of light from the gate
       const k = G.pillar, x = G.px;
       gl.fillStyle(P.neonP, 0.5 * k); gl.fillRect(x - 40 * k, -420, 80 * k, 420); gl.fillStyle(0xffffff, 0.7 * k); gl.fillRect(x - 12 * k, -420, 24 * k, 420);
