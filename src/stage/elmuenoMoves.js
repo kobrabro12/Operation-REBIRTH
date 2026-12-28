@@ -49,9 +49,9 @@ export class ElmuenoMoves {
   /** His act's list of attacks (pattern() adds the world flips). */
   actMoves() {
     const id = ACTS[this.act].id;
-    if (id === 'milpa') return ['machete', 'skulltoss', 'hoe', 'scatter', 'kernels', 'sickle', ...(this.fx.beasts.some((b) => b.kind === 'xolo') ? [] : ['xolo']), 'skulltoss', 'scatter'];
-    if (id === 'fiesta') return ['uppercut', 'armfly', 'ribdrum', 'headbutt', 'suplex', 'splash', 'storm', 'armfly', 'ribdrum'];
-    if (id === 'bridge') return ['lasso', 'ribcage', 'serpent', 'catch', 'guide', 'jaguar', 'eagle', ...(this.fx.holes.length ? [] : ['crumble']), 'ribcage', 'serpent'];
+    if (id === 'milpa') return ['machete', 'skulltoss', 'hoe', 'scatter', 'kernels', 'sickle', ...(this.fx.beasts.some((b) => b.kind === 'xolo') ? [] : ['xolo']), 'skulltoss', 'scatter', ...(this.fo && this.fo.scare ? [] : ['scarecrow', 'scarecrow'])];
+    if (id === 'fiesta') return ['uppercut', 'armfly', 'ribdrum', 'headbutt', 'suplex', 'splash', 'storm', 'armfly', 'ribdrum', 'loteria', 'loteria'];
+    if (id === 'bridge') return ['lasso', 'ribcage', 'serpent', 'catch', 'guide', 'jaguar', 'eagle', ...(this.fx.holes.length ? [] : ['crumble']), 'ribcage', 'serpent', ...(this.fo && this.fo.traj ? [] : ['trajinera', 'trajinera'])];
     return [...(this.fx.minions.length < 3 ? ['raise'] : []), 'fists', 'obsidian', 'danza', 'daggers', 'ddash', 'stampede', 'obsidian', 'danza', 'erupt', 'erupt', 'sol', 'sol', ...(this.fx.minions.length < 4 ? ['legion', 'legion'] : [])];
   }
 
@@ -639,12 +639,12 @@ export class ElmuenoMoves {
         if (hb.x1 < b.x + 18 && hb.x2 > b.x - 18 && hb.y1 < b.y && hb.y2 > b.y - 32) { (b.seen = b.seen || new Set()).add(hb.id); b.hp--; sfx('hit', 0.5, 1.6); match.puff(b.x, b.y - 16, P.teal, 5); if (b.hp <= 0) { b.dead = true; this.petalBurst(match, b.x, b.y - 14); match.popText({ x: b.x, y: b.y - 50 }, 'POOF!', '#16d0c0'); } }
       }
     }
-    this.strikeBones(match, hbs);
+    this.strikeBones(match, hbs); this.strikeFolk(match, hbs);
     BossArena.prototype.strikeTargets.call(this, match, hbs);
   }
   /** Clears his effects in flight (a cutscene, a change of act); whoever he holds is let go. */
   clearFx() {
-    this.release(); this.clearErupt(); this.clearSol();
+    this.release(); this.clearErupt(); this.clearSol(); this.clearFolk();
     const F = this.fx; F.shots = []; F.waves = []; F.stalks = []; F.beasts = []; F.bands = []; F.pillars = []; F.marks = []; F.lasso = null; F.fists = null;
     Object.assign(this.k, { hidden: false, alpha: 1, y: 0, sink: 0 }); this.dizzy = 0;
     this.clearBones();

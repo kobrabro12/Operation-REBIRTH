@@ -40,6 +40,8 @@ import { ElmuenoLegion } from './elmuenoLegion.js';
 import { ElmuenoEndings } from './elmuenoEndings.js';
 import { ElmuenoSol } from './elmuenoSol.js';
 import { ElmuenoLive } from './elmuenoLive.js';
+import { ElmuenoFolk } from './elmuenoFolk.js';
+import { ElmuenoPhoto } from './elmuenoPhoto.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -93,6 +95,7 @@ export const POSES = {
   espalda: { lean: 0.95, head: 0.3, u1: -0.5, f1: -0.6, u2: -0.35, f2: -0.45, sw: 2.8, sw2: 2.8, t1: 0.7, s1: -0.2, t2: 0.25, s2: -0.55 },
   crack: { lean: -0.42, head: -0.45, u1: -0.7, f1: 0.9, u2: -0.8, f2: 1.0, sw: 2.8, sw2: 2.8 },
   sitcup: { lean: -0.12, head: 0.05, u1: 0.7, f1: 2.2, u2: 0.6, f2: 1.3, sw: 0, sw2: 2.8, t1: 2.0, s1: 0.3, t2: 1.8, s2: 0.45 },
+  stsip: { lean: -0.12, head: -0.32, u1: 1.3, f1: 3.62, u2: -0.2, f2: 0.15, sw: -0.7, sw2: 2.8 },   // (LA FOTO: sipping the chocolate, standing)
   sip: { lean: -0.22, head: -0.3, u1: 1.3, f1: 3.62, u2: 0.6, f2: 1.3, sw: -0.7, sw2: 2.8, t1: 2.0, s1: 0.3, t2: 1.8, s2: 0.45 },
   pray: { lean: 0.15, head: 0.35, u1: 0.95, f1: 2.1, u2: 0.95, f2: 2.1, sw: 2.8, sw2: 2.8 },
 };
@@ -514,7 +517,8 @@ export class ElmuenoBossStage extends BossArena {
       if (FLOOR.x2 > x + 8) list.push(this.seg(x, FLOOR.x2));
     } else list.push(this.floor);
     list.push(...this.ledgeCache(id, this.world));
-    if (this.liveState) list.push(...this.livePlats());                                       // THE LIVING ROAD's moving platforms (elmuenoLive.js)
+    if (this.liveState) list.push(...this.livePlats());
+    if (this.folkPlats) list.push(...this.folkPlats());                                        // (LA TRAJINERA's roof: elmuenoFolk.js)                                       // THE LIVING ROAD's moving platforms (elmuenoLive.js)
     setPlatforms(this, match, list);
   }
   /** A stretch of the bridge as a platform (kept, so standing on it survives re-layouts). */
@@ -603,7 +607,7 @@ export class ElmuenoBossStage extends BossArena {
     if (this.boss) {
       this.actCheck(match); if (this.cut) return out;
       this.bossStep(match, out); this.aggro();
-      if (!this.boss.dying) { this.stepFx(match, out); this.stepBones(match, out); this.stepErupt(match, out); this.stepSol(match, out); }
+      if (!this.boss.dying) { this.stepFx(match, out); this.stepBones(match, out); this.stepErupt(match, out); this.stepSol(match, out); this.stepFolk(match, out); }
       this.stepFloat(match);
       if (!this.boss.atk && !this.boss.dying) { this.k.hidden = false; this.k.alpha = 1; }
     }
@@ -648,6 +652,7 @@ export class ElmuenoBossStage extends BossArena {
     this.drawMarks(b, t);
     this.drawFloatShadow(b);
     if (this.props) this.drawProps(b, x, gl, t);
+    if (this.photo) { this.drawPhotoWorld(x, gl, t); this.drawPhoto(t); }                       // (LA FOTO, his opening: elmuenoPhoto.js)
     if (!sim) this.drawDancers(g, gl, t);
     for (const gh of this.fx.ghosts) this.drawGhost(g, gh);
     if (sim) { /* (skipped) */ } else if (!K.hidden && K.alpha > 0.02) this.drawHim(g, gl, B && B.flash > 0, t);
@@ -655,6 +660,7 @@ export class ElmuenoBossStage extends BossArena {
     this.drawFx(x, gl, t);
     this.drawErupt(x, gl, b, t);
     this.drawSol(x, gl, t);                                                                    // (EL SOL NEGRO: elmuenoSol.js)
+    this.drawFolk(x, b, gl, t);                                                                // (the scarecrow, ¡LOTERÍA!, the trajinera: elmuenoFolk.js)
     this.drawGloat(x, gl, t); this.drawHome(x, gl, t);                                         // (his win / his death: elmuenoEndings.js)
     this.drawBones(x, gl, t);
     if (!sim) { this.drawRest(x); this.drawSteam(gl, t); }
@@ -774,7 +780,7 @@ export function drawMictlanPreview(g, x, y, w, h) {
   g.fillStyle(P.red, 1); g.fillRect(cx - h * 0.08, cy - h * 0.13, h * 0.16, 2);
 }
 
-for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat], ['elmuenoErupt.js', ElmuenoErupt], ['elmuenoLegion.js', ElmuenoLegion], ['elmuenoEndings.js', ElmuenoEndings], ['elmuenoSol.js', ElmuenoSol], ['elmuenoLive.js', ElmuenoLive]]) {
+for (const [file, Mix] of [['elmuenoMoves.js', ElmuenoMoves], ['elmuenoCinema.js', ElmuenoCinema], ['elmuenoBones.js', ElmuenoBones], ['elmueno3d.js', ElmuenoModel], ['elmuenoRest.js', ElmuenoRest], ['elmuenoFloat.js', ElmuenoFloat], ['elmuenoErupt.js', ElmuenoErupt], ['elmuenoLegion.js', ElmuenoLegion], ['elmuenoEndings.js', ElmuenoEndings], ['elmuenoSol.js', ElmuenoSol], ['elmuenoLive.js', ElmuenoLive], ['elmuenoFolk.js', ElmuenoFolk], ['elmuenoPhoto.js', ElmuenoPhoto]]) {
   for (const key of Object.getOwnPropertyNames(Mix.prototype)) {
     if (key === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(ElmuenoBossStage.prototype, key)) throw new Error('elmuenoBossStage: ' + file + ' redefines ' + key);
