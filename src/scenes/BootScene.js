@@ -92,6 +92,8 @@ export class BootScene extends Phaser.Scene {
         this.load.spritesheet(key + 'moves', path + 'moves_sheet.png', { frameWidth: 112, frameHeight: 104 });
       }
     }
+    // SIZZLE (tools/workshop/import_workshop.py, from Mason's character creator): 104x128 cells, feet at 52,112
+    for (const k of ['idle', 'run', 'jump', 'fall', 'moves']) this.load.spritesheet('sz_' + k, 'assets/fighters/sizzle/' + k + '_sheet.png', { frameWidth: 104, frameHeight: 128 });
     // BOUNCE (tools/sprites/bounce_sheet.py, from Ozzbit Games' hero template - pixels doubled): 112x104 strips, 184x192 moves
     for (const k of ['idle', 'run', 'jump', 'fall']) this.load.spritesheet('bn_' + k, 'assets/fighters/bounce/' + k + '_sheet.png', { frameWidth: 112, frameHeight: 104 });
     this.load.spritesheet('bn_moves', 'assets/fighters/bounce/moves_sheet.png', { frameWidth: 184, frameHeight: 192 });

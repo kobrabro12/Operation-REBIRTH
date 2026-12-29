@@ -46,6 +46,9 @@ export const HOW_HARD = {
     hard: 'His damage is stored, not dealt: every attack that lands leaves a CUT (up to five), and the cuts only pay off when he sheathes with NULL - which is slow, and does almost nothing if nobody is cut. Knowing when to cash in (and when to wait for five) is the whole game.',
     tips: 'Build cuts with different moves - each move counts once, but every TSUKIGIRI moon counts on its own. UTSUSEMI is a counter: glide into their swing and you appear behind them. Charge TSUKIGIRI for two or three moons from a distance. Cut-up foes take more from everything; at five, NULL ERASES them. The cuts fade if you stop landing hits, so keep the pressure on. KAGEROU can be leaned left or right, and you can\'t be hit while you zip to the blade.' },
   // the lab's test fighters
+  sizzle: { play: 2, learn: 2,
+    hard: 'Simple specials, but most of them commit: SUPERNOVA FIST is slow and SKY BURNER leaves you helpless. He is fast and hits hard - and harder still the more damage he has taken.',
+    tips: 'Land SUPERNOVA FIST or a FURNACE FIST smash to set them BURNING. FLASHOVER is a quick way in; COMET KICK dives from the air. Stay in at high percent: COMEBACK makes every hit land harder.' },
   bounce: { play: 1, learn: 3,
     hard: 'Easy to have fun with - everything is springy - but the more of his own stage you build, the better he gets.',
     tips: 'Every bounce gives your jumps and LEDGE HOP back: TRAMPOLINE off the stage and you can always get home. Fling a PLATFORM and it becomes a trampoline where it lands. Put up a SPRING WALL out by the edge and wall-jump off it. Your LEDGES are only yours - hang on one while they come to you.' },

@@ -15,6 +15,7 @@ import { NULL } from './null.js';
 import { LIMIT } from './sawLimit.js';
 import { WEB_WARRIOR } from './webWarrior.js';
 import { BOUNCE } from './bounce.js';
+import { SIZZLE } from './sizzle.js';
 import { MELODIE } from './melodie.js';
 import { KAMI } from './kami.js';
 import { VITRAIL } from './vitrail.js';
@@ -46,6 +47,10 @@ export const ROSTER = [
 // TEST FIGHTERS (Trinkets > TEST FIGHTERS): experimental fighters people can try in training or against a
 // CPU before they join the real roster. They never appear on the fighter select screen or as RANDOM.
 export const TEST_ROSTER = [
+  { id: 'sizzle', name: 'SIZZLE', def: SIZZLE, tag: 'PROTOTYPE 11',
+    notes: 'A MAN MADE OF FIRE WITH A CRACKED MAGMA\nCORE - MASON\'S FIRST FIGHTER FROM HIS\nCHARACTER CREATOR. FAST, HITS HARD, AND\nHITS HARDER THE MORE HURT HE IS.\n\n'
+      + 'K      SUPERNOVA FIST - A SLOW, HUGE PUNCH\n       THAT SETS THEM ON FIRE\nSIDE K FLASHOVER - DASH IN, LAUNCH UP\nUP K   SKY BURNER - ROCKET UP, BLOW UP\nDOWN K COMET KICK - A FLAMING DIVE KICK\n'
+      + 'LIMIT  WILDFIRE - FIVE BURNING COPIES, THEN\n       A FIST FROM THE SKY\n1      TAUNT: A DIFFERENT ONE EVERY PRESS\n       (SHRED / HEADSPIN / THRONE / FLEX / CREW)' },
   { id: 'bounce', name: 'BOUNCE', def: BOUNCE, tag: 'PROTOTYPE 10',
     notes: 'A SPRINGY MANNEQUIN WHO BUILDS HIS OWN\nSTAGE. LIGHT AND FLOATY, TWO AIR JUMPS.\nEVERY BOUNCE GIVES YOUR JUMPS BACK.\n\n'
       + 'K      BOUNCY BALL - BOUNCES OFF EVERYTHING;\n       OFF YOUR WALL / PADS IT HITS HARDER\nSIDE K SPRING WALL - WALL-JUMP OFF IT\nUP K   LEDGE HOP - A LEDGE ONLY YOU CAN GRAB\nDOWN K TRAMPOLINE - STAMP ONE AND BOING\n'
