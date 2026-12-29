@@ -5,7 +5,7 @@ import {premiumPose} from './premiumAnimations.js';
 import {syncAzureCape} from './azureCape.js';
 // Fighter methods: Drawing: animation frames, sprites, costume auras, trails, battle-worn stages.
 // Mixed into the Fighter class (Fighter.js) - `this` is the fighter.
-import { PLAYER_TINTS } from '../config.js';
+import { MOVE, PLAYER_TINTS } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { drawBubble } from './entities.js';
 
@@ -122,7 +122,7 @@ export class FighterRender {
     if (this.animOverride && this.animOverride.state === s && A[this.animOverride.key]) return this.animOverride.key;   // a move's code picks the clip itself (BOUNCE's SEE YA!)
     if (this.def.id==='young-link' && s==='holding' && this.pummelCd>0) return 'pummel';
     const k = s === 'attack' ? (this.moveName === 'throw' ? 'throw_' + this.throwDir : this.moveName)
-      : s === 'dizzy' ? 'hitstun' : s === 'seized' ? 'grabbed' : s === 'axecharge' && Math.abs(this.vx) > 0.3 && A.axecharge_walk ? 'axecharge_walk' : s;
+      : s === 'run' && A.walk && !this.isRunning() ? 'walk' : s === 'dizzy' ? 'hitstun' : s === 'seized' ? 'grabbed' : s === 'axecharge' && Math.abs(this.vx) > 0.3 && A.axecharge_walk ? 'axecharge_walk' : s;
     return A[k] ? k : null;
   }
 
@@ -141,8 +141,9 @@ export class FighterRender {
     let sheet = this.sheets.idle, frame = Math.floor(this.anim / 6) % (d.frameCounts?.idle || 32);
     const s = this.state;
     if (s !== 'run') this.runPhase = 0;
-    if (s === 'run' && this.sheets.run && !d.ownAnims) {   // run: straight into the stride (frames 3-7) the moment he moves, faster at speed
-      this.runPhase = (this.runPhase || 0) + 0.11 + Math.abs(this.vx) * 0.035;
+    const walking = s === 'run' && !this.isRunning();
+    if (s === 'run' && this.sheets.run && !d.ownAnims && !(walking && this.sheets.walk)) {   // run: straight into the stride (frames 3-7) the moment he moves, faster at speed (slower when walking)
+      this.runPhase = (this.runPhase || 0) + (0.11 + Math.abs(this.vx) * 0.035) * (walking ? MOVE.walkAnim : 1);
       const [from, count] = d.runCycle || [3, 5];
       sheet = this.sheets.run; frame = from + Math.floor(this.runPhase) % count;
     }

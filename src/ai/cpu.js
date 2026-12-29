@@ -7,6 +7,7 @@ export class CpuController extends Controller {
   constructor(match, level) {
     super();
     this.match = match; this.lv = DIFFICULTY[level];
+    this.autoRun = true;      // CPUs don't double-tap: they always run (fighters walk only for humans)
     this.fighter = null;
     this.wait = 0;            // frames until the next decision
     this.plan = null;         // current intention

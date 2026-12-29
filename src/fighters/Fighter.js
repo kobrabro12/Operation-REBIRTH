@@ -3,7 +3,7 @@ import { FighterDevoted } from './fighterDevoted.js';
 // A fighter: its own fixed-step physics, a state machine, attacks and rendering.
 // Position (x, y) is the point between the fighter's feet; y grows downward.
 // Most behaviour lives in the fighter*.js files next to this one (see the mix-in list at the bottom).
-import { PHYS, BLAST, LIMIT_MAX, PLAYER_COLORS, PLAYER_TINTS, FONT } from '../config.js';
+import { MOVE, PHYS, BLAST, LIMIT_MAX, PLAYER_COLORS, PLAYER_TINTS, FONT } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { Controller } from '../input/controllers.js';
 import { skinSheets, skinInfo, paletteFor } from './skins.js';
@@ -248,6 +248,17 @@ export class Fighter {
 
   // ------------------------------------------------------------------ states
   st_idle(c) { this.groundActions(c); }
+  /** Walk or run: a second tap of the same direction within MOVE.tap frames of the first starts a run (`runDir`), kept while that direction is held. CPUs (`ctrl.autoRun`) always run. */
+  runTaps(c) {
+    const dir = Math.sign(c.x);
+    if (!c.tappedSide()) return;
+    if (dir === this.tapDir && this.age - this.tapAt <= MOVE.tap) {
+      if (this.runDir !== dir) { this.runDir = dir; this.match.puff(this.x - dir * 8, this.y - 2, 0xd8d0c0, 4); sfx('land', 0.25, 1.4); }
+    }
+    this.tapDir = dir; this.tapAt = this.age;
+  }
+  /** Is it running (not walking) right now? */
+  isRunning() { return !!this.runDir || !!(this.ctrl && this.ctrl.autoRun); }
   st_run(c) { this.groundActions(c); }
   st_land(c) {
     if (this.t >= (this.landLag || 3)) { this.setState('idle'); this.groundActions(c); }
@@ -267,6 +278,7 @@ export class Fighter {
     if (c.held('shield')) { this.setState('shield'); sfx('shield', 0.4); return; }
     // drop through a cloud ledge
     if (this.platform && !this.platform.solid && c.tappedDown()) { this.dropThrough(); return; }
+    this.runTaps(c);
     if (Math.abs(c.x) > 0.3) {
       if (this.state !== 'run') this.setState('run');
       this.facing = Math.sign(c.x);
@@ -490,13 +502,14 @@ export class Fighter {
     if (s === 'limit' && this.ult && this.ult.phase === 'cutscene') return;   // teleporting in the Limit cutscene
     if (this.dropTimer > 0) this.dropTimer--;
 
+    if (this.runDir && (Math.abs(c.x) <= 0.3 || Math.sign(c.x) !== this.runDir)) this.runDir = 0;   // letting go (or turning) ends a run
     const canSteerAir = ['air', 'helpless', 'attack', 'charge', 'summon'].includes(s) && !this.grounded;
     const groundMove = this.grounded && (s === 'run' || s === 'axecharge');   // (SEEN can shuffle along, slowly, while it charges)
 
     if (this.grounded) {
       const grip = (this.platform && this.platform.slick) || 1;           // (an icy platform - YGGDRASIL's winter - cuts your grip: you slide)
       if (groundMove) {
-        const target = c.x * (s === 'axecharge' ? d.moves.neutralB.axeCharge.walk : d.walkSpeed) * this.speedMult;
+        const target = c.x * (s === 'axecharge' ? d.moves.neutralB.axeCharge.walk : d.walkSpeed * (s === 'run' && !this.isRunning() ? MOVE.walk : 1)) * this.speedMult;
         this.vx += Math.sign(target - this.vx) * Math.min(Math.abs(target - this.vx), d.runAccel * grip);
       } else if (s !== 'roll') {
         this.vx -= Math.sign(this.vx) * Math.min(Math.abs(this.vx), d.groundFriction * grip);

@@ -21,6 +21,7 @@ const MOVE_NAMES = {
 export class DummyController extends CpuController {
   poll() {
     const mode = this.match.training ? this.match.training.dummy : 'fight';
+    this.autoRun = mode !== 'walk';          // (the WALK dummy walks; everyone else runs like a CPU)
     if (mode === 'fight') return super.poll();
     for (const b in this.cur) this.cur[b] = false;
     this.x = 0; this.y = 0;

@@ -34,6 +34,7 @@ Owner: Mason (artist; does the sprites and design). Live build: https://kobrabro
 - Blast zones: x ±600, top −380, bottom 320. Coordinates centred on the stage, +y is down.
 - Knockback = `base + growth * (target % after hit) / 100`. Angle 0 = forward, 90 = up, >90 = backward, <0 = down.
 - Limit gauge fills to 100 from damage taken, then O fires the fighter's Limit super.
+- WALK / RUN (`MOVE` in config.js): holding a direction walks at `walk` x `def.walkSpeed` (still state `run`); a second tap of the same direction within `tap` frames runs (`runTaps` / `runDir` / `isRunning()` in Fighter.js, cleared in `physics` when the direction is let go or turned). CPUs never double-tap: their controller's `autoRun` makes them always run (the training dummy's WALK mode turns it off). Drawn with a fighter's `sheets.walk` or `moveAnims.walk` if it has one, else the run cycle played slower (fighterRender.js). A dash attack needs a run.
 - CPU difficulty table: `DIFFICULTY` in config.js.
 
 ## Map — where things live
