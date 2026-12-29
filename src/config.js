@@ -11,6 +11,13 @@ export const PLAYER_CSS = ['#ff5a5a', '#4fa8ff', '#ffd34f', '#5ee07a'];
 // Sprite tints per slot. Plain white: copies of a fighter are told apart by their colour variation (skins.js).
 export const PLAYER_TINTS = [0xffffff, 0xffffff, 0xffffff, 0xffffff];
 
+// WALK and RUN: holding a direction walks; tapping it twice (and holding the second tap) runs
+export const MOVE = {
+  walk: 0.5,    // walking speed, as a share of the fighter's run speed (def.walkSpeed)
+  tap: 14,      // frames allowed between the two taps of a run
+  walkAnim: 0.8, // how fast the run cycle plays while walking (fighters with no walk drawing), on top of the slower speed
+};
+
 export const PHYS = {
   gravity: 0.42,
   maxFall: 6.5,
