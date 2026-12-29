@@ -34,7 +34,6 @@ Owner: Mason (artist; does the sprites and design). Live build: https://kobrabro
 - Blast zones: x ±600, top −380, bottom 320. Coordinates centred on the stage, +y is down.
 - Knockback = `base + growth * (target % after hit) / 100`. Angle 0 = forward, 90 = up, >90 = backward, <0 = down.
 - Limit gauge fills to 100 from damage taken, then O fires the fighter's Limit super.
-- CROUCH (hold down on the ground; `CROUCH` in config.js): state `crouch` (`st_crouch` / `wantsCrouch` in Fighter.js; every ground action works from it), a shorter hurtbox (`hurt`), knockback x`kb` (CROUCH CANCEL, MatchScene.applyHit). A tap of down on a pass-through platform still drops through. Drawn by a fighter's `moveAnims.crouch` if it has one (SIZZLE), else `crouchFold` (fighterRender.js) folds the drawing at the hips: the top drops, a second sprite (`crouchLegs`) shows the legs squashed. Training dummy mode CROUCH.
 - CPU difficulty table: `DIFFICULTY` in config.js.
 
 ## Map — where things live

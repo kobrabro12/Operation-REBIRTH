@@ -11,15 +11,6 @@ export const PLAYER_CSS = ['#ff5a5a', '#4fa8ff', '#ffd34f', '#5ee07a'];
 // Sprite tints per slot. Plain white: copies of a fighter are told apart by their colour variation (skins.js).
 export const PLAYER_TINTS = [0xffffff, 0xffffff, 0xffffff, 0xffffff];
 
-// CROUCHING (hold down on the ground): what it changes
-export const CROUCH = {
-  kb: 0.8,      // knockback taken while crouching (x) - CROUCH CANCEL: you get launched less and recover sooner
-  hurt: 0.62,   // how much of their height is still hittable (high attacks and shots fly over)
-  hip: 0.45,    // where the legs end, as a share of their height (the drawing folds there)
-  legs: 0.5,    // the legs fold to this much of their height (bent knees) when a fighter has no crouch drawing
-  stick: 0.5,   // how far down the stick must be held
-};
-
 export const PHYS = {
   gravity: 0.42,
   maxFall: 6.5,

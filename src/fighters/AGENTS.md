@@ -8,8 +8,6 @@ Files: `fighterSpecials.js` (K moves), `fighterDefense.js` (shield/dodge/hitstun
 
 Each is a class whose methods get attached to `Fighter.prototype`. A method name may only exist once across them (it throws on load if not).
 
-Crouching: `st_crouch` / `wantsCrouch` (Fighter.js), drawn by `crouchFold` (fighterRender.js) unless the def has `moveAnims.crouch` - rules in the root AGENTS.md. A state list of standing-on-the-ground states (`['idle', 'run', 'land', ...]`, e.g. falling when a platform vanishes) should include `'crouch'`.
-
 Input overrides in `Fighter.step` (core): `possessed` (Soul Hex: `possessedInput` walks you to the edge) and `reversed` (frames of WIPERWARE's REVERSE.DLL: `reversedInput` hands the fighter a mirror Controller with left and right swapped).
 
 ## Milestone costumes

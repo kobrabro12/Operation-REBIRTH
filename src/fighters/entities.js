@@ -717,7 +717,7 @@ export class SpeakerAmp {
     if (!this.plat) return;
     const P = this.match.stage.platforms, i = P.indexOf(this.plat);
     if (i >= 0) P.splice(i, 1);
-    for (const f of this.match.fighters) if (f.platform === this.plat) { f.grounded = false; f.platform = null; if (['idle', 'run', 'crouch', 'land', 'taunt'].includes(f.state)) f.setState('air'); }
+    for (const f of this.match.fighters) if (f.platform === this.plat) { f.grounded = false; f.platform = null; if (['idle', 'run', 'land', 'taunt'].includes(f.state)) f.setState('air'); }
     this.plat = null;
   }
   kill() { if (!this.alive) return; this.alive = false; this.stopSong(); this.removePlat(); if (this.img) this.img.destroy(); if (this.g) { this.match.puff(this.x, this.y - 12, 0x4a4656, 8); this.g.destroy(); } }

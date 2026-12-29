@@ -374,7 +374,7 @@ export class ArcadeStage {
       if (d.life > 60 || (d.life >> 2) % 2) this.drawPiece(this.hzBack, d);
       if (d.life <= 0) {
         this.platforms.splice(this.platforms.indexOf(d.plat), 1);
-        for (const f of match.fighters) if (f.platform === d.plat) { f.grounded = false; f.platform = null; if (['idle', 'run', 'crouch', 'land'].includes(f.state)) f.setState('air'); }
+        for (const f of match.fighters) if (f.platform === d.plat) { f.grounded = false; f.platform = null; if (['idle', 'run', 'land'].includes(f.state)) f.setState('air'); }
         match.puff(d.x, d.y + 10, d.col[1], 10); sfx('item', 0.5, 0.8);
       }
     }

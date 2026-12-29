@@ -161,7 +161,7 @@ export class FighterBounce {
   bnDropLedge(L) {
     const S = this.bnS(); S.ledges = S.ledges.filter((q) => q !== L);
     if (this.ledge && this.ledge.p === L) this.letGoLedge(20);
-    if (this.platform === L) { this.grounded = false; this.platform = null; if (['idle', 'run', 'crouch', 'land', 'taunt'].includes(this.state)) this.setState('air'); }
+    if (this.platform === L) { this.grounded = false; this.platform = null; if (['idle', 'run', 'land', 'taunt'].includes(this.state)) this.setState('air'); }
     this.match.puff((L.x1 + L.x2) / 2, L.y, C.green, 4);
   }
   /** BOING: he springs up off something at `v` - a somersault, his jumps and up special back. */

@@ -20,7 +20,7 @@ export class FighterLastSeen {
     if (this.sightings >= S.max && before < S.max) { this.wantTurn = true; this.match.popText(this, 'SIGHTINGS: FULL', '#e8c86a'); }
   }
   lastSeenTick() {
-    if (this.wantTurn && ['idle', 'run', 'crouch', 'air', 'land', 'jumpsquat', 'taunt'].includes(this.state)) this.startTurn();
+    if (this.wantTurn && ['idle', 'run', 'air', 'land', 'jumpsquat', 'taunt'].includes(this.state)) this.startTurn();
     if (this.def.wrong && !this.match.frozen) this.seenTick();
     if (this.def.tank && !this.match.frozen) this.tankTick();
   }
