@@ -50,7 +50,7 @@ function demoSettings() {
 import { playMusic, playPlaylist, stopMusic, musicExists } from '../audio/music.js';
 import { resolveSkins, skinUnlocked, skinInfo } from '../fighters/skins.js';
 import { queueSheets, matchPicks, needsLoading } from '../fighters/lazySheets.js';
-import { VIEW_W, VIEW_H, STEP_MS, FONT, PHYS, LIMIT_MAX, DIFFICULTY } from '../config.js';
+import { VIEW_W, VIEW_H, STEP_MS, FONT, CROUCH, PHYS, LIMIT_MAX, DIFFICULTY } from '../config.js';
 import { settings, MODE_NAMES, demoRequest, saveOptions } from '../settings.js';
 import { KeyboardController, GamepadController, MergedController, readPad } from '../input/controllers.js';
 import { CpuController } from '../ai/cpu.js';
@@ -516,7 +516,7 @@ export class MatchScene extends Phaser.Scene {
       this.extras.onHit(t, dmg, 0, owner);
       return;
     }
-    const kb = (h.base + h.growth * kbPct / 100) / t.def.weight * t.kbTakenMult * (beat ? beat.kb : 1) * (show ? show.kb : 1);
+    const kb = (h.base + h.growth * kbPct / 100) / t.def.weight * t.kbTakenMult * (beat ? beat.kb : 1) * (show ? show.kb : 1) * (t.state === 'crouch' ? CROUCH.kb : 1);   // (CROUCH CANCEL)
     let dir = hb.facing || 1;
     if (!owner || h.radial) dir = h.dirX || Math.sign(t.x - srcX) || 1;   // moving hazards push the way they travel; explosions push outward
     const rad = h.angle * Math.PI / 180;

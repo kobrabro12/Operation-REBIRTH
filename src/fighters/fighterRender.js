@@ -5,7 +5,7 @@ import {premiumPose} from './premiumAnimations.js';
 import {syncAzureCape} from './azureCape.js';
 // Fighter methods: Drawing: animation frames, sprites, costume auras, trails, battle-worn stages.
 // Mixed into the Fighter class (Fighter.js) - `this` is the fighter.
-import { PLAYER_TINTS } from '../config.js';
+import { CROUCH, PLAYER_TINTS } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { drawBubble } from './entities.js';
 
@@ -126,6 +126,26 @@ export class FighterRender {
     return A[k] ? k : null;
   }
 
+  /**
+   * Crouching without a drawn crouch: the drawing folds at the hips - the top half drops, the legs (a second sprite
+   * showing the same frame, cropped) squash to CROUCH.legs of their height, like bent knees. `drawn` = the fighter
+   * has its own crouch animation (moveAnims.crouch), so nothing folds. Undoes itself in every other state.
+   */
+  crouchFold(spr, drawn) {
+    const L = this.crouchLegs, on = this.state === 'crouch' && this.grounded && !drawn && spr.alpha > 0 && spr.visible;
+    if (!on) { if (L) L.setVisible(false); if (this.crouchCut) { spr.setCrop(); this.crouchCut = false; } return; }
+    const f = spr.frame, H = f.realHeight, W = f.realWidth, oy = spr.originY * H, sy = spr.scaleY || 1;
+    const hip = Math.max(4, Math.round(this.body.h * CROUCH.hip / sy)), k = 1 - (1 - CROUCH.legs) * Math.min(1, (this.t + 1) / 3);
+    let legs = L;
+    if (!legs) { legs = this.crouchLegs = this.scene.add.sprite(0, 0, spr.texture.key, f.name); this.match.addWorld(legs); this.scene.children.moveAbove(legs, spr); }
+    spr.setCrop(0, 0, W, Math.max(1, oy - hip)); this.crouchCut = true;
+    legs.setTexture(spr.texture.key, f.name).setOrigin(spr.originX, spr.originY).setFlipX(spr.flipX).setPosition(spr.x, spr.y)
+      .setScale(spr.scaleX, sy * k).setRotation(spr.rotation).setAlpha(spr.alpha).setDepth(spr.depth).setVisible(true);
+    legs.setTint(spr.tintTopLeft).setTintMode(spr.tintMode);
+    legs.setCrop(0, oy - hip, W, H - oy + hip);
+    spr.y += Math.round(hip * sy * (1 - k));
+  }
+
   // ------------------------------------------------------------------ drawing
   render(frameCount) {
     const spr = this.sprite, g = this.fx, d = this.def;
@@ -230,6 +250,7 @@ export class FighterRender {
       else spr.setAlpha(0);
     } else if (s === 'sludgeswim' || s === 'sludgeclimb') this.drawSwim(spr, g);   // THE DEVOTED under his sludge
     else if (this.reform > 0) { this.reform--; spr.setScale(1 + this.reform * 0.03, 1 - this.reform * 0.055); }
+    this.crouchFold(spr, ma === 'crouch');
     if(this.azureCape)syncAzureCape(this.azureCape,spr,this.anim,Math.abs(this.vx+this.lx)>1);
     if(d.id==='young-link')drawYoungLinkSpecial(this,g);
     if (this.vfx) { this.drawSkinAura(g); this.drawTrail(spr); }
