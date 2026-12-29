@@ -7,8 +7,8 @@ import { readPad } from '../input/controllers.js';
 import { makeButton } from '../ui/button.js';
 import { sfx } from '../audio/sfx.js';
 
-export const DUMMY_MODES = ['stand', 'shield', 'jump', 'walk', 'fight'];
-export const DUMMY_NAMES = { stand: 'STAND STILL', shield: 'SHIELD', jump: 'JUMP', walk: 'WALK', fight: 'FIGHT BACK' };
+export const DUMMY_MODES = ['stand', 'shield', 'crouch', 'jump', 'walk', 'fight'];
+export const DUMMY_NAMES = { stand: 'STAND STILL', shield: 'SHIELD', crouch: 'CROUCH', jump: 'JUMP', walk: 'WALK', fight: 'FIGHT BACK' };
 const DUMMY_DAMAGE = [0, 50, 100, 150];
 const SPEEDS = [1, 0.5, 0.25];
 const MOVE_NAMES = {
@@ -31,6 +31,7 @@ export class DummyController extends CpuController {
     const P = this.match.stage.platforms[0];
     if (!me.grounded && (me.x < P.x1 - 4 || me.x > P.x2 + 4 || me.y > P.y + 4)) return this.recover(me, P);
     if (mode === 'shield') this.cur.shield = me.grounded && (me.state === 'shield' ? me.shieldHp > 12 : me.shieldHp > 40);
+    else if (mode === 'crouch') this.y = me.grounded ? 1 : 0;
     else if (mode === 'jump') { if (me.grounded && me.age % 45 === 0) this.tap('jump'); }
     else if (mode === 'walk') {
       if (!this.walkDir) this.walkDir = 1;

@@ -3,7 +3,7 @@ import { FighterDevoted } from './fighterDevoted.js';
 // A fighter: its own fixed-step physics, a state machine, attacks and rendering.
 // Position (x, y) is the point between the fighter's feet; y grows downward.
 // Most behaviour lives in the fighter*.js files next to this one (see the mix-in list at the bottom).
-import { PHYS, BLAST, LIMIT_MAX, PLAYER_COLORS, PLAYER_TINTS, FONT } from '../config.js';
+import { CROUCH, PHYS, BLAST, LIMIT_MAX, PLAYER_COLORS, PLAYER_TINTS, FONT } from '../config.js';
 import { sfx } from '../audio/sfx.js';
 import { Controller } from '../input/controllers.js';
 import { skinSheets, skinInfo, paletteFor } from './skins.js';
@@ -102,10 +102,11 @@ export class Fighter {
       if (box) {
         const flip = this.curFlip ? -1 : 1, d = this.facing * flip, k = this.sizeK || 1;
         const x1 = d > 0 ? box[0] : -box[2], x2 = d > 0 ? box[2] : -box[0];
-        return { x1: this.x + x1 * k, x2: this.x + x2 * k, y1: this.y + box[1] * k, y2: this.y + box[3] * k };
+        const y1 = this.y + box[1] * k, y2 = this.y + box[3] * k;
+        return { x1: this.x + x1 * k, x2: this.x + x2 * k, y1: this.state === 'crouch' ? y2 - (y2 - y1) * CROUCH.hurt : y1, y2 };
       }
     }
-    const b = this.body; return { x1: this.x - b.w / 2, x2: this.x + b.w / 2, y1: this.y - b.h, y2: this.y };
+    const b = this.body; return { x1: this.x - b.w / 2, x2: this.x + b.w / 2, y1: this.y - b.h * (this.state === 'crouch' ? CROUCH.hurt : 1), y2: this.y };
   }
   // which strip (idle, run, moves...) a sheet key is, for the current costume
   sheetName(key) {
@@ -116,7 +117,7 @@ export class Fighter {
   }
   center() { return { x: this.x, y: this.y - this.body.h / 2 }; }
   setState(s) { this.state = s; this.t = 0; }
-  actionable() { return ['idle', 'run', 'air', 'land', 'shield'].includes(this.state) || (this.state === 'land' && this.t >= 2); }
+  actionable() { return ['idle', 'run', 'crouch', 'air', 'land', 'shield'].includes(this.state) || (this.state === 'land' && this.t >= 2); }
   get cursedMult() { return this.curse > 0 ? 0.7 : 1; }
   get dmgMult() { return this.cursedMult * (this.rage > 0 ? 1.2 : 1) * AERO_BOOST.dmg[this.aeroLevel] * this.modeDmg * (this.shaken > 0 ? 0.7 : 1) * (this.frenzy > 0 ? 1.3 : 1) * (this.axeLost > 0 ? 0.65 : 1) * (this.devoteDmg && !(this.move && this.move.cut && this.state === 'attack') ? this.devoteDmg : 1) * (this.demonDmg || 1) * (this.perfectHit && this.state === 'attack' ? 1.3 : 1) * (this.storyDmg || 1); }   // (THE DEVOTED: his stage makes him hit harder - except CROSS CUTS, which top out at 20%)   // ...and without its axe, 35% softer   // SEEN's SCREAM: SHAKEN hits 30% softer, its FRENZY 30% harder   // NU's RAGE MODE hits 20% harder; WHAT ONCE WAS in SEE mode 20%
   get speedMult() { return (this.demonSlowUntil > this.age ? 0.6 : 1) * (this.curse > 0 ? 0.6 : 1) * (this.slow > 0 ? 0.5 : 1) * (this.swift > 0 ? 1.3 : 1) * AERO_BOOST.speed[this.aeroLevel] * this.modeSpeed * (this.shaken > 0 ? 0.6 : 1) * (this.frenzy > 0 ? 1.15 : 1) * (this.devoteSpeed || 1) * (this.demonSpeed || 1) * (this.storySpeed || 1); }   // WHAT ONCE WAS in INCOMING mode: 20% faster
@@ -249,6 +250,13 @@ export class Fighter {
   // ------------------------------------------------------------------ states
   st_idle(c) { this.groundActions(c); }
   st_run(c) { this.groundActions(c); }
+  /** Crouching (hold down on the ground): shorter, so high hits and shots fly over, and launched less (CROUCH CANCEL, MatchScene.applyHit). Every ground action still works from it - down + attack is the down tilt. */
+  st_crouch(c) {
+    this.groundActions(c);
+    if (this.state === 'crouch' && !this.wantsCrouch(c)) this.setState(Math.abs(c.x) > 0.3 ? 'run' : 'idle');
+  }
+  /** Is the stick held down (and not pushed to a side) on the ground - crouching? */
+  wantsCrouch(c) { return this.grounded && c.y > CROUCH.stick && Math.abs(c.x) <= 0.5; }
   st_land(c) {
     if (this.t >= (this.landLag || 3)) { this.setState('idle'); this.groundActions(c); }
   }
@@ -267,6 +275,7 @@ export class Fighter {
     if (c.held('shield')) { this.setState('shield'); sfx('shield', 0.4); return; }
     // drop through a cloud ledge
     if (this.platform && !this.platform.solid && c.tappedDown()) { this.dropThrough(); return; }
+    if (this.wantsCrouch(c)) { if (this.state !== 'crouch') this.setState('crouch'); return; }
     if (Math.abs(c.x) > 0.3) {
       if (this.state !== 'run') this.setState('run');
       this.facing = Math.sign(c.x);
@@ -561,7 +570,7 @@ export class Fighter {
     }
     if (this.grounded && this.platform && (this.x < this.platform.x1 || this.x > this.platform.x2)) {
       this.grounded = false; this.platform = null;          // walked off an edge
-      if (['idle', 'run', 'land', 'taunt'].includes(this.state)) this.setState('air');
+      if (['idle', 'run', 'crouch', 'land', 'taunt'].includes(this.state)) this.setState('air');
     }
     if (landed && !this.grounded) {
       // a strong hit into the floor bounces instead of landing
@@ -631,7 +640,7 @@ export class Fighter {
   }
   st_dying() { if (this.t >= 80) this.match.onKO(this); }
 
-  destroy() { this.sigilG?.destroy(); this.bookG?.destroy(); this.azureCape?.destroy(); if(this.fairySpeech)this.fairySpeech.destroy(); if (this.speech) this.speech.destroy(); if (this.scrImg) this.scrImg.destroy(); if (this.headImg) this.headImg.destroy(); if (this.leftBodies) this.clearBodies(); this.stopChargeSound(); this.sprite.destroy(); this.fx.destroy(); this.fxBack.destroy(); this.tag.destroy(); for (const gh of this.ghosts) gh.destroy(); }
+  destroy() { this.crouchLegs?.destroy(); this.sigilG?.destroy(); this.bookG?.destroy(); this.azureCape?.destroy(); if(this.fairySpeech)this.fairySpeech.destroy(); if (this.speech) this.speech.destroy(); if (this.scrImg) this.scrImg.destroy(); if (this.headImg) this.headImg.destroy(); if (this.leftBodies) this.clearBodies(); this.stopChargeSound(); this.sprite.destroy(); this.fx.destroy(); this.fxBack.destroy(); this.tag.destroy(); for (const gh of this.ghosts) gh.destroy(); }
 }
 
 // Attach the methods from the topic files to Fighter (they read and write the same `this`).

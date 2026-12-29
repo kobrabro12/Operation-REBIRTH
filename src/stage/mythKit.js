@@ -36,7 +36,7 @@ export function setPlatforms(stage, match, list) {
   for (const f of match.fighters) {
     if (f.grounded && gone.includes(f.platform)) {
       f.grounded = false; f.platform = null;
-      if (['idle', 'run', 'land', 'taunt'].includes(f.state)) f.setState('air');
+      if (['idle', 'run', 'crouch', 'land', 'taunt'].includes(f.state)) f.setState('air');
     }
   }
 }

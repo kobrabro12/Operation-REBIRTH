@@ -240,7 +240,7 @@ export class BackroomsStage {
       const L = LEVELS[this.level];
       this.platforms = [this.main, ...L.plats.map((p) => ({ ...p, solid: false }))];
       for (const f of match.fighters) {                                 // standing on something that's gone: fall
-        if (f.platform && !this.platforms.includes(f.platform)) { f.platform = null; f.grounded = false; if (['idle', 'run', 'land'].includes(f.state)) f.setState('air'); }
+        if (f.platform && !this.platforms.includes(f.platform)) { f.platform = null; f.grounded = false; if (['idle', 'run', 'crouch', 'land'].includes(f.state)) f.setState('air'); }
       }
       this.cycle.kinds = L.hazards; this.cycle.last = null;
       this.cycle.style = { color: L.color, stroke: L.stroke };
