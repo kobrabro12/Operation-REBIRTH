@@ -85,6 +85,11 @@ export const FILES = {
     origin: 'THE LAST ROOM OF A GAME NOBODY FINISHED', moves: 'RESONANCE - REFLECTION - VEIL - FERMATA', limit: 'SYMPHONY NO. 0',
     lore: 'Every game has a final boss, and every final boss has a song. When the purple star broke, one shard fell into the last room of a game nobody ever finished - where the boss music had been looping for years, waiting for a player. It woke the song, not the boss. The song took the boss\'s shape - the halo, the coat, the blade - and named itself MELODIE. Every special she plays is a note, and three notes in the right order are a song - a lullaby, a hymn, a requiem - the five songs the boss\'s theme was built from. Her eyes are the audience: everyone who reached that room and quit. "...this is not the end." The boss said it before every phase. She says it because she means it.',
   },
+  sizzle: {
+    no: 'T-11', alias: 'THE HOTHEAD', cls: 'RUSHDOWN (HITS HARDER HURT)', weapon: 'HIS OWN TWO BURNING FISTS',
+    origin: 'MARVIN\'S WORKSHOP - THE FIRST ONE OUT OF THE FORGE', moves: 'SUPERNOVA FIST - FLASHOVER - SKY BURNER - COMET KICK', limit: 'WILDFIRE',
+    lore: 'Marvin builds fighters out of spare parts in a workshop at the back of the shop, and the first one he ever finished caught fire on the bench and never went out. SIZZLE is all flame round a cracked magma core, grinning, never standing still, and the more you hurt him the hotter he burns. He taunts with a guitar solo, a headspin, a throne, a flex or a full dance crew - whichever he feels like. (Made by Mason in his character creator.)',
+  },
   bounce: {
     no: 'T-10', alias: 'THE MANNEQUIN', cls: 'AERIAL (BUILDS HIS OWN STAGE)', weapon: 'SPRINGS - AND WHATEVER HE CAN STAND ON',
     origin: 'THE BACK ROOM OF A PLAYGROUND SHOP THAT CLOSED DOWN', moves: 'BOUNCY BALL - SPRING WALL - LEDGE HOP - TRAMPOLINE', limit: 'SEE YA!',
